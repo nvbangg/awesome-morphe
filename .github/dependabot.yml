@@ -1,0 +1,52 @@
+version: 2
+
+registries:
+  morphe-packages:
+    type: maven-repository
+    url: https://maven.pkg.github.com/MorpheApp/morphe-patcher
+    username: nvbangg
+    password: ${{ secrets.PAT_TOKEN }}
+
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/scripts/bundle-parser"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+    registries:
+      - morphe-packages
+    allow:
+      - dependency-name: "app.morphe:*"
+    cooldown:
+      exclude:
+        - "app.morphe:*"
+
+  - package-ecosystem: "npm"
+    directory: "/web"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+    groups:
+      npm-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+    groups:
+      actions-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "uv"
+    directory: "/scripts"
+    schedule:
+      interval: "weekly"
+      day: "sunday"
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
