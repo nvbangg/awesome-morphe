@@ -2,22 +2,16 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from common.repo_info import fetch_repo_details
-from common.utils import (
-    CONCURRENCY,
-    README_LINKS_PATH,
-    README_REPOS_PATH,
-    build_repo_url,
-    check_link_status,
-    format_summary_section,
-    load_lines,
-    parse_repo_url,
-)
+from common.config import CONCURRENCY, PROJECTS_DIR, README_REPOS_PATH
+from common.files import load_lines
+from common.http import check_link_status
+from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
+from common.summary import format_summary_section
 
 
 def audit_repos_and_links() -> str:
     repo_urls = load_lines(README_REPOS_PATH)
-    link_urls = load_lines(README_LINKS_PATH)
+    link_urls = load_lines(PROJECTS_DIR / "readme-links.txt")
     print(
         f"Auditing {len(repo_urls)} repositories and {len(link_urls)} links from README..."
     )
@@ -77,22 +71,23 @@ def audit_repos_and_links() -> str:
     )
     print(completed_message)
 
-    summary_sections = [f"### README audit\n\n{completed_message}"]
-    for category_name, category_errors in (
-        ("Unavailable", errors["unavailable"]),
-        ("Warnings", errors["warnings"]),
-        ("Other Errors", errors["other"]),
+    summary_sections = []
+    for category_name, category_errors, collapsed in (
+        ("Unavailable", errors["unavailable"], False),
+        ("Warnings", errors["warnings"], False),
+        ("Other Errors", errors["other"], True),
     ):
         if category_errors:
             summary_sections.append(
                 format_summary_section(
                     category_name,
                     "\n".join(f"- {error}" for error in sorted(category_errors)),
-                    len(category_errors),
+                    result_count=len(category_errors),
                     heading_level=4,
+                    collapsed=collapsed,
                 )
             )
     if not any(errors.values()):
-        summary_sections.append("- All repositories and links are active.")
+        summary_sections.append("All repositories and links are active.")
 
-    return "\n\n".join(summary_sections)
+    return format_summary_section("README audit", "\n\n".join(summary_sections))

@@ -4,17 +4,12 @@ import argparse
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from common.utils import (
-    BUNDLE_SOURCES_DIR,
-    REPOS_JSON_PATH,
-    ROOT_DIR,
-    append_step_summary,
-    build_repo_url,
-    format_summary_section,
-    load_json,
-    parse_repo_url,
-    save_json,
-)
+from dotenv import load_dotenv
+
+from common.config import BUNDLE_SOURCES_DIR, REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR
+from common.files import load_json, save_json
+from common.repositories import build_repo_url, parse_repo_url
+from common.summary import append_step_summary, format_summary_section
 from discovery import (
     audit_readme,
     find_projects,
@@ -88,6 +83,7 @@ def _sync_repos(merged: dict, existing_repos: dict) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv(SCRIPTS_DIR / ".env")
     parser = argparse.ArgumentParser(description="Discover Morphe bundles and projects")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
@@ -114,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
             format_summary_section(
                 "Bundle sources",
                 "\n".join(f"- {warning}" for warning in sorted(warnings)),
-                len(warnings),
+                result_count=len(warnings),
             )
         )
 

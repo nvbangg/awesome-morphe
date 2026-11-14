@@ -9,23 +9,20 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import UTC, datetime, timedelta
 from http.client import HTTPException
 
-from common.utils import (
+from common.config import (
     CONCURRENCY,
     DEAD_LINK_HTTP_CODES,
-    EXCLUDED_REPOS_PATH,
-    NEW_PROJECTS_PATH,
     PROJECTS_DIR,
     README_REPOS_PATH,
     ROOT_DIR,
-    build_raw_url,
-    fetch,
-    format_request_error,
-    format_summary_section,
-    get_auth_headers,
-    load_lines,
-    open_request,
-    parse_repo_url,
 )
+from common.files import load_lines
+from common.http import fetch, format_request_error, get_auth_headers, open_request
+from common.repositories import build_raw_url, parse_repo_url
+from common.summary import format_summary_section
+
+EXCLUDED_REPOS_PATH = PROJECTS_DIR / "excluded-repos.txt"
+NEW_PROJECTS_PATH = PROJECTS_DIR / "new-projects.txt"
 
 SEARCH_KEYWORDS = ["morphe"]
 EXCLUDED_USERS = []
@@ -42,7 +39,6 @@ PUSHED_WITHIN_DAYS = 30
 PAGE_SIZE = 100
 MAX_PAGES = 10
 PAGE_DELAY_SECONDS = 1
-SEARCH_TIMEOUT = 15
 HEAD_TIMEOUT = 5
 
 
@@ -143,7 +139,7 @@ def search_repos() -> list[dict]:
             encoded_query = urllib.parse.quote(query)
             url = f"https://api.github.com/search/repositories?q={encoded_query}&sort=updated&per_page={PAGE_SIZE}&page={page}"
             try:
-                page_data = fetch(url, timeout=SEARCH_TIMEOUT, as_json=True)
+                page_data = fetch(url, as_json=True)
             except (OSError, HTTPException, ValueError) as error:
                 print(f"Failed to fetch page {page}: {error}")
                 break
@@ -195,23 +191,20 @@ def filter_repos(repos: list[dict]) -> list[dict]:
 
 
 def verify_and_export_repos(candidates: list[dict]) -> str:
-    if not candidates:
-        print("Candidate list is empty. Skipping verification.")
-        return format_summary_section(
-            "New projects", "No new standalone repositories found.", 0
-        )
-
-    print(
-        f"Checking {len(candidates)} candidates for patches-bundle.json and README...\n"
-    )
     valid_repos = []
-    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        future_to_repo = {
-            executor.submit(is_valid_candidate, repo): repo for repo in candidates
-        }
-        for future in as_completed(future_to_repo):
-            if future.result():
-                valid_repos.append(future_to_repo[future])
+    if candidates:
+        print(
+            f"Checking {len(candidates)} candidates for patches-bundle.json and README...\n"
+        )
+        with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+            future_to_repo = {
+                executor.submit(is_valid_candidate, repo): repo for repo in candidates
+            }
+            for future in as_completed(future_to_repo):
+                if future.result():
+                    valid_repos.append(future_to_repo[future])
+    else:
+        print("Candidate list is empty. Skipping verification.")
 
     repos = [
         {
@@ -238,33 +231,43 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
     queries = [build_search_query(kw) for kw in SEARCH_KEYWORDS] + [
         build_user_query(user) for user in TARGET_USERS
     ]
-    query_lines = "\n".join(f"  - `{query}`" for query in queries)
+    query_lines = "\n".join(f"- `{query}`" for query in queries)
     excluded_keywords = ", ".join(EXCLUDED_KEYWORDS)
-    summary_sections = [f"- **Queries:**\n{query_lines}"]
     if excluded_keywords:
-        summary_sections.append(f"- **Excluded keywords:** {excluded_keywords}")
+        query_lines += f"\n\nExcluded keywords: {excluded_keywords}"
+    summary_sections = []
     if not repos:
-        summary_sections.append("- No new standalone repositories found.")
+        summary_sections.append("No new standalone repositories found.")
     else:
         for repo in repos:
             desc = (
-                f"\n- **Description:** {repo['description']}"
+                f"\n  - Description: {repo['description']}"
                 if repo["description"]
                 else ""
             )
             summary_sections.append(
-                f"#### [{repo['full_name']}]({repo['url']}) ({repo['stars']} stars)\n\n- **Created:** `{repo['created_at']}` | **Updated:** `{repo['pushed_at']}`{desc}"
+                f"- [{repo['full_name']}]({repo['url']}) | ⭐ {repo['stars']}\n"
+                f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
             )
 
-    PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
-    NEW_PROJECTS_PATH.write_text(
-        "\n".join(repo["url"] for repo in repos) + "\n", encoding="utf-8"
+    summary_sections.append(
+        format_summary_section(
+            "Search queries", query_lines, heading_level=None, collapsed=True
+        )
     )
-    print(
-        f"Saved {len(repos)} URLs to {NEW_PROJECTS_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} patch bundles or without README)"
-    )
+    if candidates:
+        PROJECTS_DIR.mkdir(parents=True, exist_ok=True)
+        NEW_PROJECTS_PATH.write_text(
+            "\n".join(repo["url"] for repo in repos) + "\n", encoding="utf-8"
+        )
+        print(
+            f"Saved {len(repos)} URLs to {NEW_PROJECTS_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} patch bundles or without README)"
+        )
     return format_summary_section(
-        "New projects", "\n\n".join(summary_sections), len(repos)
+        "New projects",
+        "\n\n".join(summary_sections),
+        result_count=len(repos),
+        collapsed=True,
     )
 
 

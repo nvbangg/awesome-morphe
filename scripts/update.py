@@ -7,29 +7,33 @@ import sys
 import time
 from typing import Any
 
-from common.utils import (
+from dotenv import load_dotenv
+
+from common.config import (
+    BUNDLE_SOURCES_DIR,
     BUNDLES_DIR,
-    BUNDLES_JSON_PATH,
-    CUSTOM_JSON_PATH,
+    DATA_DIR,
     DEFAULT_BRANCHES,
-    HASHES_PATH,
-    HISTORY_PATH,
-    HOT_RANK_ACTIVE_MS,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
     PATCHES_DIR,
+    PUBLIC_DIR,
     REPOS_JSON_PATH,
-    append_step_summary,
-    build_raw_url,
-    build_repo_url,
-    format_summary_section,
-    load_json,
-    parse_repo_url,
-    save_json,
-    set_step_output,
+    SCRIPTS_DIR,
 )
+from common.files import load_json, save_json
+from common.repositories import build_raw_url, build_repo_url, parse_repo_url
+from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
+
+CUSTOM_JSON_PATH = BUNDLE_SOURCES_DIR / "custom.json"
+HISTORY_PATH = DATA_DIR / "history.json"
+HASHES_PATH = DATA_DIR / "hashes.json"
+BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
+
+HOT_RANK_ACTIVE_DAYS = 30
+HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 
 
 def apply_renames(
@@ -100,6 +104,7 @@ def move_renamed_files(renames: dict[str, str]) -> None:
 
 
 def main() -> int:
+    load_dotenv(SCRIPTS_DIR / ".env")
     parser = argparse.ArgumentParser(description="Update Morphe patches and bundles")
     parser.add_argument("--daily", action="store_true", help="Daily update")
     parser.add_argument("--weekly", action="store_true", help="Weekly update")
@@ -357,7 +362,8 @@ def main() -> int:
             format_summary_section(
                 "Patch list",
                 "\n".join(f"- {error}" for error in sorted_errors),
-                len(sorted_errors),
+                result_count=len(sorted_errors),
+                collapsed=True,
             )
         )
 
@@ -370,7 +376,8 @@ def main() -> int:
             format_summary_section(
                 "Incomplete Apps",
                 "\n".join(sorted_incomplete_apps),
-                len(sorted_incomplete_apps),
+                result_count=len(sorted_incomplete_apps),
+                collapsed=True,
             )
         )
 
@@ -391,8 +398,6 @@ def main() -> int:
             HISTORY_PATH,
             dict(sorted(history_data.items(), key=lambda item: item[0].lower())),
         )
-    if mode != "default":
-        set_step_output("success", "true")
     return 0
 
 

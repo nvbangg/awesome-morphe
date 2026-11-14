@@ -1,48 +1,54 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import argparse
+import contextlib
+import io
 import json
 import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.client import HTTPException
 from threading import Lock
 
-from common.repo_info import fetch_repo_details
-from common.utils import (
-    BUNDLE_PARSER_DIR,
+from dotenv import load_dotenv
+
+from common.config import (
     BUNDLES_DIR,
     CONCURRENCY,
     DEFAULT_BRANCHES,
-    MPP_DIR,
-    PARSED_FILES_PATH,
     PATCHES_DIR,
     REPOS_JSON_PATH,
+    SCRIPTS_DIR,
     UNAVAILABLE_HTTP_CODES,
-    UPDATED_FILES_PATH,
-    append_step_summary,
-    build_raw_url,
-    build_repo_url,
-    extract_mpp_name,
+)
+from common.files import load_json, load_lines, save_json
+from common.http import (
     fetch,
     format_request_error,
-    format_summary_section,
     get_auth_headers,
-    load_json,
-    load_lines,
-    normalize_image_url,
     open_request,
-    parse_repo_url,
-    save_json,
 )
+from common.images import normalize_image_url
+from common.repositories import (
+    build_raw_url,
+    build_repo_url,
+    fetch_repo_details,
+    parse_repo_url,
+)
+from common.summary import append_step_summary, format_summary_section
 
 HASH_REQUEST_TIMEOUT_SECONDS = 10
 METADATA_REQUEST_TIMEOUT_SECONDS = 15
+BUNDLE_PARSER_DIR = SCRIPTS_DIR / "bundle-parser"
+MPP_DIR = BUNDLE_PARSER_DIR / "mpp"
+UPDATED_FILES_PATH = BUNDLE_PARSER_DIR / "updated_files.txt"
+PARSED_FILES_PATH = BUNDLE_PARSER_DIR / "parsed_files.txt"
 GRADLE_EXECUTABLE_NAME = "gradlew.bat" if sys.platform == "win32" else "gradlew"
 GRADLE_EXECUTABLE_PATH = BUNDLE_PARSER_DIR / GRADLE_EXECUTABLE_NAME
 REPOSITORY_FIELDS = (
@@ -63,6 +69,18 @@ FETCH_ERROR_SECTIONS = {
     "image": "Bundle image",
     "repo_metadata": "Repository metadata",
 }
+
+
+def extract_mpp_name(mpp_file: bytes) -> str | None:
+    with (
+        contextlib.suppress(Exception),
+        zipfile.ZipFile(io.BytesIO(mpp_file), "r") as zip_file,
+    ):
+        manifest_text = zip_file.read("META-INF/MANIFEST.MF").decode("utf-8")
+        for line in manifest_text.splitlines():
+            if line.startswith("Name:"):
+                return line.split(":", 1)[1].strip()
+    return None
 
 
 class BundleDownloads:
@@ -666,13 +684,16 @@ def fetch_all_repos(daily: bool = False, weekly: bool = False) -> None:
         print(f"{title}: {len(sorted_errors)} repositories")
         content = "\n".join(f"- {error}" for error in sorted_errors)
         summary_sections.append(
-            format_summary_section(title, content, len(errors[category]))
+            format_summary_section(
+                title, content, result_count=len(errors[category]), collapsed=True
+            )
         )
     append_step_summary("\n\n".join(summary_sections))
     print(f"Fetch completed. Updated {updated_count} targets.")
 
 
 def main() -> None:
+    load_dotenv(SCRIPTS_DIR / ".env")
     parser = argparse.ArgumentParser(description="Fetch Morphe patches bundles")
     parser.add_argument("--daily", action="store_true", help="Daily sync")
     parser.add_argument(

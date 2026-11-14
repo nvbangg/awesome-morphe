@@ -6,18 +6,14 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from email.message import Message
 from pathlib import Path
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 import pytest
 
 import fetch as bundle_fetch
-from common.utils import (
-    DEFAULT_BRANCHES,
-    build_raw_url,
-    load_json,
-    parse_repo_url,
-    save_json,
-)
+from common.config import DEFAULT_BRANCHES
+from common.files import load_json, save_json
+from common.repositories import build_raw_url, parse_repo_url
 
 PATCH_LIST_BARRIER_TIMEOUT_SECONDS = 5
 DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5
@@ -545,7 +541,7 @@ class TestBundleFetch:
         self.summary.assert_called_once()
         summary = self.summary.call_args.args[0]
         console = capsys.readouterr().out
-        assert "### Bundle metadata (1)" in summary
+        assert "<h3>Bundle metadata (1)" in summary
         assert summary.count("- https://") == 1
         assert "Bundle metadata: 1 repositories" in console
         assert "https://github.com/owner/alpha" not in console
@@ -715,10 +711,8 @@ class TestBundleFetch:
                 not in self.fetch_request.call_args_list
             )
 
-    @pytest.mark.parametrize("result_count", (9, 10))
-    def test_error_groups_collapse_independently_at_ten_repositories(
-        self, result_count
-    ) -> None:
+    @pytest.mark.parametrize("result_count", (1, 10))
+    def test_fetch_error_groups_are_always_collapsed(self, result_count) -> None:
         repos = {
             f"https://github.com/owner/repo-{index}": {"main": None}
             for index in range(result_count + 1)
@@ -747,11 +741,14 @@ class TestBundleFetch:
         ):
             bundle_fetch.fetch_all_repos()
         summary = self.summary.call_args.args[0]
-        metadata, download = summary.split("### Bundle download")
-        assert "### Bundle metadata (1)" in metadata
-        assert "<details>" not in metadata
+        metadata, download = summary.split(
+            "\n\n<details>\n<summary><h3>Bundle download"
+        )
+        assert "<h3>Bundle metadata (1)" in metadata
+        assert metadata.count("<details>") == 1
         assert f"({result_count})" in download
-        assert ("<details>" in download) == (result_count >= 10)
+        assert "</h3></summary>" in download
+        assert summary.count("<details>") == 2
 
     def test_same_http_status_at_different_steps_keeps_both_branch_entries(
         self, capsys
@@ -769,8 +766,10 @@ class TestBundleFetch:
         assert "(main) Request failed (HTTP 403)" in summary
         assert "(dev) Request failed (HTTP 403)" in summary
         assert summary.count("- https://") == len(DEFAULT_BRANCHES)
-        assert "<details>" not in summary
-        metadata_content, download_content = summary.split("### Bundle download")
+        assert summary.count("<details>") == 2
+        metadata_content, download_content = summary.split(
+            "\n\n<details>\n<summary><h3>Bundle download"
+        )
         assert "(main) Request failed (HTTP 403)" in metadata_content
         assert "(dev) Request failed (HTTP 403)" not in metadata_content
         assert "(dev) Request failed (HTTP 403)" in download_content
@@ -1061,24 +1060,29 @@ class TestBundleFetch:
         assert load_json(self.repos_path) == self.initial_repos
 
     def test_missing_hash_header_is_not_a_missing_file(self) -> None:
-        with patch.object(bundle_fetch, "open_request") as open_url:
-            open_url.return_value.__enter__.return_value.getheader.return_value = None
-            with pytest.raises(ValueError, match="Missing `ETag`"):
-                bundle_fetch.get_remote_file_hash(
-                    self.url("main", "patches-bundle.json"), "github"
-                )
+        response = MagicMock()
+        response.__enter__.return_value.getheader.return_value = None
+        with (
+            patch.object(bundle_fetch, "open_request", return_value=response),
+            pytest.raises(ValueError, match="Missing `ETag`"),
+        ):
+            bundle_fetch.get_remote_file_hash(
+                self.url("main", "patches-bundle.json"), "github"
+            )
 
     @pytest.mark.parametrize("code", HTTP_UNAVAILABLE_CODES)
     def test_hash_request_preserves_http_errors_for_the_caller(self, code) -> None:
         url = self.url("main", "patches-bundle.json")
-        with patch.object(
-            bundle_fetch,
-            "open_request",
-            side_effect=self.http_error(url, code),
+        with (
+            patch.object(
+                bundle_fetch,
+                "open_request",
+                side_effect=self.http_error(url, code),
+            ),
+            pytest.raises(urllib.error.HTTPError) as raised,
         ):
-            with pytest.raises(urllib.error.HTTPError) as raised:
-                bundle_fetch.get_remote_file_hash(url, "github")
-            assert raised.value.code == code
+            bundle_fetch.get_remote_file_hash(url, "github")
+        assert raised.value.code == code
 
     def test_parser_failure_stops_before_saving_repos(self) -> None:
         patch_url = self.url("main", "patches-list.json")
