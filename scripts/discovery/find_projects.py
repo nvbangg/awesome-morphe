@@ -12,12 +12,13 @@ from http.client import HTTPException
 from common.config import (
     CONCURRENCY,
     DEAD_LINK_HTTP_CODES,
+    HTTP_TIMEOUT_SECONDS,
     PROJECTS_DIR,
     README_REPOS_PATH,
     ROOT_DIR,
 )
 from common.files import load_lines
-from common.http import fetch, format_request_error, get_auth_headers, open_request
+from common.http import fetch, get_auth_headers
 from common.repositories import build_raw_url, parse_repo_url
 from common.summary import format_summary_section
 
@@ -39,7 +40,6 @@ PUSHED_WITHIN_DAYS = 30
 PAGE_SIZE = 100
 MAX_PAGES = 10
 PAGE_DELAY_SECONDS = 1
-HEAD_TIMEOUT = 5
 
 
 def build_date_filters() -> list[str]:
@@ -77,14 +77,14 @@ def build_user_query(user: str) -> str:
 def _file_exists(url: str) -> bool | None:
     request = urllib.request.Request(url, headers=get_auth_headers(url), method="HEAD")
     try:
-        with open_request(request, timeout=HEAD_TIMEOUT):
+        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS):
             return True
     except urllib.error.HTTPError as error:
         if error.code in DEAD_LINK_HTTP_CODES:
             return False
-        print(f"[-] Failed to check {url}: {format_request_error(error)}")
+        print(f"[-] Failed to check {url}: {error}")
     except (OSError, HTTPException, ValueError) as error:
-        print(f"[-] Failed to check {url}: {format_request_error(error)}")
+        print(f"[-] Failed to check {url}: {error}")
     return None
 
 
@@ -101,8 +101,7 @@ def is_valid_candidate(repo: dict) -> bool:
 
 def matches_filter_criteria(repo: dict) -> bool:
     owner = repo.get("full_name", "").split("/")[0].lower()
-    is_target_user = owner in {user.lower() for user in TARGET_USERS}
-    if is_target_user:
+    if owner in {user.lower() for user in TARGET_USERS}:
         return True
 
     repo_name = repo.get("name", "")
@@ -266,7 +265,7 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
     return format_summary_section(
         "New projects",
         "\n\n".join(summary_sections),
-        result_count=len(repos),
+        len(repos),
         collapsed=True,
     )
 

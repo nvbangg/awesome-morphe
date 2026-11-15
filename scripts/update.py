@@ -111,11 +111,11 @@ def main() -> int:
     args = parser.parse_args()
     mode = "weekly" if args.weekly else "daily" if args.daily else "default"
 
-    repos_data = load_json(REPOS_JSON_PATH, {})
-    existing_hashes = load_json(HASHES_PATH, {})
-    existing_history = load_json(HISTORY_PATH, {})
-    custom_data = load_json(CUSTOM_JSON_PATH, {})
-    existing_bundles_data = load_json(BUNDLES_JSON_PATH, {})
+    repos_data = load_json(REPOS_JSON_PATH)
+    existing_hashes = load_json(HASHES_PATH)
+    existing_history = load_json(HISTORY_PATH)
+    custom_data = load_json(CUSTOM_JSON_PATH)
+    existing_bundles_data = load_json(BUNDLES_JSON_PATH)
     existing_bundles = {
         build_repo_url(bundle.get("source"), bundle.get("repo")): bundle
         for bundle in existing_bundles_data.get("bundles", [])
@@ -172,7 +172,7 @@ def main() -> int:
     gplay_scrape.process(apps_dict, mode)
     official_ranks = {
         repo_url.lower(): bundle.get("hotRank")
-        for bundle in load_json(OFFICIAL_BUNDLES_PATH, {}).get("bundles", [])
+        for bundle in load_json(OFFICIAL_BUNDLES_PATH).get("bundles", [])
         if (repo := bundle.get("repo"))
         and (repo_url := build_repo_url(bundle.get("source"), repo))
     }
@@ -201,13 +201,13 @@ def main() -> int:
             return (1, 0, -stars, -updated_at, name, repo_lower)
         return (2, 0, -updated_at, -stars, name, repo_lower)
 
-    hot_ranked_keys = sorted(bundle_sources.keys(), key=get_bundle_sort_key)
+    hot_ranked_keys = sorted(bundle_sources, key=get_bundle_sort_key)
     bundle_hot_ranks = {
         key: rank_index for rank_index, key in enumerate(hot_ranked_keys)
     }
 
     sorted_keys = sorted(
-        bundle_sources.keys(),
+        bundle_sources,
         key=lambda sort_key: (
             existing_bundles.get(sort_key, {}).get(
                 "firstSeen", bundle_sources[sort_key].get("updatedAt", 0)
@@ -362,7 +362,7 @@ def main() -> int:
             format_summary_section(
                 "Patch list",
                 "\n".join(f"- {error}" for error in sorted_errors),
-                result_count=len(sorted_errors),
+                len(sorted_errors),
                 collapsed=True,
             )
         )
@@ -376,7 +376,7 @@ def main() -> int:
             format_summary_section(
                 "Incomplete Apps",
                 "\n".join(sorted_incomplete_apps),
-                result_count=len(sorted_incomplete_apps),
+                len(sorted_incomplete_apps),
                 collapsed=True,
             )
         )

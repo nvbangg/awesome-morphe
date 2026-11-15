@@ -69,8 +69,7 @@ def strip_patch(patch: dict, discovered_names: dict[str, str]) -> dict | None:
         output["description"] = desc
     if patch.get("isPreRelease"):
         output["isPreRelease"] = True
-    default_val = patch.get("default", patch.get("use", True))
-    if default_val is False:
+    if patch.get("default", patch.get("use", True)) is False:
         output["default"] = False
 
     if options := patch.get("options"):
@@ -137,7 +136,7 @@ def parse_patches_list(
     raw_list = raw_patches_data.get("patches")
     if not isinstance(raw_list, list):
         return None, "Invalid data"
-    if len(raw_list) == 0:
+    if not raw_list:
         return None, "No patches found"
 
     valid_patches = []
@@ -181,8 +180,6 @@ def load_branch_data(
         return None, None, None, None
     bundle_file = BUNDLES_DIR / f"{file_prefix}~{branch}.json"
     list_file = PATCHES_DIR / f"{file_prefix}~{branch}.json"
-    if not bundle_file.exists():
-        return None, None, None, None
     bundle = load_json(bundle_file)
     download_url = bundle.get("download_url") if isinstance(bundle, dict) else None
     if not isinstance(download_url, str) or not download_url:
@@ -194,8 +191,8 @@ def load_branch_data(
         patches, reason = parse_patches_list(
             raw,
             discovered_names,
-            is_dev_branch=is_dev_branch,
-            main_patch_names=main_patch_names,
+            is_dev_branch,
+            main_patch_names,
         )
     except (AttributeError, TypeError, ValueError):
         return None, None, None, "Invalid data"
@@ -251,8 +248,8 @@ def process(
             "dev",
             bool(dev_sha),
             dev_names,
-            is_dev_branch=True,
-            main_patch_names=main_patch_names,
+            True,
+            main_patch_names,
         )
         branch_errors = [
             (branch, reason)
@@ -375,11 +372,10 @@ def process(
         ):
             app_first_seen_map[PACKAGE_UNIVERSAL] = now_ms
 
-        sorted_apps = sorted(current_apps_in_bundle)
         source_entry["patches"] = final_patches
         source_entry["appFirstSeen"] = {
             package_name: app_first_seen_map[package_name]
-            for package_name in sorted_apps
+            for package_name in sorted(current_apps_in_bundle)
             if package_name in app_first_seen_map
         }
 
@@ -425,7 +421,6 @@ def cleanup_orphan_files(repos_data: dict) -> None:
         for branch in DEFAULT_BRANCHES
     }
     for directory in (BUNDLES_DIR, PATCHES_DIR):
-        if directory.exists():
-            for filepath in directory.glob("*.json"):
-                if filepath.name not in target_files:
-                    filepath.unlink()
+        for filepath in directory.glob("*.json"):
+            if filepath.name not in target_files:
+                filepath.unlink()
