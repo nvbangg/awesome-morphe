@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from dotenv import load_dotenv
 
-from common.config import BUNDLE_SOURCES_DIR, REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR
+from common.constants import BUNDLE_SOURCES_DIR, REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR
 from common.files import load_json, save_json
 from common.http import HTTP_CLIENT
 from common.models import REPOSITORIES
@@ -39,14 +39,6 @@ def _run_providers() -> list[str]:
             if warning_message:
                 warnings.append(warning_message)
     return warnings
-
-
-def _load_provider_files() -> list[dict]:
-    return [
-        data
-        for provider in PROVIDERS
-        if (data := load_provider_sources(BUNDLE_SOURCES_DIR / f"{provider}.json"))
-    ]
 
 
 def _merge(provider_files: list[dict]) -> dict:
@@ -99,7 +91,11 @@ def main(argv: list[str] | None = None) -> int:
 
     warnings = _run_providers()
     print()
-    provider_files = _load_provider_files()
+    provider_files = [
+        data
+        for provider in PROVIDERS
+        if (data := load_provider_sources(BUNDLE_SOURCES_DIR / f"{provider}.json"))
+    ]
     if not provider_files:
         message = "No usable provider files found; discovery stopped"
         print(message)

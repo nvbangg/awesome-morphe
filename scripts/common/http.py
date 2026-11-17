@@ -4,7 +4,11 @@ from typing import Any
 
 import httpx2
 
-from common.config import DEAD_LINK_HTTP_CODES, HTTP_TIMEOUT_SECONDS, PROJECT_USER_AGENT
+from common.constants import (
+    DEAD_LINK_HTTP_CODES,
+    HTTP_TIMEOUT_SECONDS,
+    PROJECT_USER_AGENT,
+)
 
 HTTP_CLIENT = httpx2.Client(timeout=HTTP_TIMEOUT_SECONDS, follow_redirects=True)
 
@@ -60,19 +64,18 @@ def request(
 def fetch(
     url: str,
     headers: dict[str, str] | None = None,
-    timeout: int = HTTP_TIMEOUT_SECONDS,
     as_json: bool = False,
     binary: bool = False,
 ) -> Any:
-    response = request("GET", url, headers, timeout=timeout)
+    response = request("GET", url, headers)
     if binary:
         return response.content
     return response.json() if as_json else response.text
 
 
-def check_link_status(url: str, timeout: int = HTTP_TIMEOUT_SECONDS) -> dict:
+def check_link_status(url: str) -> dict:
     try:
-        response = request("GET", url, timeout=timeout)
+        response = request("GET", url)
         final_url = str(response.url).rstrip("/")
         original_url = str(httpx2.URL(url)).rstrip("/")
         if final_url != original_url:
