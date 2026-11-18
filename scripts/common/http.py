@@ -18,16 +18,13 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
     parsed_url = urllib.parse.urlparse(url)
     hostname = parsed_url.hostname or ""
     is_github = any(
-        hostname == domain or hostname.endswith(f".{domain}")
-        for domain in ("github.com", "githubusercontent.com")
+        hostname == domain or hostname.endswith(f".{domain}") for domain in ("github.com", "githubusercontent.com")
     )
     is_gitlab = hostname == "gitlab.com"
 
     if "user-agent" not in result_headers:
         result_headers["User-Agent"] = (
-            PROJECT_USER_AGENT
-            if is_github or is_gitlab
-            else "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            PROJECT_USER_AGENT if is_github or is_gitlab else "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         )
 
     if parsed_url.scheme != "https" or "authorization" in result_headers:
@@ -52,30 +49,24 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
 
 
 def request(
-    method: str, url: str, headers: dict[str, str] | None = None, **kwargs: Any
-) -> httpx2.Response:
-    response = HTTP_CLIENT.request(
-        method, url, headers=get_auth_headers(url, headers), **kwargs
-    )
-    response.raise_for_status()
-    return response
-
-
-def fetch(
     url: str,
     headers: dict[str, str] | None = None,
-    as_json: bool = False,
-    binary: bool = False,
-) -> Any:
-    response = request("GET", url, headers)
-    if binary:
-        return response.content
-    return response.json() if as_json else response.text
+    method: str = "GET",
+    **kwargs: Any,
+) -> httpx2.Response:
+    response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
+    if not response.is_success:
+        raise httpx2.HTTPStatusError(
+            f"HTTP Error {response.status_code}: {response.reason_phrase}",
+            request=response.request,
+            response=response,
+        )
+    return response
 
 
 def check_link_status(url: str) -> dict:
     try:
-        response = request("GET", url)
+        response = request(url)
         final_url = str(response.url).rstrip("/")
         original_url = str(httpx2.URL(url)).rstrip("/")
         if final_url != original_url:
