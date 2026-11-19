@@ -35,6 +35,22 @@ class SourceConfig(TypedDict, total=False):
     request: str
 
 
+@with_config(strict=True, extra="allow")
+class ProjectLists(TypedDict):
+    readmeRepos: list[NonEmptyString]
+    readmeLinks: list[NonEmptyString]
+    newRepos: list[NonEmptyString]
+    excludedRepos: list[NonEmptyString]
+
+
+@with_config(strict=True)
+class UpdateState(TypedDict):
+    lastDaily: NotRequired[str]
+    lastWeek: NotRequired[str]
+    appHashes: dict[str, dict[str, str]]
+    history: dict[str, dict[str, list[str]]]
+
+
 @with_config(strict=True)
 class BundleSource(TypedDict):
     source: NonEmptyString
@@ -54,6 +70,7 @@ class JmanSource(TypedDict):
 
 @with_config(strict=True, extra="allow")
 class RepositoryState(TypedDict, total=False):
+    enabled: bool
     main: str | None
     dev: str | None
     image: str | None
@@ -63,6 +80,13 @@ class RepositoryState(TypedDict, total=False):
     stars: int
     isArchived: bool
     renamedTo: str
+
+
+@with_config(strict=True)
+class RepositoryRegistry(TypedDict):
+    repositories: dict[str, RepositoryState]
+    providers: dict[str, list[NonEmptyString]]
+    renames: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], NonEmptyString]
 
 
 @with_config(strict=True)
@@ -94,10 +118,10 @@ BUNDLE_MANIFEST = TypeAdapter(BundleManifest)
 PATCH = TypeAdapter(Patch)
 PATCH_LIST = TypeAdapter(PatchList)
 SOURCES = TypeAdapter(dict[str, SourceConfig])
+PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
 JMAN_SOURCES = TypeAdapter(dict[str, OnErrorOmit[JmanSource]])
-REPOSITORIES = TypeAdapter(dict[str, RepositoryState])
-APP_HASHES = TypeAdapter(dict[str, dict[str, str]], config={"strict": True})
-HISTORY = TypeAdapter(dict[str, dict[str, list[str]]], config={"strict": True})
+REPOSITORIES = TypeAdapter(RepositoryRegistry)
+UPDATE_STATE = TypeAdapter(UpdateState)
 GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)
