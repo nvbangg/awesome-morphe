@@ -689,6 +689,19 @@ class TestBundleFetch:
         self.fetch_request.assert_any_call(self.url("dev", "patches-list.json"))
         assert (self.mpp_dir / "github-1-dev.mpp").is_file()
 
+    def test_skipped_metadata_still_fetches_bundle_and_preserves_custom(self) -> None:
+        url = "https://github.com/owner/alpha"
+        save_json(self.discovery_path, {"providers": {}, "repositories": {url: {"id": "github:1", "revancedStars": 5}}})
+        with (
+            patch.object(bundle_fetch, "REPO_GROUPS", 2),
+            patch.object(bundle_fetch, "fetch_repo_details", side_effect=AssertionError("Metadata not scheduled")),
+        ):
+            assert bundle_fetch.fetch_all_repos(False, 4) == 1
+        saved = load_json(self.repos_path)["github:1"]
+        assert saved["main"] == "main-new"
+        assert saved["revancedStars"] == 5
+        self.fetch_request.assert_any_call(self.bundle_data["download_url"])
+
     def test_new_empty_repository_entry_is_fetched(self) -> None:
         self.save_repos({})
         bundle_fetch.fetch_all_repos()
@@ -698,6 +711,101 @@ class TestBundleFetch:
 
 
 class TestRepositoryMetadataRefresh:
+    def test_conditional_metadata_reuses_cache_and_detects_reused_url(self, block_network, monkeypatch) -> None:
+        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+        url = "https://github.com/owner/repo"
+        discovered = {url: {}}
+        existing = {}
+        block_network.side_effect = [
+            httpx2.Response(
+                200, headers={"ETag": 'W/"first"'}, json={"id": 1, "full_name": "owner/repo", "stargazers_count": 8}
+            ),
+            httpx2.Response(304),
+            httpx2.Response(200, json={"id": 2, "full_name": "owner/repo", "stargazers_count": 3}),
+        ]
+        current, warnings, failed = bundle_fetch.refresh_repo_metadata(
+            discovered, existing, bundle_fetch.RepositoryDetails(discovered, existing)
+        )
+        assert discovered[url] == {"id": "github:1", "etag": 'W/"first"'}
+        assert current["github:1"]["stars"] == 8
+        current["github:1"]["main"] = "saved"
+        cached, warnings, failed = bundle_fetch.refresh_repo_metadata(
+            discovered, current, bundle_fetch.RepositoryDetails(discovered, current)
+        )
+        assert cached == current
+        assert not warnings and not failed
+        replaced, warnings, failed = bundle_fetch.refresh_repo_metadata(
+            discovered, cached, bundle_fetch.RepositoryDetails(discovered, cached)
+        )
+        assert discovered[url] == {"id": "github:2"}
+        assert set(replaced) == {"github:2"}
+        assert replaced["github:2"]["stars"] == 3
+        assert "main" not in replaced["github:2"]
+        assert not warnings and not failed
+        assert [request.args[0].headers.get("If-None-Match") for request in block_network.call_args_list] == [
+            None,
+            'W/"first"',
+            'W/"first"',
+        ]
+        assert all(
+            request.args[0].headers["Authorization"] == "Bearer test-token" for request in block_network.call_args_list
+        )
+
+    @pytest.mark.parametrize("alias_status", (200, 404, "timeout", "invalid"))
+    @pytest.mark.parametrize("reverse", (False, True))
+    def test_cached_alias_does_not_override_fresh_metadata_or_clear_hash(
+        self, alias_status, reverse, block_network
+    ) -> None:
+        cached_url = "https://github.com/owner/old"
+        alias_url = "https://github.com/owner/new"
+        discovered = {cached_url: {"id": "github:1", "etag": '"old"'}, alias_url: {"id": "github:1", "etag": '"new"'}}
+        if reverse:
+            discovered = dict(reversed(discovered.items()))
+        existing = {"github:1": {"repo": "owner/new", "stars": 5, "main": "saved", "isArchived": True}}
+
+        def respond(request):
+            if request.url.path.endswith("/old"):
+                assert request.headers["If-None-Match"] == '"old"'
+                return httpx2.Response(304)
+            assert request.headers["If-None-Match"] == '"new"'
+            if alias_status == "timeout":
+                raise httpx2.ReadTimeout("timed out", request=request)
+            if alias_status == "invalid":
+                return httpx2.Response(200, headers={"ETag": '"invalid"'}, json={"id": 1})
+            return httpx2.Response(
+                alias_status,
+                headers={"ETag": '"changed"'},
+                json={"id": 1, "full_name": "Owner/New", "stargazers_count": 10, "archived": False},
+            )
+
+        block_network.side_effect = respond
+        cache = bundle_fetch.RepositoryDetails(discovered, existing)
+        actual, warnings, failed = bundle_fetch.refresh_repo_metadata(discovered, existing, cache)
+        assert actual["github:1"]["main"] == "saved"
+        assert not failed
+        if alias_status == 200:
+            assert actual["github:1"]["repo"] == "Owner/New"
+            assert actual["github:1"]["stars"] == 10
+            assert "isArchived" not in actual["github:1"]
+            assert not warnings
+            assert discovered[alias_url]["etag"] == '"changed"'
+        else:
+            assert actual == existing
+            assert warnings
+            assert discovered[alias_url]["etag"] == '"new"'
+        assert cache.get(cached_url)["id"] == "github:1"
+        assert block_network.call_count == 2
+
+    @pytest.mark.parametrize("existing", ({}, {"github:1": {}}))
+    def test_etag_without_cached_metadata_uses_unconditional_request(self, existing, block_network) -> None:
+        url = "https://github.com/owner/repo"
+        discovered = {url: {"id": "github:1", "etag": '"stale"'}}
+        block_network.side_effect = None
+        block_network.return_value = httpx2.Response(200, json={"id": 1, "full_name": "owner/repo"})
+        bundle_fetch.refresh_repo_metadata(discovered, existing, bundle_fetch.RepositoryDetails(discovered, existing))
+        assert "If-None-Match" not in block_network.call_args.args[0].headers
+        assert discovered[url] == {"id": "github:1"}
+
     @pytest.mark.parametrize("config", ({}, {"revancedStars": 5}, {"enabled": False, "revancedStars": 5}))
     def test_aliases_merge_by_id_and_later_config_replaces_previous(self, config) -> None:
         old_url = "https://github.com/owner/old"
@@ -841,3 +949,55 @@ class TestRepositoryMetadataRefresh:
             assert "(0/0)" in report
             assert url not in report
             assert "owner/new" not in report
+
+
+@pytest.mark.parametrize(
+    "groups,partitions,missing_group",
+    ((2, ((2, 4, 6), (1, 3, 5)), 1), (3, ((3, 6), (1, 4), (2, 5)), 0), (4, ((4,), (1, 5), (2, 6), (3,)), 3)),
+)
+def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
+    groups, partitions, missing_group, monkeypatch
+) -> None:
+    monkeypatch.setattr(bundle_fetch, "REPO_GROUPS", groups)
+    existing = {
+        f"github:{number}": {"repo": f"owner/repo-{number}", "main": "saved", "stars": 1} for number in range(1, 7)
+    }
+    registry: dict[str, dict] = {
+        f"https://github.com/owner/repo-{number}": {"id": f"github:{number}"} for number in range(1, 7)
+    }
+    registry.update(
+        {
+            "https://github.com/owner/alias": {"id": "github:2", "revancedStars": 5},
+            "https://github.com/owner/missing": {"id": "github:99"},
+            "https://github.com/owner/new": {},
+            "https://github.com/owner/disabled": {"id": "github:7", "enabled": False},
+            "https://gitlab.com/group/repo": {"id": "gitlab:1"},
+        }
+    )
+
+    for group, partition in [(None, tuple(range(1, 7))), *enumerate(partitions)]:
+        discovered = {url: dict(entry) for url, entry in registry.items()}
+
+        def lookup(url):
+            repo_id = registry[url].get("id", "github:100")
+            return {"id": repo_id, "full_name": url.split(".com/", 1)[1], "stars": 10}
+
+        with patch.object(bundle_fetch, "fetch_repo_details", side_effect=lookup) as request:
+            actual, warnings, failed = bundle_fetch.refresh_repo_metadata(
+                discovered, existing, bundle_fetch.RepositoryDetails(discovered, existing), group
+            )
+        selected_ids = {f"github:{number}" for number in partition} | {"gitlab:1"}
+        expected_urls = {url for url, entry in registry.items() if entry.get("id") in selected_ids}
+        expected_urls.add("https://github.com/owner/new")
+        if group is None or group == missing_group:
+            expected_urls.add("https://github.com/owner/missing")
+        assert {call.args[0] for call in request.call_args_list} == expected_urls
+        assert not warnings and not failed
+        assert set(existing) <= actual.keys()
+        for number in range(1, 7):
+            assert actual[f"github:{number}"]["main"] == "saved"
+            assert actual[f"github:{number}"]["stars"] == (10 if number in partition else 1)
+        assert actual["github:2"]["revancedStars"] == 5
+        assert actual["github:7"]["enabled"] is False
+        assert ("github:99" in actual) == (group is None or group == missing_group)
+        assert discovered["https://github.com/owner/new"]["id"] == "github:100"
