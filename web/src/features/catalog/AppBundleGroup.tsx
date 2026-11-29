@@ -6,7 +6,7 @@ import { RepoLink } from "@/components/common/RepoLink";
 import { isAllPatchesPreRelease } from "@/features/catalog/helpers";
 import { PatchItemRow } from "@/features/catalog/PatchItemRow";
 import type { BundleGroupData } from "@/features/catalog/search";
-import { formatDate, isNew } from "@/lib/formatters";
+import { isNew } from "@/lib/formatters";
 
 interface AppBundleGroupProps {
 	group: BundleGroupData;
@@ -46,14 +46,13 @@ export function AppBundleGroup({
 		(displayPackage ? group.bundleMeta.appUpdates?.[displayPackage] : null) ??
 		group.bundleMeta.updatedAt;
 
-	const dateBadge = updatedAt > 0 && (
+	const dateBadge = (
 		<Badge
 			className="relative z-20"
 			variant="updated"
+			value={updatedAt}
 			href={group.bundleMeta.changelogUrl}
-		>
-			{formatDate(updatedAt)}
-		</Badge>
+		/>
 	);
 
 	return (

@@ -1,5 +1,16 @@
 import { UI_NEW_BADGE_MS } from "@/constants";
 
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+const DAYS_PER_MONTH = 30;
+const DAYS_PER_YEAR = 365;
+const relativeDayFormatter = new Intl.RelativeTimeFormat("en", {
+	numeric: "auto",
+	style: "narrow",
+});
+const relativeDateFormatter = new Intl.RelativeTimeFormat("en", {
+	numeric: "always",
+	style: "narrow",
+});
 const compactFormatter = new Intl.NumberFormat("en-US", {
 	notation: "compact",
 	maximumFractionDigits: 1,
@@ -21,11 +32,20 @@ export function isNew(firstSeen: number | undefined | null): boolean {
 	return Date.now() - firstSeen <= UI_NEW_BADGE_MS;
 }
 
-export function formatDate(timestamp: number | undefined | null): string {
+export function formatRelativeDate(
+	timestamp: number | undefined | null,
+): string {
 	if (!timestamp || timestamp <= 0) return "";
-	return new Date(timestamp).toLocaleDateString(undefined, {
-		year: "numeric",
-		month: "short",
-		day: "numeric",
-	});
+	const daysAgo = Math.max(0, (Date.now() - timestamp) / DAY_IN_MS);
+	if (daysAgo < DAYS_PER_MONTH)
+		return relativeDayFormatter.format(-Math.floor(daysAgo), "day");
+	if (daysAgo < DAYS_PER_YEAR)
+		return relativeDateFormatter.format(
+			-Math.floor(daysAgo / DAYS_PER_MONTH),
+			"month",
+		);
+	return relativeDateFormatter.format(
+		-Math.floor(daysAgo / DAYS_PER_YEAR),
+		"year",
+	);
 }

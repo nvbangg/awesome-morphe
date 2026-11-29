@@ -5,7 +5,6 @@ import { getBundleAppGroups } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useCopy } from "@/hooks/useCopy";
 import { useExpandedKeys } from "@/hooks/useExpandedKeys";
-import { formatDate } from "@/lib/formatters";
 import { BundleAppGroup } from "./BundleAppGroup";
 import { BundleModalHeader } from "./BundleModalHeader";
 
@@ -28,8 +27,6 @@ export function BundleDetail({
 
 	const bundleMeta = activeData.bundleMap[bundleKey.toLowerCase()];
 
-	const formattedDate = formatDate(bundleMeta.updatedAt);
-
 	const appGroups = useMemo(
 		() => getBundleAppGroups(activeData, bundleKey, searchQuery, isWhatsNew),
 		[bundleKey, activeData, searchQuery, isWhatsNew],
@@ -45,10 +42,7 @@ export function BundleDetail({
 
 	return (
 		<>
-			<BundleModalHeader
-				bundleMeta={bundleMeta}
-				formattedDate={formattedDate}
-			/>
+			<BundleModalHeader bundleMeta={bundleMeta} />
 
 			<ModalBody>
 				<ModalSearchBar

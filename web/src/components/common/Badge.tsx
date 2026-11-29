@@ -8,7 +8,11 @@ import {
 	TriangleAlert,
 } from "lucide-react";
 import { MIN_DISPLAY_INSTALLS } from "@/constants";
-import { formatNumberCompact, formatStarCount } from "@/lib/formatters";
+import {
+	formatNumberCompact,
+	formatRelativeDate,
+	formatStarCount,
+} from "@/lib/formatters";
 
 type BadgeVariant =
 	| "new"
@@ -140,7 +144,7 @@ export function Badge({
 		);
 	}
 
-	if (variant === "updated") {
+	if (variant === "updated" && value !== undefined && value > 0) {
 		const Tag = href ? "a" : "span";
 		return (
 			<Tag
@@ -150,10 +154,10 @@ export function Badge({
 					href ? (e: React.MouseEvent) => e.stopPropagation() : undefined
 				}
 				className={`inline-flex items-center justify-center align-middle gap-1 px-2 py-1 text-xs font-semibold whitespace-nowrap text-primary border border-primary/20 rounded-full shrink-0 ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
-				title={title || "View Release Changelog"}
+				title={title || "View release changelog"}
 			>
 				<Calendar className="size-3.5 shrink-0" />
-				{children}
+				{formatRelativeDate(value)}
 			</Tag>
 		);
 	}
