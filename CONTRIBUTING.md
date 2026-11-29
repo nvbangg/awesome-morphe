@@ -111,18 +111,18 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 
 [`main.py`](./scripts/main.py) is the single CLI entry point for normal or daily sync and individual tasks. It automatically loads `scripts/.env`, overriding inherited environment variables for the script and its child processes.
 
-| Command | Purpose |
-| --- | --- |
-| `uv run main.py` | Run normal sync |
-| `uv run main.py --daily` | Run daily sync |
-| `uv run main.py audit-readme` | Audit README repositories and links |
-| `uv run main.py find-projects` | Find new projects |
-| `uv run main.py discover` | Discover bundle sources |
-| `uv run main.py fetch` | Fetch bundle data |
-| `uv run main.py fetch --daily` | Fetch with daily checks |
-| `uv run main.py update` | Update catalog and app metadata |
+| Command                         | Purpose                                            |
+| ------------------------------- | -------------------------------------------------- |
+| `uv run main.py`                | Run normal sync                                    |
+| `uv run main.py --daily`        | Run daily sync                                     |
+| `uv run main.py audit-readme`   | Audit README repositories and links                |
+| `uv run main.py find-projects`  | Find new projects                                  |
+| `uv run main.py discover`       | Discover bundle sources                            |
+| `uv run main.py fetch`          | Fetch bundle data                                  |
+| `uv run main.py fetch --daily`  | Fetch with daily checks                            |
+| `uv run main.py update`         | Update catalog and app metadata                    |
 | `uv run main.py update --daily` | Update with daily refresh and changelog generation |
-| `uv run main.py telegram` | Send Telegram notification |
+| `uv run main.py telegram`       | Send Telegram notification                         |
 
 Use `uv run main.py --help` or `uv run main.py COMMAND --help` for available arguments.
 
@@ -230,13 +230,13 @@ Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false`
 
 ```json
 {
-  "https://github.com/owner/repo-to-add": {},
-  "https://gitlab.com/owner/repo-to-exclude": {
-    "enabled": false
-  },
-  "https://gitlab.com/disabled-owner": {
-    "enabled": false
-  }
+	"https://github.com/owner/repo-to-add": {},
+	"https://gitlab.com/owner/repo-to-exclude": {
+		"enabled": false
+	},
+	"https://gitlab.com/disabled-owner": {
+		"enabled": false
+	}
 }
 ```
 
@@ -288,7 +288,7 @@ Disabled repositories and bundles without valid branch data are skipped.
 
 Bundle names use `main`, then `dev`. Bundles without valid `main` data and dev-only patches are prereleases; apps are prerelease only if all their patches are.
 
-*History and bundle files use repository IDs to preserve data and prevent duplicate announcements when repositories are renamed or bundles return.*
+_History and bundle files use repository IDs to preserve data and prevent duplicate announcements when repositories are renamed or bundles return._
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
 
