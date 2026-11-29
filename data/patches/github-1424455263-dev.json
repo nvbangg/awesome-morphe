@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0-dev.1",
+  "version": "1.9.0-dev.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -206,6 +206,79 @@
           "required": true,
           "type": "kotlin.String",
           "default": "Zalo Clone",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom app icon",
+      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "customForeground",
+          "title": "Custom icon: foreground",
+          "description": "Adaptive icon foreground layer, 432x432 (108dp at xxxhdpi). Keep the art inside the centre 288x288.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customMonochrome",
+          "title": "Custom icon: monochrome",
+          "description": "Themed-icon silhouette (Android 13+), 432x432, white on transparent.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customNotification",
+          "title": "Custom icon: notification",
+          "description": "Status-bar notification icon, 96x96, white on transparent.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customBackgroundImage",
+          "title": "Custom icon: background image",
+          "description": "Adaptive icon background layer, 432x432. Set this or the background color, not both.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customBackgroundColor",
+          "title": "Custom icon: background color",
+          "description": "Solid adaptive icon background. Set this or the background image, not both.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
           "values": null
         }
       ]
@@ -564,6 +637,33 @@
     {
       "name": "Mark as read from notifications",
       "description": "Adds Mark as read to chat, reaction, message error and missed Zalo call notifications, and Mark all as read when two or more conversations have notifications. Read receipts follow the Hide read receipts setting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mute @All notifications",
+      "description": "Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
