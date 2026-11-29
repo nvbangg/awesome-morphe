@@ -8,13 +8,9 @@ import { isNew } from "@/lib/formatters";
 
 interface BundleModalHeaderProps {
 	bundleMeta: Bundle;
-	formattedDate: string;
 }
 
-export function BundleModalHeader({
-	bundleMeta,
-	formattedDate,
-}: BundleModalHeaderProps) {
+export function BundleModalHeader({ bundleMeta }: BundleModalHeaderProps) {
 	return (
 		<ModalHeader>
 			<div className="flex flex-row items-start justify-between gap-4 w-full">
@@ -43,11 +39,11 @@ export function BundleModalHeader({
 				</div>
 
 				<div className="hidden sm:flex items-center gap-2 shrink-0">
-					{bundleMeta.updatedAt > 0 && (
-						<Badge variant="updated" href={bundleMeta.changelogUrl}>
-							{formattedDate}
-						</Badge>
-					)}
+					<Badge
+						variant="updated"
+						value={bundleMeta.updatedAt}
+						href={bundleMeta.changelogUrl}
+					/>
 					{bundleMeta.deepLink && (
 						<AddToMorpheButton deepLink={bundleMeta.deepLink} />
 					)}
@@ -66,11 +62,11 @@ export function BundleModalHeader({
 			)}
 
 			<div className="flex sm:hidden items-center justify-between gap-3 mt-1 w-full">
-				{bundleMeta.updatedAt > 0 && (
-					<Badge variant="updated" href={bundleMeta.changelogUrl}>
-						{formattedDate}
-					</Badge>
-				)}
+				<Badge
+					variant="updated"
+					value={bundleMeta.updatedAt}
+					href={bundleMeta.changelogUrl}
+				/>
 				{bundleMeta.deepLink && (
 					<AddToMorpheButton
 						deepLink={bundleMeta.deepLink}

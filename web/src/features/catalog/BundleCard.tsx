@@ -3,7 +3,7 @@ import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepoLink } from "@/components/common/RepoLink";
 import type { Bundle } from "@/features/catalog/types";
-import { formatDate, isNew } from "@/lib/formatters";
+import { isNew } from "@/lib/formatters";
 
 interface BundleCardProps {
 	bundleItem: Bundle;
@@ -12,7 +12,6 @@ interface BundleCardProps {
 
 export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 	const { repoUrl, deepLink } = bundleItem;
-	const formattedDate = formatDate(bundleItem.updatedAt);
 
 	return (
 		<div className="relative isolate cursor-pointer p-5 md:p-4 flex flex-col gap-4 md:gap-3 border border-divider rounded-2xl transition-all hover:border-primary hover:shadow-md hover:-translate-y-0.5 h-full bg-card">
@@ -65,15 +64,12 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 
 			<div className="flex flex-wrap items-center justify-between gap-2 mt-auto w-full">
 				<div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-					{bundleItem.updatedAt > 0 && (
-						<Badge
-							className="relative z-20"
-							variant="updated"
-							href={bundleItem.changelogUrl}
-						>
-							{formattedDate}
-						</Badge>
-					)}
+					<Badge
+						className="relative z-20"
+						variant="updated"
+						value={bundleItem.updatedAt}
+						href={bundleItem.changelogUrl}
+					/>
 				</div>
 				<AddToMorpheButton
 					deepLink={deepLink}
