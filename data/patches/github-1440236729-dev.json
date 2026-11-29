@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0-dev.6",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Classic reply menu",
@@ -117,8 +117,38 @@
       "options": []
     },
     {
+      "name": "Retry iMessage send timeouts",
+      "description": "Retries a pending iMessage once after a native send timeout and adds a switch in OpenBubbles Settings → Morphe patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.openbubbles.messaging",
+          "name": "OpenBubbles",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 20002296,
+                "ARMEABI_V7A": 20002296
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "True app hiding",
-      "description": "Adds a Hidden apps toggle to the launcher settings. While enabled, the App page menu entry is removed and a 2-second hold on All apps opens it.",
+      "description": "Adds a switch under Manage hidden apps. While enabled, the App page menu entry is hidden and a 2-second hold on a category button or the All apps title opens Hidden apps.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -172,7 +202,7 @@
     },
     {
       "name": "Wear companion bridge",
-      "description": "Embeds the Wear companion in OpenBubbles, adds a background notification control, and retries native iMessage send timeouts once.",
+      "description": "Embeds the Wear companion in OpenBubbles and adds a background notification control.",
       "default": true,
       "category": null,
       "compatiblePackages": [
