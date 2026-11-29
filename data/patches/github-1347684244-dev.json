@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0-dev.4",
+  "version": "1.10.0-dev.5",
   "patches": [
     {
       "name": "Account switcher",
@@ -500,7 +500,7 @@
     },
     {
       "name": "Find Hub people on Android Auto",
-      "description": "Shows the people sharing their location with you on the Android Auto map, with their profile photo, like Home and Work. Use with a patch that puts Maps' own map on the car screen.",
+      "description": "Shows the people sharing their location with you on the Android Auto map, with their profile photo, like Home and Work. Use with a patch that puts Maps' own map on the car screen. With \"Show all map icons while navigating\", they also stay on the phone map during navigation.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -612,49 +612,6 @@
                 "ARMEABI_V7A": 160,
                 "X86_64": 160,
                 "X86": 160
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide ads and clutter fixes",
-      "description": "Fixes Dutch App Patches' \"Hide ads and clutter\": the Explore feed (\"Local vibe\") opening instead of hiding, and Ask Maps staying on. Patch in the same run.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#34A853",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.47.00.1022347503",
-              "versionCodes": {
-                "ARM64_V8A": 1068892333,
-                "ARMEABI_V7A": 1068892333,
-                "X86_64": 1068892333,
-                "X86": 1068892333
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.44.06.1006895251",
-              "versionCodes": {
-                "ARM64_V8A": 1068856906,
-                "ARMEABI_V7A": 1068856906,
-                "X86_64": 1068856906,
-                "X86": 1068856906
               },
               "isExperimental": false,
               "minSdk": null,
@@ -918,8 +875,41 @@
       "options": []
     },
     {
+      "name": "Native navigation for Android Auto",
+      "description": "26.44.06 only. Shows this patched Maps' own live map on Android Auto (and Gearslip / DriveDeck) with standard navigation controls, instead of the stock Maps app. Use with bearinmind's \"Bypass Play Services checks\", which stops Android Auto's signature check from crashing a re-signed Maps.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#34A853",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.44.06.1006895251",
+              "versionCodes": {
+                "ARM64_V8A": 1068856906,
+                "ARMEABI_V7A": 1068856906,
+                "X86_64": 1068856906,
+                "X86": 1068856906
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Navigation vehicle in all travel modes",
-      "description": "Shows the 3D vehicle you picked for driving (or your custom one) while navigating on foot, by bike, two-wheeler or taxi too, instead of the plain arrow.",
+      "description": "Shows the 3D vehicle you picked for driving (or your custom one) while navigating on foot, by bike, two-wheeler, taxi or transit too, instead of the plain arrow.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1026,6 +1016,52 @@
                 "ARMEABI_V7A": 419,
                 "X86_64": 419,
                 "X86": 419
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pokémon GO auto-catcher stats",
+      "description": "Shows your Pokémon GO auto-catcher's catches, spins and runaways in a small box like the speedometer, with a connection dot, on the phone and on Android Auto. Needs notification access, which Maps asks for on first launch.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#34A853",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.47.00.1022347503",
+              "versionCodes": {
+                "ARM64_V8A": 1068892333,
+                "ARMEABI_V7A": 1068892333,
+                "X86_64": 1068892333,
+                "X86": 1068892333
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.44.06.1006895251",
+              "versionCodes": {
+                "ARM64_V8A": 1068856906,
+                "ARMEABI_V7A": 1068856906,
+                "X86_64": 1068856906,
+                "X86": 1068856906
               },
               "isExperimental": false,
               "minSdk": null,
