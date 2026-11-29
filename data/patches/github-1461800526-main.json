@@ -3,84 +3,6 @@
   "version": "0.0.2",
   "patches": [
     {
-      "name": "Bypass PairIP license check",
-      "description": "Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check, its verdict handler and both block-page launchers so the patched app can open.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.jamworks.alwaysondisplay",
-          "name": "aodNotify",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#03A9F4",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "6.10",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass PairIP license check",
-      "description": "Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check, its verdict handler and both block-page launchers so the patched app can open.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "app.contentcam.android",
-          "name": "ContentCam",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#00BCD4",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "2.8.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass PairIP license check",
-      "description": "Required for re-signed builds: PairIP asks Google Play to license the app at startup and sends unlicensed installs to a Play Store block page. Disables that check at its entry point so the patched app can open.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.skylum.luminar",
-          "name": "Luminar",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#7C4DFF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.6",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Change installer source",
       "description": "Spoofs the installer source so the app appears to be installed from an app store. Required for Enable Pro to take effect \u2014 keep it on.",
       "default": true,
@@ -256,8 +178,60 @@
       ]
     },
     {
-      "name": "Disable PairIP protection",
-      "description": "Lets the patched app run: replaces PairIP's VM startup with harvested vault/handle data, removes the signature check and license dialog, installs the decrypted native libraries and runtime classes, and fixes camera streaming. DroidCam 10.0 only.",
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.jamworks.alwaysondisplay",
+          "name": "aodNotify",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#03A9F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "6.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "app.contentcam.android",
+          "name": "ContentCam",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00BCD4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -273,6 +247,32 @@
           "targets": [
             {
               "version": "10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables PairIP license verification, VM checks, and repeated background checks.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.skylum.luminar",
+          "name": "Luminar",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1131,7 +1131,7 @@
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks DroidCam Pro (HD/4K, no watermark, all options): the license verdict is forced to Pro and renews itself at every silent re-check. Requires 'Disable PairIP protection'. DroidCam 10.0 only.",
+      "description": "Unlocks DroidCam Pro (HD/4K, no watermark, all options): the license verdict is forced to Pro and renews itself at every silent re-check. Requires 'Disable PairIP license check'. DroidCam 10.0 only.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
