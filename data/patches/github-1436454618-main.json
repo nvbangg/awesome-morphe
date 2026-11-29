@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.2",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -283,6 +283,93 @@
       "options": []
     },
     {
+      "name": "Disable telemetry",
+      "description": "Stops Nova's telemetry and ad traffic at the source: the analytics consent gate that re-enables Firebase Analytics and Crashlytics, Amplitude (including Session Replay), the Novalytics raw-data upload, and the ad-mediation configuration fetch. Nothing the launcher does changes; for a fully offline launcher use the internet patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.teslacoilsw.launcher",
+          "name": "Nova Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E53935",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "90200 (9.0.2)",
+              "versionCodes": {
+                "ARM64_V8A": 90200,
+                "ARMEABI_V7A": 90200,
+                "X86_64": 90200,
+                "X86": 90200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable tracking",
+      "description": "Stops Projectivy's analytics events, Firebase Performance configuration, advertising-ID lookup and the Firebase Installations and Crashlytics settings requests.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spocky.projengmenu",
+          "name": "Projectivy Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F08029",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "4.74",
+              "versionCodes": {
+                "ARM64_V8A": 101,
+                "ARMEABI_V7A": 101,
+                "X86_64": 101,
+                "X86": 101
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.spocky.projengmenu",
+          "name": "Projectivy Launcher",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F08029",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "4.74",
+              "versionCodes": {
+                "ARM64_V8A": 101,
+                "ARMEABI_V7A": 101,
+                "X86_64": 101,
+                "X86": 101
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable Cloud Premium",
       "description": "Reports the Sleep Cloud subscription as active. Client side only; the backend may still refuse.",
       "default": false,
@@ -461,12 +548,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "90100 (9.0.1)",
+              "version": "90200 (9.0.2)",
               "versionCodes": {
-                "ARM64_V8A": 90100,
-                "ARMEABI_V7A": 90100,
-                "X86_64": 90100,
-                "X86": 90100
+                "ARM64_V8A": 90200,
+                "ARMEABI_V7A": 90200,
+                "X86_64": 90200,
+                "X86": 90200
               },
               "isExperimental": false,
               "minSdk": null,
@@ -736,6 +823,38 @@
       "options": []
     },
     {
+      "name": "Remove internet & tracking permissions",
+      "description": "Removes the INTERNET permission for an OS-enforced offline mode, together with the ad-tracking and licence-check permissions, and disables the Branch Search, Audience Network, FCM and Google Play Services measurement components.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.teslacoilsw.launcher",
+          "name": "Nova Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E53935",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "90200 (9.0.2)",
+              "versionCodes": {
+                "ARM64_V8A": 90200,
+                "ARMEABI_V7A": 90200,
+                "X86_64": 90200,
+                "X86": 90200
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Stockfish analysis",
       "description": "Stockfish 19 on your phone, offline (arm64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from Stockfish's GitHub, so it needs internet.",
       "default": true,
@@ -949,18 +1068,18 @@
           "packageName": "com.spocky.projengmenu",
           "name": "Projectivy Launcher",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#F08029",
           "signatures": null,
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
-              "version": "4.73",
+              "version": "4.74",
               "versionCodes": {
-                "ARM64_V8A": 98,
-                "ARMEABI_V7A": 98,
-                "X86_64": 98,
-                "X86": 98
+                "ARM64_V8A": 101,
+                "ARMEABI_V7A": 101,
+                "X86_64": 101,
+                "X86": 101
               },
               "isExperimental": false,
               "minSdk": null,
@@ -972,18 +1091,18 @@
           "packageName": "com.spocky.projengmenu",
           "name": "Projectivy Launcher",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKM",
           "appIconColor": "#F08029",
           "signatures": null,
-          "formFactor": "MOBILE",
+          "formFactor": "TV",
           "targets": [
             {
-              "version": "4.73",
+              "version": "4.74",
               "versionCodes": {
-                "ARM64_V8A": 98,
-                "ARMEABI_V7A": 98,
-                "X86_64": 98,
-                "X86": 98
+                "ARM64_V8A": 101,
+                "ARMEABI_V7A": 101,
+                "X86_64": 101,
+                "X86": 101
               },
               "isExperimental": false,
               "minSdk": null,

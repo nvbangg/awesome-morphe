@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-11T21:10:00",
-  "description": "## 0.3.1 (2026-11-11)\n\n### 🐞 Bug Fixes\n\n* **Cloudflare WARP while open:** opening YouTube sometimes left the home feed grey (loading placeholders) until the app was restarted. Connections the app opened in the first moment, before the VPN was up, were silently dropped inside the tunnel, so the app waited for its own timeout. They are now refused at once and the app retries through WARP.\n\nBuilt for YouTube 21.16.256 with Morphe Patches 1.45.0 and Spoof video streams = visionOS. Checked on the phone with interleaved cold starts: grey feed 3/13 before, 0/8 after.",
-  "download_url": "https://github.com/bennytsai1234/youtube-thread-ripper/releases/download/v0.3.1/patches-0.3.1.mpp",
+  "download_url": "https://github.com/bennytsai1234/youtube-thread-ripper/releases/download/v0.3.2/patches-0.3.2.mpp",
+  "created_at": "2026-11-29T23:30:00",
+  "description": "## 0.3.2 (2026-11-29)\n\n### 🐞 Bug Fixes\n\n* **Cloudflare WARP while open:** YouTube often showed loading placeholders for 7-10 s each time it came to the foreground, and videos barely loaded. Cloudflare refuses part of the connections to its WARP address (ICMP port unreachable, decided per connection), and each refused handshake waited 5 s for the next try. A refused handshake is now resent on a new connection the moment the refusal arrives.\n\nBuilt for YouTube 21.16.256 with Morphe Patches 1.45.0 and Spoof video streams = visionOS. Checked on the phone on mobile data: connected 7.5 s and 10.4 s after start before, 0.47 s after (one refusal).",
   "signature_download_url": "",
-  "version": "0.3.1"
+  "version": "0.3.2"
 }
