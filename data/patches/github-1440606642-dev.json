@@ -1,5 +1,5 @@
 {
-    "version": "1.3.0-dev.8",
+    "version": "1.3.0-dev.9",
     "patches": [
         {
             "name": "Auto-skip",
@@ -57,7 +57,7 @@
         },
         {
             "name": "Auto-skip (experimental)",
-            "description": "Automatically presses Skip Intro and Skip Recap for you, so a binge does not stop to wait. Each can be turned off on its own. Experimental: the hook is in place and correct, but the skip has not yet been confirmed on a device, because Netflix's protected player hides its own screen from automated checks.",
+            "description": "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its own. Experimental and not yet confirmed on a device.",
             "default": false,
             "category": "Playback",
             "compatiblePackages": [
@@ -2130,6 +2130,37 @@
                     "values": null
                 }
             ]
+        },
+        {
+            "name": "Block analytics & tracking",
+            "description": "Stops Libby's Firebase session reporting. Crash reporting stays on.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.overdrive.mobile.android.libby",
+                    "name": "Libby",
+                    "description": "OverDrive's Libby library e-book and audiobook app.",
+                    "apkFileType": "APK",
+                    "appIconColor": "#A61C49",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.6.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 960000,
+                                "ARMEABI_V7A": 960000,
+                                "X86_64": 960000,
+                                "X86": 960000
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
         },
         {
             "name": "Block analytics & tracking",
@@ -4834,7 +4865,7 @@
         },
         {
             "name": "Browse hidden categories",
-            "description": "Adds a searchable list of Netflix's hidden genre categories (the netflix.com/browse/genre codes) and opens any of them inside the app, plus an optional \"Surprise me\" that opens a random one. Choose the entry points: a \"Hidden Categories\" launcher icon, a categories shortcut, and/or a Surprise me shortcut on the Netflix icon.",
+            "description": "Adds a searchable list of Netflix's hidden genre categories and opens any of them in the app, plus an optional \"Surprise me\" that opens a random one.",
             "default": false,
             "category": "Interface",
             "compatiblePackages": [
@@ -4905,7 +4936,7 @@
         },
         {
             "name": "Bypass tamper protection",
-            "description": "Keeps a patched (re-signed) Netflix build from killing its own process a few seconds after launch. Loads a bundled in-process native hook that blocks the fatal signal Netflix's native integrity guard raises against itself, so the app runs and plays normally, with no root. Required for any other Netflix patch to take effect.",
+            "description": "Keeps a re-signed Netflix build from killing its own process shortly after launch, with no root. Required for any other Netflix patch to take effect.",
             "default": true,
             "category": "Setup",
             "compatiblePackages": [
@@ -6450,6 +6481,37 @@
                                 "X86": 6020000
                             },
                             "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Disable Pairip license check",
+            "description": "Lets the re-signed app start by passing Pairip's license check and skipping its error dialog.",
+            "default": true,
+            "category": "Setup",
+            "compatiblePackages": [
+                {
+                    "packageName": "it.mirko.beta",
+                    "name": "Beta Maniac",
+                    "description": "The Beta Maniac app-discovery app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#FF5722",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "0.17.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 161,
+                                "ARMEABI_V7A": 161,
+                                "X86_64": 161,
+                                "X86": 161
+                            },
+                            "isExperimental": false,
                             "minSdk": null,
                             "description": null
                         }
@@ -9897,7 +9959,7 @@
         },
         {
             "name": "Do not exit the player when paused (experimental)",
-            "description": "Stops Netflix from closing the video player after a few minutes of being paused, so a paused title stays open until you resume it. This keeps your place in downloaded titles, which otherwise have no resume marker once the player closes. Experimental and not yet confirmed on a device.",
+            "description": "Stops Netflix from closing the video player after a few minutes paused, so a paused title stays open until you resume it. Experimental and not yet confirmed on a device.",
             "default": false,
             "category": "Playback",
             "compatiblePackages": [
@@ -10552,6 +10614,58 @@
             "category": "Setup",
             "compatiblePackages": [
                 {
+                    "packageName": "it.mirko.beta",
+                    "name": "Beta Maniac",
+                    "description": "The Beta Maniac app-discovery app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#FF5722",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "0.17.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 161,
+                                "ARMEABI_V7A": 161,
+                                "X86_64": 161,
+                                "X86": 161
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "cloneApp",
+                    "title": "Clone app",
+                    "description": "Installs the patched app beside the stock app. When off, the patched app keeps Beta Maniac's package name, and the stock app has to be uninstalled first.",
+                    "required": true,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "packageName",
+                    "title": "Package name",
+                    "description": "Package name to install the patched app under when Clone app is on.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": "app.mobilestream.betamaniac",
+                    "values": {
+                        "Default": "app.mobilestream.betamaniac"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "GmsCore support",
+            "description": "Signs in with Google through GmsCore instead of Google Play services.",
+            "default": false,
+            "category": "Setup",
+            "compatiblePackages": [
+                {
                     "packageName": "com.c51",
                     "name": "Checkout 51",
                     "description": "The Checkout 51 grocery cash back app.",
@@ -10821,6 +10935,105 @@
                     "default": "app.mobilestream.flipp",
                     "values": {
                         "Default": "app.mobilestream.flipp"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "GmsCore support",
+            "description": "Signs in with Google through GmsCore instead of Google Play services.",
+            "default": false,
+            "category": "Setup",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.drama.free",
+                    "name": "FreeDrama",
+                    "description": "The FreeDrama short-drama app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#E60029",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "6.2.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 6020000,
+                                "ARMEABI_V7A": 6020000,
+                                "X86_64": 6020000,
+                                "X86": 6020000
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "cloneApp",
+                    "title": "Clone app",
+                    "description": "Installs the patched app beside the stock app. When off, the patched app keeps FreeDrama's package name, and the stock app has to be uninstalled first.",
+                    "required": true,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "packageName",
+                    "title": "Package name",
+                    "description": "Package name to install the patched app under when Clone app is on.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": "app.mobilestream.freedrama",
+                    "values": {
+                        "Default": "app.mobilestream.freedrama"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "GmsCore support",
+            "description": "Signs in with Google through GmsCore instead of Google Play services.",
+            "default": false,
+            "category": "Setup",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.gowish.app",
+                    "name": "GoWish",
+                    "description": "The GoWish digital wishlist app. A React Native app, so its native code is in a separate part of the bundle: patch the Google Play copy with \"Use installed app\", or the full .apkm, not a single .apk.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#023C69",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.3.7",
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "cloneApp",
+                    "title": "Clone app",
+                    "description": "Installs the patched app beside the stock app. When off, the patched app keeps GoWish's package name, and the stock app has to be uninstalled first.",
+                    "required": true,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "packageName",
+                    "title": "Package name",
+                    "description": "Package name to install the patched app under when Clone app is on.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": "app.mobilestream.gowish",
+                    "values": {
+                        "Default": "app.mobilestream.gowish"
                     }
                 }
             ]
@@ -21853,7 +22066,7 @@
         },
         {
             "name": "Keep playing in the background (experimental)",
-            "description": "Keeps Netflix playing when you leave the app or turn off the screen, so you can keep listening in the background. Experimental and not yet confirmed on a device.",
+            "description": "Keeps Netflix playing when you leave the app or turn off the screen. Experimental and not yet confirmed on a device.",
             "default": false,
             "category": "Playback",
             "compatiblePackages": [
@@ -22286,7 +22499,7 @@
         },
         {
             "name": "Picture-in-Picture always on",
-            "description": "Keeps picture-in-picture available even when Netflix turns it off for your device, so a video can shrink to a floating window when you leave the app.",
+            "description": "Keeps picture-in-picture available even when Netflix turns it off for your device.",
             "default": false,
             "category": "Playback",
             "compatiblePackages": [
@@ -23039,7 +23252,7 @@
         },
         {
             "name": "Respect rotation lock",
-            "description": "Keeps the player on one side of landscape while auto-rotate is off. Without it, Netflix turns the video upside down when you turn the phone, even with rotation locked.",
+            "description": "Stops the player from flipping upside down when you rotate the phone with auto-rotate off.",
             "default": false,
             "category": "Playback",
             "compatiblePackages": [
@@ -27669,6 +27882,37 @@
                             "version": "1.64.0",
                             "versionCodes": null,
                             "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Strip affiliate links",
+            "description": "Opens gift links at the store's own page, without DrawNames' affiliate tag.",
+            "default": true,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.meetrixonline.drawnames",
+                    "name": "DrawNames",
+                    "description": "The DrawNames Secret Santa and gift exchange organizer.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#ED1C24",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "1.81.24",
+                            "versionCodes": {
+                                "ARM64_V8A": 2000,
+                                "ARMEABI_V7A": 2000,
+                                "X86_64": 2000,
+                                "X86": 2000
+                            },
+                            "isExperimental": true,
                             "minSdk": null,
                             "description": null
                         }
