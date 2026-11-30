@@ -1,6 +1,11 @@
 "use client";
 
-import { CustomModal } from "@/components/common/CustomModal";
+import {
+	CloseButton,
+	CustomModal,
+	ModalBody,
+	ModalHeader,
+} from "@/components/common/CustomModal";
 import { AppDetail } from "./AppDetail";
 import { useCatalog } from "./api";
 import { BundleDetail } from "./BundleDetail";
@@ -10,7 +15,7 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 	const { data } = useCatalog();
 	const [params, setParams] = useCatalogParams();
 	const app =
-		data && Object.hasOwn(data.appPatchesMap, params.app) ? params.app : "";
+		data && Object.hasOwn(data.appBundlesMap, params.app) ? params.app : "";
 	const bundleKey = params.github
 		? `github:${params.github}`
 		: params.gitlab
@@ -25,7 +30,7 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 	return (
 		<CustomModal
 			focusPopup
-			isOpen={Boolean(app || bundle)}
+			isOpen={Boolean(params.app || bundleKey)}
 			onClose={close}
 			label={
 				app
@@ -51,7 +56,23 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 					onSearchChange={(patch) => setParams({ patch })}
 					isWhatsNew={isWhatsNew}
 				/>
-			) : null}
+			) : (
+				<>
+					<ModalHeader>
+						<div className="flex items-center justify-between gap-3">
+							<h2 className="text-xl font-bold text-foreground">
+								Details unavailable
+							</h2>
+							<CloseButton />
+						</div>
+					</ModalHeader>
+					<ModalBody>
+						<p role="status" className="text-sm text-foreground-muted">
+							This app or bundle is no longer available in the catalog.
+						</p>
+					</ModalBody>
+				</>
+			)}
 		</CustomModal>
 	);
 }

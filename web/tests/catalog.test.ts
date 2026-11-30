@@ -1,21 +1,40 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PACKAGE_UNIVERSAL } from "../src/constants";
-import { buildCatalog } from "../src/features/catalog/model";
-import { catalogSchema } from "../src/features/catalog/schema";
+import { buildCatalog, buildPatchRows } from "../src/features/catalog/model";
+import {
+	bundleDetailsSchema,
+	catalogSchema,
+} from "../src/features/catalog/schema";
 import {
 	getAppBundleGroups,
 	getAppItems,
 	getBundleAppGroups,
 	getBundleItems,
 } from "../src/features/catalog/search";
+import type { ActiveData } from "../src/features/catalog/types";
 import {
 	ALPHA_PACKAGE,
+	artifacts,
 	BETA_PACKAGE,
 	COMMUNITY_KEY,
 	CORE_KEY,
 	catalog,
 	TEST_TIMESTAMP,
 } from "./catalog";
+
+function getRows(data: ActiveData) {
+	return data.bundles.flatMap((bundle) =>
+		buildPatchRows(
+			bundle,
+			bundleDetailsSchema.parse(
+				JSON.parse(
+					artifacts.details.get(bundle.patchesUrl.split("/").at(-1) ?? "") ??
+						"null",
+				),
+			),
+		),
+	);
+}
 
 describe("catalog rules", () => {
 	beforeEach(() => vi.useFakeTimers({ now: TEST_TIMESTAMP }));
@@ -28,18 +47,22 @@ describe("catalog rules", () => {
 			bundlesCount: 2,
 			categoryBundlesCount: { official: 1, unofficial: 1 },
 		});
-		expect(data.appPatchesMap[ALPHA_PACKAGE]).toHaveLength(3);
-		expect(data.appPatchesMap[PACKAGE_UNIVERSAL]).toHaveLength(1);
-		expect(data.bundlePatchesMap[CORE_KEY.toLowerCase()]).toHaveLength(4);
 		expect(
-			data.appPatchesMap[ALPHA_PACKAGE].find(
-				(patch) => patch.patchName === "Playback options",
-			)?.versions,
+			data.appItems.find((app) => app.packageName === ALPHA_PACKAGE)
+				?.patchCount,
+		).toBe(3);
+		expect(
+			data.appItems.find((app) => app.packageName === PACKAGE_UNIVERSAL)
+				?.patchCount,
+		).toBe(1);
+		const rows = getRows(data);
+		expect(rows.filter((row) => row.bundleKey === CORE_KEY)).toHaveLength(4);
+		expect(
+			rows.find((patch) => patch.patchName === "Playback options")?.versions,
 		).toEqual([{ version: "2.0", isExperimental: false }]);
 		expect(
-			data.appPatchesMap[ALPHA_PACKAGE].find(
-				(patch) => patch.patchName === "Theme controls",
-			)?.isPatchPreRelease,
+			rows.find((patch) => patch.patchName === "Theme controls")
+				?.isPatchPreRelease,
 		).toBe(true);
 	});
 
@@ -73,7 +96,7 @@ describe("catalog rules", () => {
 			expect(
 				data.appItems.find((app) => app.packageName === BETA_PACKAGE),
 			).toMatchObject({ appName: "Beta Reader" });
-			expect(data.appPatchesMap[ALPHA_PACKAGE]).toHaveLength(3);
+			expect(data.appBundlesMap[ALPHA_PACKAGE]).toHaveLength(2);
 			expect(data.stats).toMatchObject({ appsCount: 2, bundlesCount: 2 });
 		},
 	);
@@ -124,9 +147,15 @@ describe("catalog rules", () => {
 
 	it("groups patches in both directions and searches options without losing totals", () => {
 		const data = buildCatalog(catalog);
-		const groups = getAppBundleGroups(data, ALPHA_PACKAGE, "AUDIO language");
+		const rows = getRows(data);
+		const groups = getAppBundleGroups(
+			data,
+			ALPHA_PACKAGE,
+			"AUDIO language",
+			rows,
+		);
 		expect(
-			getAppBundleGroups(data, ALPHA_PACKAGE, "")[0].patches.map(
+			getAppBundleGroups(data, ALPHA_PACKAGE, "", rows)[0].patches.map(
 				(patch) => patch.patchName,
 			),
 		).toEqual(["Playback options", "Remove ads"]);
@@ -139,7 +168,12 @@ describe("catalog rules", () => {
 			"Playback options",
 		]);
 		expect(
-			getBundleAppGroups(data, CORE_KEY, "").map((group) => group.packageName),
+			getBundleAppGroups(
+				data,
+				CORE_KEY,
+				"",
+				rows.filter((row) => row.bundleKey === CORE_KEY),
+			).map((group) => group.packageName),
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
 	});
 });

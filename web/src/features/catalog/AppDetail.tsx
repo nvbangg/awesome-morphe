@@ -1,6 +1,6 @@
-import { useMemo } from "react";
 import { ModalBody } from "@/components/common/CustomModal";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
+import { PatchLoadState } from "@/components/common/PatchLoadState";
 import { getAppMeta } from "@/features/catalog/helpers";
 import { getAppBundleGroups } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
@@ -9,6 +9,7 @@ import { useExpandedKeys } from "@/hooks/useExpandedKeys";
 import { isNew } from "@/lib/formatters";
 import { AppBundleGroup } from "./AppBundleGroup";
 import { AppModalHeader } from "./AppModalHeader";
+import { useBundlePatches } from "./api";
 
 interface AppDetailProps {
 	packageName: string;
@@ -28,10 +29,18 @@ export function AppDetail({
 	const { copiedText, copyToClipboard } = useCopy();
 
 	const appMeta = getAppMeta(packageName, activeData.namesMap);
+	const bundles = activeData.appBundlesMap[packageName];
+	const results = useBundlePatches(bundles);
+	const incomplete = results.some(
+		(result) => result.isPending || result.isError,
+	);
 
-	const bundleGroups = useMemo(
-		() => getAppBundleGroups(activeData, packageName, searchQuery, isWhatsNew),
-		[packageName, activeData, searchQuery, isWhatsNew],
+	const bundleGroups = getAppBundleGroups(
+		activeData,
+		packageName,
+		searchQuery,
+		results.flatMap((result) => result.data ?? []),
+		isWhatsNew,
 	);
 
 	const bundleKeys = bundleGroups.map((group) => group.bundleKey);
@@ -42,11 +51,9 @@ export function AppDetail({
 		searchQuery,
 	);
 
-	const totalBundlesCount = new Set(
-		(activeData.appPatchesMap[packageName] ?? []).map((patch) =>
-			patch.bundleKey.toLowerCase(),
-		),
-	).size;
+	const resultMap = new Map(
+		bundles.map((bundle, index) => [bundle.key.toLowerCase(), results[index]]),
+	);
 
 	return (
 		<>
@@ -61,9 +68,14 @@ export function AppDetail({
 				<ModalSearchBar
 					value={searchQuery}
 					onChange={onSearchChange}
-					count={totalBundlesCount}
+					count={bundles.length}
 					label="bundle"
 				/>
+				{searchQuery.trim() && incomplete && (
+					<p role="status" className="mb-3 text-sm text-foreground-muted">
+						Search results are incomplete until all patch details are available.
+					</p>
+				)}
 
 				<div className="flex flex-col gap-3 pr-1">
 					{bundleGroups.length === 0 ? (
@@ -73,6 +85,7 @@ export function AppDetail({
 					) : (
 						bundleGroups.map((group) => {
 							const isExpanded = expandedKeys.has(group.bundleKey);
+							const result = resultMap.get(group.bundleKey);
 							return (
 								<AppBundleGroup
 									key={group.bundleKey}
@@ -84,7 +97,15 @@ export function AppDetail({
 									copyToClipboard={copyToClipboard}
 									isAppNew={isNew(appMeta.firstSeen)}
 									isAppPreRelease={appMeta.isPreRelease}
-								/>
+								>
+									{result && (
+										<PatchLoadState
+											isPending={result.isPending}
+											error={result.error}
+											onRetry={() => void result.refetch()}
+										/>
+									)}
+								</AppBundleGroup>
 							);
 						})
 					)}

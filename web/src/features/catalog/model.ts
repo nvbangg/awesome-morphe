@@ -1,7 +1,7 @@
 import { PACKAGE_UNIVERSAL } from "@/constants";
 import { simplifyString } from "@/lib/stringUtils";
 import { buildBundleUrls, extractVersions, getAppMeta } from "./helpers";
-import type { CatalogArtifact } from "./schema";
+import type { BundleDetailsArtifact, CatalogArtifact } from "./schema";
 import type {
 	ActiveData,
 	ActiveStats,
@@ -15,164 +15,110 @@ const UNIVERSAL_TARGET: CompatibilityItem[] = [
 	{ packageName: PACKAGE_UNIVERSAL, targets: [] },
 ];
 
-export function buildCatalog(sourcesData: CatalogArtifact): ActiveData {
-	const jsonBundles = sourcesData.bundles;
-	const appNamesMap = sourcesData.store;
-	const compatibilitiesList = sourcesData.compatibilities;
-
-	const bundleList: Bundle[] = [];
-	const rows: RowItem[] = [];
-
-	for (const jsonBundle of jsonBundles) {
-		const bundleKey = `${jsonBundle.source}:${jsonBundle.repo}`;
-		const calculatedUrls = buildBundleUrls(
-			jsonBundle.source,
-			jsonBundle.repo,
-			jsonBundle.isPreRelease,
-		);
-
-		const isOfficial = !!jsonBundle.isOfficial;
-		const bundleItem: Bundle = {
-			...jsonBundle,
-			...calculatedUrls,
-			isOfficial,
-			isPreRelease: !!jsonBundle.isPreRelease,
-			appUpdates: jsonBundle.appUpdates,
-
-			key: bundleKey,
-			patchCount: jsonBundle.patches.length,
-			appCount: Object.keys(jsonBundle.appFirstSeen).length,
-			searchableText: simplifyString(
-				`${jsonBundle.name} ${jsonBundle.source} ${jsonBundle.repo}`,
-			),
-			isUnofficial: !isOfficial,
-			isArchived: !!jsonBundle.isArchived,
-		};
-
-		bundleList.push(bundleItem);
-
-		const patchRows = bundleItem.patches.flatMap((patchItem, patchIndex) => {
-			const patchId = `${bundleKey}:${patchIndex}`;
-			const compatiblePackages =
-				patchItem.compatiblePackagesKey !== undefined
-					? compatibilitiesList[patchItem.compatiblePackagesKey]
-					: undefined;
-
-			let packageTargetRows: CompatibilityItem[] = (compatiblePackages ?? [])
-				.filter((item) => item.packageName)
-				.map((item) => ({
-					packageName: item.packageName,
-					targets: extractVersions(item.targets),
-				}));
-			if (packageTargetRows.length === 0) {
-				packageTargetRows = UNIVERSAL_TARGET;
-			}
-
-			const searchParts = [patchItem.name, patchItem.description];
-			for (const patchOption of patchItem.options ?? []) {
-				searchParts.push(
-					patchOption.title,
-					patchOption.key,
-					patchOption.description,
-				);
-			}
-			const searchPatchesText = simplifyString(
-				searchParts.filter(Boolean).join(" "),
-			);
-
-			return packageTargetRows.map((targetPackage, targetIndex) => ({
-				id: `${patchId}:${targetIndex}`,
-				bundleKey,
-				patchName: patchItem.name,
-				patchDesc: patchItem.description,
-				packageName: targetPackage.packageName,
-				isPatchPreRelease:
-					Boolean(jsonBundle.isPreRelease) || Boolean(patchItem.isPreRelease),
-				versions: targetPackage.targets ?? [],
-				searchPatchesText,
-				options: patchItem.options,
-				default: patchItem.default,
-				firstSeen: patchItem.firstSeen,
+export function buildPatchRows(
+	bundle: Bundle,
+	details: BundleDetailsArtifact,
+): RowItem[] {
+	return details.patches.flatMap((patch, patchIndex) => {
+		const compatiblePackages =
+			patch.compatiblePackagesKey === undefined
+				? []
+				: details.compatibilities[patch.compatiblePackagesKey];
+		let packages: CompatibilityItem[] = compatiblePackages
+			.filter((item) => item.packageName)
+			.map((item) => ({
+				packageName: item.packageName,
+				targets: extractVersions(item.targets),
 			}));
-		});
+		if (packages.length === 0) packages = UNIVERSAL_TARGET;
+		const searchParts = [patch.name, patch.description];
+		for (const option of patch.options ?? [])
+			searchParts.push(option.title, option.key, option.description);
+		const searchPatchesText = simplifyString(
+			searchParts.filter(Boolean).join(" "),
+		);
+		return packages.map((target, targetIndex) => ({
+			id: `${bundle.id}:${patchIndex}:${targetIndex}`,
+			bundleKey: bundle.key,
+			patchName: patch.name,
+			patchDesc: patch.description,
+			packageName: target.packageName,
+			isPatchPreRelease: bundle.isPreRelease || !!patch.isPreRelease,
+			versions: target.targets ?? [],
+			searchPatchesText,
+			options: patch.options,
+			default: patch.default,
+			firstSeen: patch.firstSeen,
+		}));
+	});
+}
 
-		rows.push(...patchRows);
-	}
-
-	const appPatchesMap: Record<string, RowItem[]> = {};
-	const bundlePatchesMap: Record<string, RowItem[]> = {};
-
-	for (const rowItem of rows) {
-		appPatchesMap[rowItem.packageName] ??= [];
-		appPatchesMap[rowItem.packageName].push(rowItem);
-		const bundleKey = rowItem.bundleKey.toLowerCase();
-		bundlePatchesMap[bundleKey] ??= [];
-		bundlePatchesMap[bundleKey].push(rowItem);
-	}
-
+export function buildCatalog(source: CatalogArtifact): ActiveData {
+	const bundles: Bundle[] = source.bundles.map((bundle) => ({
+		...bundle,
+		...buildBundleUrls(bundle.source, bundle.repo, bundle.isPreRelease),
+		key: `${bundle.source}:${bundle.repo}`,
+		isOfficial: !!bundle.isOfficial,
+		isPreRelease: !!bundle.isPreRelease,
+		isUnofficial: !bundle.isOfficial,
+		isArchived: !!bundle.isArchived,
+		appCount: Object.keys(bundle.appFirstSeen).length,
+		searchableText: simplifyString(
+			`${bundle.name} ${bundle.source} ${bundle.repo}`,
+		),
+	}));
 	const bundleMap: Record<string, Bundle> = {};
-	for (const bundle of bundleList) {
-		bundleMap[bundle.key.toLowerCase()] = bundle;
-	}
-
+	const appBundlesMap: Record<string, Bundle[]> = {};
 	const appMap = new Map<string, AppItem>();
-	for (const rowItem of rows) {
-		const packageName = rowItem.packageName;
-		const bundleItem = bundleMap[rowItem.bundleKey.toLowerCase()];
-		const bundleAppUpdate = bundleItem?.appUpdates?.[packageName] || 0;
-		const existingApp = appMap.get(packageName);
-		if (!existingApp) {
-			const appMeta = getAppMeta(packageName, appNamesMap);
-			const searchableText = simplifyString(
-				`${appMeta.appName} ${packageName} ${appMeta.description}`,
-			);
-			appMap.set(packageName, {
-				...appMeta,
-				updatedAt: Math.max(appMeta.updatedAt, bundleAppUpdate),
-				patchCount: 1,
-				searchableText,
-			});
-		} else {
-			existingApp.patchCount += 1;
-			if (bundleAppUpdate > existingApp.updatedAt) {
-				existingApp.updatedAt = bundleAppUpdate;
+	for (const bundle of bundles) {
+		bundleMap[bundle.key.toLowerCase()] = bundle;
+		for (const [packageName, patchCount] of Object.entries(
+			bundle.appPatchCounts,
+		)) {
+			appBundlesMap[packageName] ??= [];
+			appBundlesMap[packageName].push(bundle);
+			const updatedAt = bundle.appUpdates?.[packageName] ?? 0;
+			const existingApp = appMap.get(packageName);
+			if (existingApp) {
+				existingApp.patchCount += patchCount;
+				existingApp.updatedAt = Math.max(existingApp.updatedAt, updatedAt);
+			} else {
+				const appMeta = getAppMeta(packageName, source.store);
+				appMap.set(packageName, {
+					...appMeta,
+					updatedAt: Math.max(appMeta.updatedAt, updatedAt),
+					patchCount,
+					searchableText: simplifyString(
+						`${appMeta.appName} ${packageName} ${appMeta.description}`,
+					),
+				});
 			}
 		}
 	}
-	const appItems = Array.from(appMap.values());
-
+	const appItems = [...appMap.values()];
 	const categoryAppsCount: Record<string, number> = {};
-	for (const appItem of appItems) {
-		categoryAppsCount[appItem.categorySlug] =
-			(categoryAppsCount[appItem.categorySlug] || 0) + 1;
-	}
-
-	const officialBundlesCount = bundleList.filter(
-		(bundle) => !bundle.isUnofficial,
+	for (const app of appItems)
+		categoryAppsCount[app.categorySlug] =
+			(categoryAppsCount[app.categorySlug] ?? 0) + 1;
+	const officialBundlesCount = bundles.filter(
+		(bundle) => bundle.isOfficial,
 	).length;
-	const categoryBundlesCount: Record<string, number> = {
-		official: officialBundlesCount,
-		unofficial: bundleList.length - officialBundlesCount,
-	};
-
 	const stats: ActiveStats = {
-		bundlesCount: bundleList.length,
-		appsCount: appItems.reduce(
-			(count, appItem) =>
-				count + (appItem.packageName !== PACKAGE_UNIVERSAL ? 1 : 0),
-			0,
-		),
+		bundlesCount: bundles.length,
+		appsCount: appItems.filter((app) => app.packageName !== PACKAGE_UNIVERSAL)
+			.length,
 		categoryAppsCount,
-		categoryBundlesCount,
+		categoryBundlesCount: {
+			official: officialBundlesCount,
+			unofficial: bundles.length - officialBundlesCount,
+		},
 	};
-
 	return {
-		bundles: bundleList,
-		appItems,
+		bundles,
 		bundleMap,
-		namesMap: appNamesMap,
-		appPatchesMap,
-		bundlePatchesMap,
+		appItems,
+		appBundlesMap,
+		namesMap: source.store,
 		stats,
 	};
 }

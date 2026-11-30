@@ -1,19 +1,32 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { createCatalogArtifacts } from "../scripts/generate-catalog";
 import {
 	ALPHA_PACKAGE,
+	artifacts,
 	CORE_KEY,
 	catalog,
 	previewDev,
 	previewMain,
+	source,
 } from "../tests/catalog";
+
+const GROUP_TOGGLE_POSITION = { x: 8, y: 8 };
 
 test.beforeEach(async ({ page, baseURL }) => {
 	await page.route("**/*", (route) => {
 		const url = new URL(route.request().url());
 		if (url.origin === baseURL) {
-			if (url.pathname === "/bundles.json")
+			if (url.pathname === "/catalog.json")
 				return route.fulfill({ json: catalog });
+			if (url.pathname.startsWith("/patches/")) {
+				const content = artifacts.details.get(
+					url.pathname.split("/").at(-1) ?? "",
+				);
+				return content
+					? route.fulfill({ contentType: "application/json", body: content })
+					: route.fulfill({ status: 404 });
+			}
 			if (url.pathname === "/whats-new.json")
 				return route.fulfill({
 					json: [
@@ -196,4 +209,214 @@ test("keeps the catalog and modal accessible without horizontal overflow", async
 	).toBe(true);
 	await page.keyboard.press("Escape");
 	await expect(dialog).toBeHidden();
+});
+
+test("shows popup metadata immediately and loads bundle details independently", async ({
+	page,
+}) => {
+	const requested: string[] = [];
+	page.on("request", (request) =>
+		requested.push(new URL(request.url()).pathname),
+	);
+	const coreUrl = catalog.bundles[0].patchesUrl;
+	let releaseCore = () => {};
+	const gate = new Promise<void>((resolve) => {
+		releaseCore = resolve;
+	});
+	await page.route(`**${coreUrl}`, async (route) => {
+		await gate;
+		await route.fulfill({
+			contentType: "application/json",
+			body: artifacts.details.get(coreUrl.split("/").at(-1) ?? ""),
+		});
+	});
+	await page.goto("/");
+	await expect(
+		page.getByRole("button", { name: "Alpha Player", exact: true }),
+	).toBeVisible();
+	expect(
+		requested.some(
+			(url) => url.startsWith("/patches/") || url === "/bundles.json",
+		),
+	).toBe(false);
+	await page.getByRole("button", { name: "Alpha Player", exact: true }).click();
+	const dialog = page.getByRole("dialog", {
+		name: "Alpha Player",
+		exact: true,
+	});
+	await expect(dialog).toBeVisible();
+	await dialog
+		.getByRole("button", { name: "Core patches", exact: true })
+		.click();
+	await expect(
+		dialog.getByText("Loading patches...", { exact: true }),
+	).toBeVisible();
+	await dialog
+		.getByRole("button", { name: "Community patches", exact: true })
+		.click({ position: GROUP_TOGGLE_POSITION });
+	await expect(
+		dialog.getByText("Theme controls", { exact: true }),
+	).toBeVisible();
+	await dialog.getByRole("textbox").fill("audio language");
+	await expect(dialog.getByText(/Search results are incomplete/)).toBeVisible();
+	releaseCore();
+	await expect(
+		dialog.getByText("Playback options", { exact: true }),
+	).toBeVisible();
+	await expect(dialog.getByText(/Search results are incomplete/)).toBeHidden();
+	expect(requested.filter((url) => url.startsWith("/patches/"))).toHaveLength(
+		2,
+	);
+});
+
+test("reuses detail queries and releases inactive data after the default cache lifetime", async ({
+	page,
+}) => {
+	await page.clock.install();
+	const requested: string[] = [];
+	page.on("request", (request) => {
+		if (new URL(request.url()).pathname.startsWith("/patches/"))
+			requested.push(request.url());
+	});
+	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	const dialog = page.getByRole("dialog", {
+		name: "Core patches",
+		exact: true,
+	});
+	await dialog.getByRole("textbox").fill("audio language");
+	await expect(
+		dialog.getByText("Playback options", { exact: true }),
+	).toBeVisible();
+	await dialog.getByRole("button", { name: "Close modal" }).click();
+	await expect(dialog).toBeHidden();
+	await page.getByRole("link", { name: "Bundles", exact: true }).click();
+	await page.getByRole("button", { name: "Core patches", exact: true }).click();
+	await dialog.getByRole("textbox").fill("audio language");
+	await expect(
+		dialog.getByText("Playback options", { exact: true }),
+	).toBeVisible();
+	expect(requested).toHaveLength(1);
+	await dialog.getByRole("button", { name: "Close modal" }).click();
+	await expect(dialog).toBeHidden();
+	await page.clock.fastForward("05:01");
+	await page.getByRole("button", { name: "Core patches", exact: true }).click();
+	await dialog.getByRole("textbox").fill("audio language");
+	await expect(
+		dialog.getByText("Playback options", { exact: true }),
+	).toBeVisible();
+	expect(requested).toHaveLength(2);
+});
+
+test("refreshes a stale catalog once when its hashed detail file is gone", async ({
+	page,
+}) => {
+	const changed = structuredClone(source);
+	changed.bundles[0].patches[0].description =
+		"Recovered details after a new deployment";
+	const updated = createCatalogArtifacts(changed);
+	let catalogRequests = 0;
+	let oldRequests = 0;
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({
+			json: ++catalogRequests === 1 ? catalog : updated.catalog,
+		}),
+	);
+	await page.route(`**${catalog.bundles[0].patchesUrl}`, (route) => {
+		oldRequests += 1;
+		return route.fulfill({ status: 404 });
+	});
+	await page.route(`**${updated.catalog.bundles[0].patchesUrl}`, (route) =>
+		route.fulfill({
+			contentType: "application/json",
+			body: updated.details.get(
+				updated.catalog.bundles[0].patchesUrl.split("/").at(-1) ?? "",
+			),
+		}),
+	);
+	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	const dialog = page.getByRole("dialog", {
+		name: "Core patches",
+		exact: true,
+	});
+	await dialog.getByRole("textbox").fill("Recovered details");
+	await expect(
+		dialog.getByText("Recovered details after a new deployment", {
+			exact: true,
+		}),
+	).toHaveCount(2);
+	await expect(
+		dialog
+			.getByText("Recovered details after a new deployment", { exact: true })
+			.first(),
+	).toBeVisible();
+	expect(catalogRequests).toBe(2);
+	expect(oldRequests).toBe(1);
+});
+
+test("isolates an invalid detail file and retries it without refetching the catalog", async ({
+	page,
+}) => {
+	let catalogRequests = 0;
+	await page.route("**/catalog.json", (route) => {
+		catalogRequests += 1;
+		return route.fulfill({ json: catalog });
+	});
+	const communityUrl = catalog.bundles[1].patchesUrl;
+	await page.route(`**${communityUrl}`, (route) =>
+		route.fulfill({ json: { patches: [{ name: 42 }] } }),
+	);
+	await page.goto(`/?app=${ALPHA_PACKAGE}&patch=audio`);
+	const dialog = page.getByRole("dialog", {
+		name: "Alpha Player",
+		exact: true,
+	});
+	await expect(
+		dialog.getByText("Playback options", { exact: true }),
+	).toBeVisible();
+	await expect(dialog.getByRole("alert")).toContainText(
+		"Could not load patches",
+	);
+	await expect(dialog.getByText(/Search results are incomplete/)).toBeVisible();
+	await page.route(`**${communityUrl}`, (route) =>
+		route.fulfill({
+			contentType: "application/json",
+			body: artifacts.details.get(communityUrl.split("/").at(-1) ?? ""),
+		}),
+	);
+	await dialog.getByRole("button", { name: "Retry", exact: true }).click();
+	await expect(dialog.getByRole("alert")).toBeHidden();
+	await dialog.getByRole("textbox").fill("Theme controls");
+	await expect(
+		dialog.getByText("Theme controls", { exact: true }),
+	).toBeVisible();
+	expect(catalogRequests).toBe(1);
+});
+
+test("reports a removed bundle after a 404 without repeatedly refreshing the catalog", async ({
+	page,
+}) => {
+	let catalogRequests = 0;
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({
+			json:
+				++catalogRequests === 1
+					? catalog
+					: { ...catalog, bundles: catalog.bundles.slice(1) },
+		}),
+	);
+	await page.route(`**${catalog.bundles[0].patchesUrl}`, (route) =>
+		route.fulfill({ status: 404 }),
+	);
+	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	const dialog = page.getByRole("dialog");
+	await expect(
+		dialog.getByRole("heading", { name: "Details unavailable" }),
+	).toBeVisible();
+	await expect(dialog.getByRole("status")).toContainText("no longer available");
+	expect(catalogRequests).toBe(2);
+	await dialog.getByRole("button", { name: "Close modal" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(
+		page.getByRole("button", { name: "Alpha Player", exact: true }),
+	).toBeVisible();
 });
