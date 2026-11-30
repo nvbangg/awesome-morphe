@@ -174,8 +174,11 @@ class TestBundleFetch:
         self.discovery_path = self.root / "discovery.json"
         save_json(self.repos_path, self.initial_repos)
         save_json(self.discovery_path, {"providers": {}, "repositories": {"https://github.com/owner/alpha": {}}})
-        self.bundle_data = {"download_url": "https://github.com/owner/alpha/releases/download/latest/bundle.mpp"}
-        self.patches_data = {"patches": [{"name": "Valid patch"}]}
+        self.bundle_data = {
+            "version": "1.0.0",
+            "download_url": "https://github.com/owner/alpha/releases/download/latest/bundle.mpp",
+        }
+        self.patches_data = {"version": "1.0.0", "patches": [{"name": "Valid patch"}]}
         mpp_buffer = io.BytesIO()
         with zipfile.ZipFile(mpp_buffer, "w") as archive:
             archive.writestr("META-INF/MANIFEST.MF", "Name: Alpha new\n")
@@ -270,7 +273,10 @@ class TestBundleFetch:
         assert self.fetch_request.call_args_list.count(call(self.bundle_data["download_url"])) == 1
 
     def test_different_bundle_urls_are_downloaded_separately(self) -> None:
-        dev_bundle_data = {"download_url": "https://github.com/owner/alpha/releases/download/dev/bundle.mpp"}
+        dev_bundle_data = {
+            **self.bundle_data,
+            "download_url": "https://github.com/owner/alpha/releases/download/dev/bundle.mpp",
+        }
         self.responses[self.url("dev", "patches-bundle.json")] = json.dumps(dev_bundle_data).encode()
         self.responses[dev_bundle_data["download_url"]] = self.mpp_bytes
         with patch.object(bundle_fetch, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
@@ -286,14 +292,62 @@ class TestBundleFetch:
         bundle_fetch.fetch_all_repos()
         assert self.fetch_request.call_args_list.count(call(self.bundle_data["download_url"])) == 2
 
-    def test_only_patch_list_404_queues_downloaded_mpp(self) -> None:
+    @pytest.mark.parametrize(
+        "content",
+        (
+            None,
+            b"invalid json",
+            b"[]",
+            b'{"version": "1.0.0"}',
+            b'{"version": "1.0.0", "patches": []}',
+            b'{"version": "1.0.0", "patches": [{"name": 42}]}',
+            b'{"patches": [{"name": "Valid patch"}]}',
+        ),
+    )
+    def test_unusable_patch_list_queues_downloaded_mpp(self, content) -> None:
         url = self.url("main", "patches-list.json")
-        self.responses[url] = self.http_error(url, HTTP_NOT_FOUND)
+        self.responses[url] = self.http_error(url, HTTP_NOT_FOUND) if content is None else content
+        old_contents = self.seed_target()
         result = bundle_fetch.process_repo_branch("github", "owner/alpha", "main", "main-old", repo_id="github:1")
         assert result.needs_parse
         assert result.new_sha == "main-new"
         assert (self.mpp_dir / f"{result.target_name}.mpp").read_bytes() == self.mpp_bytes
+        assert self.fetch_request.call_args_list.count(call(self.bundle_data["download_url"])) == 1
+        patches_path = self.patches_dir / f"{result.target_name}.json"
+        assert patches_path.read_bytes() == old_contents[patches_path]
         self.run_process.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "bundle_version,patches_version,needs_parse",
+        (
+            (" v1.0.0 ", "1.0.0", False),
+            ("1.0.0-dev.1", " v1.0.0-dev.1 ", False),
+            ("1.54.0", "4.3.0", True),
+            ("1.0.0-dev.1", "1.0.0", True),
+            ("1.0.0-dev.1", "1.0.0-dev.2", True),
+            ("1.0.0+build.1", "1.0.0+build.2", True),
+            ("vv1.0.0", "1.0.0", True),
+            (None, "1.0.0", True),
+            ("1.0.0", " ", True),
+            ("1.0.0", 1, True),
+        ),
+    )
+    def test_remote_patch_list_requires_matching_release_version(
+        self, bundle_version, patches_version, needs_parse
+    ) -> None:
+        self.responses[self.url("main", "patches-bundle.json")] = json.dumps(
+            {**self.bundle_data, "version": bundle_version}
+        ).encode()
+        patches_content = json.dumps({**self.patches_data, "version": patches_version}).encode()
+        self.responses[self.url("main", "patches-list.json")] = patches_content
+        result = bundle_fetch.process_repo_branch("github", "owner/alpha", "main", "main-old", repo_id="github:1")
+        assert result.needs_parse is needs_parse
+        assert result.new_sha == "main-new"
+        patches_path = self.patches_dir / f"{result.target_name}.json"
+        if needs_parse:
+            assert not patches_path.exists()
+        else:
+            assert patches_path.read_bytes() == patches_content
 
     def test_unchanged_target_skips_downloads_without_local_mpp(self) -> None:
         save_json(self.bundles_dir / "github-1-main.json", self.bundle_data)
@@ -658,12 +712,16 @@ class TestBundleFetch:
         for branch in DEFAULT_BRANCHES:
             patch_url = self.url(branch, "patches-list.json")
             self.responses[patch_url] = self.http_error(patch_url, HTTP_NOT_FOUND)
+        self.responses[self.url("main", "patches-list.json")] = json.dumps(
+            {**self.patches_data, "version": "4.3.0"}
+        ).encode()
         self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-new"
         save_json(self.patches_dir / "github-1-dev.json", self.patches_data)
+        parsed_data = {**self.patches_data, "version": "2.0.0"}
 
         def run_parser(*_args: object, **_kwargs: object) -> bundle_fetch.subprocess.CompletedProcess:
             assert not self.parsed_path.exists()
-            save_json(self.patches_dir / "github-1-main.json", self.patches_data)
+            save_json(self.patches_dir / "github-1-main.json", parsed_data)
             self.parsed_path.write_text("github-1-main.json", encoding="utf-8")
             return bundle_fetch.subprocess.CompletedProcess([], 0)
 
@@ -676,6 +734,7 @@ class TestBundleFetch:
         assert updated_repo["main"] == "main-new"
         assert updated_repo["dev"] is None
         assert updated_repo["name"] == "Alpha new"
+        assert load_json(self.patches_dir / "github-1-main.json") == parsed_data
         self.run_process.assert_called_once()
 
     def test_main_name_wins_independently_of_worker_completion_order(self) -> None:

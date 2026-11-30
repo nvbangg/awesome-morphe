@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import json
 import re
 import subprocess
 import sys
@@ -30,7 +31,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
-from common.models import BUNDLE_MANIFEST, DISCOVERY, REPOSITORIES
+from common.models import BUNDLE_MANIFEST, DISCOVERY, PATCH_LIST, REPOSITORIES
 from common.repositories import (
     build_raw_url,
     build_repo_url,
@@ -311,6 +312,19 @@ def process_repo_branch(
         patches_content = None
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
         return failed(str(error), "patch_list")
+
+    if patches_content is not None:
+        try:
+            patches_data = json.loads(patches_content)
+            patches = PATCH_LIST.validate_python(patches_data)["patches"]
+            bundle_version, patches_version = (
+                re.sub(r"^v(?=\d)", "", version.strip()) if isinstance(version, str) else ""
+                for version in (bundle_data.get("version"), patches_data.get("version"))
+            )
+            if not patches or not bundle_version or bundle_version != patches_version:
+                patches_content = None
+        except ValueError:
+            patches_content = None
 
     save_json(bundle_file, bundle_data)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
