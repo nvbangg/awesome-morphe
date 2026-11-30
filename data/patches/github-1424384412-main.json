@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.7.2",
+  "version": "0.7.4",
   "patches": [
     {
       "name": "AMOLED dark theme",
-      "description": "Makes Strava dark mode true-black for OLED screens: the dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder. Light mode is untouched.",
+      "description": "Replaces standard dark mode with pure black backgrounds on OLED/AMOLED screens — saves battery and looks cleaner at night. The dark surface colors (#141413 / #21211f / #43423f) are remapped to a black ladder; light mode is untouched.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -110,6 +110,18 @@
             "417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"
           ],
           "targets": [
+            {
+              "version": "13.16.0",
+              "versionCodes": {
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.15.1",
               "versionCodes": {
@@ -332,7 +344,7 @@
     },
     {
       "name": "Custom app name",
-      "description": "Renames the launcher label (Settings > Apps, home screen) to the value of the stravaAppName option. Leave the option empty to keep the original name.",
+      "description": "Renames the Strava app on your home screen (Settings > Apps) to the value of the stravaAppName option. Leave the option empty to keep the original name.",
       "default": false,
       "category": null,
       "dependencies": [],
@@ -414,6 +426,18 @@
           ],
           "targets": [
             {
+              "version": "13.16.0",
+              "versionCodes": {
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
               "version": "13.15.1",
               "versionCodes": {
                 "ARM64_V8A": 125125,
@@ -448,6 +472,18 @@
           ],
           "targets": [
             {
+              "version": "1.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
               "version": "1.47.0",
               "versionCodes": {
                 "ARM64_V8A": 247611,
@@ -479,6 +515,18 @@
           "appIconColor": "#F26522",
           "signatures": null,
           "targets": [
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.6.5",
               "versionCodes": {
@@ -546,12 +594,56 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
                 "ARMEABI_V7A": 1130100213,
                 "X86_64": 1130100213,
                 "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Expo OTA updates",
+      "description": "Stops the app from downloading a production JavaScript bundle over the embedded one on every launch. Required by bundle patches so a later Expo update cannot replace the patched JavaScript, and removes a network round trip from each cold start.",
+      "default": true,
+      "category": "Performance",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
               "minSdk": null,
@@ -577,6 +669,18 @@
           "appIconColor": "#F26522",
           "signatures": null,
           "targets": [
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.6.5",
               "versionCodes": {
@@ -657,12 +761,56 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
                 "ARMEABI_V7A": 1130100213,
                 "X86_64": 1130100213,
                 "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics components",
+      "description": "Disables Firebase AppMeasurement and the Sentry startup providers in the manifest (they run before Application.onCreate) and adds the official Firebase analytics opt-out flags. Less cold-start work, no native analytics collection. Crash reporting through Sentry stops.",
+      "default": true,
+      "category": "Privacy",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
               "minSdk": null,
@@ -732,12 +880,56 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
                 "ARMEABI_V7A": 1130100213,
                 "X86_64": 1130100213,
                 "X86": 1130100213
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable startup trackers",
+      "description": "Stops Embrace (APM), Intercom (support chat), Iterable (marketing messaging) and the Sentry native bridge from initialising. All four hook app startup; disabling them shortens cold start and stops their background collection. Marketing push through Iterable and Sentry crash reporting stop working.",
+      "default": true,
+      "category": "Privacy",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
               },
               "isExperimental": false,
               "minSdk": null,
@@ -765,6 +957,18 @@
             "417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"
           ],
           "targets": [
+            {
+              "version": "13.16.0",
+              "versionCodes": {
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.15.1",
               "versionCodes": {
@@ -914,6 +1118,18 @@
           ],
           "targets": [
             {
+              "version": "1.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
               "version": "1.47.0",
               "versionCodes": {
                 "ARM64_V8A": 247611,
@@ -976,6 +1192,18 @@
           "appIconColor": "#F26522",
           "signatures": null,
           "targets": [
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.6.5",
               "versionCodes": {
@@ -1174,6 +1402,52 @@
       "options": []
     },
     {
+      "name": "Enable app-wide dark theme",
+      "description": "Extends Nike Run Club's dark theme to the View-based screens (top bar, toolbars, settings shell) by pointing the light theme alias at Nike's own shipped dark theme. Pairs with 'Enable dark mode', which covers the Compose surface.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nike.plusgps",
+          "name": "Nike Run Club",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#111111",
+          "signatures": [
+            "25512576dacc619bd925d1ea05a3e140311d31b0b853183abe1d9da8fd3f240f"
+          ],
+          "targets": [
+            {
+              "version": "4.80.0",
+              "versionCodes": {
+                "ARM64_V8A": 1717895889,
+                "ARMEABI_V7A": 1717895889,
+                "X86_64": 1717895889,
+                "X86": 1717895889
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "4.80.1",
+              "versionCodes": {
+                "ARM64_V8A": 1717921629,
+                "ARMEABI_V7A": 1717921629,
+                "X86_64": 1717921629,
+                "X86": 1717921629
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable dark mode",
       "description": "Turns on Nike Run Club's built-in dark theme by forcing the DefaultDesignManager colour-mode gate, so the Compose UI renders dark.",
       "default": true,
@@ -1221,7 +1495,7 @@
     },
     {
       "name": "Extra settings resources",
-      "description": "Registers the Extra Settings activity and applies the accent color.",
+      "description": "Registers the Extra Settings activity and bundles its resources so the custom settings menu integrates into the Strava UI; also applies the accent color.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -1321,7 +1595,7 @@
     },
     {
       "name": "Extra settings screen",
-      "description": "Adds an 'Extra Settings' entry at the top of Settings with theme mode switching and patch info. Accent color is a build-time option.",
+      "description": "Adds a dedicated 'Extra Settings' menu at the top of the app Settings to toggle patch features on or off — theme mode switching, patch toggles and patch info. Accent color is a build-time option.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -1404,6 +1678,18 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
@@ -1469,6 +1755,18 @@
             "417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"
           ],
           "targets": [
+            {
+              "version": "13.16.0",
+              "versionCodes": {
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.15.1",
               "versionCodes": {
@@ -1582,6 +1880,18 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
@@ -1632,6 +1942,18 @@
           "appIconColor": "#F26522",
           "signatures": null,
           "targets": [
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.6.5",
               "versionCodes": {
@@ -1959,6 +2281,18 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
@@ -1992,6 +2326,18 @@
             "417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"
           ],
           "targets": [
+            {
+              "version": "13.16.0",
+              "versionCodes": {
+                "ARM64_V8A": 125340,
+                "ARMEABI_V7A": 125340,
+                "X86_64": 125340,
+                "X86": 125340
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.15.1",
               "versionCodes": {
@@ -2060,6 +2406,18 @@
             "b04f1f3ee9399ec2a19a4d5dfe2d9bfe708726d1a0ad20ab3dd8464d0d66fd5f"
           ],
           "targets": [
+            {
+              "version": "1.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 264064,
+                "ARMEABI_V7A": 264064,
+                "X86_64": 264064,
+                "X86": 264064
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.47.0",
               "versionCodes": {
@@ -2390,7 +2748,7 @@
     },
     {
       "name": "Remove telemetry",
-      "description": "Strips Sentry, Embrace and Facebook analytics, disables Firebase analytics, empties the advertising ID, and suppresses the local Strava analytics-event cache (push notifications keep working; the first-party Strava network sender remains active).",
+      "description": "Blocks hidden background tracking: strips Sentry, Embrace and Facebook analytics, disables Firebase analytics, empties the advertising ID and suppresses the local analytics-event cache — better privacy and less background data. Push notifications keep working; the first-party Strava network sender remains active.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -2448,7 +2806,7 @@
     },
     {
       "name": "Remove upsells & promos",
-      "description": "Removes Strava's subscription upsells and promos: server-driven modular upsells (matched by an upsell-shape predicate so new server types stay covered), subscription bottom-sheet upsells, and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Extra Settings; the Settings Subscriptions section is stripped.",
+      "description": "Hides subscription banners, upgrade pop-ups, promo cards and feed clutter. Covers Strava's server-driven modular promos (matched by shape so new server types stay covered), the subscription bottom-sheet upsells and the dedicated upsell screens (Year in Sport 2026, Best Efforts Data Peek, Device Connect). Runtime toggles in Extra Settings; the Settings Subscriptions section is stripped.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -2668,6 +3026,18 @@
           "signatures": null,
           "targets": [
             {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "18.6.5",
               "versionCodes": {
                 "ARM64_V8A": 1130100213,
@@ -2686,7 +3056,39 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Unlocks Strava Premium features (spoofs PAID state + far-future expiry). Also re-enables password login after OTP.",
+      "description": "Reports an active `premium` entitlement to Runna's JavaScript layer, clears the backend's client-side plan lock flags and subscription status, unlocking premium screens, all plan weeks and the plan footer without a Play purchase.",
+      "default": true,
+      "category": "Premium",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.runbuddy.prod",
+          "name": "Runna",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.63.0",
+              "versionCodes": {
+                "ARM64_V8A": 2090,
+                "ARMEABI_V7A": 2090,
+                "X86_64": 2090,
+                "X86": 2090
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks paid Strava Subscriber features — training analysis, advanced stats and the subscriber surfaces — by spoofing the PAID subscription state with a far-future expiry. Also re-enables password login after OTP.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -2799,6 +3201,18 @@
           "appIconColor": "#F26522",
           "signatures": null,
           "targets": [
+            {
+              "version": "18.7.0",
+              "versionCodes": {
+                "ARM64_V8A": 1130100232,
+                "ARMEABI_V7A": 1130100232,
+                "X86_64": 1130100232,
+                "X86": 1130100232
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "18.6.5",
               "versionCodes": {
