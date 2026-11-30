@@ -101,7 +101,7 @@ cp .env.example .env
 
 Configure `.env` as described in [`.env.example`](./scripts/.env.example).
 
-Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) to parse bundles without `patches-list.json`. Set `JAVA_HOME` in `.env` to its installation directory if needed.
+Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) to parse bundles when `patches-list.json` is missing, invalid, or has a version mismatch. Set `JAVA_HOME` in `.env` to its installation directory if needed.
 
 Bundle parsing also requires `GITHUB_ACTOR` and a `GITHUB_TOKEN` with `read:packages` for GitHub Packages access.
 
@@ -247,13 +247,13 @@ flowchart TD
     Sources["data/discovery.json"] --> Metadata["Refresh repository metadata & check main/dev manifests"]
     Metadata --> Changed{"Manifest changed or local JSON files missing?"}
     Changed -->|Yes| Download["Validate download URL & download .mpp"]
-    Download --> PatchList["Fetch patches-list.json & save bundle files"]
+    Download --> PatchList["Fetch & validate patches-list.json, then save bundle files"]
     Changed -->|No| Daily{"--daily?"}
     PatchList --> Daily
     Daily -->|Yes| Verify["Check .mpp URLs not already downloaded"]
-    Verify --> Missing{"Patch list missing (HTTP 404)?"}
+    Verify --> Missing{"Missing or invalid patch list, or version mismatch?"}
     Daily -->|No| Missing
-    Missing -->|Yes| Parser["Generate missing patch lists with Kotlin parser"]
+    Missing -->|Yes| Parser["Generate patch lists with Kotlin parser"]
     Parser --> Images{"--daily?"}
     Missing -->|No| Images
     Images -->|Yes| CheckImages["Check bundle images"]

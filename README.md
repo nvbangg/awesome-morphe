@@ -17,7 +17,7 @@
 - 🔍 An interactive [website](https://awesome-morphe.pages.dev/) to explore all patch bundles from the Morphe community, with data aggregated automatically.
 - 🔔 Automatic notifications via the [Telegram channel](https://t.me/awesome_morphe) whenever there's a new update.
 - 🛡️ Automated filtering of taken-down or unavailable bundles, along with detection of archived or renamed repositories.
-- 🧩 Automated fallback parsing from `.mpp` files whenever `patches-list.json` is missing.
+- 🧩 Automated fallback parsing from `.mpp` files whenever `patches-list.json` is missing, invalid, or has a version mismatch.
 
 ### 📬 Contributing
 
