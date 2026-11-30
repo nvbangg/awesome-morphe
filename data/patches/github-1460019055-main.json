@@ -1,5 +1,48 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.0",
-  "patches": []
+  "version": "1.2.0",
+  "patches": [
+    {
+      "name": "Artist filter for auto mixes",
+      "description": "自動ミックス(曲/再生リストから作られるラジオ)に流れてくる曲を、許可したアーティストだけにする。検索・アルバム・自分のプレイリスト・自分で選んだ曲は絞らない。",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.20.53",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.30.53",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allowedArtists",
+          "title": "Allowed artists",
+          "description": "ミックスに流してよいアーティスト名。カンマ(, または 、)区切り。曲のアーティスト欄に、この名前のどれかが 1 つでも入っていれば通す(共作は 、 区切りで照合)。表記は YT Music の画面に出るとおりに書く。",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "RADWIMPS,野田洋次郎,米津玄師,Creepy Nuts,サカナクション",
+          "values": null
+        }
+      ]
+    }
+  ]
 }

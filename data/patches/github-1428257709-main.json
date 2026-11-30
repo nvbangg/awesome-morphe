@@ -1,12 +1,11 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
       "description": "Makes Google Photos dark surfaces true black.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -34,10 +33,36 @@
       "options": []
     },
     {
+      "name": "AMOLED dark theme",
+      "description": "Pure-black AMOLED theme for Spotify: dark surfaces, the player bar and the bottom navigation render as #000000 instead of dark gray. Only compiled resources are rewritten; surfaces the app draws from code colors stay dark gray.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Ad-free feed (remove promoted Pins)",
       "description": "Removes promoted/sponsored Pins from every feed, search result, and board list during deserialization, so they never render. Organic pinning, boards and saving are unaffected.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
@@ -68,7 +93,7 @@
       "name": "Allow re-signed/sideloaded installs",
       "description": "Neutralizes Mereframe's install-integrity checks so patched (re-signed) builds start normally instead of showing the installation-refused screen. Required for any other patch here to be usable.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "app.unnamed.rawrecording",
@@ -99,7 +124,7 @@
       "name": "Allow screenshots",
       "description": "Removes FLAG_SECURE from Proton Pass activities, allowing screenshots and screen recording.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "proton.android.pass",
@@ -152,7 +177,7 @@
       "name": "Allow screenshots & screen recording",
       "description": "Removes FLAG_SECURE and secure-surface flags from MUBI's players, so screenshots, screen recording and screen mirroring work. DRM-protected video may still render black on some devices.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -195,7 +220,7 @@
       "name": "Allow screenshots & screen recording",
       "description": "Attempts to remove recognizable FLAG_SECURE and secure SurfaceView settings\nso screenshots and screen recordings can work. Some screens or protection\nmethods may still block capture, including payment or banking screens.\n\nApplies to any app. Do not combine with \"Block screenshots & screen recording\".",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -203,9 +228,7 @@
       "name": "Amazon: Stop feed video autoplay",
       "description": "Stops Amazon's home-feed native video units (live promotional videos,\nreview carousels, sponsored reels) from starting on their own, using\nthe same setPlayWhenReady(true) → false heuristic as the universal\n'Disable video autoplay (ExoPlayer/Media3)' patch.\n\nCovers native ExoPlayer/Media3 players only — NOT the in-app WebView\npages (use the default-on 'Disable video autoplay' patch for those),\nand NOT WebView CSS-injected ad blocks (use 'Remove ads'). Heuristic:\nreflection or obfuscated player setup is not covered. Can stop playback\nentirely in apps whose only play path is a flipped literal call — turn\nit off if videos never start. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -311,9 +334,7 @@
       "name": "Anti-delete messages",
       "description": "Prevents messages deleted by other users from being removed locally.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -388,9 +409,7 @@
       "name": "Anti-disappearing media",
       "description": "Keeps view-once photos, videos and voice messages viewable indefinitely.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -465,9 +484,7 @@
       "name": "Anti-screenshot notification",
       "description": "Blocks screenshot notifications from being sent to the other user.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -542,7 +559,7 @@
       "name": "Block AutoMod comments",
       "description": "Hides all comments from u/AutoModerator, including stickied bot comments. AutoModerator posts are kept. Client-side only; off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -603,9 +620,9 @@
     },
     {
       "name": "Block Firefox telemetry",
-      "description": "IronFox-style hardening: never initializes Glean telemetry, Nimbus experiments, Sentry crash reporting, or Adjust attribution at startup; kills Mozilla-side server traffic during browsing (Firefox Suggest/Merino, sponsored shortcuts/Contile, Pocket feed + sponsored stories, search suggestion streaming incl. private tabs, studies previews); and makes the telemetry toggles in Settings read OFF. Browsing, Sync and add-ons keep working; local-only suggestions untouched.",
+      "description": "IronFox-style hardening: Glean, Nimbus, Sentry and Adjust never start; Mozilla-side suggestion, sponsored and study traffic is cut while browsing; and the telemetry toggles read OFF. Browsing, Sync and add-ons keep working; local-only suggestions stay untouched.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.mozilla.firefox",
@@ -626,6 +643,16 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -636,9 +663,7 @@
       "name": "Block Motion Sensors",
       "description": "Attempts to disable Chromium's Android sensor provider; may also block ambient sensors. Requires device validation.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -653,7 +678,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -664,7 +689,7 @@
       "name": "Block Play Billing purchase prompts",
       "description": "Removes Google Play Billing purchase-flow calls whose return value is unused,\nso the purchase sheet does not open.\n\nApplies to any app using Play Billing. This does not unlock paid features or\nfake purchases. Best effort: flows that consume the returned BillingResult\nare skipped.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -682,9 +707,7 @@
       "name": "Block Popups & Ratings",
       "description": "Disables the identified rating and Brave Ads signup eligibility checks; other dialogs can still appear.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -699,7 +722,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -710,7 +733,7 @@
       "name": "Block Sentry telemetry",
       "description": "Disables Sentry crash/error/performance telemetry entirely by neutralizing the configurator that writes the DSN - with no DSN set, Sentry self-disables. Fixes nothing to break: the configurator's return is void and unused. Verified against 1.261023.20.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.anthropic.claude",
@@ -741,11 +764,7 @@
       "name": "Block Telemetry",
       "description": "Blocks usage analytics, crash uploads and experiment downloads.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch",
-        "RawResourcePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -760,7 +779,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -781,7 +800,7 @@
       "name": "Block advertising & device IDs",
       "description": "Makes the Google advertising ID empty, marks ad tracking as limited, and\nblanks Android ID reads.\n\nApplies to any app. Features that rely on a stable device identifier may\ndegrade or reset.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -808,7 +827,7 @@
       "name": "Block analytics & data collection",
       "description": "Neutralizes Firebase Analytics, AppsFlyer, CleverTap event fan-out and the in-house crash-report enqueue of District by Zomato.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.application.zomato.district",
@@ -836,7 +855,7 @@
       "name": "Block analytics & tracking",
       "description": "No-ops Braze, Firebase Analytics, AppsFlyer, Adjust, Facebook App Events and Segment logging in MUBI. Push notifications and account features keep working.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -879,7 +898,7 @@
       "name": "Block analytics & tracking SDKs",
       "description": "Disables common analytics/tracking SDKs (Firebase Analytics, AppsFlyer, Adjust,\nFacebook AppEvents, Segment, Amplitude, Mixpanel and similar) by removing their\nevent-reporting calls.\n\nHeuristic: obfuscated or reflection-based reporting is not covered. Applies to\nany app.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -887,7 +906,7 @@
       "name": "Block analytics and data collection",
       "description": "No-ops Firebase screen/event tracking and AppsFlyer attribution + event logging (concrete SDK entry points, verified in 14.41.0). Push notifications keep working; Pinterest features are untouched.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
@@ -918,7 +937,7 @@
       "name": "Block analytics and data collection",
       "description": "Stops Strava's Braze telemetry bootstrap (session + engagement tracking, endpoint sdk.iad-07.braze.com) before it is configured. Firebase Analytics collection and Facebook auto event logging are already off in Strava's own manifest; this removes the one tracker pipe that is actually live. Push, GPS, and recording keep working.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.strava",
@@ -961,7 +980,7 @@
       "name": "Block cleartext (HTTP) traffic",
       "description": "Sets android:usesCleartextTraffic=\"false\" so the app cannot send plaintext\nHTTP requests. Breaks apps that still use legacy HTTP endpoints.\n\nApplies to any app.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -969,7 +988,7 @@
       "name": "Block crash-reporting SDKs",
       "description": "Removes reporting calls to Sentry, Firebase Crashlytics, Bugsnag, Datadog,\nNew Relic and AppCenter.\n\nApplies to any app. Best effort: obfuscated SDKs and calls whose return value\nis consumed are skipped. Crash reports will no longer reach the developer.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -987,7 +1006,7 @@
       "name": "Block in-app update & review prompts",
       "description": "Stops the app from offering Play Core in-app updates and review prompts.\nUpdate availability is reported as unavailable, update flows and completion\ncalls are removed when safe, and review flows are removed when their return\nvalue is unused.\n\nApplies to any app using Google Play Core. Best effort: obfuscated Play Core\nintegrations or review flows that consume the returned Task are not covered.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -1014,7 +1033,7 @@
       "name": "Block location tracking",
       "description": "Stops District by Zomato from acquiring GPS fixes (continuous updates + one-shot fetch). Manual city selection still works.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.application.zomato.district",
@@ -1039,10 +1058,36 @@
       "options": []
     },
     {
+      "name": "Block popup ads",
+      "description": "Blocks fullscreen promotions (\"Pendragon\" messages) shown when opening the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block screenshots & screen recording",
       "description": "Attempts to add FLAG_SECURE to activity windows and secure SurfaceViews.\nThis can make screenshots and screen recordings show a black surface.\nOnly recognizable code with available registers can be changed, so this\nis not a guarantee that all screens or capture methods are protected.\n\nApplies to any app. Do not combine with \"Allow screenshots & screen recording\".",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -1050,7 +1095,7 @@
       "name": "Block upgrade & sale deep links",
       "description": "Makes MUBI's upgrade screen non-exported and disables the upgrade-yearly / blackfriday / flash-sale deep links. Playback and entitlements are unchanged.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -1093,7 +1138,7 @@
       "name": "Block user-added certificate authorities",
       "description": "Removes user-added certificate authorities from the app's network security\nconfig (if it declares one), so the app does not trust certificates installed\non the device.\n\nApplies to any app. No effect if the app has no network security config.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -1101,10 +1146,7 @@
       "name": "Brave Origin",
       "description": "Unlocks Brave Origin feature switches across Rewards, News, Wallet, and VPN.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -1119,7 +1161,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -1130,9 +1172,7 @@
       "name": "Bypass channel restrictions",
       "description": "Allows opening, viewing, saving and forwarding content from restricted, sensitive, and copyright-restricted channels.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -1207,9 +1247,7 @@
       "name": "Bypass content restrictions",
       "description": "Allows saving and forwarding content from restricted channels, chats, and users.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -1284,7 +1322,7 @@
       "name": "Bypass forced update",
       "description": "Neutralizes Play Core's update-availability checks so MUBI does not block startup on a newer version. Running an outdated build may break playback.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -1327,10 +1365,7 @@
       "name": "Bypass integrity check",
       "description": "Spoofs certificate fingerprint and SafetyNet results so login works on patched APK.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -1405,9 +1440,7 @@
       "name": "Bypass native integrity checks",
       "description": "Neutralizes libunnamed_raw.so's five ARM64 self-integrity gates (BTI/PAC-safe) and wraps the session-opening plus every other native-calling bridge wrapper in a real JVM try/catch that fails open on integrity errors. Required together with 'Allow re-signed/sideloaded installs'.",
       "default": true,
-      "dependencies": [
-        "RawResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "app.unnamed.rawrecording",
@@ -1438,7 +1471,7 @@
       "name": "Bypass signature check",
       "description": "Bypasses Instagram's internal provider signature verification after patching.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -1467,9 +1500,7 @@
       "name": "Change like animation",
       "description": "Lets you choose one of Instagram's built-in double-tap like animations, or pick a random one per session, from the Proteus settings dialog. Experimental on builds where Instagram renamed the animation classes.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -1498,7 +1529,7 @@
       "name": "Change package name",
       "description": "Installs Google Photos beside the system Photos app by changing package, permissions, providers, and app name.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -1548,7 +1579,7 @@
       "name": "Change package name",
       "description": "Installs MUBI beside the official app by changing the package, permission names, provider authorities and launcher label. Play Billing, Cast and Google sign-in may not work on the clone.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -1607,12 +1638,59 @@
       ]
     },
     {
+      "name": "Change package name",
+      "description": "Changes the package name and app name so the patched app can be installed alongside the original Spotify app.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "spotifyPackageName",
+          "title": "Package name",
+          "description": "The package name of the patched app. It must differ from the original one.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.spotify.music.morphe",
+          "values": {
+            "Default": "com.spotify.music.morphe"
+          }
+        },
+        {
+          "key": "spotifyAppName",
+          "title": "App name",
+          "description": "The name shown in the launcher.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Spotify Morphe",
+          "values": {
+            "Default": "Spotify Morphe"
+          }
+        }
+      ]
+    },
+    {
       "name": "Clean New Tab",
       "description": "Removes sponsored wallpapers, news feed and promo cards.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -1627,7 +1705,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -1648,9 +1726,7 @@
       "name": "Clone",
       "description": "Changes the package name and the app name so you can install the patched app alongside the official Instagram app. Caution: Do not combine with the universal \"Change package name\" patch.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -1698,7 +1774,7 @@
       "name": "Clone Netflix",
       "description": "Installs the patched Netflix as a separate app alongside the stock one (package suffix .clone), instead of replacing it. Required on devices where Netflix is a preinstalled system app that can't be uninstalled (most Android TV boxes, Google TV, Fire TV). Keep the stock Netflix installed + enabled — the clone borrows its signature to pass Netflix's native tamper check (stock auto-updating is fine). You just launch the clone instead. Recommended: leave ON.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.netflix.ninja",
@@ -1738,9 +1814,7 @@
       "name": "Close Tab In Group Order",
       "description": "Selects the previous tab in the tab group when closing a tab.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -1755,7 +1829,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -1766,7 +1840,7 @@
       "name": "Content filters",
       "description": "Adds patch-time keyword, community, author and flair filters for feed posts (optionally comments), and locally bypasses Reddit's NSFW/spoiler/quarantine gates and over-18 account flags. Server-side filtering still applies. Off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -1896,10 +1970,7 @@
       "name": "Custom Brave theme",
       "description": "Applies custom colors to Brave dark mode chrome, defaulting to pure OLED black for battery saving on OLED screens.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -1914,7 +1985,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -2043,7 +2114,7 @@
       "name": "Custom branding",
       "description": "Adds an option to replace the Google Photos launcher icon.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -2081,12 +2152,87 @@
       ]
     },
     {
+      "name": "DNS filter",
+      "description": "Routes every lookup through a family-safe DNS-over-HTTPS resolver and pins the Secure DNS setting.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "firefoxDohUrl",
+          "title": "DNS-over-HTTPS resolver",
+          "description": "The https address of the DNS-over-HTTPS resolver the browser must use.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "https://doh.cleanbrowsing.org/doh/family-filter/",
+          "values": {
+            "CleanBrowsing Family": "https://doh.cleanbrowsing.org/doh/family-filter/",
+            "CleanBrowsing Adult": "https://doh.cleanbrowsing.org/doh/adult-filter/",
+            "Cloudflare for Families": "https://family.cloudflare-dns.com/dns-query",
+            "AdGuard Family": "https://family.adguard-dns.com/dns-query"
+          }
+        },
+        {
+          "key": "firefoxCustomDohUrl",
+          "title": "Custom DNS-over-HTTPS resolver",
+          "description": "Optional. Your own https address, for example a NextDNS address (https://dns.nextdns.io/<id>). When filled in it replaces the resolver chosen above; leave it empty to use that one.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "firefoxDohMode",
+          "title": "Mode",
+          "description": "Strict never uses the normal DNS, so nothing loads while the resolver is unreachable. Fallback is easier to get around.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "strict",
+          "values": {
+            "Strict (no browsing when the resolver is down)": "strict",
+            "Fallback (use the normal DNS when the resolver is down)": "fallback"
+          }
+        }
+      ]
+    },
+    {
       "name": "Dark mode",
       "description": "Force dark mode for Amazon Shopping.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -2203,10 +2349,36 @@
       ]
     },
     {
+      "name": "Diagnose Spotify client",
+      "description": "Logs signing-certificate queries and integrity-request outcomes without changing them. Does not log authentication tokens or account data. Experimental diagnostic, not a playback fix.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Diagnostic crash log",
       "description": "DIAGNOSTIC ONLY - writes the full stack trace to Downloads/mereframe-crash-*.txt when the app crashes, for remote diagnosis. Off by default; enable when asked to produce a crash log. Chain-forwards to the original crash handler.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "app.unnamed.rawrecording",
@@ -2237,7 +2409,7 @@
       "name": "Disable Bluetooth voice routing",
       "description": "Treats every Bluetooth audio device as an unusable car device so Gboard voice typing keeps using the built-in microphone.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.inputmethod.latin",
@@ -2280,7 +2452,7 @@
       "name": "Disable Click Tracking",
       "description": "Forces the outbound click-tracking account preference off at the Account deserialization choke point (local; server-side click analytics may still be recorded). Enabled by default.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2343,7 +2515,7 @@
       "name": "Disable Netflix CertCheck",
       "description": "Neutralises Netflix's DexGuard signing-certificate anti-tamper check so a re-signed build doesn't self-crash on launch. Required for every Netflix patch.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.netflix.ninja",
@@ -2383,7 +2555,7 @@
       "name": "Disable PairIP license check",
       "description": "Disables PairIP license verification: integrity/VM checks, the licensing\nclient and repeated background checks.\n\nApplies to any app. No effect if the app does not use PairIP.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -2391,7 +2563,7 @@
       "name": "Disable Reddit video autoplay",
       "description": "Forces Reddit's video autoplay preference to 'Never' so videos only play after a tap. Scoped to Reddit; off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -2454,9 +2626,7 @@
       "name": "Disable Reels scrolling",
       "description": "Disables the endless scrolling behavior in Instagram Reels, preventing swiping to the next Reel. Note: On a clean install, the 'Tip' animation may appear but will stop on its own after a few seconds.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -2482,10 +2652,36 @@
       "options": []
     },
     {
+      "name": "Disable ad breaks",
+      "description": "Disables the ad slots that play ads between songs. Experimental.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable analytics",
       "description": "Blocks Firebase analytics and event tracking in Telegram Plus. FirebaseApp.initializeApp() is preserved so push notifications keep working.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.plus",
@@ -2516,7 +2712,7 @@
       "name": "Disable app backup (allowBackup=false)",
       "description": "Sets android:allowBackup=\"false\" so the app's private data is excluded from\nADB backups, cloud backups and device-to-device transfers.\n\nApplies to any app. You lose automatic backup/restore of this app's data.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -2524,7 +2720,7 @@
       "name": "Disable app lock",
       "description": "Forces Proton Pass app lock and biometric authentication into the disabled/authenticated state and prevents auto-lock timeouts.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "proton.android.pass",
@@ -2577,9 +2773,7 @@
       "name": "Disable auto-update",
       "description": "Disables automatic app update checks, the blocking update screen, and the proxy sponsor channel insertion. On Telegram Plus also disables the Plus-specific updater and update settings flag.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -2654,7 +2848,7 @@
       "name": "Disable autoplay previews",
       "description": "Stops MUBI's home/browse screens from autoplaying muted trailers and previews. Opening a title still plays normally.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -2697,9 +2891,7 @@
       "name": "Disable channel switching",
       "description": "Disables the pull-down gesture that switches to the next unread channel.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -2774,7 +2966,7 @@
       "name": "Disable clipboard auto-clear",
       "description": "Forces the clipboard clear delay to Never so copied passwords and aliases are not removed automatically.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "proton.android.pass",
@@ -2827,7 +3019,7 @@
       "name": "Disable screenshot detection",
       "description": "Prevents the app from detecting screenshots and displaying the share popup on Android 14+.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -2933,7 +3125,7 @@
       "name": "Disable search suggestions tracking",
       "description": "Prevents search keypress and focus events from being sent with suggestion requests.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -3039,7 +3231,7 @@
       "name": "Disable story auto flipping",
       "description": "Disable stories automatically flipping/skipping after some seconds.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -3065,10 +3257,51 @@
       "options": []
     },
     {
+      "name": "Disable telemetry",
+      "description": "Stops Glean telemetry, usage pings, Adjust attribution, crash uploads and experiment downloads before anything leaves the device.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable video autoplay",
       "description": "Prevents videos from autoplaying in Amazon's in-app WebView pages.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -3174,7 +3407,7 @@
       "name": "Disable video autoplay",
       "description": "Disable video autoplay from feed.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -3203,7 +3436,7 @@
       "name": "Disable video autoplay (ExoPlayer/Media3)",
       "description": "Stops ExoPlayer/Media3 players from starting on their own by flipping\nliteral 'setPlayWhenReady(true)' call sites to false.\n\nApplies to any app bundling ExoPlayer/Media3. Heuristic: reflection or\nobfuscated player setup is not covered. Can stop playback entirely in\napps whose only play path is a flipped literal call — turn it off if\nvideos never start. Applies best alongside the per-app Mint/HT entries.\nUnverified on device.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -3211,9 +3444,7 @@
       "name": "Download speed boost",
       "description": "Increases download chunk size to 1 MB and max concurrent requests to 12.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -3288,7 +3519,7 @@
       "name": "Employee Debug Flags",
       "description": "Spoofs is_employee locally at the Account JSON adapter, exposing Reddit's internal employee/debug UI menus (mostly non-functional without the employee backend, and a few may misbehave — enable for exploration only). Off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -3351,7 +3582,7 @@
       "name": "Empty telephony identifiers (IMEI, phone number, SIM)",
       "description": "Makes TelephonyManager device-identifier getters (IMEI, device ID, phone\nnumber, subscriber ID, SIM serial, software version) return an empty string\nto the app.\n\nApplies to any app. Features that need the real IMEI/number may degrade.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -3359,7 +3590,7 @@
       "name": "Enable DCIM folders backup control",
       "description": "Allows controlling Camera and other DCIM folder backup individually.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -3387,10 +3618,51 @@
       "options": []
     },
     {
+      "name": "Enable about:config",
+      "description": "Unblocks the about:config configuration page in release builds.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable media downloads",
       "description": "Enables the pin-level image download eligibility flag. Use the separate experimental video download patch for supported video Pins.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
@@ -3421,9 +3693,7 @@
       "name": "Enable picture-in-picture",
       "description": "Adds PiP support to MUBI's phone/tablet player: playback continues in a floating window when you press Home.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -3466,10 +3736,7 @@
       "name": "Enable video download",
       "description": "Experimental: enables the download row on video Pins and saves an available MP4. Streaming-only or unavailable videos are reported instead of saved as images.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.pinterest",
@@ -3500,7 +3767,7 @@
       "name": "Fix Amazon manifest conflicts",
       "description": "Updates shared Amazon permissions so other Amazon apps can coexist.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -3606,7 +3873,7 @@
       "name": "Fix DCIM folder classification",
       "description": "Prevents non-Camera DCIM folders from being grouped as Camera.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -3637,17 +3904,41 @@
       "name": "Fix Firebase after re-signing",
       "description": "Fixes Firebase services (push notifications, Remote Config, Firebase Auth) that break after Morphe re-signs the app with a different certificate.\n\nApply with Original app certificate patch — no other config needed.",
       "default": false,
-      "dependencies": [
-        "RawResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Fix third party launchers widgets",
+      "description": "Allows the Spotify widgets to be added to third party launchers.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     },
     {
       "name": "Force TV (leanback) UI",
       "description": "Makes MUBI believe the device is a television, so Android TV boxes that misreport their form factor open the leanback UI. Do not enable on phones.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -3690,7 +3981,7 @@
       "name": "Force highest video quality",
       "description": "Reports a 1 Gbps connection to ExoPlayer/Media3 so MUBI picks the highest available rendition instead of downshifting. May increase data use and buffering on slow connections; server-side caps still apply.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -3733,7 +4024,7 @@
       "name": "Force offline mode (simulate no network)",
       "description": "Makes connectivity APIs report no active network, no network capabilities and\ndisconnected network info, so apps that check connectivity behave as if the\ndevice is offline.\n\nApplies to any app. This is a best-effort simulation, not a firewall: sockets,\nHTTP clients and code that ignores connectivity state can still reach the\nnetwork.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -3751,7 +4042,7 @@
       "name": "Force password login (OTP bypass)",
       "description": "Always shows the password login field instead of the OTP code flow. OFF by default: breaks log-in AND sign-up for OTP-only accounts. Enable only if your Strava account has an actual password.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.strava",
@@ -3794,15 +4085,7 @@
       "name": "Ghost mode",
       "description": "Hides typing indicators, prevents DM read receipts, and best-effort blocks story view receipts. Controlled at runtime from the Proteus settings button.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -3831,9 +4114,7 @@
       "name": "GmsCore support",
       "description": "Adds MicroG/GmsCore support metadata for Google Photos.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -3861,13 +4142,41 @@
       "options": []
     },
     {
+      "name": "GmsCore support (MicroG RE)",
+      "description": "Routes Google Play Services through microG RE so Google sign-in and push work on a re-signed install. Applies the shared GmsCore, signature and install-source patches. Does not bypass Play Integrity. Requires microG RE (or another GmsCore) on the device.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anthropic.claude",
+          "name": "Claude",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#D97757",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.261023.20",
+              "versionCodes": {
+                "ARM64_V8A": 26102320,
+                "ARMEABI_V7A": 26102320,
+                "X86_64": 26102320,
+                "X86": 26102320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "GmsCore support (MicroG)",
       "description": "Routes Google Play Services calls through MicroG instead of real GPS.\n\nWorks for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below).\n\nDoes not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth.\n\nRequires MicroG RE installed. Apply with Original app certificate patch.",
       "default": false,
-      "dependencies": [
-        "RawResourcePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -3911,10 +4220,7 @@
       "name": "Hide Instants",
       "description": "Hides Instants from DMs page.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -3940,12 +4246,36 @@
       "options": []
     },
     {
+      "name": "Hide Premium tab",
+      "description": "Removes the \"Premium\" tab from the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Reels save button",
       "description": "Hides the save button from Reels.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -3974,7 +4304,7 @@
       "name": "Hide Rufus tab",
       "description": "Removes the Rufus AI assistant tab from Amazon's bottom navigation bar.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -4080,9 +4410,7 @@
       "name": "Hide Threads profile button",
       "description": "Hides the Threads button from the profile page action bar (top right of the profile page).",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4108,12 +4436,62 @@
       "options": []
     },
     {
+      "name": "Hide ad sections",
+      "description": "Removes brand ad sections from the home and search page.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ad views",
+      "description": "Hides ad banners, ad labels, ad overlay controls, the ad player and the audio and embedded ad layouts of the now playing view.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads",
       "description": "Removes ads from the Instagram feed and stories.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4142,9 +4520,7 @@
       "name": "Hide all stories",
       "description": "Hides all stories from the tray in the feed page. You may need to clean app data after the initial use of this patch to see its effects.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4170,10 +4546,36 @@
       "options": []
     },
     {
+      "name": "Hide context menu upsells",
+      "description": "Removes \"Premium\" entries from the context menus of songs, albums and playlists.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide crossposts",
       "description": "Hides crossposts in feeds and listings, keeping ordinary posts and comments. Client-side only; off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -4236,7 +4638,7 @@
       "name": "Hide developer options & USB debugging",
       "description": "Makes the app think Developer Options, USB (ADB) debugging and wireless\ndebugging are disabled, by forcing the settings reads apps use for these\nchecks to return \"off\" / \"0\".\n\nApplies to any app. Only affects what the app itself sees.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -4244,7 +4646,7 @@
       "name": "Hide explore feed",
       "description": "Hides posts and reels from the explore/search page.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4273,7 +4675,7 @@
       "name": "Hide feed content",
       "description": "Hide the feed content, leaving only stories in the home page.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4302,7 +4704,7 @@
       "name": "Hide live streams",
       "description": "Hides live streams and broadcasts in feeds and listings. Client-side only; off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -4365,7 +4767,7 @@
       "name": "Hide navigation buttons",
       "description": "Hides navigation bar buttons, such as the Reels and Create button. Choose what button to hide using the patch options.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4449,7 +4851,7 @@
       "name": "Hide notes tray",
       "description": "Hides the notes tray from the direct tab.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4475,10 +4877,77 @@
       "options": []
     },
     {
+      "name": "Hide playlist ads",
+      "description": "Removes ads embedded into playlists.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promotional prompts",
+      "description": "Removes the default-browser, rating and in-app promotion prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide read posts",
       "description": "Hides posts Reddit has marked as read/visited in feeds and listings. Client-side only; off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -4541,7 +5010,7 @@
       "name": "Hide reshare button",
       "description": "Hides the reshare button from both posts and reels.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4567,14 +5036,51 @@
       "options": []
     },
     {
+      "name": "Hide sponsored content",
+      "description": "Removes sponsored shortcuts, stories and sponsored address-bar suggestions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide suggested content",
       "description": "Choose the suggested content to hide using the patch options.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4640,9 +5146,7 @@
       "name": "Hide typing indicator",
       "description": "Hides your typing indicator from other users in all chats. On Telegram Plus also silences the controller-level sendTyping dispatcher.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -4714,12 +5218,36 @@
       "options": []
     },
     {
+      "name": "Hide video ads",
+      "description": "Disables the video ad plugin of the now playing view.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hindustan Times: Block analytics & tracking SDKs",
       "description": "Blocks Hindustan Times' analytics & tracking SDKs (Firebase Analytics,\nAppsFlyer, Adjust, WebEngage, CleverTap and similar) using the same universal\nheuristic as 'Block analytics & tracking SDKs'.\n\nApplies to com.ht.news only. Heuristic; obfuscated or reflection-based\nreporting is not covered. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.ht.news",
@@ -4745,9 +5273,7 @@
       "name": "Hindustan Times: Disable video autoplay (ExoPlayer)",
       "description": "Stops video autoplay in the Hindustan Times feed/article bodies\n(ExoPlayer/Media3) using the same heuristic as 'Disable video autoplay\n(ExoPlayer/Media3)'.\n\nApplies to com.ht.news only. Heuristic; see the universal entry for\nlimitations. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.ht.news",
@@ -4773,9 +5299,7 @@
       "name": "Hindustan Times: Prefer external browser over Custom Tabs",
       "description": "Opens links in the default external browser instead of an in-app Custom\nTab, using the same rewrite as the universal 'Prefer external browser\nover Custom Tabs' patch.\n\nApplies to com.ht.news only. Some article WebViews are not affected —\nthis covers Custom Tabs / CustomTabsIntent call sites only.\nUnverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.ht.news",
@@ -4799,9 +5323,9 @@
     },
     {
       "name": "Improve startup performance",
-      "description": "Skips two launch-time routines whose only job is metrics/experiments upkeep: the 4k-line startup-metrics coroutine (pure telemetry writes, ~64 metric writes per launch) and the forced Nimbus experiment fetch right after first render. Less launch I/O = faster, smoother open/close. Browser features unchanged.",
+      "description": "Removes two cold-start chores that only feed metrics and experiments: the startup-metrics coroutine and the forced Nimbus fetch after first paint. Launch does less work; browser features are unchanged.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.mozilla.firefox",
@@ -4822,6 +5346,16 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -4832,7 +5366,7 @@
       "name": "Inure — Unlock Full Version (GitHub)",
       "description": "Bypasses the 15-day trial gate and unlocks all premium features in Inure App Manager (GitHub).",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "app.simple.inure",
@@ -4860,12 +5394,51 @@
       "options": []
     },
     {
+      "name": "Keep background tabs loaded",
+      "description": "Experimental: holds background tab processes at background priority so they reload less often, at the cost of extra memory.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Limit feed to following profiles",
       "description": "Filters the home feed to display only chronological content from profiles you follow.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -4894,9 +5467,7 @@
       "name": "Meesho: Block analytics & tracking SDKs",
       "description": "Blocks Meesho's analytics & tracking SDKs (Firebase Analytics, AppsFlyer,\nAdjust, Facebook AppEvents, WebEngage, CleverTap and similar) using the\nsame universal heuristic as 'Block analytics & tracking SDKs'.\n\nApplies to com.meesho.supply only. Heuristic; obfuscated or\nreflection-based reporting is not covered. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.meesho.supply",
@@ -4965,9 +5536,7 @@
       "name": "Meesho: Disable video autoplay (ExoPlayer)",
       "description": "Stops video autoplay in the Meesho feed and product videos (ExoPlayer/Media3)\nusing the same heuristic as 'Disable video autoplay (ExoPlayer/Media3)'.\n\nApplies to com.meesho.supply only. Heuristic; see the universal entry\nfor limitations. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.meesho.supply",
@@ -5036,9 +5605,7 @@
       "name": "Meesho: Prefer external browser over Custom Tabs",
       "description": "Opens links in the default external browser instead of an in-app Custom\nTab, using the same rewrite as the universal 'Prefer external browser\nover Custom Tabs' patch.\n\nApplies to com.meesho.supply only. Covers Custom Tabs /\nCustomTabsIntent call sites only. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.meesho.supply",
@@ -5107,9 +5674,7 @@
       "name": "Minimize Network Fingerprint",
       "description": "Blanks the local IP / MAC / Wi-Fi SSID the Netflix app reports about your network (keeps interface name/type) and stops the app from reporting your advertising ID (GAID) in its ad-collection telemetry. Reduces network + ad fingerprinting. Does NOT stop the server-side \"I'm traveling\"/household check (that's driven by your public IP — use a VPN for that). Opt-in / experimental; test on-device.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.netflix.ninja",
@@ -5149,9 +5714,7 @@
       "name": "Mint: Block analytics & tracking SDKs",
       "description": "Blocks Mint's analytics & tracking SDKs (Firebase Analytics, AppsFlyer, Adjust,\nWebEngage, CleverTap and similar) using the same universal heuristic as\n'Block analytics & tracking SDKs'.\n\nApplies to com.htmedia.mint only. Heuristic; obfuscated or reflection-based\nreporting is not covered. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.htmedia.mint",
@@ -5184,9 +5747,7 @@
       "name": "Mint: Disable video autoplay (ExoPlayer)",
       "description": "Stops video autoplay in the Mint feed/article bodies (ExoPlayer/Media3)\nusing the same heuristic as 'Disable video autoplay (ExoPlayer/Media3)'.\n\nApplies to com.htmedia.mint only. Heuristic; see the universal entry for\nlimitations. Unverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.htmedia.mint",
@@ -5219,9 +5780,7 @@
       "name": "Mint: Prefer external browser over Custom Tabs",
       "description": "Opens links in the default external browser instead of an in-app Custom\nTab, using the same rewrite as the universal 'Prefer external browser\nover Custom Tabs' patch.\n\nApplies to com.htmedia.mint only. Some article WebViews are not affected\n— this covers Custom Tabs / CustomTabsIntent call sites only.\nUnverified on device.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.htmedia.mint",
@@ -5251,12 +5810,36 @@
       "options": []
     },
     {
+      "name": "Mute audio ads",
+      "description": "Mutes the music stream while an audio ad plays and restores the volume afterwards. Enabling \"Device broadcast status\" in the Spotify settings improves the ad detection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Offline-only voice typing & telemetry reduction",
       "description": "On Gboard 18.5.4.993608717 arm/arm64, routes core voice typing only through the on-device\nrecognizers and returns no recognizer when a local provider/model is unavailable (no\nonline fallback). Disables Agentic Dictation's server/batch retry path, reduces selected\nmetrics/telemetry and disables app backup. INTERNET and unrelated network features are\nretained; this is best-effort telemetry reduction, not a guarantee of zero Google traffic.\n\nRequires the appropriate offline speech model/provider to be installed. Without one,\nvoice typing is unavailable by design. Agentic Dictation is disabled.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.inputmethod.latin",
@@ -5299,7 +5882,7 @@
       "name": "Open Reddit links in external browser",
       "description": "Opens outbound Reddit links in the default external browser instead of Reddit's in-app Custom Tab. Falls back to the in-app tab if launching fails. Off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -5362,7 +5945,7 @@
       "name": "Open links in browser",
       "description": "Opens non-Amazon URLs in the default browser instead of the in-app WebView.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -5468,11 +6051,7 @@
       "name": "Packaging toolkit (signature, install source, MicroG)",
       "description": "Applies the shared signature, install-source and GmsCore/MicroG patches to MUBI in one step. Does not bypass Play Integrity or fix Play Billing.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -5515,7 +6094,7 @@
       "name": "Prefer external browser over Custom Tabs",
       "description": "Removes MUBI's Custom Tabs service query so browser links can fall back to the normal external browser. No effect if MUBI launches Custom Tabs directly.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -5558,7 +6137,7 @@
       "name": "Prefer external browser over Custom Tabs",
       "description": "Opens links in the default external browser instead of an in-app Custom Tab,\nby rewriting CustomTabsIntent.launchUrl call sites into ACTION_VIEW intents.\n\nApplies to any app. Some apps rely on the Custom Tab session (shared cookies,\nreturn results) and may misbehave.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -5566,9 +6145,7 @@
       "name": "Preserve last active tab",
       "description": "Disables the identified new-tab opening-screen override after inactivity. Does not prevent tab unloading under memory pressure.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -5583,7 +6160,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -5594,7 +6171,7 @@
       "name": "Price history charts",
       "description": "Injects Keepa and CamelCamelCamel price history charts on Amazon product pages.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -5818,9 +6395,7 @@
       "name": "Privacy: block trackers & analytics",
       "description": "Suppresses ChatGPT product analytics, Statsig events/exposures, Segment event dispatch and Bitdrift crash/session-replay startup; disables Datadog RUM and removes ad-ID/install-referrer access. Chat, login, files and push notifications are preserved. Core service requests and server-side logging cannot be disabled by an APK patch.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.openai.chatgpt",
@@ -5851,7 +6426,7 @@
       "name": "Privacy: no location, contacts or phone data",
       "description": "Removes ChatGPT's location, contacts, phone-state and SMS-send permissions. Location-based answers, contact lookup, phone-state access and direct SMS sending are disabled. Call/voice-assistant framework permissions, chat, files and push notifications are preserved.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.openai.chatgpt",
@@ -5882,7 +6457,7 @@
       "name": "Privacy: no mic or camera",
       "description": "Removes RECORD_AUDIO, CAMERA, FOREGROUND_SERVICE_MICROPHONE plus all camera/microphone uses-feature declarations from the manifest. Voice Mode and camera capture become impossible (not merely denied - the grant dialog itself is gone). File storage, notifications and everything else are untouched.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.openai.chatgpt",
@@ -5913,7 +6488,7 @@
       "name": "Proteus settings",
       "description": "Adds settings and Ghost Mode buttons to the Instagram feed action bar. The dialog controls the runtime options of the other Instagram patches.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -5942,7 +6517,7 @@
       "name": "Provide Original app certificate",
       "description": "Automatically reads the signing certificate from the APK you are patching — no original app installed or file provided needed. Only fill the options below if you are patching an APK that was already re-signed (e.g. a previously patched build): in that case point to the original APK file, or enter the certificate manually.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -5987,7 +6562,7 @@
       "name": "Reddit: Diagnostic crash log",
       "description": "DIAGNOSTIC ONLY - writes the full stack trace to Downloads/reddit-crash-*.txt when the app crashes, for remote diagnosis. Off by default; enable when asked to produce a crash log. Installs on the first account sync after launch; crashes before that are not captured. Chain-forwards to the original crash handler.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -6050,11 +6625,7 @@
       "name": "Reels double-tap seek",
       "description": "Enables double-tap skip/rewind controls in Reels. The controls can be disabled at runtime from the Proteus settings button.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -6083,10 +6654,7 @@
       "name": "Reels playback speed menu",
       "description": "Adds Instagram's playback-speed menu to the Reels overflow menu. The speed can be changed at runtime from the Proteus settings button.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -6115,9 +6683,7 @@
       "name": "Remove Extra Languages",
       "description": "Replaces larger unselected Chromium locale PAKs with the English fallback; gender variants and Android resources are not removed.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -6132,7 +6698,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -6153,7 +6719,7 @@
       "name": "Remove Netflix ads (bundle engine)",
       "description": "Bundles the in-process ad-kill script (killads.js) and its loader into the app. This is the ad remover: at launch the app runs the script itself (script mode — no PC, no root, no frida server) and empties Netflix's ad breaks (pre-roll, mid-roll) and the pause-screen ad overlay. Pairs with the loader patch. Default ON.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.netflix.ninja",
@@ -6193,9 +6759,7 @@
       "name": "Remove Netflix ads (loader)",
       "description": "Arms the ad remover: injects the startup call that loads the in-process ad-kill engine (bundled by the companion patch) as early as possible, so ads are emptied before playback. Requires the bundle-engine patch. Default ON.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.netflix.ninja",
@@ -6235,9 +6799,7 @@
       "name": "Remove Unused AI & VPN",
       "description": "Deletes unused AR and XR files to shrink the app.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -6252,7 +6814,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -6273,7 +6835,7 @@
       "name": "Remove ads",
       "description": "Hides sponsored and ad content in Amazon Shopping via CSS injection.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.amazon.mShop.android.shopping",
@@ -6379,7 +6941,7 @@
       "name": "Remove ads",
       "description": "Hides promoted posts in feeds and banner ads in comment threads.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -6442,9 +7004,7 @@
       "name": "Remove ads",
       "description": "Removes sponsored messages and video ads from all chats and channels. On Telegram Plus also blocks native banner and inline ads.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -6519,7 +7079,7 @@
       "name": "Remove build expired popup",
       "description": "Removes the popup that appears after a while when the app version ages.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
@@ -6548,7 +7108,7 @@
       "name": "Remove dangerous permissions",
       "description": "Removes selected permission declarations from an app's manifest. The patch\nis off by default. When enabled, all category switches start ON, including\ncamera, storage, SMS and notifications. Turn off categories the app needs.\n\nPermissions to keep always wins. Extra permissions are added to the selected\ncategories. A non-empty advanced list replaces the category selections,\nexcept that AdServices remains controlled by its own switch.\n\nRemoving permissions can break features or prevent an app from starting.\nThis does not block every way an app may collect data.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -6728,9 +7288,7 @@
       "name": "Remove promo cards & upsell banners",
       "description": "Disables Braze Content Cards, the Braze feed and card refreshes in MUBI. Push notifications and the app's own screens are untouched.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -6773,7 +7331,7 @@
       "name": "Remove tracking & analytics",
       "description": "Kills Facebook auto-init and OneSignal, and opts Firebase Crashlytics/Performance/Analytics out of collection at boot, in Everything Widgets. Widget functionality is unaffected; OneSignal push notifications stop.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.jndapp.nothing.widgets.pack",
@@ -6798,10 +7356,36 @@
       "options": []
     },
     {
+      "name": "Sanitize sharing links",
+      "description": "Removes the tracking parameters (si, utm_source) from shared and copied links.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1ED760",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.1.94.1929",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show deleted posts and comments",
       "description": "Shows the original text of posts and comments deleted or removed on Reddit, restored at render time from the free Arctic Shift archive (no API key; falls back to PullPush). Only the ids of deleted rows in the listings you open are sent, and restored text is prefixed with [archived]. Coverage depends on the archive; needs network. Off by default.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -6864,7 +7448,7 @@
       "name": "Skip TV confirmation dialog",
       "description": "Closes MUBI's Android TV confirmation screen before it draws. Only useful on TV devices; a flow waiting on a dialog result may stall.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -6907,9 +7491,7 @@
       "name": "Skip Welcome Screens",
       "description": "Reports the first-run flow complete; may skip essential consent, search or setup screens.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -6924,7 +7506,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -6935,7 +7517,7 @@
       "name": "Skip pre-roll promos",
       "description": "Disables MUBI's app-side pre-roll gate when it is a boolean check. Pre-roll injected by the server or embedded in the stream is unaffected.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -6978,7 +7560,7 @@
       "name": "Spoof Play Store signature",
       "description": "Forces the Google license (Pairip) verdict branch to LICENSED and neutralizes the license payload's signature verification, so the patched/re-signed Everything Widgets build always passes store validation.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.jndapp.nothing.widgets.pack",
@@ -7006,7 +7588,7 @@
       "name": "Spoof Widevine / DRM level",
       "description": "Reports Widevine L1 (hardware DRM) to apps that check DRM level locally.\n\nUseful for apps that refuse to play HD/4K content on L3 devices or after re-signing.\n\nDoes not bypass server-side DRM - Netflix, Disney+ and similar are not affected.\nApplies to any app; no effect if the app does not query Widevine.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {
@@ -7042,9 +7624,7 @@
       "name": "Spoof Widevine level for MUBI",
       "description": "Reports L1 / HDCP 2.2 to MUBI's local DRM checks. Server-side licensing still decides the resolution, so HD may remain unavailable.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -7087,7 +7667,7 @@
       "name": "Spoof features",
       "description": "Spoofs selectable Pixel Photos build and feature flags.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.photos",
@@ -7183,9 +7763,7 @@
       "name": "Stop Background Wakeups",
       "description": "Disables the identified Chromium background-sync scheduler gate; other wakeups remain and site background sync can break.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -7200,7 +7778,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -7211,9 +7789,7 @@
       "name": "Stop Promo Notifications",
       "description": "Disables identified Chromium tips and retention notification entry points; other notifications may remain.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -7228,7 +7804,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -7239,9 +7815,7 @@
       "name": "Stop Text Sharing with System",
       "description": "Disables Chromium's OnscreenContentProvider content-capture gate, not every possible text-sharing mechanism.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.brave.browser",
@@ -7256,7 +7830,7 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
-              "description": null
+              "description": "Unverified standalone Brave 1.98.63 ARM APK; other variants are unverified."
             }
           ]
         }
@@ -7267,7 +7841,7 @@
       "name": "Strip logging (android.util.Log)",
       "description": "Removes all android.util.Log calls from the app, so logcat cannot leak\nURLs, tokens, PII or debug output produced by the app.\n\nApplies to any app. Safe.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -7275,9 +7849,7 @@
       "name": "Suppress Household Prompt",
       "description": "Hides the Netflix \"you're traveling\" / update-your-household prompt by keeping the client from activating the misdetection challenge session. Does NOT change what Netflix's servers detect (that's driven by your public IP — use a VPN for that); it only suppresses the on-screen prompt. Opt-in / experimental; only takes visible effect when the account would otherwise be prompted.",
       "default": false,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.netflix.ninja",
@@ -7317,7 +7889,7 @@
       "name": "Suppress subscription paywall",
       "description": "Closes MUBI's upgrade screen immediately instead of showing it. Does not unlock playback or grant a subscription; only hides the upsell screen.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.mubi",
@@ -7360,7 +7932,7 @@
       "name": "Suppress telemetry",
       "description": "Disables Proton Pass telemetry event dispatch, listeners and repository upload entry points.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "proton.android.pass",
@@ -7413,7 +7985,7 @@
       "name": "Table Notes: Unlock premium",
       "description": "Unlocks Table Notes premium: PDF / Word / Excel export, publishing and\nthe paid feature set, and removes the premium-tier ad slots (banner and\ninterstitial). Also suppresses the paywall.\n\nVerified against 20261111. Does not touch Firebase sync of your own\ntables; the app simply believes every entitlement is owned.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "vivekagarwal.playwithdb",
@@ -7444,7 +8016,7 @@
       "name": "Unlock Account Entitlements",
       "description": "Locally flips account-gating flags at the Account JSON adapter: can_create_subreddit, can_edit_name, password_set (kills the SSO 'set password' nag) and has_verified_email. Off by default; server entitlements still rule API actions.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -7507,14 +8079,7 @@
       "name": "Unlock Excel",
       "description": "Removes login requirement, unlocks premium, blocks ads, bypasses signature and code transparency checks.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.microsoft.office.excel",
@@ -7545,7 +8110,7 @@
       "name": "Unlock Full Version",
       "description": "Bypasses the 15-day trial gate and unlocks all premium features in Inure App Manager.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "app.simple.inure.play",
@@ -7576,7 +8141,7 @@
       "name": "Unlock Lifetime",
       "description": "Unlocks all Lifetime features in Proxyman.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.proxyman.proxymanandroid",
@@ -7607,7 +8172,7 @@
       "name": "Unlock Premium",
       "description": "Bypasses the Google license (Pairip) purchase check of the paid Everything Widgets app: the app runs fully without a Play purchase. Donation SKUs are cosmetic and untouched.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.jndapp.nothing.widgets.pack",
@@ -7635,7 +8200,7 @@
       "name": "Unlock Premium",
       "description": "Flips the local isGold/has_gold_subscription account flags at the JSON adapter to enable Reddit Premium UI (custom icons, premium screens). Server-side perks cannot be unlocked.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.reddit.frontpage",
@@ -7698,7 +8263,7 @@
       "name": "Unlock Premium",
       "description": "Unlocks Strava Premium features.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.strava",
@@ -7741,9 +8306,7 @@
       "name": "Unlock Premium",
       "description": "Unlocks Telegram Premium features for the current account.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -7818,9 +8381,7 @@
       "name": "Unlock Pro features",
       "description": "Unlocks all Mereframe Pro features locally across both the Kotlin entitlement resolver (Qu.k/m) and the native license/session verifier (Bf1c089 + libunnamed_raw.so), eliminating paywall popups and capture/editor SecurityException crashes. Pair with 'Allow re-signed/sideloaded installs' and 'Bypass native integrity checks'.",
       "default": false,
-      "dependencies": [
-        "RawResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "app.unnamed.rawrecording",
@@ -7849,9 +8410,9 @@
     },
     {
       "name": "Unlock Ultimate",
-      "description": "Unlocks all Malwarebytes Ultimate features via enum singleton and feature gate patches.",
+      "description": "Opens Malwarebytes' in-app paywall gates (feature gates, plan and license enums, entitlement checks) so the Ultimate/Total rows unlock in the UI. Features that require a provisioned Malwarebytes account (identity-theft monitoring, VPN tunnel, Circle Safety) also depend on the service backend and cannot be granted client-side.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.malwarebytes.antimalware",
@@ -7882,11 +8443,7 @@
       "name": "Unlock Unlimited Plan",
       "description": "Forces Proton Pass Plus plan with all limits removed and paid features unlocked.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "proton.android.pass",
@@ -7939,7 +8496,7 @@
       "name": "Unlock VIP",
       "description": "Unlocks VIP in trakt.TV Shows & Movies by forcing the parsed User.isVip flag to true (covers no-ads, advanced/saved filters, year-in-review and other local VIP gates). Methods delegating to the primary User constructor are covered automatically.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "tv.trakt.trakt",
@@ -7970,7 +8527,7 @@
       "name": "Unlock VIP",
       "description": "Unlocks Yatri VIP by forcing active plan status and spoofing active plan DB query.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.yatrirailways.yatri",
@@ -8001,7 +8558,7 @@
       "name": "Unlock VPN Plus",
       "description": "Injects max tier (3=PMTeam) into VpnUser at construction for all UI unlocks, while routing connections through free servers for server-side compatibility. Phone and TV",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "ch.protonvpn.android",
@@ -8032,14 +8589,7 @@
       "name": "Unlock Word",
       "description": "Removes login requirement, unlocks premium, blocks ads, bypasses signature and code transparency checks.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.microsoft.office.word",
@@ -8067,10 +8617,51 @@
       "options": []
     },
     {
+      "name": "Unlock secret settings",
+      "description": "Reveals the hidden debug menu and the developer screens it gates.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.mozilla.firefox",
+          "name": "Firefox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E66000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "158.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 2016191575,
+                "ARMEABI_V7A": 2016191575,
+                "X86_64": 2016191575,
+                "X86": 2016191575
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "160.0",
+              "versionCodes": {
+                "X86_64": 2016194414,
+                "ARM64_V8A": 2016194415
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Use normal paste",
       "description": "Skips Telegram's Rich HTML paste handler and falls back to the normal paste path.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -8145,9 +8736,7 @@
       "name": "Voice to music",
       "description": "Plays voice notes in the full music player with seek bar and background playback.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -8222,7 +8811,7 @@
       "name": "WebView hardening",
       "description": "Hardens every WebView in the app with selectable protections: block mixed\ncontent, disable local file access, remove JavaScript bridges, block media\nautoplay, disable geolocation, block third-party cookies and stop JavaScript\npopups.\n\nApplies to any app. Web logins or legacy web content may break when bridges,\npopups or third-party cookies are disabled. Turn off individual switches if\na web flow stops working.",
       "default": false,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": null,
       "options": [
         {

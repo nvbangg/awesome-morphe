@@ -165,6 +165,13 @@ class TestBundleUpdate:
     def snapshot(self) -> dict[Path, bytes]:
         return {path: path.read_bytes() for path in self.state_paths}
 
+    def test_parsed_release_version_can_differ_from_manifest(self) -> None:
+        patch_path = self.add_target()
+        manifest_path = self.bundles_dir / patch_path.name
+        save_json(manifest_path, {**load_json(manifest_path), "version": "1.54.0"})
+        save_json(patch_path, {**load_json(patch_path), "version": "4.3.0"})
+        assert self.run_update()["bundles"][0]["patches"][0]["name"] == self.app_patch()["name"]
+
     @pytest.mark.parametrize(
         "rejected",
         (
