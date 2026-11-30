@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.15.1",
+  "version": "2.16.0",
   "patches": [
     {
       "name": "AdBlocker turbo & userscript bundle",
@@ -199,6 +199,40 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Disable AdGuard Mini analytics",
+      "description": "Forces the crash-reporting and telemetry settings off at the storage layer and neuters the Sentry client, init provider and NDK entry points. Optional — the unlock patch works fine without it.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.adguard.android.contentblocker",
+          "name": "AdGuard Mini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#67B346",
+          "signatures": [
+            "7e23148da1c93e19d3b1d7e96e3d30741af07b2dacc19cf2a4251c542b4db7c3"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 30705001,
+                "ARMEABI_V7A": 30705001,
+                "X86_64": 30705001,
+                "X86": 30705001
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": "Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+, build 30705001"
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Enable premium",
@@ -1793,6 +1827,72 @@
       ]
     },
     {
+      "name": "Spoof Xodo APK signature",
+      "description": "Hooks PackageManager so every signature query observes Xodo's original certificate (bytecode-only replica of the mod's ApkSignatureKillerEx, no dex additions). Optional — the Pro unlock works without it on 11.4.0.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xodo.pdf.reader",
+          "name": "Xodo PDF",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF4438",
+          "signatures": [
+            "4b64ff7b9eabd688754309e19167b3db49cd327577f37081c9bcbf19deab10a3"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.4.0",
+              "versionCodes": {
+                "ARMEABI_V7A": 111040001,
+                "ARM64_V8A": 211040001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Standalone APK, Android 7+ — two per-ABI builds: armeabi-v7a 32-bit (build 111040001) & arm64-v8a 64-bit (build 211040001)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock AdGuard Mini Premium",
+      "description": "Unlocks the paid features by forging the locally-built license models into a valid lifetime Premium subscription. No purchase screens, no upsell, no license-expiration notifications. Filtering, DNS protection and billing are left untouched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.adguard.android.contentblocker",
+          "name": "AdGuard Mini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#67B346",
+          "signatures": [
+            "7e23148da1c93e19d3b1d7e96e3d30741af07b2dacc19cf2a4251c542b4db7c3"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 30705001,
+                "ARMEABI_V7A": 30705001,
+                "X86_64": 30705001,
+                "X86": 30705001
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": "Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+, build 30705001"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock AdGuard Premium",
       "description": "Opens the paid features and removes the license prompts. The app then reports a lifetime family license, so no purchase screen appears.",
       "default": true,
@@ -1832,6 +1932,38 @@
               "isExperimental": false,
               "minSdk": 28,
               "description": "Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64), Android 9+"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Xodo PDF Pro",
+      "description": "Forces XodoProStatus.isPro() to always return true, exactly like the audited 11.4.0 mod, and neuters the hidden self-signature check that would otherwise natively crash the re-signed app seconds after launch. Pro feature gates unlock; signing, billing and every other component stay stock.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.xodo.pdf.reader",
+          "name": "Xodo PDF",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF4438",
+          "signatures": [
+            "4b64ff7b9eabd688754309e19167b3db49cd327577f37081c9bcbf19deab10a3"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "11.4.0",
+              "versionCodes": {
+                "ARMEABI_V7A": 111040001,
+                "ARM64_V8A": 211040001
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Standalone APK, Android 7+ — two per-ABI builds: armeabi-v7a 32-bit (build 111040001) & arm64-v8a 64-bit (build 211040001)"
             }
           ]
         }
