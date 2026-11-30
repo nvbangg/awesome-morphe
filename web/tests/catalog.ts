@@ -1,4 +1,8 @@
-import type { CatalogArtifact } from "../src/features/catalog/schema";
+import type { z } from "zod";
+import {
+	createCatalogArtifacts,
+	type sourceSchema,
+} from "../scripts/generate-catalog";
 
 export const ALPHA_PACKAGE = "com.example.alpha";
 export const BETA_PACKAGE = "com.example.beta";
@@ -6,7 +10,7 @@ export const CORE_KEY = "github:Example/core";
 export const COMMUNITY_KEY = "gitlab:group/community";
 export const TEST_TIMESTAMP = Date.UTC(2026, 0, 15);
 
-export const catalog: CatalogArtifact = {
+export const source: z.infer<typeof sourceSchema> = {
 	bundles: [
 		{
 			id: "github:1",
@@ -96,6 +100,9 @@ export const catalog: CatalogArtifact = {
 		},
 	},
 };
+
+export const artifacts = createCatalogArtifacts(source);
+export const catalog = artifacts.catalog;
 
 export const previewMain = {
 	patches: [

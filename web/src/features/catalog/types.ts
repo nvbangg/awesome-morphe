@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type {
 	appMetadataSchema,
-	bundleSchema,
+	catalogBundleSchema,
 	compatibilitySchema,
 	optionSchema,
 	versionSchema,
@@ -13,11 +13,10 @@ export type CompatibilityItem = Omit<
 > & { targets?: VersionItem[] };
 export type AppNameMeta = z.infer<typeof appMetadataSchema>;
 export type VersionItem = z.infer<typeof versionSchema>;
-type BundleArtifact = z.infer<typeof bundleSchema>;
+type BundleArtifact = z.infer<typeof catalogBundleSchema>;
 export interface Bundle extends BundleArtifact {
 	isPreRelease: boolean;
 	key: string;
-	patchCount: number;
 	appCount: number;
 	repoUrl: string;
 	deepLink: string;
@@ -67,7 +66,6 @@ export interface ActiveData {
 	appItems: AppItem[];
 	bundleMap: Record<string, Bundle>;
 	namesMap: Record<string, AppNameMeta>;
-	appPatchesMap: Record<string, RowItem[]>;
-	bundlePatchesMap: Record<string, RowItem[]>;
+	appBundlesMap: Record<string, Bundle[]>;
 	stats: ActiveStats;
 }

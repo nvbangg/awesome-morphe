@@ -39,7 +39,7 @@ export const appMetadataSchema = z.object({
 	isPreRelease: z.boolean().optional(),
 });
 
-export const bundleSchema = z.object({
+export const bundleMetadataSchema = z.object({
 	id: z.string(),
 	source: z.enum(["github", "gitlab"]),
 	repo: z.string(),
@@ -55,13 +55,33 @@ export const bundleSchema = z.object({
 	isOfficial: z.boolean().optional(),
 	appFirstSeen: z.record(z.string(), z.number()),
 	appUpdates: z.record(z.string(), z.number()).optional(),
-	patches: z.array(patchSchema),
+});
+
+export const bundleDetailsSchema = z
+	.object({
+		patches: z.array(patchSchema),
+		compatibilities: z.array(z.array(compatibilitySchema)),
+	})
+	.refine(
+		(data) =>
+			data.patches.every(
+				(patch) =>
+					patch.compatiblePackagesKey === undefined ||
+					patch.compatiblePackagesKey < data.compatibilities.length,
+			),
+		"Invalid patch compatibility reference",
+	);
+
+export const catalogBundleSchema = bundleMetadataSchema.extend({
+	patchCount: z.number().int().nonnegative(),
+	patchesUrl: z.string(),
+	appPatchCounts: z.record(z.string(), z.number().int().positive()),
 });
 
 export const catalogSchema = z.object({
-	bundles: z.array(bundleSchema),
-	compatibilities: z.array(z.array(compatibilitySchema)),
+	bundles: z.array(catalogBundleSchema),
 	store: z.record(z.string(), appMetadataSchema),
 });
 
 export type CatalogArtifact = z.infer<typeof catalogSchema>;
+export type BundleDetailsArtifact = z.infer<typeof bundleDetailsSchema>;

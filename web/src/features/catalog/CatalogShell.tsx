@@ -58,7 +58,7 @@ function CatalogContent({
 	return (
 		<main className="pt-1 pb-4" aria-label="Catalog">
 			<div className="container mx-auto px-6 max-w-300">
-				{error ? (
+				{error && !data ? (
 					<div
 						role="alert"
 						className="my-8 p-4 rounded-xl border border-warning/30 bg-card flex items-start gap-3 text-warning"

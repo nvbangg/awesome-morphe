@@ -37,8 +37,7 @@ export function WhatsNewBundleCard({
 
 	const validAppEntries = bundleData.apps
 		? Object.entries(bundleData.apps).filter(
-				([packageName]) =>
-					!activeData || !!activeData.appPatchesMap[packageName],
+				([packageName]) => !activeData || !!bundle?.appPatchCounts[packageName],
 			)
 		: [];
 

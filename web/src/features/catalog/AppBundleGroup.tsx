@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AddToMorpheButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { ExpandChevron } from "@/components/common/ExpandChevron";
@@ -17,6 +18,7 @@ interface AppBundleGroupProps {
 	copyToClipboard: (text: string, key?: string) => void;
 	isAppNew?: boolean;
 	isAppPreRelease?: boolean;
+	children?: ReactNode;
 }
 
 export function AppBundleGroup({
@@ -28,6 +30,7 @@ export function AppBundleGroup({
 	copyToClipboard,
 	isAppNew,
 	isAppPreRelease,
+	children,
 }: AppBundleGroupProps) {
 	const isBundleRowPreRelease = isAllPatchesPreRelease(group.patches);
 
@@ -133,6 +136,7 @@ export function AppBundleGroup({
 
 			{isExpanded && (
 				<div className="flex flex-col max-h-[50dvh] overflow-y-auto pr-1">
+					{children}
 					{group.patches.map((patchItem) => (
 						<PatchItemRow
 							key={patchItem.id}

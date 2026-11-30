@@ -217,32 +217,30 @@ export function getAppBundleGroups(
 	activeData: ActiveData,
 	packageName: string,
 	searchQuery: string,
+	patches: RowItem[],
 	sortByUpdated: boolean = false,
 ): BundleGroupData[] {
-	const rawPatches = activeData.appPatchesMap[packageName] || [];
-	if (rawPatches.length === 0) return [];
-
 	const rawBundlesMap = new Map<
 		string,
 		{ patches: RowItem[]; bundleMeta: Bundle }
 	>();
-	for (const patchItem of rawPatches) {
+	for (const bundle of activeData.appBundlesMap[packageName] ?? []) {
+		rawBundlesMap.set(bundle.key.toLowerCase(), {
+			patches: [],
+			bundleMeta: bundle,
+		});
+	}
+	for (const patchItem of patches) {
+		if (patchItem.packageName !== packageName) continue;
 		const bundleKey = patchItem.bundleKey.toLowerCase();
-		let group = rawBundlesMap.get(bundleKey);
-		if (!group) {
-			const bundleMeta = activeData.bundleMap[bundleKey];
-			if (!bundleMeta) continue;
-			group = { patches: [], bundleMeta };
-			rawBundlesMap.set(bundleKey, group);
-		}
-		group.patches.push(patchItem);
+		rawBundlesMap.get(bundleKey)?.patches.push(patchItem);
 	}
 
 	const queryWords = parseSearchQuery(searchQuery);
 	const result: BundleGroupData[] = [];
 
 	for (const [bundleKey, group] of rawBundlesMap.entries()) {
-		const totalPatchCount = group.patches.length;
+		const totalPatchCount = group.bundleMeta.appPatchCounts[packageName];
 		let filteredPatches = group.patches;
 
 		if (queryWords.length > 0) {
@@ -262,7 +260,7 @@ export function getAppBundleGroups(
 			}
 		}
 
-		if (filteredPatches.length > 0) {
+		if (filteredPatches.length > 0 || group.patches.length === 0) {
 			result.push({
 				bundleKey,
 				bundleMeta: group.bundleMeta,
@@ -311,13 +309,18 @@ export function groupPatchesByApp(
 	activeData: ActiveData,
 	searchQuery: string = "",
 	parentBundle?: Bundle,
+	appPatchCounts?: Record<string, number>,
 ): AppGroupData[] {
-	if (patches.length === 0) return [];
-
 	const rawAppsMap = new Map<
 		string,
 		{ patches: RowItem[]; appMeta: AppGroupData["appMeta"] }
 	>();
+	for (const packageName of Object.keys(appPatchCounts ?? {})) {
+		rawAppsMap.set(packageName, {
+			patches: [],
+			appMeta: getAppMeta(packageName, activeData.namesMap),
+		});
+	}
 	for (const patchItem of patches) {
 		const packageName = patchItem.packageName;
 		let group = rawAppsMap.get(packageName);
@@ -335,7 +338,8 @@ export function groupPatchesByApp(
 	const result: AppGroupData[] = [];
 
 	for (const [packageName, group] of rawAppsMap.entries()) {
-		const totalPatchCount = group.patches.length;
+		const totalPatchCount =
+			appPatchCounts?.[packageName] ?? group.patches.length;
 		let filteredPatches = group.patches;
 
 		if (queryWords.length > 0) {
@@ -355,7 +359,7 @@ export function groupPatchesByApp(
 			}
 		}
 
-		if (filteredPatches.length > 0) {
+		if (filteredPatches.length > 0 || group.patches.length === 0) {
 			result.push({
 				packageName,
 				appMeta: group.appMeta,
@@ -388,17 +392,17 @@ export function getBundleAppGroups(
 	activeData: ActiveData,
 	bundleKey: string,
 	searchQuery: string,
+	patches: RowItem[],
 	sortByNewest: boolean = false,
 ): AppGroupData[] {
 	const bundleKeyLower = bundleKey.toLowerCase();
-	const filteredPatches = activeData.bundlePatchesMap[bundleKeyLower] || [];
-	const parentBundle = sortByNewest
-		? activeData.bundleMap[bundleKeyLower]
-		: undefined;
+	const bundle = activeData.bundleMap[bundleKeyLower];
+	const parentBundle = sortByNewest ? bundle : undefined;
 	return groupPatchesByApp(
-		filteredPatches,
+		patches,
 		activeData,
 		searchQuery,
 		parentBundle,
+		bundle.appPatchCounts,
 	);
 }
