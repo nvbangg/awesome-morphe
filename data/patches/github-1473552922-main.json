@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.3",
+  "version": "1.7.3",
   "patches": [
     {
       "name": "Color comment scores",
@@ -57,6 +57,33 @@
       "options": []
     },
     {
+      "name": "Hide flair in the list",
+      "description": "Hides the flair and awards chips under each post in the list layout. Compact and smaller card layouts keep theirs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF4500",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide the card dropdown button",
       "description": "Hides the expand chevron on the right side of each post in the list, compact and smaller card layouts, and gives its width back to the post text.",
       "default": true,
@@ -84,7 +111,7 @@
       "options": []
     },
     {
-      "name": "Keep links in post previews",
+      "name": "Make preview links tappable",
       "description": "Keeps links in the text under a post tappable in feed previews, where Sync otherwise drops them. Only the links are restored, so the text keeps the size chosen in the app's settings.",
       "default": true,
       "category": null,
@@ -166,7 +193,7 @@
     },
     {
       "name": "Use /user/ for profiles",
-      "description": "Replaces the deprecated /u profile endpoint with /user, which Reddit still serves. User profile requests (about, friend and unfriend) use this path, so profiles fail to load without it.",
+      "description": "Rewrites the deprecated /u profile path to /user when a Reddit request is built, which Reddit still serves. Safe beside another bundle's string-based fix.",
       "default": true,
       "category": null,
       "compatiblePackages": [
