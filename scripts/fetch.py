@@ -191,7 +191,6 @@ def process_repo_branch(
     branch: str,
     current_sha: str | None,
     repo_id: str,
-    daily: bool = False,
     bundle_downloads: BundleDownloads | None = None,
     repository_details: RepositoryDetails | None = None,
 ) -> BranchFetchResult:
@@ -236,12 +235,10 @@ def process_repo_branch(
             True,
         )
     if current_sha and remote_sha == current_sha and has_local_data:
-        verification_url = None
-        if daily:
-            try:
-                verification_url = BUNDLE_MANIFEST.validate_python(load_json(bundle_file))["download_url"]
-            except ValidationError:
-                return failed("Invalid `download_url`", "metadata", True)
+        try:
+            verification_url = BUNDLE_MANIFEST.validate_python(load_json(bundle_file))["download_url"]
+        except ValidationError:
+            return failed("Invalid `download_url`", "metadata", True)
         return BranchFetchResult(source, repo, branch, current_sha, repo_id=repo_id, verification_url=verification_url)
 
     try:
@@ -527,7 +524,7 @@ def refresh_repo_metadata(
     return repositories, warnings, failed_ids - resolved_ids
 
 
-def fetch_all_repos(daily: bool = False, repo_group: int | None = None) -> int | None:
+def fetch_all_repos(repo_group: int | None = None) -> int | None:
     if repo_group is not None:
         repo_group %= REPO_GROUPS
     initial_discovery = load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}})
@@ -559,15 +556,13 @@ def fetch_all_repos(daily: bool = False, repo_group: int | None = None) -> int |
             executor.submit(
                 process_repo_branch,
                 *task,
-                daily=daily,
                 bundle_downloads=bundle_downloads,
                 repository_details=repository_details,
             )
             for task in tasks
         )
         results = [future.result() for future in as_completed(futures)]
-    if daily:
-        verify_bundle_downloads(results, bundle_downloads)
+    verify_bundle_downloads(results, bundle_downloads)
     results.sort(key=lambda result: (result.repo.lower(), result.source, DEFAULT_BRANCHES.index(result.branch)))
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = 0
@@ -606,25 +601,26 @@ def fetch_all_repos(daily: bool = False, repo_group: int | None = None) -> int |
             except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
                 print(f"[warning] {build_repo_url(chosen.source, chosen.repo)}: Failed to read bundle name: {error}")
     image_errors = []
-    if daily:
-        image_ids = list(grouped_results)
-        with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-            futures = [
-                executor.submit(
-                    process_image,
-                    repo_id.split(":", 1)[0],
-                    repos_data[repo_id]["repo"],
-                    repos_data[repo_id].get("image"),
-                )
-                for repo_id in image_ids
-            ]
-            for repo_id, future in zip(image_ids, futures):
-                image_sha, error = future.result()
-                if image_sha != repos_data[repo_id].get("image"):
-                    repos_data[repo_id]["image"] = image_sha
-                    updated_count += 1
-                if error:
-                    image_errors.append(error)
+    image_ids = [
+        repo_id for repo_id in grouped_results if any(repos_data[repo_id].get(branch) for branch in DEFAULT_BRANCHES)
+    ]
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        futures = [
+            executor.submit(
+                process_image,
+                repo_id.split(":", 1)[0],
+                repos_data[repo_id]["repo"],
+                repos_data[repo_id].get("image"),
+            )
+            for repo_id in image_ids
+        ]
+        for repo_id, future in zip(image_ids, futures):
+            image_sha, error = future.result()
+            if image_sha != repos_data[repo_id].get("image"):
+                repos_data[repo_id]["image"] = image_sha
+                updated_count += 1
+            if error:
+                image_errors.append(error)
     if repos_data != initial_repos:
         save_json(REPOS_JSON_PATH, dict(sorted(repos_data.items())))
     if registry != initial_discovery:

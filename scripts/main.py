@@ -2,6 +2,7 @@ import argparse
 import os
 import subprocess
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -15,16 +16,20 @@ import update
 from common import http
 from common.constants import ROOT_DIR, SCRIPTS_DIR, STATE_PATH, WHATS_NEW_PATH
 from common.files import load_json, save_json
-from common.models import UPDATE_STATE
+from common.models import UPDATE_STATE, UpdateState
 from common.summary import append_step_summary
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run sync tasks. Without a command, run the normal sync pipeline.",
+        description="Run sync tasks. Without a command, select normal or daily sync automatically.",
         epilog="Use uv run main.py COMMAND --help for command details.",
     )
-    parser.add_argument("--daily", action="store_true", help="Enable daily refresh for sync, fetch or update")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--normal", action="store_true", help="Run normal sync without automatic mode selection")
+    mode.add_argument(
+        "--daily", action="store_true", help="Run daily sync with app metadata refresh and changelog generation"
+    )
     commands = parser.add_subparsers(dest="task", title="commands")
     commands.add_parser(
         "audit-readme",
@@ -37,21 +42,22 @@ def main(argv: list[str] | None = None) -> int:
         description="Find new projects",
     )
     commands.add_parser("discover", help="Discover bundle sources", description="Discover bundle sources")
-    fetch_parser = commands.add_parser(
+    commands.add_parser(
         "fetch",
         help="Fetch bundle data",
         description="Fetch bundle data",
     )
-    fetch_parser.add_argument(
-        "--daily",
-        action="store_true",
-        default=argparse.SUPPRESS,
-        help="Also recheck bundle downloads and image hashes",
-    )
     update_parser = commands.add_parser(
         "update", help="Update catalog and app metadata", description="Update catalog and app metadata"
     )
-    update_parser.add_argument(
+    update_mode = update_parser.add_mutually_exclusive_group()
+    update_mode.add_argument(
+        "--normal",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Fetch missing app metadata",
+    )
+    update_mode.add_argument(
         "--daily",
         action="store_true",
         default=argparse.SUPPRESS,
@@ -74,9 +80,10 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Markdown file (default: {WHATS_NEW_PATH.relative_to(ROOT_DIR).as_posix()})",
     )
     args = parser.parse_args(argv)
-    daily = args.daily
-    if args.task not in (None, "fetch", "update") and daily:
-        parser.error(f"{args.task} does not accept --daily")
+    if args.normal and args.daily:
+        parser.error("--normal and --daily cannot be used together")
+    if args.task not in (None, "update") and (args.normal or args.daily):
+        parser.error(f"{args.task} does not accept --normal or --daily")
 
     load_dotenv(SCRIPTS_DIR / ".env", override=True)
     with http.HTTP_CLIENT:
@@ -84,7 +91,15 @@ def main(argv: list[str] | None = None) -> int:
             telegram.send_notification(args.title, args.filepath)
             return 0
 
-        if args.task in ("audit-readme", "find-projects") or (args.task is None and daily):
+        state: UpdateState = {"appHashes": {}, "history": {}}
+        if args.task in (None, "fetch"):
+            state = UPDATE_STATE.validate_python(load_json(STATE_PATH, state))
+        today = datetime.now(UTC).date().isoformat()
+        daily = args.daily or (args.task is None and not args.normal and state.get("lastDaily") != today)
+        if args.task is None:
+            append_step_summary(f"# Mode: {'Daily' if daily else 'Normal'}")
+
+        if args.task in (None, "audit-readme", "find-projects"):
             sections = ["## 📋 Review:"]
             if args.task in (None, "audit-readme"):
                 sections.append(audit_readme.audit_repos_and_links())
@@ -99,28 +114,36 @@ def main(argv: list[str] | None = None) -> int:
             if result or args.task == "discover":
                 return result
 
-        next_repo_group = None
         if args.task in (None, "fetch"):
-            state = UPDATE_STATE.validate_python(load_json(STATE_PATH, {"appHashes": {}, "history": {}}))
-            next_repo_group = fetch.fetch_all_repos(daily, state.get("nextRepoGroup", 0))
+            next_repo_group = fetch.fetch_all_repos(state.get("nextRepoGroup", 0))
+            if next_repo_group is not None:
+                state["nextRepoGroup"] = next_repo_group
+                save_json(STATE_PATH, UPDATE_STATE.validate_python(state))
+            if args.task == "fetch":
+                return 0
 
-        result = 0
-        if args.task != "fetch" and (
-            args.task == "update"
-            or daily
-            or subprocess.check_output(["git", "status", "--porcelain", "--", "data/", "web/public/"], cwd=ROOT_DIR)
-        ):
-            result = update.run(daily)
+        result = update.run(daily)
         if result:
             return result
 
-        if next_repo_group is not None:
-            state = load_json(STATE_PATH, {"appHashes": {}, "history": {}})
-            state["nextRepoGroup"] = next_repo_group
-            save_json(STATE_PATH, UPDATE_STATE.validate_python(state))
-        if args.task != "fetch" and (output_path := os.environ.get("GITHUB_OUTPUT")):
-            with Path(output_path).open("a", encoding="utf-8") as file:
-                file.write("updated=true\n")
+        if args.task is None:
+            if daily:
+                state = load_json(STATE_PATH)
+                state["lastDaily"] = today
+                save_json(STATE_PATH, UPDATE_STATE.validate_python(state))
+            if output_path := os.environ.get("GITHUB_OUTPUT"):
+                changed = bool(
+                    subprocess.check_output(
+                        ["git", "status", "--porcelain", "--", "data/", "web/public/"], cwd=ROOT_DIR
+                    )
+                )
+                commit_message = f"Update history ({today})" if daily else "Sync bundles"
+                with Path(output_path).open("a", encoding="utf-8") as file:
+                    file.write(
+                        f"mode={'daily' if daily else 'normal'}\n"
+                        f"updated={str(changed).lower()}\n"
+                        f"commit_message={commit_message}\n"
+                    )
         return result
 
 

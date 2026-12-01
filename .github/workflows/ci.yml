@@ -2,6 +2,14 @@ name: CI
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Select sync mode"
+        required: false
+        type: choice
+        options:
+          - normal
+          - daily
   # schedule:
   #   - cron: "17 * * * *"
 
@@ -10,26 +18,65 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
-  dispatch:
+  sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
 
-      - name: Select and trigger sync
+      - name: Setup Python environment
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: scripts
+          enable-cache: true
+
+      - name: Install Python dependencies
+        run: uv sync --project scripts --locked --no-dev
+
+      - name: Setup Java environment
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: "temurin"
+          java-version: "21"
+          cache: "gradle"
+
+      - name: Sync data
+        id: sync
+        working-directory: scripts
+        run: >-
+          uv run --no-sync main.py
+          ${{ inputs.mode == 'normal' && '--normal' || inputs.mode == 'daily' && '--daily' || '' }}
+
+      - name: Commit and push changes
+        if: steps.sync.outputs.updated == 'true'
+        env:
+          COMMIT_MESSAGE: ${{ steps.sync.outputs.commit_message }}
         run: |
-          TODAY=$(date -u +'%Y-%m-%d')
-          MODE=$(jq -r \
-            --arg today "$TODAY" '
-            if .lastDaily != $today then "daily"
-            else "normal" end' data/state.json)
-          gh workflow run sync.yml --ref "$GITHUB_REF_NAME" -f mode="$MODE"
-          echo "::notice::Dispatched sync.yml (mode: $MODE)"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ web/public/
+          git commit -m "$COMMIT_MESSAGE"
+          git push
+
+      - name: Send Telegram notification
+        if: steps.sync.outputs.mode == 'daily' && steps.sync.outputs.updated == 'true'
+        env:
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+        working-directory: scripts
+        run: uv run --no-sync main.py telegram
+
+      - name: Cleanup old workflow runs
+        if: steps.sync.outputs.mode == 'daily'
+        run: |
+          gh run list -L 500 --json databaseId -q '.[].databaseId' | tail -n +201 | xargs -IID gh api "repos/$GITHUB_REPOSITORY/actions/runs/ID" -X DELETE || :
