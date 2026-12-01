@@ -29,11 +29,11 @@ _BUNDLE_NAME_SUFFIX_RE = re.compile(
 def parse_timestamp(timestamp: Any) -> int:
     if not timestamp:
         return 0
-    if isinstance(timestamp, (int, float)):
-        return int(timestamp)
-    if isinstance(timestamp, str) and timestamp.isdigit():
-        return int(timestamp)
     with contextlib.suppress(ValueError, OverflowError, OSError):
+        if isinstance(timestamp, (int, float)):
+            return int(timestamp)
+        if isinstance(timestamp, str) and timestamp.isdigit():
+            return int(timestamp)
         parsed_datetime = datetime.fromisoformat(str(timestamp))
         tz_aware = parsed_datetime if parsed_datetime.tzinfo else parsed_datetime.replace(tzinfo=UTC)
         return int(tz_aware.timestamp() * 1000)
@@ -149,17 +149,16 @@ def load_branch_data(
     branch: str,
     has_sha: bool,
     discovered_names: dict[str, str],
-    is_dev_branch: bool = False,
     main_patch_names: set[str] | None = None,
 ) -> tuple[dict | None, list[dict] | None, list[dict] | None, str | None]:
     if not has_sha:
         return None, None, None, None
     bundle_file = BUNDLES_DIR / f"{file_prefix}-{branch}.json"
     list_file = PATCHES_DIR / f"{file_prefix}-{branch}.json"
-    bundle = load_json(bundle_file)
     try:
+        bundle = load_json(bundle_file)
         BUNDLE_MANIFEST.validate_python(bundle)
-    except ValidationError:
+    except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
         return None, None, None, None
     if not list_file.exists():
         return None, None, None, "Missing `patches-list.json`"
@@ -167,7 +166,7 @@ def load_branch_data(
         raw = load_json(list_file)
     except (json.JSONDecodeError, UnicodeDecodeError):
         return None, None, None, "Invalid data"
-    patches, reason = parse_patches_list(raw, discovered_names, is_dev_branch, main_patch_names)
+    patches, reason = parse_patches_list(raw, discovered_names, branch == "dev", main_patch_names)
     if not patches:
         return None, None, None, reason
     return bundle, patches, raw["patches"], None
@@ -212,7 +211,6 @@ def process(
             "dev",
             bool(dev_sha),
             dev_names,
-            True,
             main_patch_names,
         )
         branch_errors = [(branch, reason) for branch, reason in (("main", main_reason), ("dev", dev_reason)) if reason]
@@ -229,7 +227,6 @@ def process(
         main_timestamp = parse_timestamp(main_bundle.get("created_at")) if main_bundle else 0
         dev_timestamp = parse_timestamp(dev_bundle.get("created_at")) if dev_bundle else 0
         use_dev = bool(dev_patches and (not main_patches or dev_timestamp > main_timestamp))
-        source_entry["source"] = source
         source_entry["isPreRelease"] = not bool(main_patches)
         source_entry["updatedAt"] = dev_timestamp if use_dev else main_timestamp
         chosen_patches = (dev_patches if use_dev else main_patches) or []
