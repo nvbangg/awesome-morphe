@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.0-dev.7",
+  "version": "1.19.0-dev.1",
   "patches": [
     {
       "name": "AMOLED black",
@@ -182,6 +182,37 @@
       "options": []
     },
     {
+      "name": "Custom titles",
+      "description": "Applies custom chess titles (GM, IM, BM, etc.) and verified status from the remote database. DM PrathxmOp to request yours.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#81B64C",
+          "signatures": [
+            "aa8c9ff93efbdc4226a113e49fc9645b2c02092a314305da2d76be6cdf8abfc3"
+          ],
+          "targets": [
+            {
+              "version": "4.10.29-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Customize Home screen",
       "description": "Choose which tiles and sections the Home screen shows, and the order of the tiles.",
       "default": true,
@@ -242,8 +273,8 @@
       "options": []
     },
     {
-      "name": "Global Crash Handler",
-      "description": "Catches uncaught exceptions and displays a custom crash screen with details to report issues.",
+      "name": "Global crash handler",
+      "description": "Catches uncaught exceptions and displays a detailed crash report screen with copy and GitHub issue reporting.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -423,8 +454,8 @@
       "options": []
     },
     {
-      "name": "Prathxm Patches settings",
-      "description": "Adds a Prathxm Patches row at the top of the More tab, where the other patches of this bundle are switched on and off. Patches you did not select do not show up there.",
+      "name": "Prathxm Patches Settings",
+      "description": "Adds the redesigned Prathxm Patches dashboard at the top of the More tab with category filters, patch search, About/Credits screen, and Diagnostics (Force Crash).",
       "default": true,
       "dependencies": [
         "BytecodePatch",
@@ -455,7 +486,7 @@
     },
     {
       "name": "Stockfish analysis",
-      "description": "Stockfish 19 on your phone, offline (arm64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from Stockfish's GitHub, so it needs internet.",
+      "description": "Stockfish 19 NNUE offline (arm64): 3-color MultiPV best-move arrows and eval bar on analysis boards, bot games, archived games, game explorer, and Game Review. Includes Hide Opponent Arrows, optional Mate Announcement banner, and long-press / double-tap top-bar controls. Never activates in live online human matches. Patching downloads Stockfish 19 (80 MB).",
       "default": true,
       "dependencies": [
         "BytecodePatch",

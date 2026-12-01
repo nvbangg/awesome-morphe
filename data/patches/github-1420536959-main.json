@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -359,6 +359,37 @@
       "options": []
     },
     {
+      "name": "Remove pre-roll adverts",
+      "description": "Stops the first-party pre-roll audio advert from being attached to the next runnable episode, so runs start without the promo clip. Post-run advert cards and the in-app promotional banners are not touched. Unlocking the membership already suppresses pre-rolls for members; this patch also works on its own.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sixtostart.zombiesrunclient",
+          "name": "Zombies, Run!",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#BF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.5.4",
+              "versionCodes": {
+                "ARM64_V8A": 2036,
+                "ARMEABI_V7A": 2036,
+                "X86_64": 2036,
+                "X86": 2036
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove unnecessary permissions",
       "description": "Removes the boot-persistence, advertising-ID, install-referrer and package-query permissions the patched build no longer needs.",
       "default": true,
@@ -465,6 +496,37 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Membership",
+      "description": "Reports the top Zombies, Run! membership tier (Vip) and the top Marvel Move tier (Founder) to every tier check in the app, and grants the memberships content check unconditionally. Episodes, virtual races, supply-drop rarity, the upsell state and the pre-roll advert gate then behave as for a full member. The Play purchase flow is left untouched (purchases and restore still fail on a re-signed build) and the server keeps its own entitlement data.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sixtostart.zombiesrunclient",
+          "name": "Zombies, Run!",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#BF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.5.4",
+              "versionCodes": {
+                "ARM64_V8A": 2036,
+                "ARMEABI_V7A": 2036,
+                "X86_64": 2036,
+                "X86": 2036
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
