@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from google_play_scraper.exceptions import ExtraHTTPError
+from pydantic import ValidationError
 
 import update as bundle_update
 from common import repositories
@@ -156,7 +157,7 @@ class TestBundleUpdate:
     def run_update(self, mode: str = "default") -> dict:
         previous_state = load_json(self.state_path)
         with patch("time.time", return_value=CURRENT_TIME_SECONDS):
-            assert bundle_update.run(mode == "daily") == 0
+            bundle_update.run(mode == "daily")
         state = load_json(self.state_path)
         assert state["lastDaily"] == previous_state["lastDaily"]
         assert state["nextRepoGroup"] == previous_state["nextRepoGroup"]
@@ -164,6 +165,15 @@ class TestBundleUpdate:
 
     def snapshot(self) -> dict[Path, bytes]:
         return {path: path.read_bytes() for path in self.state_paths}
+
+    def test_missing_state_stops_before_writing_catalog(self) -> None:
+        self.state_path.unlink()
+        saved_catalog = self.public_path.read_bytes()
+        with pytest.raises(ValidationError):
+            bundle_update.run()
+        assert self.public_path.read_bytes() == saved_catalog
+        assert not self.state_path.exists()
+        self.fetch_app.assert_not_called()
 
     def test_parsed_release_version_can_differ_from_manifest(self) -> None:
         patch_path = self.add_target()

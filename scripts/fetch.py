@@ -26,12 +26,13 @@ from common.constants import (
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SCRIPTS_DIR,
+    STATE_PATH,
     UNAVAILABLE_HTTP_CODES,
 )
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
-from common.models import BUNDLE_MANIFEST, DISCOVERY, PATCH_LIST, REPOSITORIES
+from common.models import BUNDLE_MANIFEST, DISCOVERY, PATCH_LIST, REPOSITORIES, UPDATE_STATE
 from common.repositories import (
     build_raw_url,
     build_repo_url,
@@ -524,7 +525,72 @@ def refresh_repo_metadata(
     return repositories, warnings, failed_ids - resolved_ids
 
 
-def fetch_all_repos(repo_group: int | None = None) -> int | None:
+def apply_branch_results(
+    repos_data: dict, initial_repos: dict, results: list[BranchFetchResult], bundle_downloads: BundleDownloads
+) -> tuple[dict[str, list[BranchFetchResult]], int]:
+    updated_count = 0
+    grouped_results: dict[str, list[BranchFetchResult]] = {}
+    for result in results:
+        metadata = repos_data[result.repo_id]
+        grouped_results.setdefault(result.repo_id, []).append(result)
+        if result.status_changed:
+            updated_count += result.new_sha is not None or metadata.get(result.branch) is not None
+            metadata[result.branch] = result.new_sha
+    for repo_id, branch_results in grouped_results.items():
+        metadata = repos_data[repo_id]
+        preferred = next((branch for branch in DEFAULT_BRANCHES if metadata.get(branch)), None)
+        if not preferred:
+            continue
+        chosen = next(result for result in branch_results if result.branch == preferred)
+        if chosen.error_message:
+            continue
+        previous = initial_repos.get(repo_id, {})
+        previous_preferred = next((branch for branch in DEFAULT_BRANCHES if previous.get(branch)), None)
+        if chosen.bundle_name:
+            metadata["name"] = chosen.bundle_name
+        elif chosen.status_changed:
+            metadata["name"] = metadata.get("name") or ""
+        elif previous_preferred != preferred or metadata.get("name") is None:
+            local_mpp = MPP_DIR / f"{chosen.target_name}.mpp"
+            try:
+                content = (
+                    local_mpp.read_bytes()
+                    if local_mpp.is_file()
+                    else bundle_downloads.download(
+                        load_json(BUNDLES_DIR / f"{chosen.target_name}.json")["download_url"]
+                    )
+                )
+                metadata["name"] = extract_mpp_name(content) or metadata.get("name") or ""
+            except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
+                print(f"[warning] {build_repo_url(chosen.source, chosen.repo)}: Failed to read bundle name: {error}")
+    return grouped_results, updated_count
+
+
+def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
+    updated_count = 0
+    image_errors = []
+    image_ids = [repo_id for repo_id in repo_ids if any(repos_data[repo_id].get(branch) for branch in DEFAULT_BRANCHES)]
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        futures = [
+            executor.submit(
+                process_image,
+                repo_id.split(":", 1)[0],
+                repos_data[repo_id]["repo"],
+                repos_data[repo_id].get("image"),
+            )
+            for repo_id in image_ids
+        ]
+        for repo_id, future in zip(image_ids, futures):
+            image_sha, error = future.result()
+            if image_sha != repos_data[repo_id].get("image"):
+                repos_data[repo_id]["image"] = image_sha
+                updated_count += 1
+            if error:
+                image_errors.append(error)
+    return image_errors, updated_count
+
+
+def fetch_all_repos(repo_group: int | None = None) -> None:
     if repo_group is not None:
         repo_group %= REPO_GROUPS
     initial_discovery = load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}})
@@ -565,62 +631,9 @@ def fetch_all_repos(repo_group: int | None = None) -> int | None:
     verify_bundle_downloads(results, bundle_downloads)
     results.sort(key=lambda result: (result.repo.lower(), result.source, DEFAULT_BRANCHES.index(result.branch)))
     run_bundle_parser([result for result in results if result.needs_parse])
-    updated_count = 0
-    grouped_results = {}
-    for result in results:
-        metadata = repos_data[result.repo_id]
-        grouped_results.setdefault(result.repo_id, []).append(result)
-        if result.status_changed:
-            updated_count += result.new_sha is not None or metadata.get(result.branch) is not None
-            metadata[result.branch] = result.new_sha
-    for repo_id, branch_results in grouped_results.items():
-        metadata = repos_data[repo_id]
-        preferred = next((branch for branch in DEFAULT_BRANCHES if metadata.get(branch)), None)
-        if not preferred:
-            continue
-        chosen = next(result for result in branch_results if result.branch == preferred)
-        if chosen.error_message:
-            continue
-        previous = initial_repos.get(repo_id, {})
-        previous_preferred = next((branch for branch in DEFAULT_BRANCHES if previous.get(branch)), None)
-        if chosen.bundle_name:
-            metadata["name"] = chosen.bundle_name
-        elif chosen.status_changed:
-            metadata["name"] = metadata.get("name") or ""
-        elif previous_preferred != preferred or metadata.get("name") is None:
-            local_mpp = MPP_DIR / f"{chosen.target_name}.mpp"
-            try:
-                content = (
-                    local_mpp.read_bytes()
-                    if local_mpp.is_file()
-                    else bundle_downloads.download(
-                        load_json(BUNDLES_DIR / f"{chosen.target_name}.json")["download_url"]
-                    )
-                )
-                metadata["name"] = extract_mpp_name(content) or metadata.get("name") or ""
-            except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
-                print(f"[warning] {build_repo_url(chosen.source, chosen.repo)}: Failed to read bundle name: {error}")
-    image_errors = []
-    image_ids = [
-        repo_id for repo_id in grouped_results if any(repos_data[repo_id].get(branch) for branch in DEFAULT_BRANCHES)
-    ]
-    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        futures = [
-            executor.submit(
-                process_image,
-                repo_id.split(":", 1)[0],
-                repos_data[repo_id]["repo"],
-                repos_data[repo_id].get("image"),
-            )
-            for repo_id in image_ids
-        ]
-        for repo_id, future in zip(image_ids, futures):
-            image_sha, error = future.result()
-            if image_sha != repos_data[repo_id].get("image"):
-                repos_data[repo_id]["image"] = image_sha
-                updated_count += 1
-            if error:
-                image_errors.append(error)
+    grouped_results, updated_count = apply_branch_results(repos_data, initial_repos, results, bundle_downloads)
+    image_errors, updated_images = refresh_bundle_images(repos_data, grouped_results)
+    updated_count += updated_images
     if repos_data != initial_repos:
         save_json(REPOS_JSON_PATH, dict(sorted(repos_data.items())))
     if registry != initial_discovery:
@@ -647,4 +660,11 @@ def fetch_all_repos(repo_group: int | None = None) -> int | None:
         )
     append_step_summary("\n\n".join(summary_sections))
     print(f"Fetch completed. Updated {updated_count} targets.")
-    return (repo_group + 1) % REPO_GROUPS if repo_group is not None else None
+
+
+def run() -> None:
+    state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
+    repo_group = state.get("nextRepoGroup", 0)
+    fetch_all_repos(repo_group)
+    state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
+    save_json(STATE_PATH, UPDATE_STATE.validate_python(state))

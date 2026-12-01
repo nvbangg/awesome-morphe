@@ -11,10 +11,10 @@ from common.files import load_json
 from common.http import check_link_status
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
-from common.summary import format_summary_section
+from common.summary import append_step_summary, format_summary_section
 
 
-def audit_repos_and_links() -> str:
+def run() -> None:
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
     repo_urls = projects["readmeRepos"]
     link_urls = projects["readmeLinks"]
@@ -59,6 +59,11 @@ def audit_repos_and_links() -> str:
     if not issues and not other_errors:
         summary_sections.append("All repositories and links are active.")
 
-    return format_summary_section(
-        "README audit", "\n\n".join(summary_sections), len(issues) + len(other_errors), display="details-open"
+    summary = format_summary_section(
+        "📋 README Audit",
+        "\n\n".join(summary_sections),
+        len(issues) + len(other_errors),
+        heading_level=2,
+        display="normal",
     )
+    append_step_summary(summary)

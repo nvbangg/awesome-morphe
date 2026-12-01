@@ -21,7 +21,7 @@ def prepare_notification(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tup
 
 def test_notification_payload_preserves_links_and_escapes_html(block_network, prepare_notification) -> None:
     block_network.side_effect = None
-    telegram.send_notification(*prepare_notification)
+    telegram.run(*prepare_notification)
     block_network.assert_called_once()
     request = block_network.call_args.args[0]
     payload = parse_qs(request.content.decode("utf-8"))
@@ -42,9 +42,24 @@ def test_notification_failure_stops_with_error(failure_kind, block_network, prep
     else:
         block_network.side_effect = httpx2.ConnectError("DNS lookup failed")
     with pytest.raises(SystemExit) as raised:
-        telegram.send_notification(*prepare_notification)
+        telegram.run(*prepare_notification)
     block_network.assert_called_once()
     assert raised.value.code not in (None, 0)
     assert "test-token" not in str(raised.value)
     if failure_kind == "api":
         assert "Invalid HTML" in str(raised.value)
+
+
+@pytest.mark.parametrize("missing", (True, False))
+def test_missing_or_empty_file_skips_notification_without_credentials(
+    missing, block_network, prepare_notification, monkeypatch
+) -> None:
+    title, path = prepare_notification
+    if missing:
+        path.unlink()
+    else:
+        path.write_text("\n", encoding="utf-8")
+    monkeypatch.delenv("TG_TOKEN")
+    monkeypatch.delenv("TG_CHAT")
+    telegram.run(title, path)
+    block_network.assert_not_called()

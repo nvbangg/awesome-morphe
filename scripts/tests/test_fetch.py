@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, call, patch
 
 import httpx2
 import pytest
+from pydantic import ValidationError
 
 import fetch as bundle_fetch
 from common.constants import DEFAULT_BRANCHES
@@ -786,7 +787,7 @@ class TestBundleFetch:
             patch.object(bundle_fetch, "REPO_GROUPS", 2),
             patch.object(bundle_fetch, "fetch_repo_details", side_effect=AssertionError("Metadata not scheduled")),
         ):
-            assert bundle_fetch.fetch_all_repos(4) == 1
+            bundle_fetch.fetch_all_repos(4)
         saved = load_json(self.repos_path)["github:1"]
         assert saved["main"] == "main-new"
         assert saved["revancedStars"] == 5
@@ -1039,6 +1040,46 @@ class TestRepositoryMetadataRefresh:
             assert "(0/0)" in report
             assert url not in report
             assert "owner/new" not in report
+
+
+def test_run_rotates_groups_and_preserves_other_state(monkeypatch, tmp_path) -> None:
+    state_path = tmp_path / "state.json"
+    state = {
+        "lastDaily": "2026-12-01",
+        "nextRepoGroup": 2,
+        "appHashes": {"github:1": {"app": "hash"}},
+        "history": {},
+    }
+    save_json(state_path, state)
+    monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
+    monkeypatch.setattr(bundle_fetch, "REPO_GROUPS", 3)
+    with patch.object(bundle_fetch, "fetch_all_repos") as fetch:
+        for next_group in (0, 1, 2):
+            bundle_fetch.run()
+            assert load_json(state_path) == {**state, "nextRepoGroup": next_group}
+        assert fetch.call_args_list == [call(2), call(0), call(1)]
+
+
+def test_run_failure_does_not_advance_group(monkeypatch, tmp_path) -> None:
+    state_path = tmp_path / "state.json"
+    save_json(state_path, {"nextRepoGroup": 1, "appHashes": {}, "history": {}})
+    initial_state = state_path.read_bytes()
+    monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
+    with (
+        patch.object(bundle_fetch, "fetch_all_repos", side_effect=RuntimeError("Fetch failed")),
+        pytest.raises(RuntimeError, match="Fetch failed"),
+    ):
+        bundle_fetch.run()
+    assert state_path.read_bytes() == initial_state
+
+
+def test_run_requires_saved_state(monkeypatch, tmp_path) -> None:
+    state_path = tmp_path / "state.json"
+    monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
+    with patch.object(bundle_fetch, "fetch_all_repos") as fetch, pytest.raises(ValidationError):
+        bundle_fetch.run()
+    fetch.assert_not_called()
+    assert not state_path.exists()
 
 
 @pytest.mark.parametrize(

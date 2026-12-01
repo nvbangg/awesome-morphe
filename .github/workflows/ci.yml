@@ -58,18 +58,19 @@ jobs:
           ${{ inputs.mode == 'normal' && '--normal' || inputs.mode == 'daily' && '--daily' || '' }}
 
       - name: Commit and push changes
-        if: steps.sync.outputs.updated == 'true'
         env:
           COMMIT_MESSAGE: ${{ steps.sync.outputs.commit_message }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/ web/public/
-          git commit -m "$COMMIT_MESSAGE"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "$COMMIT_MESSAGE"
+            git push
+          fi
 
       - name: Send Telegram notification
-        if: steps.sync.outputs.mode == 'daily' && steps.sync.outputs.updated == 'true'
+        if: steps.sync.outputs.mode == 'daily'
         env:
           TG_CHAT: ${{ secrets.TG_CHAT }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}

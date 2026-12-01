@@ -16,7 +16,7 @@ from common.constants import (
     STATE_PATH,
 )
 from common.files import load_json, save_json
-from common.models import DISCOVERY, REPOSITORIES, UPDATE_STATE
+from common.models import DISCOVERY, REPOSITORIES, UPDATE_STATE, RepositoryState
 from common.repositories import build_raw_url, build_repo_url
 from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
@@ -27,14 +27,9 @@ HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 
 
-def run(daily: bool = False) -> int:
-    repos_data = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
-    update_state = UPDATE_STATE.validate_python(load_json(STATE_PATH, {"appHashes": {}, "history": {}}))
-    existing_hashes = update_state["appHashes"]
-    existing_history = update_state["history"]
-    existing_bundles_data = load_json(BUNDLES_JSON_PATH)
-    existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
-    apps_dict = existing_bundles_data.get("store", {})
+def prepare_bundle_sources(
+    repos_data: dict[str, RepositoryState], existing_bundles: dict
+) -> tuple[dict[str, dict[str, Any]], int]:
     bundle_sources: dict[str, dict[str, Any]] = {}
     total_repo_count = 0
     for repo_id, repo_metadata in repos_data.items():
@@ -59,25 +54,17 @@ def run(daily: bool = False) -> int:
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
+    return bundle_sources, total_repo_count
 
-    patch_list_errors: list[str] = []
-    local_hashes = local_data.process(
-        bundle_sources,
-        apps_dict,
-        repos_data,
-        existing_hashes,
-        patch_list_errors,
-        existing_bundles,
-    )
-    successful_repo_count = len(local_hashes)
-    active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
-    apps_dict = {
-        package_name: app_data
-        for package_name, app_data in apps_dict.items()
-        if package_name in active_apps or package_name == PACKAGE_UNIVERSAL
-    }
-    official_data = load_json(OFFICIAL_BUNDLES_PATH)
-    gplay_scrape.process(apps_dict, official_data.get("store", {}), daily)
+
+def build_catalog(
+    bundle_sources: dict,
+    apps_dict: dict,
+    existing_bundles: dict,
+    official_data: dict,
+    repos_data: dict[str, RepositoryState],
+    daily: bool,
+) -> tuple[dict, dict, list[tuple[bool, str]]]:
     official_ranks = {
         repo_url.lower(): bundle.get("hotRank")
         for bundle in official_data.get("bundles", [])
@@ -217,18 +204,19 @@ def run(daily: bool = False) -> int:
                         f"- `{package_name}`{display_name}: {', '.join(issues)}",
                     )
                 )
-
-    save_json(
-        BUNDLES_JSON_PATH,
-        {
-            "bundles": final_bundles,
-            "compatibilities": compatibilities,
-            "store": apps_store,
-        },
+    return (
+        {"bundles": final_bundles, "compatibilities": compatibilities, "store": apps_store},
+        current_history,
+        incomplete_apps,
     )
-    local_data.cleanup_orphan_files(repos_data)
-    print(f"Update completed. Saved {len(final_bundles)} bundles and {len(apps_store)} apps.")
 
+
+def write_summary(
+    patch_list_errors: list[str],
+    incomplete_apps: list[tuple[bool, str]],
+    successful_repo_count: int,
+    total_repo_count: int,
+) -> None:
     summary_sections = []
     if patch_list_errors:
         sorted_errors = sorted(patch_list_errors, key=str.lower)
@@ -260,10 +248,46 @@ def run(daily: bool = False) -> int:
             ]
         )
     )
+
+
+def run(daily: bool = False) -> None:
+    repos_data = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
+    update_state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
+    existing_hashes = update_state["appHashes"]
+    existing_history = update_state["history"]
+    existing_bundles_data = load_json(BUNDLES_JSON_PATH)
+    existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
+    apps_dict = existing_bundles_data.get("store", {})
+    bundle_sources, total_repo_count = prepare_bundle_sources(repos_data, existing_bundles)
+
+    patch_list_errors: list[str] = []
+    local_hashes = local_data.process(
+        bundle_sources,
+        apps_dict,
+        repos_data,
+        existing_hashes,
+        patch_list_errors,
+        existing_bundles,
+    )
+    successful_repo_count = len(local_hashes)
+    active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
+    apps_dict = {
+        package_name: app_data
+        for package_name, app_data in apps_dict.items()
+        if package_name in active_apps or package_name == PACKAGE_UNIVERSAL
+    }
+    official_data = load_json(OFFICIAL_BUNDLES_PATH)
+    gplay_scrape.process(apps_dict, official_data.get("store", {}), daily)
+    catalog, current_history, incomplete_apps = build_catalog(
+        bundle_sources, apps_dict, existing_bundles, official_data, repos_data, daily
+    )
+    save_json(BUNDLES_JSON_PATH, catalog)
+    local_data.cleanup_orphan_files(repos_data)
+    print(f"Update completed. Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps.")
+    write_summary(patch_list_errors, incomplete_apps, successful_repo_count, total_repo_count)
     if daily:
-        history_data = whats_new.generate(current_history, existing_history, final_bundles, apps_store)
+        history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
             update_state["history"] = dict(sorted(history_data.items()))
     update_state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, update_state)
-    return 0
