@@ -101,7 +101,7 @@ cp .env.example .env
 
 Configure `.env` as described in [`.env.example`](./scripts/.env.example).
 
-Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) to parse bundles when `patches-list.json` is missing, invalid, or has a version mismatch. Set `JAVA_HOME` in `.env` to its installation directory if needed.
+Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version. Set `JAVA_HOME` in `.env` to its installation directory if needed.
 
 Bundle parsing also requires `GITHUB_ACTOR` and a `GITHUB_TOKEN` with `read:packages` for GitHub Packages access.
 
@@ -241,19 +241,24 @@ Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false`
 ```mermaid
 flowchart TD
     Sources["data/discovery.json"] --> Metadata["Refresh repository metadata & check main/dev manifests"]
-    Metadata --> Changed{"Manifest changed or local JSON files missing?"}
-    Changed -->|Yes| Download["Validate download URL & download .mpp"]
-    Download --> PatchList["Fetch & validate patches-list.json, then save bundle files"]
-    Changed -->|No| Verify["Check .mpp URLs not already downloaded"]
-    PatchList --> Verify
-    Verify --> Missing{"Missing or invalid patch list, or version mismatch?"}
-    Missing -->|Yes| Parser["Generate patch lists with Kotlin parser"]
-    Parser --> CheckImages["Check bundle images"]
-    Missing -->|No| CheckImages
+    Metadata --> Source["Check download repository ID"]
+    Source --> Changed{"Manifest changed or local JSON files missing?"}
+    Changed -->|Yes| Download["Download .mpp & read bundle name"]
+    Download --> PatchList["Fetch patches-list.json"]
+    PatchList --> Valid{"Readable JSON & version matches manifest?"}
+    Valid -->|No| Parser["Generate patch lists with Kotlin parser"]
+    Valid -->|Yes| CheckImages["Check bundle images"]
+    Changed -->|No| Verify["Check .mpp availability"]
+    Verify --> CheckImages
+    Parser --> CheckImages
     CheckImages --> State["Save repository state to data/repos.json"]
 ```
 
-Every fetch checks `.mpp` availability and bundle image hashes. Disabled repositories are skipped; images are checked only for repositories with a usable branch. Temporary errors keep saved data; unavailable or invalid branches are excluded.
+Every fetch checks `.mpp` availability and bundle image hashes. Disabled repositories are skipped; images are checked only for repositories with a usable branch.
+
+For GitHub and GitLab, branches whose download URLs point to a different tracked repository ID are excluded, including disabled repositories and those without valid bundles. Downloads from the same repository, untracked repositories, or other hosts are accepted.
+
+Temporary repository lookup and `.mpp` request errors keep saved data; unavailable or rejected branches are excluded. Patch list request errors trigger the parser. Patch contents are validated during update.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 

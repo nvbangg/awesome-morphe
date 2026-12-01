@@ -16,7 +16,6 @@ from http import HTTPStatus
 from threading import Lock
 
 import httpx2
-from pydantic import ValidationError
 
 from common.constants import (
     BUNDLES_DIR,
@@ -32,7 +31,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
-from common.models import BUNDLE_MANIFEST, DISCOVERY, PATCH_LIST, REPOSITORIES, UPDATE_STATE
+from common.models import BUNDLE_MANIFEST, DISCOVERY, REPOSITORIES, UPDATE_STATE
 from common.repositories import (
     build_raw_url,
     build_repo_url,
@@ -100,13 +99,18 @@ class BundleDownloads:
                 raise
         return future.result()
 
-    def verify(self, url: str, source: str) -> None:
+    def verify(self, url: str) -> None:
         with self.lock:
             download = self.futures.get(url)
         if download is not None:
             download.result()
         else:
-            get_remote_file_hash(url, source, "exists")
+            try:
+                request(url, method="HEAD")
+            except httpx2.HTTPStatusError as error:
+                if error.response.status_code not in (HTTPStatus.METHOD_NOT_ALLOWED, HTTPStatus.NOT_IMPLEMENTED):
+                    raise
+                self.download(url)
 
 
 class RepositoryDetails:
@@ -115,6 +119,15 @@ class RepositoryDetails:
         self.lock = Lock()
         self.discovered = discovered or {}
         self.existing = existing or {}
+        self.track(self.existing)
+
+    def track(self, repositories: dict) -> None:
+        self.repo_ids = set(repositories)
+        self.repo_urls = {
+            url.lower(): repo_id
+            for repo_id, metadata in repositories.items()
+            if (url := build_repo_url(repo_id.split(":", 1)[0], metadata.get("repo")))
+        }
 
     def get(self, url: str) -> dict:
         key = url.lower()
@@ -210,14 +223,14 @@ def process_repo_branch(
     file_prefix = f"{repo_id.replace(':', '-')}-{branch}"
     bundle_file = BUNDLES_DIR / f"{file_prefix}.json"
     patches_file = PATCHES_DIR / f"{file_prefix}.json"
-    has_local_data = bundle_file.is_file() and patches_file.is_file()
+    has_local_bundle = bundle_file.is_file()
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
     if not bundle_url:
         return failed("Metadata hash is unavailable", "metadata", True)
     bundle_content = None
     try:
         if source == "github":
-            remote_sha, bundle_content = get_github_bundle(bundle_url, current_sha if has_local_data else None)
+            remote_sha, bundle_content = get_github_bundle(bundle_url, current_sha if has_local_bundle else None)
         else:
             remote_sha = get_remote_file_hash(bundle_url, source)
     except httpx2.HTTPStatusError as error:
@@ -235,15 +248,8 @@ def process_repo_branch(
             "metadata",
             True,
         )
-    if current_sha and remote_sha == current_sha and has_local_data:
-        try:
-            verification_url = BUNDLE_MANIFEST.validate_python(load_json(bundle_file))["download_url"]
-        except ValidationError:
-            return failed("Invalid `download_url`", "metadata", True)
-        return BranchFetchResult(source, repo, branch, current_sha, repo_id=repo_id, verification_url=verification_url)
-
     try:
-        if bundle_content is None:
+        if bundle_content is None and (remote_sha != current_sha or not has_local_bundle):
             bundle_content = request(bundle_url).content
     except httpx2.HTTPStatusError as error:
         return failed(
@@ -254,39 +260,47 @@ def process_repo_branch(
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
         return failed(str(error), "metadata")
     try:
-        bundle_data = BUNDLE_MANIFEST.validate_json(bundle_content)
+        bundle_data = (
+            BUNDLE_MANIFEST.validate_json(bundle_content)
+            if bundle_content is not None
+            else BUNDLE_MANIFEST.validate_python(load_json(bundle_file))
+        )
     except ValueError:
         return failed("Invalid data", "metadata", True)
     try:
         mpp_url = bundle_data["download_url"]
-        if not mpp_url.lower().endswith(".mpp"):
-            return failed("Invalid `download_url`", "metadata", True)
         parsed_url = urllib.parse.urlsplit(mpp_url)
-        if parsed_url.scheme != "https":
-            return failed("Invalid `download_url`", "metadata", True)
         project_match = (
             re.match(r"/(?:api/v4/projects|-/project)/(\d+)/", parsed_url.path)
-            if source == "gitlab" and parsed_url.hostname == "gitlab.com"
+            if parsed_url.hostname == "gitlab.com"
             else None
         )
-        mpp_source, mpp_repo = (source, project_match[1]) if project_match else parse_repo_url(mpp_url)
-        if mpp_source != source or not mpp_repo:
-            return failed("Invalid `download_url`", "metadata", True)
+        mpp_source, mpp_repo = parse_repo_url(mpp_url)
+        repository_details = repository_details or RepositoryDetails()
+        download_repo_id = None
         if project_match:
-            if f"gitlab:{project_match[1]}" != repo_id:
-                return failed("Invalid `download_url`", "metadata", True)
-        elif mpp_repo.lower() != repo.lower():
-            repository_details = repository_details or RepositoryDetails()
-            download_repo_url = build_repo_url(source, mpp_repo)
+            download_repo_id = f"gitlab:{project_match[1]}"
+        elif mpp_source and mpp_repo and (mpp_source != source or mpp_repo.lower() != repo.lower()):
+            download_repo_url = build_repo_url(mpp_source, mpp_repo)
             assert download_repo_url is not None
-            details = repository_details.get(download_repo_url)
-            if details.get("error") or not details.get("id"):
-                return failed(details.get("error") or "Could not verify repository identity", "metadata")
-            if details["id"] != repo_id:
-                return failed("Invalid `download_url`", "metadata", True)
+            download_repo_id = repository_details.repo_urls.get(download_repo_url.lower())
+            if download_repo_id is None:
+                details = repository_details.get(download_repo_url)
+                if details.get("error") or not details.get("id"):
+                    return failed(
+                        details.get("error") or "Could not verify repository identity",
+                        "metadata",
+                        bool(details.get("is_404") or details.get("is_451")),
+                    )
+                download_repo_id = details["id"]
+        if download_repo_id != repo_id and download_repo_id in repository_details.repo_ids:
+            return failed(f"Download belongs to another tracked repository ({download_repo_id})", "metadata", True)
 
     except ValueError:
         return failed("Invalid `download_url`", "metadata", True)
+
+    if current_sha and remote_sha == current_sha and has_local_bundle and patches_file.is_file():
+        return BranchFetchResult(source, repo, branch, current_sha, repo_id=repo_id, verification_url=mpp_url)
 
     try:
         mpp_content = bundle_downloads.download(mpp_url) if bundle_downloads is not None else request(mpp_url).content
@@ -304,22 +318,20 @@ def process_repo_branch(
     assert patches_url is not None
     try:
         patches_content = request(patches_url).content
-    except httpx2.HTTPStatusError as error:
-        if error.response.status_code != HTTPStatus.NOT_FOUND:
-            return failed(str(error), "patch_list")
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL):
         patches_content = None
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
-        return failed(str(error), "patch_list")
 
     if patches_content is not None:
         try:
             patches_data = json.loads(patches_content)
-            patches = PATCH_LIST.validate_python(patches_data)["patches"]
             bundle_version, patches_version = (
                 re.sub(r"^v(?=\d)", "", version.strip()) if isinstance(version, str) else ""
-                for version in (bundle_data.get("version"), patches_data.get("version"))
+                for version in (
+                    bundle_data.get("version"),
+                    patches_data.get("version") if isinstance(patches_data, dict) else None,
+                )
             )
-            if not patches or not bundle_version or bundle_version != patches_version:
+            if not bundle_version or bundle_version != patches_version:
                 patches_content = None
         except ValueError:
             patches_content = None
@@ -352,7 +364,7 @@ def verify_bundle_downloads(results: list[BranchFetchResult], downloads: BundleD
             url = result.verification_url
             assert url is not None
             if url not in checks:
-                checks[url] = executor.submit(downloads.verify, url, result.source)
+                checks[url] = executor.submit(downloads.verify, url)
         for result in targets:
             assert result.verification_url is not None
             try:
@@ -605,6 +617,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     repos_data, repository_warnings, failed_ids = refresh_repo_metadata(
         discovered, initial_repos, repository_details, repo_group
     )
+    repository_details.track(repos_data)
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
