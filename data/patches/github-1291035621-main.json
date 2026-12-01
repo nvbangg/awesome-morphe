@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Block Ad Server",
@@ -761,7 +761,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Patches Dart AOT-compiled libapp.so to unlock all premium features. Forces hasPremiumAccess and isPaidUser to always return true by NOPing their ARM64 conditional branch instructions.",
+      "description": "Unlocks Karobar's premium features by editing the Dart AOT snapshot (lib/arm64-v8a/libapp.so). Forces UserModelExtension.hasPremiumAccess and UserModelExtension.isPaidUser to return true, and keeps the post-login \"subscription expired\" sheet from firing on an expired account. Client-side only: features the backend enforces still hit their server-side limits.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -775,6 +775,32 @@
           "targets": [
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks the Creators' Cloud paid features in Monitor & Control (Basic and Premium plans): Snapshot, Image overlay, EL Zone, HDMI/UVC output, and the framing-preset expansion (2 -> 10 presets). Entitlement is a purely local decision: the app caches the purchased product id and maps it to a plan, then asks that plan whether it contains a feature constant. The patch turns on the app's own 'sonyAccount.forceActiveSubscription' config switch (so the plan resolves to PREMIUM and the Account screen shows an active plan) and makes the single feature-gate method answer true for every feature.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.sony.playmemoriesmobile.proremote",
+          "name": "Monitor & Control",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#212121",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1088,6 +1114,32 @@
             },
             {
               "version": "3.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "ZV-E10 support",
+      "description": "EXPERIMENTAL, static-only so far (not yet run on a device). Lets Monitor & Control connect to the Sony ZV-E10 and show its live view, ported from peiyuanix/zv-e10-monitor-control-patcher (written against app 3.0.1; re-derived here for 3.1.0's renamed code).\n\nP1: stops rejecting cameras that do not report Follow Focus Position Setting (a Cinema Line feature) - the 'Unsupported Camera' result.\nP2: sends SDIO_GetDisplayStringList only when the camera lists it. The ZV-E10 rejects it and the rejection poisons the session ('Failed to connect'); the app then gets an empty label list instead.\nP3: starts the live-view frame download when LiveView Status turns 'enabled' after the player has asked for frames (the ZV-E10 reports it about a second late; the stock app only checks once, so the picture stays black).\n\nP4: never covers the live view with the 'This app does not support operation in still image shooting modes' overlay.\nP5: keeps the regular (transparent, DISP) monitor header in still modes instead of the opaque reduced one that covers the picture in full-screen landscape.\nP6: white-balance presets without artwork (Flash, Fluorescent, C.Temp, Custom) show as text instead of crashing the picker (Resource ID #0x0).\nP7: in still modes the record button is drawn disabled and pressing it does nothing (stock starts a movie). Movie mode is the app's own movie exposure-mode set.\n\nUninstall the original app first (different signing key).",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.sony.playmemoriesmobile.proremote",
+          "name": "Monitor & Control",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#212121",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
