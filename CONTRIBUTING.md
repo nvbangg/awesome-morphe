@@ -109,17 +109,17 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 
 #### Running
 
-[`main.py`](./scripts/main.py) is the single CLI entry point for normal or daily sync and individual tasks. It automatically loads `scripts/.env`, overriding inherited environment variables for the script and its child processes.
+[`main.py`](./scripts/main.py) is the single CLI entry point for sync and individual tasks. Full sync automatically selects daily until a daily data sync succeeds for the current UTC day, then normal. Use `--normal` or `--daily` to override this selection. It automatically loads `scripts/.env`, overriding inherited environment variables for the script and its child processes.
 
 | Command                         | Purpose                                            |
 | ------------------------------- | -------------------------------------------------- |
-| `uv run main.py`                | Run normal sync                                    |
+| `uv run main.py`                | Select normal or daily sync automatically           |
+| `uv run main.py --normal`       | Run normal sync                                    |
 | `uv run main.py --daily`        | Run daily sync                                     |
 | `uv run main.py audit-readme`   | Audit README repositories and links                |
 | `uv run main.py find-projects`  | Find new projects                                  |
 | `uv run main.py discover`       | Discover bundle sources                            |
 | `uv run main.py fetch`          | Fetch bundle data                                  |
-| `uv run main.py fetch --daily`  | Fetch with daily checks                            |
 | `uv run main.py update`         | Update catalog and app metadata                    |
 | `uv run main.py update --daily` | Update with daily refresh and changelog generation |
 | `uv run main.py telegram`       | Send Telegram notification                         |
@@ -139,22 +139,18 @@ uv run pytest
 
 ## <a id="automation-workflows"></a> 🤖 Automation Workflows
 
-### [Sync Workflow](../../actions/workflows/sync.yml) ([sync.yml](./.github/workflows/sync.yml))
+### [Sync Workflow](../../actions/workflows/ci.yml) (CI)
 
-[`ci.yml`](./.github/workflows/ci.yml) (triggered by a Cloudflare Worker every 3 hours) selects `daily` until a daily sync succeeds for the current UTC day, then `normal`. It triggers [`sync.yml`](./.github/workflows/sync.yml) with the selected mode.
+[`ci.yml`](./.github/workflows/ci.yml) (triggered by a Cloudflare Worker every 3 hours) runs [`main.py`](./scripts/main.py), which selects the mode and coordinates data processing.
 
 ```mermaid
 flowchart TD
-    Mode{"sync.yml: Mode?"}
-    Mode -->|daily| Audit["Audit README repositories and links"]
+    Mode["ci.yml: Select mode"] --> Audit["Audit README repositories and links"]
     Audit --> Projects["Find new projects"]
-    Mode -->|normal| Discover["Discover bundle sources"]
-    Projects --> Discover
+    Projects --> Discover["Discover bundle sources"]
     Discover --> Fetch["Fetch bundle data"]
-    Fetch --> Changed{"Daily or data changed?"}
-    Changed -->|Yes| Update["Update catalog and app metadata"]
-    Changed -->|No| Commit
-    Update --> WhatsNew["Generate What's New (daily only)"]
+    Fetch --> Update["Update catalog and app metadata"]
+    Update --> WhatsNew["Generate What's New & update history (daily only)"]
     WhatsNew --> Commit["Commit and push"]
     Commit --> Daily{"Daily?"}
     Daily -->|Yes| Telegram["Send Telegram notification"]
@@ -248,20 +244,16 @@ flowchart TD
     Metadata --> Changed{"Manifest changed or local JSON files missing?"}
     Changed -->|Yes| Download["Validate download URL & download .mpp"]
     Download --> PatchList["Fetch & validate patches-list.json, then save bundle files"]
-    Changed -->|No| Daily{"--daily?"}
-    PatchList --> Daily
-    Daily -->|Yes| Verify["Check .mpp URLs not already downloaded"]
+    Changed -->|No| Verify["Check .mpp URLs not already downloaded"]
+    PatchList --> Verify
     Verify --> Missing{"Missing or invalid patch list, or version mismatch?"}
-    Daily -->|No| Missing
     Missing -->|Yes| Parser["Generate patch lists with Kotlin parser"]
-    Parser --> Images{"--daily?"}
-    Missing -->|No| Images
-    Images -->|Yes| CheckImages["Check bundle images"]
+    Parser --> CheckImages["Check bundle images"]
+    Missing -->|No| CheckImages
     CheckImages --> State["Save repository state to data/repos.json"]
-    Images -->|No| State
 ```
 
-Disabled repositories are skipped. Temporary errors keep saved data; unavailable or invalid branches are excluded.
+Every fetch checks `.mpp` availability and bundle image hashes. Disabled repositories are skipped; images are checked only for repositories with a usable branch. Temporary errors keep saved data; unavailable or invalid branches are excluded.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 

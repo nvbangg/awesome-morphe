@@ -17,9 +17,11 @@ def test_audit_reports_unavailable_repositories(source, code, block_network, htt
             "load_json",
             return_value={"readmeRepos": [repo_url], "readmeLinks": [], "newRepos": [], "excludedRepos": []},
         ),
+        patch.object(audit_readme, "append_step_summary") as summary,
     ):
         block_network.side_effect = error
-        report = audit_readme.audit_repos_and_links()
+        audit_readme.run()
+    report = "\n".join(call.args[0] for call in summary.call_args_list)
     assert repo_url in report
     assert str(code) in report
 
@@ -43,7 +45,9 @@ def test_audit_continues_after_one_repository_fails() -> None:
             "fetch_repo_details",
             side_effect=lambda url: {"error": "Invalid data"} if url == failed_url else {"is_archived": True},
         ),
+        patch.object(audit_readme, "append_step_summary") as summary,
     ):
-        report = audit_readme.audit_repos_and_links()
+        audit_readme.run()
+    report = "\n".join(call.args[0] for call in summary.call_args_list)
     assert failed_url in report
     assert archived_url in report

@@ -26,12 +26,13 @@ from common.constants import (
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SCRIPTS_DIR,
+    STATE_PATH,
     UNAVAILABLE_HTTP_CODES,
 )
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
-from common.models import BUNDLE_MANIFEST, DISCOVERY, PATCH_LIST, REPOSITORIES
+from common.models import BUNDLE_MANIFEST, DISCOVERY, PATCH_LIST, REPOSITORIES, UPDATE_STATE
 from common.repositories import (
     build_raw_url,
     build_repo_url,
@@ -191,7 +192,6 @@ def process_repo_branch(
     branch: str,
     current_sha: str | None,
     repo_id: str,
-    daily: bool = False,
     bundle_downloads: BundleDownloads | None = None,
     repository_details: RepositoryDetails | None = None,
 ) -> BranchFetchResult:
@@ -236,12 +236,10 @@ def process_repo_branch(
             True,
         )
     if current_sha and remote_sha == current_sha and has_local_data:
-        verification_url = None
-        if daily:
-            try:
-                verification_url = BUNDLE_MANIFEST.validate_python(load_json(bundle_file))["download_url"]
-            except ValidationError:
-                return failed("Invalid `download_url`", "metadata", True)
+        try:
+            verification_url = BUNDLE_MANIFEST.validate_python(load_json(bundle_file))["download_url"]
+        except ValidationError:
+            return failed("Invalid `download_url`", "metadata", True)
         return BranchFetchResult(source, repo, branch, current_sha, repo_id=repo_id, verification_url=verification_url)
 
     try:
@@ -527,51 +525,11 @@ def refresh_repo_metadata(
     return repositories, warnings, failed_ids - resolved_ids
 
 
-def fetch_all_repos(daily: bool = False, repo_group: int | None = None) -> int | None:
-    if repo_group is not None:
-        repo_group %= REPO_GROUPS
-    initial_discovery = load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}})
-    registry = DISCOVERY.validate_python(initial_discovery)
-    discovered = registry["repositories"]
-    if not discovered:
-        raise ValueError("No discovered repositories; fetch stopped")
-    initial_repos = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
-    repository_details = RepositoryDetails(discovered, initial_repos)
-    scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
-    print(f"Refreshing GitHub metadata: {scope}.")
-    repos_data, repository_warnings, failed_ids = refresh_repo_metadata(
-        discovered, initial_repos, repository_details, repo_group
-    )
-    BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
-    PATCHES_DIR.mkdir(parents=True, exist_ok=True)
-    MPP_DIR.mkdir(parents=True, exist_ok=True)
-    tasks = []
-    for repo_id, metadata in repos_data.items():
-        if metadata.get("enabled") is False or repo_id in failed_ids:
-            continue
-        source = repo_id.split(":", 1)[0]
-        for branch in DEFAULT_BRANCHES:
-            tasks.append((source, metadata["repo"], branch, metadata.get(branch), repo_id))
-    print(f"Processing {len(tasks)} branch targets...")
-    bundle_downloads = BundleDownloads()
-    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        futures = (
-            executor.submit(
-                process_repo_branch,
-                *task,
-                daily=daily,
-                bundle_downloads=bundle_downloads,
-                repository_details=repository_details,
-            )
-            for task in tasks
-        )
-        results = [future.result() for future in as_completed(futures)]
-    if daily:
-        verify_bundle_downloads(results, bundle_downloads)
-    results.sort(key=lambda result: (result.repo.lower(), result.source, DEFAULT_BRANCHES.index(result.branch)))
-    run_bundle_parser([result for result in results if result.needs_parse])
+def apply_branch_results(
+    repos_data: dict, initial_repos: dict, results: list[BranchFetchResult], bundle_downloads: BundleDownloads
+) -> tuple[dict[str, list[BranchFetchResult]], int]:
     updated_count = 0
-    grouped_results = {}
+    grouped_results: dict[str, list[BranchFetchResult]] = {}
     for result in results:
         metadata = repos_data[result.repo_id]
         grouped_results.setdefault(result.repo_id, []).append(result)
@@ -605,26 +563,77 @@ def fetch_all_repos(daily: bool = False, repo_group: int | None = None) -> int |
                 metadata["name"] = extract_mpp_name(content) or metadata.get("name") or ""
             except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
                 print(f"[warning] {build_repo_url(chosen.source, chosen.repo)}: Failed to read bundle name: {error}")
+    return grouped_results, updated_count
+
+
+def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
+    updated_count = 0
     image_errors = []
-    if daily:
-        image_ids = list(grouped_results)
-        with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-            futures = [
-                executor.submit(
-                    process_image,
-                    repo_id.split(":", 1)[0],
-                    repos_data[repo_id]["repo"],
-                    repos_data[repo_id].get("image"),
-                )
-                for repo_id in image_ids
-            ]
-            for repo_id, future in zip(image_ids, futures):
-                image_sha, error = future.result()
-                if image_sha != repos_data[repo_id].get("image"):
-                    repos_data[repo_id]["image"] = image_sha
-                    updated_count += 1
-                if error:
-                    image_errors.append(error)
+    image_ids = [repo_id for repo_id in repo_ids if any(repos_data[repo_id].get(branch) for branch in DEFAULT_BRANCHES)]
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        futures = [
+            executor.submit(
+                process_image,
+                repo_id.split(":", 1)[0],
+                repos_data[repo_id]["repo"],
+                repos_data[repo_id].get("image"),
+            )
+            for repo_id in image_ids
+        ]
+        for repo_id, future in zip(image_ids, futures):
+            image_sha, error = future.result()
+            if image_sha != repos_data[repo_id].get("image"):
+                repos_data[repo_id]["image"] = image_sha
+                updated_count += 1
+            if error:
+                image_errors.append(error)
+    return image_errors, updated_count
+
+
+def fetch_all_repos(repo_group: int | None = None) -> None:
+    if repo_group is not None:
+        repo_group %= REPO_GROUPS
+    initial_discovery = load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}})
+    registry = DISCOVERY.validate_python(initial_discovery)
+    discovered = registry["repositories"]
+    if not discovered:
+        raise ValueError("No discovered repositories; fetch stopped")
+    initial_repos = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
+    repository_details = RepositoryDetails(discovered, initial_repos)
+    scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
+    print(f"Refreshing GitHub metadata: {scope}.")
+    repos_data, repository_warnings, failed_ids = refresh_repo_metadata(
+        discovered, initial_repos, repository_details, repo_group
+    )
+    BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
+    PATCHES_DIR.mkdir(parents=True, exist_ok=True)
+    MPP_DIR.mkdir(parents=True, exist_ok=True)
+    tasks = []
+    for repo_id, metadata in repos_data.items():
+        if metadata.get("enabled") is False or repo_id in failed_ids:
+            continue
+        source = repo_id.split(":", 1)[0]
+        for branch in DEFAULT_BRANCHES:
+            tasks.append((source, metadata["repo"], branch, metadata.get(branch), repo_id))
+    print(f"Processing {len(tasks)} branch targets...")
+    bundle_downloads = BundleDownloads()
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        futures = (
+            executor.submit(
+                process_repo_branch,
+                *task,
+                bundle_downloads=bundle_downloads,
+                repository_details=repository_details,
+            )
+            for task in tasks
+        )
+        results = [future.result() for future in as_completed(futures)]
+    verify_bundle_downloads(results, bundle_downloads)
+    results.sort(key=lambda result: (result.repo.lower(), result.source, DEFAULT_BRANCHES.index(result.branch)))
+    run_bundle_parser([result for result in results if result.needs_parse])
+    grouped_results, updated_count = apply_branch_results(repos_data, initial_repos, results, bundle_downloads)
+    image_errors, updated_images = refresh_bundle_images(repos_data, grouped_results)
+    updated_count += updated_images
     if repos_data != initial_repos:
         save_json(REPOS_JSON_PATH, dict(sorted(repos_data.items())))
     if registry != initial_discovery:
@@ -651,4 +660,11 @@ def fetch_all_repos(daily: bool = False, repo_group: int | None = None) -> int |
         )
     append_step_summary("\n\n".join(summary_sections))
     print(f"Fetch completed. Updated {updated_count} targets.")
-    return (repo_group + 1) % REPO_GROUPS if repo_group is not None else None
+
+
+def run() -> None:
+    state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
+    repo_group = state.get("nextRepoGroup", 0)
+    fetch_all_repos(repo_group)
+    state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
+    save_json(STATE_PATH, UPDATE_STATE.validate_python(state))

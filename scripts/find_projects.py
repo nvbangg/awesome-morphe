@@ -19,7 +19,7 @@ from common.files import load_json, save_json
 from common.http import request
 from common.models import PROJECTS
 from common.repositories import build_raw_url, parse_repo_url
-from common.summary import format_summary_section
+from common.summary import append_step_summary, format_summary_section
 
 SEARCH_KEYWORDS = ["morphe"]
 EXCLUDED_USERS = []
@@ -225,13 +225,16 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
             f"Saved {len(repos)} URLs to {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} patch bundles or without README)"
         )
     return format_summary_section(
-        "New projects",
+        "🧭 New Projects",
         "\n\n".join(summary_sections),
         len(repos),
+        heading_level=2,
+        display="normal",
     )
 
 
-def run() -> str:
+def run() -> None:
     raw_repos = search_repos()
     candidates = filter_repos(raw_repos)
-    return verify_and_export_repos(candidates)
+    summary = verify_and_export_repos(candidates)
+    append_step_summary(summary)

@@ -153,10 +153,10 @@ class TestDiscover:
             patch.object(discover, "PROVIDER_MODULES", {"morphe-archive": morphe_archive}),
             patch.object(morphe_archive, "request", return_value=httpx2.Response(200, text=content)) as request,
         ):
-            assert discover.run() == 0
+            discover.run()
             saved_repos = self.repos_path.read_bytes()
             request.return_value = httpx2.Response(200, text="\n".join(reversed(content.splitlines())))
-            assert discover.run() == 0
+            discover.run()
         assert load_json(self.repos_path)["providers"]["morphe-archive"] == [
             "https://github.com/owner/New",
             "https://github.com/owner/new",
@@ -168,7 +168,7 @@ class TestDiscover:
         self,
     ) -> None:
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        assert discover.run() == 0
+        discover.run()
         assert load_json(self.repos_path)["repositories"] == self.saved_sources
 
     def test_snapshot_and_provider_write_failures_propagate(self) -> None:
@@ -230,7 +230,7 @@ class TestDiscover:
         }
         save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        assert discover.run() == 0
+        discover.run()
         repositories = load_json(self.repos_path)["repositories"]
         assert repositories == {
             "https://github.com/aaa/custom": {"id": "github:2", "etag": 'W/"saved"'},
@@ -272,7 +272,7 @@ class TestDiscover:
         save_json(self.custom_path, custom)
         before = self.custom_path.read_bytes()
         with patch.object(discover, "_run_providers", return_value=[]):
-            assert discover.run() == 0
+            discover.run()
             repositories = load_json(self.repos_path)["repositories"]
             assert repositories == {
                 f"{owner_base}/saved": {"enabled": False, "id": f"{source}:1", "etag": 'W/"saved"'},
@@ -291,7 +291,7 @@ class TestDiscover:
                 custom[owner_base] = {}
             save_json(self.custom_path, custom)
             before = self.custom_path.read_bytes()
-            assert discover.run() == 0
+            discover.run()
         repositories = load_json(self.repos_path)["repositories"]
         assert repositories[f"{owner_base}/saved"] == {"id": f"{source}:1", "etag": 'W/"saved"'}
         assert repositories[f"{owner_base}/new"] == {}
@@ -304,5 +304,6 @@ class TestDiscover:
         save_json(self.repos_path, {"providers": {}, "repositories": {}})
         before = self.repos_path.read_bytes()
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        assert discover.run() == 1
+        with pytest.raises(ValueError):
+            discover.run()
         assert self.repos_path.read_bytes() == before

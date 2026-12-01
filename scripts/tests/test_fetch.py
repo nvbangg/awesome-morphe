@@ -4,10 +4,11 @@ import threading
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import MagicMock, call, patch
 
 import httpx2
 import pytest
+from pydantic import ValidationError
 
 import fetch as bundle_fetch
 from common.constants import DEFAULT_BRANCHES
@@ -204,9 +205,15 @@ class TestBundleFetch:
         self.fetch_request = self.patch_context.enter_context(
             patch.object(bundle_fetch, "request", side_effect=self.download)
         )
-        self.fetch_hash = self.patch_context.enter_context(
-            patch.object(bundle_fetch, "get_remote_file_hash", return_value="main-new")
-        )
+        self.fetch_hash = MagicMock(return_value="main-new")
+        self.image_hash = MagicMock(return_value="image-old")
+
+        def file_hash(url: str, source: str, fallback: str | None = None) -> str:
+            if url.endswith("patches-bundle.png"):
+                return self.image_hash(url, source, fallback)
+            return self.fetch_hash(url, source)
+
+        self.patch_context.enter_context(patch.object(bundle_fetch, "get_remote_file_hash", side_effect=file_hash))
         self.github_metadata_request = self.patch_context.enter_context(
             patch.object(bundle_fetch, "get_github_bundle", side_effect=self.github_metadata)
         )
@@ -235,7 +242,7 @@ class TestBundleFetch:
 
     def seed_target(self) -> dict[Path, bytes]:
         old_contents = {
-            self.bundles_dir / "github-1-main.json": b'{"version": "old"}',
+            self.bundles_dir / "github-1-main.json": json.dumps({**self.bundle_data, "version": "old"}).encode(),
             self.patches_dir / "github-1-main.json": b'{"patches": [{"name": "Old patch"}]}',
             self.mpp_dir / "github-1-main.mpp": b"old mpp",
         }
@@ -394,8 +401,8 @@ class TestBundleFetch:
 
     def test_gitlab_unchanged_metadata_still_skips_get(self) -> None:
         self.fetch_hash.return_value = "main-old"
-        for directory in (self.bundles_dir, self.patches_dir):
-            save_json(directory / "gitlab-1-main.json", {})
+        save_json(self.bundles_dir / "gitlab-1-main.json", self.bundle_data)
+        save_json(self.patches_dir / "gitlab-1-main.json", self.patches_data)
         result = bundle_fetch.process_repo_branch("gitlab", "owner/alpha", "main", "main-old", repo_id="gitlab:1")
         assert result.new_sha == "main-old"
         assert not result.status_changed
@@ -626,7 +633,7 @@ class TestBundleFetch:
 
     @pytest.mark.parametrize("changed_branch", (None, "main", "dev"))
     @pytest.mark.parametrize("status_code", (None, HTTP_NOT_FOUND))
-    def test_daily_shared_mpp_is_checked_once_and_preserves_branch_state(self, changed_branch, status_code) -> None:
+    def test_shared_mpp_is_checked_once_and_preserves_branch_state(self, changed_branch, status_code) -> None:
         for branch in DEFAULT_BRANCHES:
             save_json(self.bundles_dir / f"github-1-{branch}.json", self.bundle_data)
             save_json(self.patches_dir / f"github-1-{branch}.json", self.patches_data)
@@ -649,7 +656,7 @@ class TestBundleFetch:
             ) as checks,
             patch.object(bundle_fetch, "DEFAULT_BRANCHES", DEFAULT_BRANCHES),
         ):
-            bundle_fetch.fetch_all_repos(daily=True)
+            bundle_fetch.fetch_all_repos()
         updated_repo = load_json(self.repos_path)["github:1"]
         for branch in DEFAULT_BRANCHES:
             expected_sha = f"{branch}-{'new' if branch == changed_branch else 'old'}"
@@ -662,7 +669,7 @@ class TestBundleFetch:
             changed_branch is not None
         )
 
-    def test_daily_check_failure_preserves_sha(self) -> None:
+    def test_download_check_failure_preserves_sha(self) -> None:
         save_json(self.bundles_dir / "github-1-main.json", self.bundle_data)
         save_json(self.patches_dir / "github-1-main.json", self.patches_data)
         self.fetch_hash.return_value = "main-old"
@@ -671,9 +678,7 @@ class TestBundleFetch:
             "get_remote_file_hash",
             side_effect=TimeoutError("Check failed"),
         ):
-            result = bundle_fetch.process_repo_branch(
-                "github", "owner/alpha", "main", "main-old", daily=True, repo_id="github:1"
-            )
+            result = bundle_fetch.process_repo_branch("github", "owner/alpha", "main", "main-old", repo_id="github:1")
             bundle_fetch.verify_bundle_downloads([result], bundle_fetch.BundleDownloads())
         assert result.new_sha == "main-old"
         assert not result.status_changed
@@ -681,16 +686,28 @@ class TestBundleFetch:
         assert result.error_category == "bundle"
         self.fetch_request.assert_not_called()
 
-    def test_image_updates_are_independent_of_branch_failures(self) -> None:
-        self.fetch_hash.side_effect = [
-            self.http_error(self.url("main", "patches-bundle.json"), HTTP_NOT_FOUND),
-            "image-new",
-        ]
-        bundle_fetch.fetch_all_repos(daily=True)
+    def test_image_check_skips_repository_without_usable_branch(self) -> None:
+        self.fetch_hash.side_effect = self.http_error(self.url("main", "patches-bundle.json"), HTTP_NOT_FOUND)
+        bundle_fetch.fetch_all_repos()
         updated_repo = load_json(self.repos_path)["github:1"]
-        assert updated_repo["image"] == "image-new"
+        assert updated_repo["image"] == "image-old"
         assert updated_repo["main"] is None
         assert updated_repo["name"] == "Alpha old"
+        self.image_hash.assert_not_called()
+
+    @pytest.mark.parametrize("image_failure", (False, True))
+    def test_image_is_checked_even_when_manifest_is_unchanged(self, image_failure) -> None:
+        self.seed_target()
+        self.fetch_hash.return_value = "main-old"
+        self.image_hash.return_value = "image-new"
+        if image_failure:
+            self.image_hash.side_effect = TimeoutError("Image check failed")
+        bundle_fetch.fetch_all_repos()
+        metadata = load_json(self.repos_path)["github:1"]
+        assert metadata["main"] == "main-old"
+        assert metadata["image"] == ("image-old" if image_failure else "image-new")
+        self.image_hash.assert_called_once()
+        self.fetch_request.assert_not_called()
 
     def test_file_write_failure_stops_fetch(self) -> None:
         with (
@@ -770,7 +787,7 @@ class TestBundleFetch:
             patch.object(bundle_fetch, "REPO_GROUPS", 2),
             patch.object(bundle_fetch, "fetch_repo_details", side_effect=AssertionError("Metadata not scheduled")),
         ):
-            assert bundle_fetch.fetch_all_repos(False, 4) == 1
+            bundle_fetch.fetch_all_repos(4)
         saved = load_json(self.repos_path)["github:1"]
         assert saved["main"] == "main-new"
         assert saved["revancedStars"] == 5
@@ -1011,8 +1028,8 @@ class TestRepositoryMetadataRefresh:
             patch.object(bundle_fetch, "process_image", side_effect=AssertionError("Disabled image")) as image,
             patch.object(bundle_fetch, "append_step_summary") as summary,
         ):
-            bundle_fetch.fetch_all_repos(True)
-            bundle_fetch.fetch_all_repos(True)
+            bundle_fetch.fetch_all_repos()
+            bundle_fetch.fetch_all_repos()
         metadata.assert_called_once_with(url)
         branch.assert_not_called()
         image.assert_not_called()
@@ -1023,6 +1040,46 @@ class TestRepositoryMetadataRefresh:
             assert "(0/0)" in report
             assert url not in report
             assert "owner/new" not in report
+
+
+def test_run_rotates_groups_and_preserves_other_state(monkeypatch, tmp_path) -> None:
+    state_path = tmp_path / "state.json"
+    state = {
+        "lastDaily": "2026-12-01",
+        "nextRepoGroup": 2,
+        "appHashes": {"github:1": {"app": "hash"}},
+        "history": {},
+    }
+    save_json(state_path, state)
+    monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
+    monkeypatch.setattr(bundle_fetch, "REPO_GROUPS", 3)
+    with patch.object(bundle_fetch, "fetch_all_repos") as fetch:
+        for next_group in (0, 1, 2):
+            bundle_fetch.run()
+            assert load_json(state_path) == {**state, "nextRepoGroup": next_group}
+        assert fetch.call_args_list == [call(2), call(0), call(1)]
+
+
+def test_run_failure_does_not_advance_group(monkeypatch, tmp_path) -> None:
+    state_path = tmp_path / "state.json"
+    save_json(state_path, {"nextRepoGroup": 1, "appHashes": {}, "history": {}})
+    initial_state = state_path.read_bytes()
+    monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
+    with (
+        patch.object(bundle_fetch, "fetch_all_repos", side_effect=RuntimeError("Fetch failed")),
+        pytest.raises(RuntimeError, match="Fetch failed"),
+    ):
+        bundle_fetch.run()
+    assert state_path.read_bytes() == initial_state
+
+
+def test_run_requires_saved_state(monkeypatch, tmp_path) -> None:
+    state_path = tmp_path / "state.json"
+    monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
+    with patch.object(bundle_fetch, "fetch_all_repos") as fetch, pytest.raises(ValidationError):
+        bundle_fetch.run()
+    fetch.assert_not_called()
+    assert not state_path.exists()
 
 
 @pytest.mark.parametrize(

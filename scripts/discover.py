@@ -32,7 +32,7 @@ def _run_providers(providers: dict[str, list[str]]) -> list[str]:
     return warnings
 
 
-def run() -> int:
+def run() -> None:
     registry = DISCOVERY.validate_python(load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}}))
     custom = SOURCES.validate_python(load_json(CUSTOM_JSON_PATH))
     warnings = _run_providers(registry["providers"])
@@ -69,7 +69,7 @@ def run() -> int:
 
     if not repositories:
         append_step_summary("\n\n".join(summary_sections))
-        return 1
+        raise ValueError(message)
 
     for url, config in repositories.items():
         if any(disabled and url.startswith(f"{owner_url}/") for owner_url, disabled in owner_rules.items()):
@@ -85,4 +85,3 @@ def run() -> int:
     print(f"Discovery completed: {len(repositories)} repositories.")
     if len(summary_sections) > 1:
         append_step_summary("\n\n".join(summary_sections))
-    return 0
