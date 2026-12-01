@@ -145,7 +145,7 @@ Maintained with ❤️ by **[@nvbangg](https://github.com/nvbangg)**
 
 > [!NOTE]
 > Sources providing pre-patched APKs are not listed here for safety and liability reasons.  
-> If you still want to explore them, see [Jman’s list](https://github.com/Jman-Github/Awesome-Android-Patching#%EF%B8%8F-builder)
+> If you still want to explore them, see [Jman's list](https://github.com/Jman-Github/Awesome-Android-Patching#%EF%B8%8F-builder)
 
 ### ⚠️ Disclaimer
 

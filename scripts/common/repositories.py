@@ -19,7 +19,11 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
     if parsed_url.scheme not in ("http", "https"):
         return None, None
     path = parsed_url.path.strip("/")
-    if parsed_url.hostname in ("github.com", "raw.githubusercontent.com"):
+    if parsed_url.hostname == "api.github.com":
+        if not path.startswith("repos/"):
+            return None, None
+        path = path.removeprefix("repos/")
+    if parsed_url.hostname in ("github.com", "raw.githubusercontent.com", "api.github.com"):
         owner, separator, repository_path = path.partition("/")
         repo = repository_path.split("/", 1)[0].removesuffix(".git")
         if owner and separator and repo:

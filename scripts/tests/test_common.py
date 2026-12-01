@@ -54,6 +54,11 @@ def test_json_write_failure_preserves_original_and_removes_temporary_file(tmp_pa
             "https://raw.githubusercontent.com/owner/repo/main/patches.json",
             ("github", "owner/repo"),
         ),
+        (
+            "https://api.github.com/repos/owner/repo/releases/assets/123",
+            ("github", "owner/repo"),
+        ),
+        ("https://api.github.com/users/owner", (None, None)),
         ("https://gitlab.com/owner/repo", ("gitlab", "owner/repo")),
         (
             "https://gitlab.com/group/owner/repo/-/releases/v1",
