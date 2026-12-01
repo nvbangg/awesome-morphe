@@ -183,7 +183,7 @@ def get_remote_file_hash(url: str, source: str, fallback: str | None = None) -> 
     raise ValueError(f"Missing `{header_name}` header")
 
 
-def get_github_bundle(url: str, current_sha: str | None) -> tuple[str, bytes | None]:
+def get_conditional_file(url: str, current_sha: str | None) -> tuple[str, bytes | None]:
     headers = dict(HASH_REQUEST_HEADERS)
     if current_sha:
         headers["If-None-Match"] = f'"{current_sha}"'
@@ -229,8 +229,8 @@ def process_repo_branch(
         return failed("Metadata hash is unavailable", "metadata", True)
     bundle_content = None
     try:
-        if source == "github":
-            remote_sha, bundle_content = get_github_bundle(bundle_url, current_sha if has_local_bundle else None)
+        if source in ("github", "codeberg"):
+            remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha if has_local_bundle else None)
         else:
             remote_sha = get_remote_file_hash(bundle_url, source)
     except httpx2.HTTPStatusError as error:
@@ -410,7 +410,10 @@ def process_image(source: str, repo: str, current_image: str | None) -> tuple[st
     repo_url = build_repo_url(source, repo)
     try:
         image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
-        remote_sha = get_remote_file_hash(image_url, source, "exists") if image_url else None
+        if source == "codeberg" and image_url:
+            remote_sha, _ = get_conditional_file(image_url, current_image)
+        else:
+            remote_sha = get_remote_file_hash(image_url, source, "exists") if image_url else None
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES:
             return None, None

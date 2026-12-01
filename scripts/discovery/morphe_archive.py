@@ -8,7 +8,7 @@ from common.http import request
 from common.repositories import build_repo_url
 
 README_URL = "https://raw.githubusercontent.com/rushiforai/morphe-archive/main/README.md"
-_REPO_RE = re.compile(r"morphe\.software/add-source\?(github|gitlab)=([^)\s]+)")
+_REPO_RE = re.compile(r"morphe\.software/add-source\?(github|gitlab|codeberg)=([^)\s]+)")
 
 
 def discover() -> tuple[list[str], str | None]:

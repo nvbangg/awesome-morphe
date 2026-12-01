@@ -1,4 +1,8 @@
-import { CATEGORY_LABEL_UNIVERSAL } from "@/constants";
+import {
+	CATEGORY_LABEL_UNIVERSAL,
+	REPOSITORY_HOSTS,
+	type RepositorySource,
+} from "@/constants";
 import type {
 	AppNameMeta,
 	Bundle,
@@ -36,6 +40,14 @@ export function extractVersions(
 		);
 }
 
+export function getRepositorySource(
+	hostname: string,
+): RepositorySource | undefined {
+	return (Object.keys(REPOSITORY_HOSTS) as RepositorySource[]).find(
+		(source) => REPOSITORY_HOSTS[source] === hostname,
+	);
+}
+
 export function buildBundleUrls(
 	source: Bundle["source"],
 	repo: string,
@@ -43,11 +55,13 @@ export function buildBundleUrls(
 ): { repoUrl: string; deepLink: string; changelogUrl: string } {
 	if (!repo) return { repoUrl: "", deepLink: "", changelogUrl: "" };
 
-	const repoUrl = `https://${source}.com/${repo}`;
+	const repoUrl = `https://${REPOSITORY_HOSTS[source]}/${repo}`;
 	const deepLinkRepo = isPreRelease
 		? source === "gitlab"
 			? `${repo}/-/tree/dev`
-			: `${repo}/tree/dev`
+			: source === "codeberg"
+				? `${repo}/src/branch/dev`
+				: `${repo}/tree/dev`
 		: repo;
 	return {
 		repoUrl,

@@ -20,7 +20,9 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
 
     if "user-agent" not in result_headers:
         result_headers["User-Agent"] = (
-            PROJECT_USER_AGENT if is_github or is_gitlab else "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            PROJECT_USER_AGENT
+            if is_github or is_gitlab or hostname == "codeberg.org"
+            else "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
         )
 
     if parsed_url.scheme != "https" or "authorization" in result_headers:

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PACKAGE_UNIVERSAL } from "../src/constants";
+import { buildBundleUrls } from "../src/features/catalog/helpers";
 import { buildCatalog, buildPatchRows } from "../src/features/catalog/model";
 import {
 	bundleDetailsSchema,
@@ -177,3 +178,14 @@ describe("catalog rules", () => {
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
 	});
 });
+
+it.each([false, true])(
+	"builds Codeberg repo, release and Add URLs for prerelease=%s",
+	(isPreRelease) => {
+		expect(buildBundleUrls("codeberg", "owner/patches", isPreRelease)).toEqual({
+			repoUrl: "https://codeberg.org/owner/patches",
+			changelogUrl: "https://codeberg.org/owner/patches/releases",
+			deepLink: `https://morphe.software/add-source?codeberg=owner/patches${isPreRelease ? "/src/branch/dev" : ""}`,
+		});
+	},
+);

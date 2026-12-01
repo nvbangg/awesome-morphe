@@ -13,6 +13,13 @@ describe("repository input and preview conversion", () => {
 			parseRepository(" https://github.com/Example/core.git/tree/dev ").repoUrl,
 		).toBe("https://github.com/Example/core");
 		expect(
+			parseRepository("https://codeberg.org/Example/core/src/branch/dev"),
+		).toMatchObject({
+			source: "codeberg",
+			repoName: "Example/core",
+			repoUrl: "https://codeberg.org/Example/core",
+		});
+		expect(
 			parseRepository("https://gitlab.com/group/subgroup/project/-/tree/dev"),
 		).toMatchObject({ source: "gitlab", repoName: "group/subgroup/project" });
 	});
@@ -28,33 +35,48 @@ describe("repository input and preview conversion", () => {
 			expect(() => parseRepository(input)).toThrow();
 	});
 
-	it("validates and normalizes main/dev artifacts while marking only new dev patches", async () => {
-		vi.stubGlobal(
-			"fetch",
-			vi.fn(async (input: string) =>
-				Response.json(input.includes("/main/") ? previewMain : previewDev),
-			),
-		);
-		const data = await fetchTestBundle("https://github.com/example/preview");
-		expect(data.availableBranches).toEqual(["main", "dev"]);
-		expect(data.branches.main[0]).toMatchObject({
-			packageName: ALPHA_PACKAGE,
-			default: false,
-			isPatchPreRelease: false,
-		});
-		expect(
-			data.branches.dev.map((patch) => [
-				patch.patchName,
-				patch.isPatchPreRelease,
-			]),
-		).toEqual([
-			["Unlock premium", false],
-			["New controls", true],
-		]);
-		expect(data.branches.dev[1].versions).toEqual([
-			{ version: "3.0", isExperimental: true },
-		]);
-	});
+	it.each(["github", "codeberg"])(
+		"validates %s main/dev artifacts while marking only new dev patches",
+		async (source) => {
+			vi.stubGlobal(
+				"fetch",
+				vi.fn(async (input: string) =>
+					Response.json(
+						input.includes("/main/") || input.endsWith("ref=main")
+							? previewMain
+							: previewDev,
+					),
+				),
+			);
+			const data = await fetchTestBundle(
+				`https://${source === "codeberg" ? "codeberg.org" : "github.com"}/example/preview`,
+			);
+			if (source === "codeberg") {
+				expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+					"https://codeberg.org/api/v1/repos/example/preview/raw/patches-list.json?ref=main",
+					"https://codeberg.org/api/v1/repos/example/preview/raw/patches-list.json?ref=dev",
+				]);
+			}
+			expect(data.availableBranches).toEqual(["main", "dev"]);
+			expect(data.branches.main[0]).toMatchObject({
+				packageName: ALPHA_PACKAGE,
+				default: false,
+				isPatchPreRelease: false,
+			});
+			expect(
+				data.branches.dev.map((patch) => [
+					patch.patchName,
+					patch.isPatchPreRelease,
+				]),
+			).toEqual([
+				["Unlock premium", false],
+				["New controls", true],
+			]);
+			expect(data.branches.dev[1].versions).toEqual([
+				{ version: "3.0", isExperimental: true },
+			]);
+		},
+	);
 
 	it("rejects malformed external artifacts instead of treating them as an empty preview", async () => {
 		vi.stubGlobal(

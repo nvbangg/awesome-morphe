@@ -339,7 +339,7 @@ def generate(
         repo_url: {package_name: sorted(patches) for package_name, patches in sorted(bundle_apps.items())}
         for repo_url, bundle_apps in current_bundles.items()
     }
-    bundle_urls = {bundle["id"]: f"https://{bundle['source']}.com/{bundle['repo']}" for bundle in bundles}
+    bundle_urls = {bundle["id"]: build_repo_url(bundle["source"], bundle["repo"]) for bundle in bundles}
     app_patch_counts = count_app_patches(new_bundles)
     json_diff = build_json_diff(
         old_history,

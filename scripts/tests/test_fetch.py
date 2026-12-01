@@ -13,17 +13,18 @@ from pydantic import ValidationError
 import fetch as bundle_fetch
 from common.constants import DEFAULT_BRANCHES
 from common.files import load_json, save_json
-from common.repositories import build_raw_url
+from common.repositories import build_raw_url, build_repo_url
 
 PATCH_LIST_BARRIER_TIMEOUT_SECONDS = 5
 DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5
 HTTP_NOT_FOUND = 404
 
 
-class TestGithubBundle:
+@pytest.mark.parametrize("source", ("github", "codeberg"))
+class TestConditionalFile:
     @pytest.fixture(autouse=True)
-    def prepare(self, block_network) -> None:
-        url = build_raw_url("github", "owner/alpha", "main", "patches-bundle.json")
+    def prepare(self, block_network, source) -> None:
+        url = build_raw_url(source, "owner/alpha", "main", "patches-bundle.json")
         assert url is not None
         self.url = url
         self.open_url = block_network
@@ -38,7 +39,7 @@ class TestGithubBundle:
     @pytest.mark.parametrize("etag", ('"new-hash"', 'W/"new-hash"'))
     def test_changed_metadata_uses_one_conditional_get_with_response_etag(self, etag) -> None:
         self.response.headers["ETag"] = etag
-        result = bundle_fetch.get_github_bundle(self.url, "old-hash")
+        result = bundle_fetch.get_conditional_file(self.url, "old-hash")
         assert result == ("new-hash", self.response.content)
         self.open_url.assert_called_once()
         request = self.open_url.call_args.args[0]
@@ -47,12 +48,12 @@ class TestGithubBundle:
         assert request.headers["If-None-Match"] == '"old-hash"'
 
     def test_unconfirmed_metadata_uses_unconditional_get(self) -> None:
-        bundle_fetch.get_github_bundle(self.url, None)
+        bundle_fetch.get_conditional_file(self.url, None)
         assert self.open_url.call_args.args[0].headers.get("If-None-Match") is None
 
     def test_not_modified_preserves_hash_without_returning_body(self) -> None:
         self.open_url.return_value = httpx2.Response(304)
-        assert bundle_fetch.get_github_bundle(self.url, "old-hash") == (
+        assert bundle_fetch.get_conditional_file(self.url, "old-hash") == (
             "old-hash",
             None,
         )
@@ -61,7 +62,7 @@ class TestGithubBundle:
     def test_missing_etag_is_reported(self) -> None:
         self.response.headers.clear()
         with pytest.raises(ValueError, match="Missing `ETag`"):
-            bundle_fetch.get_github_bundle(self.url, None)
+            bundle_fetch.get_conditional_file(self.url, None)
 
 
 @pytest.mark.parametrize("failure", (None, httpx2.ConnectError("Download failed")))
@@ -216,7 +217,7 @@ class TestBundleFetch:
 
         self.patch_context.enter_context(patch.object(bundle_fetch, "get_remote_file_hash", side_effect=file_hash))
         self.github_metadata_request = self.patch_context.enter_context(
-            patch.object(bundle_fetch, "get_github_bundle", side_effect=self.github_metadata)
+            patch.object(bundle_fetch, "get_conditional_file", side_effect=self.github_metadata)
         )
         self.patch_context.enter_context(patch.object(bundle_fetch, "append_step_summary"))
         self.run_process = self.patch_context.enter_context(patch.object(bundle_fetch.subprocess, "run"))
@@ -604,10 +605,10 @@ class TestBundleFetch:
         assert updated_repo["name"] == "Alpha old"
         assert updated_repo["main"] == "main-new"
 
-    @pytest.mark.parametrize("source", ("github", "gitlab"))
+    @pytest.mark.parametrize("source", ("github", "gitlab", "codeberg"))
     @pytest.mark.parametrize("destination_id,tracked", ((1, True), (2, True), (2, False)))
     def test_download_repository_is_checked_by_id(self, source, destination_id, tracked) -> None:
-        download_url = f"https://{source}.com/owner/old/releases/download/latest/bundle.mpp"
+        download_url = f"{build_repo_url(source, 'owner/old')}/releases/download/latest/bundle.mpp"
         manifest_url = build_raw_url(source, "owner/alpha", "main", "patches-bundle.json")
         patch_url = build_raw_url(source, "owner/alpha", "main", "patches-list.json")
         assert manifest_url is not None and patch_url is not None
@@ -668,15 +669,16 @@ class TestBundleFetch:
         assert call(download_url) in self.fetch_request.call_args_list
         lookup.assert_not_called()
 
+    @pytest.mark.parametrize("source", ("gitlab", "codeberg"))
     @pytest.mark.parametrize("tracked", (False, True))
-    def test_cross_platform_download_uses_platform_and_id(self, tracked) -> None:
-        download_url = "https://gitlab.com/owner/alpha/-/releases/v1/downloads/bundle.mpp"
+    def test_cross_platform_download_uses_platform_and_id(self, source, tracked) -> None:
+        download_url = f"{build_repo_url(source, 'owner/alpha')}/releases/v1/downloads/bundle.mpp"
         self.responses[self.url("main", "patches-bundle.json")] = json.dumps(
             {**self.bundle_data, "download_url": download_url}
         ).encode()
         self.responses[download_url] = self.mpp_bytes
-        details = bundle_fetch.RepositoryDetails(existing={"gitlab:1": {}} if tracked else {})
-        with patch.object(bundle_fetch, "fetch_repo_details", return_value={"id": "gitlab:1"}):
+        details = bundle_fetch.RepositoryDetails(existing={f"{source}:1": {}} if tracked else {})
+        with patch.object(bundle_fetch, "fetch_repo_details", return_value={"id": f"{source}:1"}):
             result = bundle_fetch.process_repo_branch(
                 "github", "owner/alpha", "main", "main-old", "github:1", repository_details=details
             )
@@ -1214,6 +1216,7 @@ def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
             "https://github.com/owner/new": {},
             "https://github.com/owner/disabled": {"id": "github:7", "enabled": False},
             "https://gitlab.com/group/repo": {"id": "gitlab:1"},
+            "https://codeberg.org/owner/repo": {"id": "codeberg:1"},
         }
     )
 
@@ -1222,13 +1225,13 @@ def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
 
         def lookup(url):
             repo_id = registry[url].get("id", "github:100")
-            return {"id": repo_id, "full_name": url.split(".com/", 1)[1], "stars": 10}
+            return {"id": repo_id, "full_name": url.split("/", 3)[3], "stars": 10}
 
         with patch.object(bundle_fetch, "fetch_repo_details", side_effect=lookup) as request:
             actual, warnings, failed = bundle_fetch.refresh_repo_metadata(
                 discovered, existing, bundle_fetch.RepositoryDetails(discovered, existing), group
             )
-        selected_ids = {f"github:{number}" for number in partition} | {"gitlab:1"}
+        selected_ids = {f"github:{number}" for number in partition} | {"gitlab:1", "codeberg:1"}
         expected_urls = {url for url, entry in registry.items() if entry.get("id") in selected_ids}
         expected_urls.add("https://github.com/owner/new")
         if group is None or group == missing_group:
@@ -1243,3 +1246,17 @@ def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
         assert actual["github:7"]["enabled"] is False
         assert ("github:99" in actual) == (group is None or group == missing_group)
         assert discovered["https://github.com/owner/new"]["id"] == "github:100"
+
+
+@pytest.mark.parametrize("status,expected", ((200, "new-hash"), (304, "old-hash"), (404, None), (503, "old-hash")))
+def test_codeberg_images_use_conditional_get_without_head(status, expected, block_network) -> None:
+    block_network.side_effect = None
+    block_network.return_value = httpx2.Response(status, headers={"ETag": '"new-hash"'}, content=b"image")
+    image, error = bundle_fetch.process_image("codeberg", "owner/alpha", "old-hash")
+    assert image == expected
+    assert bool(error) == (status == 503)
+    block_network.assert_called_once()
+    request = block_network.call_args.args[0]
+    assert request.method == "GET"
+    assert str(request.url) == "https://codeberg.org/api/v1/repos/owner/alpha/raw/patches-bundle.png?ref=main"
+    assert request.headers["If-None-Match"] == '"old-hash"'

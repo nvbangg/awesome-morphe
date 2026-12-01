@@ -25,7 +25,9 @@ export function TestBundleController() {
 		? `https://github.com/${params.github}`
 		: params.gitlab
 			? `https://gitlab.com/${params.gitlab}`
-			: "";
+			: params.codeberg
+				? `https://codeberg.org/${params.codeberg}`
+				: "";
 	const query = useQuery({
 		queryKey: ["test-bundle", link],
 		queryFn: ({ signal }) => fetchTestBundle(link, signal),

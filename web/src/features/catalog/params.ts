@@ -6,6 +6,8 @@ import {
 	useQueryStates,
 } from "nuqs";
 
+import type { RepositorySource } from "@/constants";
+
 const APP_SORT_PARSER = parseAsStringLiteral([
 	"default",
 	"new",
@@ -32,6 +34,7 @@ const catalogParsers = {
 	app: parseAsString.withDefault(""),
 	github: parseAsString.withDefault(""),
 	gitlab: parseAsString.withDefault(""),
+	codeberg: parseAsString.withDefault(""),
 	patch: parseAsString.withDefault("").withOptions({ history: "replace" }),
 	"test-bundle": parseAsString,
 };
@@ -44,6 +47,7 @@ export function getBundleParams(bundleKey: string) {
 	return {
 		github: source === "github" ? repo : "",
 		gitlab: source === "gitlab" ? repo : "",
+		codeberg: source === "codeberg" ? repo : "",
 		app: "",
 		patch: "",
 	};
@@ -62,7 +66,7 @@ export function useCatalogParams() {
 }
 
 export function setTestBundle(
-	repository?: { source: "github" | "gitlab"; repoName: string } | null,
+	repository?: { source: RepositorySource; repoName: string } | null,
 ) {
 	const target = repository
 		? `${repository.source}:${repository.repoName}`

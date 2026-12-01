@@ -6,9 +6,9 @@ from http import HTTPStatus
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import UNAVAILABLE_HTTP_CODES
+from common.constants import REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
 from common.http import request
-from common.models import GITHUB_REPOSITORY, GITLAB_REPOSITORY
+from common.models import CODEBERG_REPOSITORY, GITHUB_REPOSITORY, GITLAB_REPOSITORY
 
 
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
@@ -19,15 +19,22 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
     if parsed_url.scheme not in ("http", "https"):
         return None, None
     path = parsed_url.path.strip("/")
+    if parsed_url.hostname == "codeberg.org" and path.startswith(("attachments/", "avatars/")):
+        return None, None
     if parsed_url.hostname == "api.github.com":
         if not path.startswith("repos/"):
             return None, None
         path = path.removeprefix("repos/")
-    if parsed_url.hostname in ("github.com", "raw.githubusercontent.com", "api.github.com"):
+    if parsed_url.hostname == "codeberg.org" and path.startswith("api/"):
+        if not path.startswith("api/v1/repos/"):
+            return None, None
+        path = path.removeprefix("api/v1/repos/")
+    if parsed_url.hostname in ("codeberg.org", "github.com", "raw.githubusercontent.com", "api.github.com"):
         owner, separator, repository_path = path.partition("/")
         repo = repository_path.split("/", 1)[0].removesuffix(".git")
         if owner and separator and repo:
-            return "github", f"{owner}/{repo}"
+            source = "codeberg" if parsed_url.hostname == "codeberg.org" else "github"
+            return source, f"{owner}/{repo}"
     elif parsed_url.hostname == "gitlab.com":
         if path.startswith("api/v4/projects/"):
             project = urllib.parse.unquote(path.removeprefix("api/v4/projects/").split("/", 1)[0]).strip("/")
@@ -39,7 +46,7 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
 
 
 def build_repo_url(source: str | None, repo: str | None) -> str | None:
-    return f"https://{source}.com/{repo}" if source and repo else None
+    return f"https://{REPOSITORY_HOSTS[source]}/{repo}" if source in REPOSITORY_HOSTS and repo else None
 
 
 def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | None:
@@ -47,6 +54,8 @@ def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | 
         return None
     if source == "github":
         return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
+    if source == "codeberg":
+        return f"https://codeberg.org/api/v1/repos/{repo}/raw/{file_path}?ref={branch}"
     if source == "gitlab":
         encoded_repo = urllib.parse.quote(repo, safe="")
         encoded_file = urllib.parse.quote(file_path, safe="")
@@ -62,22 +71,27 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
     api_url = (
         f"https://api.github.com/repos/{repo}"
         if source == "github"
+        else f"https://codeberg.org/api/v1/repos/{repo}"
+        if source == "codeberg"
         else f"https://gitlab.com/api/v4/projects/{urllib.parse.quote(repo, safe='')}"
     )
 
     try:
         response = request(api_url, {"If-None-Match": etag}) if source == "github" and etag else request(api_url)
-        if source == "github":
-            data = GITHUB_REPOSITORY.validate_python(response.json())
-            return {
-                "id": f"github:{data['id']}",
-                "stars": data.get("stargazers_count", 0),
+        if source in ("github", "codeberg"):
+            validator = GITHUB_REPOSITORY if source == "github" else CODEBERG_REPOSITORY
+            data = validator.validate_python(response.json())
+            details = {
+                "id": f"{source}:{data['id']}",
+                "stars": data.get("stargazers_count" if source == "github" else "stars_count", 0),
                 "description": data.get("description"),
-                "avatar_url": data.get("owner", {}).get("avatar_url"),
+                "avatar_url": data.get("avatar_url") or data.get("owner", {}).get("avatar_url"),
                 "full_name": data["full_name"],
                 "is_archived": bool(data.get("archived")),
-                "etag": response.headers.get("etag"),
             }
+            if source == "github":
+                details["etag"] = response.headers.get("etag")
+            return details
 
         response = GITLAB_REPOSITORY.validate_python(response.json())
         avatar = response.get("avatar_url") or (response.get("namespace") or {}).get("avatar_url")
