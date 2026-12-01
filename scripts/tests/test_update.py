@@ -290,15 +290,27 @@ class TestBundleUpdate:
         load_branch.assert_not_called()
         self.fetch_repo.assert_not_called()
 
-    @pytest.mark.parametrize("metadata", (None, {}))
-    def test_unusable_bundle_metadata_is_not_published(self, metadata) -> None:
+    @pytest.mark.parametrize("metadata", (None, {}, b"{broken", b"\xff"))
+    def test_unusable_bundle_metadata_does_not_exclude_valid_bundle(self, metadata) -> None:
         self.add_target()
+        self.add_target(repo="owner/beta")
         bundle_path = self.bundles_dir / "github-1-main.json"
         if metadata is None:
             bundle_path.unlink()
+        elif isinstance(metadata, bytes):
+            bundle_path.write_bytes(metadata)
         else:
             save_json(bundle_path, metadata)
-        assert self.run_update()["bundles"] == []
+        assert [bundle["repo"] for bundle in self.run_update()["bundles"]] == ["owner/beta"]
+
+    @pytest.mark.parametrize("timestamp", (float("nan"), float("inf")))
+    def test_nonfinite_bundle_timestamp_keeps_bundle_with_unknown_update_time(self, timestamp) -> None:
+        patch_path = self.add_target()
+        manifest_path = self.bundles_dir / patch_path.name
+        save_json(manifest_path, {**load_json(manifest_path), "created_at": timestamp})
+        bundle = self.run_update()["bundles"][0]
+        assert bundle["updatedAt"] == 0
+        assert bundle["patches"][0]["name"] == self.app_patch()["name"]
 
     def test_invalid_source_does_not_exclude_other_host(self) -> None:
         self.add_target(patches=[])

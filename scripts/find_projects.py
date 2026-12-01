@@ -229,7 +229,6 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
         "\n\n".join(summary_sections),
         len(repos),
         heading_level=2,
-        display="normal",
     )
 
 
