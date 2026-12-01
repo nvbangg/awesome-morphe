@@ -1,6 +1,6 @@
 Upstream repository: https://github.com/Jman-Github/Patch-Bundle-Registry
 Upstream branch: bundles
-Upstream commit: 1b6a21f2ae49038bde6a68a4065622d60fd4662e
+Upstream commit: 06b7502e6c5d4e09959c0d6e546ae77a6f0edcdf
 Changed files:
 - a/build.gradle.kts b/build.gradle.kts
 - a/settings.gradle.kts b/settings.gradle.kts
@@ -10,7 +10,6 @@ Changed files:
 - a/src/test/kotlin/me/jman/parser/PatcherRuntimeSelectionTest.kt b/src/test/kotlin/me/jman/parser/PatcherRuntimeSelectionTest.kt
 - a/src/main/kotlin/me/jman/parser/DexPatchBundle.kt b/src/main/kotlin/me/jman/parser/DexPatchBundle.kt
 - a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-- a/src/test/kotlin/me/jman/parser/BundleSupportTest.kt b/src/test/kotlin/me/jman/parser/BundleSupportTest.kt
 
 diff --git a/build.gradle.kts b/build.gradle.kts
 index 829b2e11d0dc5065ada9c2649a82ad649989aa2e..ff032aeb424ee806c7489d7698020dc320ac0875 100644
@@ -246,14 +245,14 @@ index 57d5c6acc5cb383cb3cb434ed7bd88a5699f307e..3364805730964f1d4ab5322158bec73f
 +            })
 +        } else JsonPrimitive(value.toString())
 diff --git a/src/test/kotlin/me/jman/parser/PatcherRuntimeSelectionTest.kt b/src/test/kotlin/me/jman/parser/PatcherRuntimeSelectionTest.kt
-index f4b09d7f88fcb5c64301b32d1f47e4e34d9744cd..a7ce4f45edcc602cc2085b606f1d3a793bfc08bf 100644
+index 22e6d4ca7d6778f89ac860e61d56609288149143..a7ce4f45edcc602cc2085b606f1d3a793bfc08bf 100644
 --- a/src/test/kotlin/me/jman/parser/PatcherRuntimeSelectionTest.kt
 +++ b/src/test/kotlin/me/jman/parser/PatcherRuntimeSelectionTest.kt
 @@ -24 +24 @@ class PatcherRuntimeSelectionTest {
 -        File("../config/patcher-runtimes.json").readText()
 +        File(System.getProperty("catalog.runtime.config")).readText()
-@@ -39,12 +39,6 @@ class PatcherRuntimeSelectionTest {
--        val newestFirst = listOf("morphe-latest", "morphe-1-14-0", "morphe-1-12-0",
+@@ -39,14 +39,6 @@ class PatcherRuntimeSelectionTest {
+-        val newestFirst = listOf("morphe-latest", "morphe-2-4-0", "morphe-2-3-0", "morphe-2-2-0", "morphe-2-1-0", "morphe-2-0-1", "morphe-1-15-1", "morphe-1-14-0", "morphe-1-12-0",
 -            "morphe-1-7-0", "morphe-1-5-2", "morphe-1-4-2", "morphe-1-3-1",
 -            "morphe-1-3-0", "morphe-12", "morphe-early")
 -        val preferred = mapOf(
@@ -261,7 +260,9 @@ index f4b09d7f88fcb5c64301b32d1f47e4e34d9744cd..a7ce4f45edcc602cc2085b606f1d3a79
 -            "1.2.0-rc.1" to "morphe-12", "1.2.0" to "morphe-12",
 -            "1.3.1" to "morphe-1-3-1", "1.5.2" to "morphe-1-5-2",
 -            "1.12.0" to "morphe-1-12-0", "1.14.0" to "morphe-1-14-0",
--            "1.9.0" to "morphe-latest", "2.0.0" to "morphe-latest")
+-            "1.15.1" to "morphe-1-15-1",
+-            "2.0.1" to "morphe-2-0-1", "2.1.0" to "morphe-2-1-0", "2.2.0" to "morphe-2-2-0", "2.3.0" to "morphe-2-3-0", "2.4.0" to "morphe-2-4-0",
+-            "1.9.0" to "morphe-latest", "2.0.0" to "morphe-latest", "2.5.0" to "morphe-latest")
 -        for ((declaration, first) in preferred) {
 -            assertEquals(listOf(first) + newestFirst.filter { it != first },
 -                selectRuntimes(config, "Morphe:V1", declaration).map { it.id })
@@ -271,7 +272,7 @@ index f4b09d7f88fcb5c64301b32d1f47e4e34d9744cd..a7ce4f45edcc602cc2085b606f1d3a79
 +        for (runtime in newestFirst) {
 +            assertEquals(listOf(runtime) + newestFirst.filter { it.id != runtime.id },
 +                selectRuntimes(config, "Morphe:V1", runtime.coordinate.substringAfterLast(':')))
-@@ -53 +47 @@ class PatcherRuntimeSelectionTest {
+@@ -55 +47 @@ class PatcherRuntimeSelectionTest {
 -            assertEquals(newestFirst, selectRuntimes(config, "Morphe:V1", declaration).map { it.id })
 +            assertEquals(newestFirst, selectRuntimes(config, "Morphe:V1", declaration))
 diff --git a/src/main/kotlin/me/jman/parser/DexPatchBundle.kt b/src/main/kotlin/me/jman/parser/DexPatchBundle.kt
@@ -286,17 +287,10 @@ index 7c102b76440d0067959ba4ad7d9836db6d0768bf..eaab4e648ec71bd66db05ce1d79a97b0
 -        a.superName == b.superName && a.interfaces.toSet() == b.interfaces.toSet()
 +        sameSuperName && a.interfaces.toSet() == b.interfaces.toSet()
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
-index fca2ed0658709ec92d5673434c70e1be9f048230..cd978f7121374d1b079612bc22f4cc72b1e583e4 100644
+index fca2ed0658709ec92d5673434c70e1be9f048230..544c5a1929065124fb70b3d2b7597e7ed32de5a2 100644
 --- a/gradle/libs.versions.toml
 +++ b/gradle/libs.versions.toml
 @@ -9,0 +10 @@ dex2jar = "2.4.38"
-+morphe-patcher = "1.15.1"
++morphe-patcher = "2.6.0"
 @@ -17,0 +19 @@ dex-translator = { module = "de.femtopedia.dex2jar:dex-translator", version.ref
 +morphe-patcher = { module = "app.morphe:morphe-patcher", version.ref = "morphe-patcher" }
-diff --git a/src/test/kotlin/me/jman/parser/BundleSupportTest.kt b/src/test/kotlin/me/jman/parser/BundleSupportTest.kt
-index fab44dc6a2c17a032894400580b7612c14bc570f..fb1d0e3f6736eca7dfe16fec5fa8ebf61563dd76 100644
---- a/src/test/kotlin/me/jman/parser/BundleSupportTest.kt
-+++ b/src/test/kotlin/me/jman/parser/BundleSupportTest.kt
-@@ -40 +40 @@ class CompilerDependencySampleTest {
--                File(catalogProjectRoot(), "config/patcher-runtimes.json").readText())
-+                File(System.getProperty("catalog.runtime.config")).readText())
