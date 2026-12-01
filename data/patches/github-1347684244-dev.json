@@ -1,21 +1,19 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.10.1-dev.1",
   "patches": [
     {
       "name": "Account switcher",
       "description": "Keeps multiple accounts signed in. Long-press your profile picture in the tab bar, or use the button under Add Friends, to switch accounts or add another.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -47,13 +45,14 @@
       "name": "Apple emojis everywhere",
       "description": "Replaces Instagram's emoji with Apple-style emoji. The emoji font is downloaded once, after asking, the first time the app is opened.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.instagram.android",
           "name": "Instagram",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#E1306C",
           "signatures": null,
           "targets": [
@@ -97,16 +96,14 @@
       "name": "Auto Stop After Distance",
       "description": "Adds a toggle and a km field to the main screen that turn sync off automatically once the session reaches the set distance.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -143,13 +140,14 @@
       "name": "Bounty Daily Reward Shortcut",
       "description": "Tap Bounty to open Daily Reward; long press it to open Bounty.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -174,13 +172,14 @@
       "name": "Change keyboard name",
       "description": "Changes the name shown for Keyboard Designer in Android's keyboard/input-method switcher.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "de.humbergsoftware.keyboarddesigner",
           "name": "Custom Keyboard Designer",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#83B6E4",
           "signatures": null,
           "targets": [
@@ -205,7 +204,7 @@
           "title": "Keyboard name",
           "description": "The name shown by Android when switching input methods.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Poke Genie",
           "values": null
         }
@@ -215,13 +214,14 @@
       "name": "Client-Side Premium",
       "description": "Removes ads, the join wait, and premium UI locks by forcing the local premium flag. Server features (boss-subscription notifications, premium visible to others) are unaffected.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "net.tinywhale.remote",
           "name": "Raid Party",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#234E8E",
           "signatures": null,
           "targets": [
@@ -246,13 +246,14 @@
       "name": "Current Frame Media Artwork",
       "description": "Adds an in-player control that updates the media artwork from the current video frame, including while the screen is off. Long press the button to open the settings.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.youtube",
           "name": "YouTube",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#FF0033",
           "signatures": null,
           "targets": [
@@ -289,15 +290,14 @@
       "name": "Custom Branding",
       "description": "Changes DeFit's app name, header title, and displayed version.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -334,7 +334,7 @@
           "title": "App name",
           "description": "Launcher/app display name.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "DeFit++",
           "values": null
         },
@@ -343,7 +343,7 @@
           "title": "Top bar text",
           "description": "Text shown in DeFit's top action bar.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "DeFit++ - Unlimited Debugging",
           "values": null
         },
@@ -352,7 +352,7 @@
           "title": "Version",
           "description": "Version text shown in the app. Use \"auto\" to display the patched target version automatically.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "auto",
           "values": null
         }
@@ -362,15 +362,14 @@
       "name": "Daily Reward Background Auto-Claim",
       "description": "Checks daily reward eligibility and automatically claims it (bypassing ads) if available. Invoke by sending intent as broadcast, with action app.danielthemaniel.pokeraid.CHECK_DAILY_REWARD, and package me.pokeraid.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -395,13 +394,14 @@
       "name": "Disable Ads",
       "description": "Disables ads locally using PokeRaid's built-in Disabled ad strategy.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -426,13 +426,14 @@
       "name": "Disable Analytics",
       "description": "Disables Firebase Analytics, Crashlytics, Performance Monitoring, and Advertising ID collection while preserving app functionality.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -457,15 +458,14 @@
       "name": "Ditto navigation vehicle",
       "description": "Adds an animated Ditto to the 3D vehicles you can pick for navigation. On first launch, Maps opens the Pokémon X/Y Ditto model page (The Models Resource) in an in-app browser; tap download once and Maps builds Ditto from it. Then pick him while navigating (tap the arrow).",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.maps",
           "name": "Google Maps",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#34A853",
           "signatures": null,
           "targets": [
@@ -502,15 +502,14 @@
       "name": "Find Hub people on Android Auto",
       "description": "Shows the people sharing their location with you on the Android Auto map, with their profile photo, like Home and Work. Use with a patch that puts Maps' own map on the car screen. With \"Show all map icons while navigating\", they also stay on the phone map during navigation.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.maps",
           "name": "Google Maps",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#34A853",
           "signatures": null,
           "targets": [
@@ -547,7 +546,7 @@
           "title": "Photo pin size",
           "description": "Pixel size Maps asks for when it loads a photo pin. Maps' own 80 px looks small and blurry on a car screen. Also applies to the photo pins of your own saved lists.",
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 160,
           "values": {
             "Maps' own (80 px)": 80,
@@ -562,15 +561,14 @@
       "name": "Google Login Fix (microG-RE)",
       "description": "Fixes \"Authentication Failed\" after re-signing by routing Google Play Services to MicroG-RE (app.revanced.android.gms), which presents Raid Party's original signing certificate so Google issues a valid ID token. Install MicroG-RE and add your Google account there. Login only; no Facebook, no push/FCM.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "net.tinywhale.remote",
           "name": "Raid Party",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#234E8E",
           "signatures": null,
           "targets": [
@@ -595,13 +593,14 @@
       "name": "Hide News Banners",
       "description": "Hides PokeRaid announcement carousels without breaking Data Binding.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -626,16 +625,14 @@
       "name": "Live chat reconnect",
       "description": "Keeps chats updating live: reconnects the real-time message connection when it drops (e.g. after the app was in the background) and restores the chat's subscriptions.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -667,15 +664,14 @@
       "name": "Login Fix Tutorial",
       "description": "Adds an in-app Google Fit login setup guide and a button to copy the installed APK's signing SHA-1.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -712,16 +708,14 @@
       "name": "Map post age filter",
       "description": "Adds a filter button on the map to only show posts from the past 24 hours, 12 hours, hour or 10 minutes.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -753,16 +747,14 @@
       "name": "Material You Theme",
       "description": "Uses Android 12+ wallpaper-derived Material You colors throughout Campfire, with a dark theme that follows the system. Keeps success/warning/danger and game-brand colors.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -794,13 +786,14 @@
       "name": "Material You Theme",
       "description": "Uses Android 12+ wallpaper-derived colors and enables safe system Force Dark without changing DeFit's AppCompat theme parent.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -837,13 +830,14 @@
       "name": "Material You Theme",
       "description": "Uses Android 12+ wallpaper-derived Material You colors throughout PokeRaid while preserving semantic status and raid-type colors.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -868,9 +862,7 @@
       "name": "Memory editor",
       "description": "Adds a floating in-app memory editor (like iGameGod / GameGuardian): scan for a value, refine by changed/unchanged/increased/decreased, edit results live, and save or freeze addresses. Works on any app without root. Server-side values can't be changed.",
       "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": null,
       "options": []
     },
@@ -878,15 +870,14 @@
       "name": "Native navigation for Android Auto",
       "description": "Shows this patched Maps' own live map on Android Auto (and Gearslip / DriveDeck) with standard navigation controls, instead of the stock Maps app. Use with bearinmind's \"Bypass Play Services checks\", which stops Android Auto's signature check from crashing a re-signed Maps.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.maps",
           "name": "Google Maps",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#34A853",
           "signatures": null,
           "targets": [
@@ -923,15 +914,14 @@
       "name": "Navigation vehicle in all travel modes",
       "description": "Shows the 3D vehicle you picked for driving (or your custom one) while navigating on foot, by bike, two-wheeler, taxi or transit too, instead of the plain arrow.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.maps",
           "name": "Google Maps",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#34A853",
           "signatures": null,
           "targets": [
@@ -968,16 +958,14 @@
       "name": "Open game links directly",
       "description": "Opens Pokémon GO (and other game) links straight in the game instead of going through the AppsFlyer OneLink redirect page.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -1009,15 +997,14 @@
       "name": "PairIP bypass (+ OCR scanning)",
       "description": "Neutralizes PairIP for Poke Genie end to end: skips the startup program (integrity check + Play-Store paywall) and restores its tables, nukes the Java license/signature checks, stops the native VM (so virtualized methods no-op and nothing re-checks the DEX), and swaps in de-PairIP'd OCR libs so iVision scanning works. Requires a universal arm64-v8a APK. Battle simulator is sacrificed.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.cjin.pokegenie.standard",
           "name": "Poke Genie -Remote Raid IV PvP",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#2878B4",
           "signatures": null,
           "targets": [
@@ -1042,16 +1029,14 @@
       "name": "Pokémon GO auto-catcher stats",
       "description": "Shows your Pokémon GO auto-catcher's catches, spins and runaways in a small box like the speedometer, with a connection dot, on the phone and on Android Auto. Needs notification access, which Maps asks for on first launch.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.maps",
           "name": "Google Maps",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#34A853",
           "signatures": null,
           "targets": [
@@ -1088,15 +1073,14 @@
       "name": "Quick Join Button",
       "description": "Adds an optimistic JOIN button to room cards using PokeRaid's stock authenticated join request.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "me.pokeraid",
           "name": "PokeRaid - for Pokémon GO Raid",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#395FAA",
           "signatures": null,
           "targets": [
@@ -1121,13 +1105,14 @@
       "name": "Remove Bottom Banner Ad",
       "description": "Removes DeFit's bottom banner-ad container from the main layout.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -1164,13 +1149,14 @@
       "name": "Session Distance Notification",
       "description": "Shows the total distance added during the current sync session in the persistent notification.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -1207,15 +1193,14 @@
       "name": "Show all map icons while navigating",
       "description": "Keeps place icons (restaurants, shops, gas stations) and your pins (Home, Work, saved places, Find Hub people) on the map during navigation, on the phone and in Android Auto.",
       "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.google.android.apps.maps",
           "name": "Google Maps",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#34A853",
           "signatures": null,
           "targets": [
@@ -1252,16 +1237,14 @@
       "name": "Skip external link dialog",
       "description": "Opens external links right away instead of asking for confirmation first.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -1293,13 +1276,14 @@
       "name": "Start with PokeGenie keyboard",
       "description": "Adds my PokeGenie-inspired keyboard design on fresh setup and makes it the portrait text-input default.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "de.humbergsoftware.keyboarddesigner",
           "name": "Custom Keyboard Designer",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#83B6E4",
           "signatures": null,
           "targets": [
@@ -1324,15 +1308,14 @@
       "name": "Unlimited Time Bypass",
       "description": "Removes DeFit's active-time limit entirely so sync never expires and the time-remaining readout stops counting down, then hides the ad-time UI. Only the on/off sync switch matters.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.fitness.debugger",
           "name": "DeFit",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#008577",
           "signatures": null,
           "targets": [
@@ -1369,13 +1352,14 @@
       "name": "Unlock All IAPs",
       "description": "Forces premium flags and server getters to true/max by short-circuiting their methods.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.cjin.pokegenie.standard",
           "name": "Poke Genie -Remote Raid IV PvP",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#2878B4",
           "signatures": null,
           "targets": [
@@ -1400,13 +1384,14 @@
       "name": "Unlock Full Version",
       "description": "Unlocks Counter's built-in full-version features, including the Color menu.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.izorg.munchkin",
           "name": "Counter",
           "description": null,
           "apkFileType": "XAPK",
+          "formFactor": "MOBILE",
           "appIconColor": "#705040",
           "signatures": null,
           "targets": [
@@ -1431,13 +1416,14 @@
       "name": "Unlock Premium",
       "description": "Unlocks all premium features, extended design package, and extended keyboard package.",
       "default": true,
-      "dependencies": [],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "de.humbergsoftware.keyboarddesigner",
           "name": "Custom Keyboard Designer",
           "description": null,
           "apkFileType": "APK",
+          "formFactor": "MOBILE",
           "appIconColor": "#83B6E4",
           "signatures": null,
           "targets": [
@@ -1462,17 +1448,14 @@
       "name": "microG-RE support (Google sign-in)",
       "description": "Routes Google Play Services to MicroG-RE (app.revanced.android.gms) so Google sign-in and push notifications work on the re-signed app. Install MicroG-RE, add your account there and enable Cloud Messaging.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.nianticlabs.campfire",
           "name": "Campfire",
           "description": null,
           "apkFileType": "APKS",
+          "formFactor": "MOBILE",
           "appIconColor": "#16BCF0",
           "signatures": null,
           "targets": [
@@ -1504,15 +1487,14 @@
       "name": "microG-RE support (Google sign-in)",
       "description": "Routes Google Play Services to MicroG-RE (app.revanced.android.gms) and pins Poke Genie's legacy sign-in path so Google sign-in works on the re-signed app. Install MicroG-RE, add your account there. Minimal: no push/FCM.",
       "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
+      "category": null,
       "compatiblePackages": [
         {
           "packageName": "com.cjin.pokegenie.standard",
           "name": "Poke Genie -Remote Raid IV PvP",
           "description": null,
           "apkFileType": "APKM",
+          "formFactor": "MOBILE",
           "appIconColor": "#2878B4",
           "signatures": null,
           "targets": [
