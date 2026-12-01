@@ -25,11 +25,11 @@ export function WhatsNewView() {
 				isLoading={isPending}
 				activeData={catalog ?? null}
 				onAppClick={(app) =>
-					setParams({ app, github: "", gitlab: "", patch: "" })
+					setParams({ app, github: "", gitlab: "", codeberg: "", patch: "" })
 				}
 				onBundleClick={(bundle) => setParams(getBundleParams(bundle))}
 				onPatchClick={(app, patch) =>
-					setParams({ app, patch, github: "", gitlab: "" })
+					setParams({ app, patch, github: "", gitlab: "", codeberg: "" })
 				}
 			/>
 		</div>

@@ -1,4 +1,5 @@
-import { PACKAGE_UNIVERSAL } from "@/constants";
+import { PACKAGE_UNIVERSAL, type RepositorySource } from "@/constants";
+import { getRepositorySource } from "@/features/catalog/helpers";
 import type { RowItem } from "@/features/catalog/types";
 import { simplifyString } from "@/lib/stringUtils";
 import { type TestBundleArtifact, testBundleSchema } from "./schema";
@@ -8,7 +9,7 @@ const BRANCHES = ["main", "dev"] as const;
 
 export interface TestBundleData {
 	repoName: string;
-	source: "github" | "gitlab";
+	source: RepositorySource;
 	repoUrl: string;
 	branches: Record<string, RowItem[]>;
 	availableBranches: string[];
@@ -16,19 +17,21 @@ export interface TestBundleData {
 
 export function parseRepository(input: string) {
 	const url = new URL(input.trim());
+	const source = getRepositorySource(url.hostname);
 	if (
 		url.protocol !== "https:" ||
 		url.username ||
 		url.password ||
 		url.port ||
-		!["github.com", "gitlab.com"].includes(url.hostname)
+		!source
 	) {
-		throw new Error("Enter an HTTPS GitHub or GitLab repository URL.");
+		throw new Error(
+			"Enter an HTTPS GitHub, GitLab or Codeberg repository URL.",
+		);
 	}
-	const source = url.hostname === "github.com" ? "github" : "gitlab";
 	const segments = url.pathname.split("/").filter(Boolean);
 	const project =
-		source === "github"
+		source !== "gitlab"
 			? segments.slice(0, REPOSITORY_PATH_SEGMENTS)
 			: segments.slice(
 					0,
@@ -55,10 +58,14 @@ async function fetchBranch(
 			? [
 					`https://raw.githubusercontent.com/${repoName}/${branch}/patches-list.json`,
 				]
-			: [
-					`https://gitlab.com/api/v4/projects/${encodeURIComponent(repoName)}/repository/files/patches-list.json/raw?ref=${branch}`,
-					`https://gitlab.com/${repoName}/-/raw/${branch}/patches-list.json`,
-				];
+			: source === "codeberg"
+				? [
+						`https://codeberg.org/api/v1/repos/${repoName}/raw/patches-list.json?ref=${branch}`,
+					]
+				: [
+						`https://gitlab.com/api/v4/projects/${encodeURIComponent(repoName)}/repository/files/patches-list.json/raw?ref=${branch}`,
+						`https://gitlab.com/${repoName}/-/raw/${branch}/patches-list.json`,
+					];
 	for (const url of urls) {
 		try {
 			const response = await fetch(url, { cache: "no-store", signal });

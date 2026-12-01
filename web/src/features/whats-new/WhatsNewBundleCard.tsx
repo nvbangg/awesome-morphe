@@ -1,8 +1,7 @@
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
-import { GitHubIcon } from "@/components/common/icons/GitHubIcon";
-import { GitLabIcon } from "@/components/common/icons/GitLabIcon";
-import { getAppMeta } from "@/features/catalog/helpers";
+import { RepositoryIcon } from "@/components/common/icons/RepositoryIcon";
+import { getAppMeta, getRepositorySource } from "@/features/catalog/helpers";
 import type { ActiveData } from "@/features/catalog/types";
 import type { WhatsNewBundleChange } from "@/features/whats-new/schema";
 import { WhatsNewAppCard } from "./WhatsNewAppCard";
@@ -26,7 +25,8 @@ export function WhatsNewBundleCard({
 }: WhatsNewBundleCardProps) {
 	const repositoryUrl = new URL(repo);
 	const repositoryPath = repositoryUrl.pathname.slice(1);
-	const source = repositoryUrl.hostname === "gitlab.com" ? "gitlab" : "github";
+	const source = getRepositorySource(repositoryUrl.hostname);
+	if (!source) return null;
 	const fullBundleKey = `${source}:${repositoryPath}`;
 	const bundle = activeData?.bundleMap[fullBundleKey.toLowerCase()];
 	if (activeData && !bundle) return null;
@@ -59,11 +59,7 @@ export function WhatsNewBundleCard({
 							{isBundleNew && <Badge variant="new" />}
 						</div>
 						<span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary dark:text-secondary truncate">
-							{source === "gitlab" ? (
-								<GitLabIcon className="size-3.5 text-warning shrink-0" />
-							) : (
-								<GitHubIcon className="size-3.5 text-foreground shrink-0" />
-							)}
+							<RepositoryIcon source={source} className="size-3.5 shrink-0" />
 							<span className="truncate">{repositoryPath}</span>
 						</span>
 					</div>

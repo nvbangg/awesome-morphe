@@ -41,7 +41,7 @@ export const appMetadataSchema = z.object({
 
 export const bundleMetadataSchema = z.object({
 	id: z.string(),
-	source: z.enum(["github", "gitlab"]),
+	source: z.enum(["github", "gitlab", "codeberg"]),
 	repo: z.string(),
 	name: z.string(),
 	repoDescription: z.string(),

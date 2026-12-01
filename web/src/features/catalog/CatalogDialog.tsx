@@ -20,12 +20,15 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 		? `github:${params.github}`
 		: params.gitlab
 			? `gitlab:${params.gitlab}`
-			: "";
+			: params.codeberg
+				? `codeberg:${params.codeberg}`
+				: "";
 	const bundle =
 		data && Object.hasOwn(data.bundleMap, bundleKey.toLowerCase())
 			? bundleKey
 			: "";
-	const close = () => setParams({ app: "", github: "", gitlab: "", patch: "" });
+	const close = () =>
+		setParams({ app: "", github: "", gitlab: "", codeberg: "", patch: "" });
 	if (!data || params["test-bundle"] !== null) return null;
 	return (
 		<CustomModal

@@ -420,3 +420,53 @@ test("reports a removed bundle after a 404 without repeatedly refreshing the cat
 		page.getByRole("button", { name: "Alpha Player", exact: true }),
 	).toBeVisible();
 });
+
+test("opens Codeberg catalog links and previews bundles through API raw", async ({
+	page,
+}) => {
+	const codeberg = structuredClone(source);
+	codeberg.bundles[0].source = "codeberg";
+	codeberg.bundles[0].id = "codeberg:123";
+	const generated = createCatalogArtifacts(codeberg);
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({ json: generated.catalog }),
+	);
+	await page.route("**/patches/codeberg-*.json", (route) =>
+		route.fulfill({
+			contentType: "application/json",
+			body:
+				generated.details.get(
+					new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
+				) ?? "null",
+		}),
+	);
+	await page.goto("/?codeberg=Example/core");
+	const dialog = page.getByRole("dialog", { name: "Core patches" });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByTitle("Codeberg Repository")).toHaveAttribute(
+		"href",
+		"https://codeberg.org/Example/core",
+	);
+	await page.getByRole("button", { name: "Close modal" }).click();
+	await expect(page).toHaveURL("/");
+	await page.route(
+		"https://codeberg.org/api/v1/repos/example/preview/raw/patches-list.json?*",
+		(route) =>
+			route.fulfill({
+				json:
+					new URL(route.request().url()).searchParams.get("ref") === "main"
+						? previewMain
+						: previewDev,
+			}),
+	);
+	await page.goto("/?test-bundle&codeberg=example/preview");
+	await expect(
+		page.getByRole("dialog").getByText("Unlock premium", { exact: true }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "dev", exact: true }).click();
+	await expect(
+		page.getByRole("dialog").getByText("New controls", { exact: true }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Close modal" }).click();
+	await expect(page).toHaveURL("/");
+});

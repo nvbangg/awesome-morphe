@@ -79,7 +79,7 @@ def build_catalog(
         if repo_id not in repos_data:
             continue
         metadata = repos_data[repo_id]
-        current_url = f"https://{repo_id.split(':', 1)[0]}.com/{metadata['repo']}".lower()
+        current_url = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
         priority = (url != current_url, rank if rank is not None else float("inf"))
         if repo_id not in official_priorities or priority < official_priorities[repo_id]:
             official_priorities[repo_id] = priority
@@ -111,7 +111,7 @@ def build_catalog(
         bundle_sources,
         key=lambda sort_key: (
             existing_bundles.get(sort_key, {}).get("firstSeen", now_ms),
-            f"https://{bundle_sources[sort_key]['source']}.com/{bundle_sources[sort_key]['repo']}".lower(),
+            str(build_repo_url(bundle_sources[sort_key]["source"], bundle_sources[sort_key]["repo"])).lower(),
         ),
     )
     final_bundles: list[dict[str, Any]] = []

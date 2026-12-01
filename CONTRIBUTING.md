@@ -256,7 +256,7 @@ flowchart TD
 
 Every fetch checks `.mpp` availability and bundle image hashes. Disabled repositories are skipped; images are checked only for repositories with a usable branch.
 
-For GitHub and GitLab, branches whose download URLs point to a different tracked repository ID are excluded, including disabled repositories and those without valid bundles. Downloads from the same repository, untracked repositories, or other hosts are accepted.
+For GitHub, GitLab and Codeberg, branches whose download URLs point to a different tracked repository ID are excluded, including disabled repositories and those without valid bundles. Downloads from the same repository, untracked repositories, or other hosts are accepted.
 
 Temporary repository lookup and `.mpp` request errors keep saved data; unavailable or rejected branches are excluded. Patch list request errors trigger the parser. Patch contents are validated during update.
 
@@ -411,4 +411,4 @@ Pages: `/` (or `/apps`), `/bundles`, and `/whats-new`. Query parameters control 
 
 ### Test Bundle
 
-Previews `patches-list.json` from `main` and `dev` on GitHub or GitLab. Does not parse `.mpp` files or add bundles to the catalog.
+Previews `patches-list.json` from `main` and `dev` on GitHub, GitLab or Codeberg. Does not parse `.mpp` files or add bundles to the catalog.

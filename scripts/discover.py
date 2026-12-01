@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
-from common.constants import CUSTOM_JSON_PATH, DISCOVERY_JSON_PATH
+from common.constants import CUSTOM_JSON_PATH, DISCOVERY_JSON_PATH, REPOSITORY_HOSTS
 from common.files import load_json, save_json
 from common.models import DISCOVERY, SOURCES
 from common.summary import append_step_summary, format_summary_section
@@ -43,7 +43,7 @@ def run() -> None:
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
-        if owner_base in ("https://github.com", "https://gitlab.com") and owner:
+        if owner_base.removeprefix("https://") in REPOSITORY_HOSTS.values() and owner:
             owner_rules[owner_url] = config.get("enabled") is False
             continue
         repositories[url] = {

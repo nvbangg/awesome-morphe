@@ -123,13 +123,13 @@ class TestBundleUpdate:
         entry[branch] = sha
         self.save_repos(repos)
         discovery = load_json(self.discovery_path)
-        discovery["repositories"][f"https://{source}.com/{repo}".lower()] = {"id": repository_id}
+        discovery["repositories"][str(repositories.build_repo_url(source, repo)).lower()] = {"id": repository_id}
         save_json(self.discovery_path, discovery)
         prefix = f"{repository_id.replace(':', '-')}-{branch}"
         save_json(
             self.bundles_dir / f"{prefix}.json",
             {
-                "download_url": f"https://{source}.com/{repo}/releases/bundle.mpp",
+                "download_url": f"{repositories.build_repo_url(source, repo)}/releases/bundle.mpp",
                 "created_at": timestamp,
             },
         )
@@ -165,6 +165,14 @@ class TestBundleUpdate:
 
     def snapshot(self) -> dict[Path, bytes]:
         return {path: path.read_bytes() for path in self.state_paths}
+
+    def test_codeberg_catalog_and_changelog_keep_platform_identity(self) -> None:
+        self.add_target(source="codeberg")
+        data = self.run_update("daily")
+        assert data["bundles"][0]["id"] == "codeberg:1"
+        assert data["bundles"][0]["source"] == "codeberg"
+        assert "https://codeberg.org/owner/alpha" in json.dumps(load_json(self.changelog_path))
+        self.fetch_repo.assert_not_called()
 
     def test_missing_state_stops_before_writing_catalog(self) -> None:
         self.state_path.unlink()

@@ -12,8 +12,9 @@ import {
 } from "../src/features/catalog/schema.ts";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
-const GENERATED_PATCH_FILE = /^(github|gitlab)-\d+-[a-f0-9]{64}\.json$/;
-const REPOSITORY_ID = /^(github|gitlab):\d+$/;
+const GENERATED_PATCH_FILE =
+	/^(github|gitlab|codeberg)-\d+-[a-f0-9]{64}\.json$/;
+const REPOSITORY_ID = /^(github|gitlab|codeberg):\d+$/;
 
 export const sourceSchema = z.object({
 	bundles: z.array(

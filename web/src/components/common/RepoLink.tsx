@@ -1,5 +1,4 @@
-import { GitHubIcon } from "@/components/common/icons/GitHubIcon";
-import { GitLabIcon } from "@/components/common/icons/GitLabIcon";
+import { RepositoryIcon } from "@/components/common/icons/RepositoryIcon";
 
 interface RepoLinkProps {
 	repo?: string;
@@ -16,8 +15,7 @@ export function RepoLink({
 }: RepoLinkProps) {
 	if (!repo || !repoUrl) return null;
 
-	const isGitLab = source === "gitlab";
-	const tooltipTitle = isGitLab ? "GitLab Repository" : "GitHub Repository";
+	const tooltipTitle = `${source === "gitlab" ? "GitLab" : source === "codeberg" ? "Codeberg" : "GitHub"} Repository`;
 
 	return (
 		<a
@@ -28,11 +26,7 @@ export function RepoLink({
 			className={`text-xs text-primary hover:underline font-medium dark:text-secondary inline-flex items-center gap-1.5 mt-0.5 max-w-full w-fit self-start ${className}`}
 			rel="noopener"
 		>
-			{isGitLab ? (
-				<GitLabIcon className="size-3.5 text-warning shrink-0" />
-			) : (
-				<GitHubIcon className="size-3.5 text-foreground shrink-0" />
-			)}
+			<RepositoryIcon source={source} className="size-3.5 shrink-0" />
 			<span className="break-all whitespace-normal min-w-0">{repo}</span>
 		</a>
 	);

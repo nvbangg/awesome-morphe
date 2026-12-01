@@ -22,7 +22,7 @@ export function AppsView() {
 			selectedCategory={category}
 			globalSearch={search}
 			onAppClick={(app) =>
-				setParams({ app, github: "", gitlab: "", patch: "" })
+				setParams({ app, github: "", gitlab: "", codeberg: "", patch: "" })
 			}
 		/>
 	);

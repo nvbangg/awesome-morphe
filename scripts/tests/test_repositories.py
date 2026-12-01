@@ -11,11 +11,16 @@ class TestRepositoryMetadata:
     def prepare(self, http_error) -> None:
         self.http_error = http_error
 
-    @pytest.mark.parametrize("source,code", (("github", 404), ("gitlab", 451), ("github", 503)))
+    @pytest.mark.parametrize(
+        "source,code",
+        (("github", 404), ("gitlab", 451), ("github", 503), ("codeberg", 404), ("codeberg", 451), ("codeberg", 503)),
+    )
     def test_repository_errors_distinguish_unavailable_from_temporary_failure(self, source, code) -> None:
         error = self.http_error("https://example.com", code)
+        repo_url = repositories.build_repo_url(source, "owner/alpha")
+        assert repo_url is not None
         with patch.object(repositories, "request", side_effect=error):
-            details = repositories.fetch_repo_details(f"https://{source}.com/owner/alpha")
+            details = repositories.fetch_repo_details(repo_url)
         assert details["error"] == str(error)
         assert details.get("is_404", False) == (code == 404)
         assert details.get("is_451", False) == (code == 451)
@@ -72,3 +77,33 @@ class TestRepositoryMetadata:
             assert repositories.fetch_repo_details("https://gitlab.com/owner/alpha") == {
                 "error": "Invalid repository data"
             }
+
+
+@pytest.mark.parametrize("avatar", ("", "https://codeberg.org/project.png"))
+def test_codeberg_metadata_preserves_identity_and_uses_public_api(avatar) -> None:
+    with patch.object(
+        repositories,
+        "request",
+        return_value=httpx2.Response(
+            200,
+            json={
+                "id": 123,
+                "full_name": "owner/new",
+                "stars_count": 5,
+                "description": "Bundle",
+                "archived": True,
+                "avatar_url": avatar,
+                "owner": {"avatar_url": "https://codeberg.org/owner.png"},
+            },
+        ),
+    ) as request:
+        details = repositories.fetch_repo_details("https://codeberg.org/owner/old")
+    request.assert_called_once_with("https://codeberg.org/api/v1/repos/owner/old")
+    assert details == {
+        "id": "codeberg:123",
+        "full_name": "owner/new",
+        "stars": 5,
+        "description": "Bundle",
+        "is_archived": True,
+        "avatar_url": avatar or "https://codeberg.org/owner.png",
+    }

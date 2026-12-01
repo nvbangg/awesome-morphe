@@ -59,6 +59,13 @@ def test_json_write_failure_preserves_original_and_removes_temporary_file(tmp_pa
             ("github", "owner/repo"),
         ),
         ("https://api.github.com/users/owner", (None, None)),
+        ("https://codeberg.org/owner/repo.git", ("codeberg", "owner/repo")),
+        ("https://codeberg.org/owner/repo/raw/branch/main/file.json", ("codeberg", "owner/repo")),
+        ("https://codeberg.org/owner/repo/releases/download/v1/file.mpp", ("codeberg", "owner/repo")),
+        ("https://codeberg.org/api/v1/repos/owner/repo/raw/file.json?ref=main", ("codeberg", "owner/repo")),
+        ("https://codeberg.org/api/v1/users/owner", (None, None)),
+        ("https://codeberg.org/attachments/file.mpp", (None, None)),
+        ("https://codeberg.org.evil.example/owner/repo", (None, None)),
         ("https://gitlab.com/owner/repo", ("gitlab", "owner/repo")),
         (
             "https://gitlab.com/group/owner/repo/-/releases/v1",
@@ -88,6 +95,7 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
     "url,authenticated",
     (
         ("https://api.github.com/repos/owner/repo", True),
+        ("https://codeberg.org/api/v1/repos/owner/repo", False),
         ("https://raw.githubusercontent.com/owner/repo/main/file.json", False),
         ("https://github.com/owner/repo", False),
         ("https://github.com/owner/repo/releases/download/v1/file.mpp", False),
@@ -110,6 +118,7 @@ def test_github_token_is_only_attached_to_https_api(url, authenticated, block_ne
     "url,authenticated",
     (
         ("https://gitlab.com/api/v4/projects/owner%2Frepo", True),
+        ("https://codeberg.org/api/v1/repos/owner/repo", False),
         (
             "https://gitlab.com/api/v4/projects/123/repository/files/file/raw?ref=main",
             True,

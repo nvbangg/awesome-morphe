@@ -3,7 +3,7 @@ from typing import Annotated, NotRequired, TypedDict
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
 
 NonEmptyString = Annotated[str, Field(min_length=1)]
-RepositoryId = Annotated[str, Field(pattern=r"^(github|gitlab):[1-9]\d*$")]
+RepositoryId = Annotated[str, Field(pattern=r"^(github|gitlab|codeberg):[1-9]\d*$")]
 
 
 @with_config(strict=True, extra="allow")
@@ -130,6 +130,17 @@ class GitHubRepository(TypedDict):
 
 
 @with_config(strict=True)
+class CodebergRepository(TypedDict):
+    id: int
+    full_name: NonEmptyString
+    stars_count: NotRequired[int]
+    description: NotRequired[str | None]
+    avatar_url: NotRequired[str | None]
+    owner: NotRequired[RepositoryAvatar]
+    archived: NotRequired[bool]
+
+
+@with_config(strict=True)
 class GitLabRepository(TypedDict):
     path_with_namespace: NonEmptyString
     archived: bool
@@ -150,4 +161,5 @@ REPOSITORIES = TypeAdapter(dict[RepositoryId, RepositoryState])
 DISCOVERY = TypeAdapter(DiscoveryState)
 UPDATE_STATE = TypeAdapter(UpdateState)
 GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
+CODEBERG_REPOSITORY = TypeAdapter(CodebergRepository)
 GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)

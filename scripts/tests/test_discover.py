@@ -100,6 +100,7 @@ class TestDiscover:
             "bundles": [
                 {"source": "github", "repo": "owner/new"},
                 {"source": "gitlab", "repo": "group/project"},
+                {"source": "codeberg", "repo": "owner/patches"},
             ],
             "store": {"com.test.app": {"name": "Test app"}},
         }
@@ -107,7 +108,11 @@ class TestDiscover:
             sources, error = official.discover()
         assert error is None
         assert load_json(self.official_path) == data
-        assert sources == ["https://github.com/owner/new", "https://gitlab.com/group/project"]
+        assert sources == [
+            "https://github.com/owner/new",
+            "https://gitlab.com/group/project",
+            "https://codeberg.org/owner/patches",
+        ]
 
     @pytest.mark.parametrize(
         "last_page",
@@ -245,22 +250,23 @@ class TestDiscover:
         assert self.custom_path.read_bytes() == before
 
     @pytest.mark.parametrize("unblock", ("remove", "override"))
-    @pytest.mark.parametrize("source", ("github", "gitlab"))
+    @pytest.mark.parametrize("source", ("github", "gitlab", "codeberg"))
     def test_owner_rule_disables_exact_owner_and_can_be_cleared(self, unblock, source) -> None:
-        owner_url = f"https://{source}.com/OWNER/"
-        owner_base = f"https://{source}.com/owner"
+        host = "codeberg.org" if source == "codeberg" else f"{source}.com"
+        owner_url = f"https://{host}/OWNER/"
+        owner_base = f"https://{host}/owner"
         other_source = "gitlab" if source == "github" else "github"
         custom = {
             owner_url: {"enabled": False, "note": "Private"},
             f"{owner_base}/manual": {"enabled": True, "revancedStars": 5},
-            f"https://{source}.com/other/disabled": {"enabled": False},
+            f"https://{host}/other/disabled": {"enabled": False},
         }
         registry = {
             "providers": {
                 "official": [
                     f"{owner_base}/saved",
                     f"{owner_base}/new",
-                    f"https://{source}.com/owner-extra/repo",
+                    f"https://{host}/owner-extra/repo",
                     f"https://{other_source}.com/owner/repo",
                     "https://gitlab.com/owner/subgroup/nested/repo",
                     "https://gitlab.com/other/owner/repo",
@@ -278,11 +284,11 @@ class TestDiscover:
                 f"{owner_base}/saved": {"enabled": False, "id": f"{source}:1", "etag": 'W/"saved"'},
                 f"{owner_base}/new": {"enabled": False},
                 f"{owner_base}/manual": {"enabled": False, "revancedStars": 5},
-                f"https://{source}.com/owner-extra/repo": {},
+                f"https://{host}/owner-extra/repo": {},
                 f"https://{other_source}.com/owner/repo": {},
                 "https://gitlab.com/owner/subgroup/nested/repo": {"enabled": False} if source == "gitlab" else {},
                 "https://gitlab.com/other/owner/repo": {},
-                f"https://{source}.com/other/disabled": {"enabled": False},
+                f"https://{host}/other/disabled": {"enabled": False},
             }
             assert self.custom_path.read_bytes() == before
             if unblock == "remove":
@@ -297,7 +303,7 @@ class TestDiscover:
         assert repositories[f"{owner_base}/new"] == {}
         assert repositories[f"{owner_base}/manual"] == {"revancedStars": 5}
         assert repositories["https://gitlab.com/owner/subgroup/nested/repo"] == {}
-        assert repositories[f"https://{source}.com/other/disabled"]["enabled"] is False
+        assert repositories[f"https://{host}/other/disabled"]["enabled"] is False
         assert self.custom_path.read_bytes() == before
 
     def test_empty_sources_stop_without_replacing_saved_discovery(self) -> None:

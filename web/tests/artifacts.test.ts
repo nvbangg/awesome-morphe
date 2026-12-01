@@ -67,7 +67,10 @@ describe("catalog artifacts", () => {
 			const sourcePath = join(directory, "bundles.json");
 			const catalogPath = join(directory, "catalog.json");
 			const patchesPath = join(directory, "patches");
-			const originalText = JSON.stringify(source);
+			const codebergSource = structuredClone(source);
+			codebergSource.bundles[0].source = "codeberg";
+			codebergSource.bundles[0].id = "codeberg:123";
+			const originalText = JSON.stringify(codebergSource);
 			await writeFile(sourcePath, originalText);
 			await generateCatalog(directory);
 			await writeFile(join(patchesPath, "keep.txt"), "unrelated");
