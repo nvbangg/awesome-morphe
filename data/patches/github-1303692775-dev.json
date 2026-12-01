@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.94.0-dev.5",
+  "version": "1.94.0-dev.6",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -2160,6 +2160,77 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Clone app",
+      "description": "Installs MuscleWiki as a separate app alongside the original, with its own account and settings. Each copy needs a different clone number.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.musclewiki.macro",
+          "name": "MuscleWiki",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#264294",
+          "signatures": [
+            "349b485d627caaf4498794ec066b43928bf8b8cc6c9de6410b2b5ba5643c6f93"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.7",
+              "versionCodes": {
+                "ARM64_V8A": 327001,
+                "ARMEABI_V7A": 327001,
+                "X86_64": 327001,
+                "X86": 327001
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.8",
+              "versionCodes": {
+                "ARM64_V8A": 328001,
+                "ARMEABI_V7A": 328001,
+                "X86_64": 328001,
+                "X86": 328001
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Package name of this copy.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.musclewiki.macro.clone1",
+          "values": {
+            "Clone 1": "com.musclewiki.macro.clone1",
+            "Clone 2": "com.musclewiki.macro.clone2",
+            "Clone 3": "com.musclewiki.macro.clone3",
+            "Clone 4": "com.musclewiki.macro.clone4",
+            "Clone 5": "com.musclewiki.macro.clone5"
+          }
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown on the launcher, in recent apps and in Settings. Leave empty for MuscleWiki followed by the last part of the package name.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Clone app",
