@@ -1,7 +1,33 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.6",
+  "version": "1.6.0",
   "patches": [
+    {
+      "name": "120 Hz rendering",
+      "description": "Draws at the display's refresh rate (up to 120 Hz) while the game logic keeps running at its original fixed 60 steps per second of real time, so gameplay is identical at 60, 90 or 120 Hz. Bird, pipes and ground are drawn at an exact prediction of their next logic step (no added input delay); menus, the score panel and fades continue their motion between steps.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dotgears.flappybird",
+          "name": "Flappy Bird",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Adapt to modern displays",
       "description": "Adapts the game world to the display: the world height is computed at startup from the screen size, and the scene, pipe and texture geometry follows it, so the game adapts to any screen from 4:3 up through tall phones without bars. On screens shorter than the original 16:9 the background is anchored to the ground, so its skyline and bushes stay sitting on the ground instead of sinking behind it. Also adds display-cutout and immersive window handling and moves the per-frame texture setup to a one-time init call.",
@@ -29,8 +55,60 @@
       "options": []
     },
     {
+      "name": "Controller and keyboard support",
+      "description": "Gamepad A, X and Start, keyboard Space and Enter, and D-pad centre and up act as a tap: they press Play on the menus and flap during play.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dotgears.flappybird",
+          "name": "Flappy Bird",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Convert to 64-bit",
       "description": "Removes the bundled 32-bit native libraries (libandengine.so for armeabi, armeabi-v7a and x86). The engine's native loading is exception-guarded in the stock code and falls back to its Java implementation, so the game becomes ABI-neutral and installs on 64-bit-only devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dotgears.flappybird",
+          "name": "Flappy Bird",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Desktop windowing",
+      "description": "Makes the game resizable in desktop windows, split screen and freeform windows without restarting the current round. The game keeps its aspect ratio inside the window.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -731,6 +809,32 @@
       "options": []
     },
     {
+      "name": "Mark as game",
+      "description": "Declares the app as a game, so Android lists it with games and can apply its game settings (Game Mode, Game Dashboard).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dotgears.flappybird",
+          "name": "Flappy Bird",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Material You icon",
       "description": "Replaces the legacy launcher icon with a Material You adaptive icon: white folder and WiFi glyph on the app's blue, with a monochrome layer for themed icons.",
       "default": true,
@@ -746,6 +850,32 @@
           "targets": [
             {
               "version": "2.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Modern audio behavior",
+      "description": "Tags the sound effects as game audio and plays them at 40% while another app is playing media.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dotgears.flappybird",
+          "name": "Flappy Bird",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

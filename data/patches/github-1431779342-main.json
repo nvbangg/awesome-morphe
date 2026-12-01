@@ -1,9 +1,9 @@
 {
-  "NOTE": "Do NOT manually edit this file. Regenerate it with ./gradlew :patches:generatePatchesList. Manually editing this file can break third party tools that use this file.",
-  "version": "1.9.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.10.0",
   "patches": [
     {
-      "name": "Block Product Ad Banners",
+      "name": "Block product ad banners",
       "description": "Points the product-ad API endpoint at a non-existent path so in-app ad banners are not loaded. Best effort: ads embedded in content responses are not affected.",
       "default": true,
       "category": null,
@@ -37,7 +37,39 @@
       "options": []
     },
     {
-      "name": "Bypass SSL Pinning",
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses EZVIZ certificate pinning and hostname checks so a debugging proxy can read its HTTPS traffic. Also trusts user-installed certificates. Not selected by default.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.1.0824",
+              "versionCodes": {
+                "ARM64_V8A": 1961,
+                "ARMEABI_V7A": 1961,
+                "X86_64": 1961,
+                "X86": 1961
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass SSL pinning",
       "description": "For TLS debugging: trusts user-installed CA certificates, skips OkHttp certificate pinning and accepts any hostname, so a local proxy can inspect HTTPS traffic. Not selected by default.",
       "default": false,
       "category": null,
@@ -63,38 +95,6 @@
               },
               "isExperimental": false,
               "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass SSL pinning",
-      "description": "Bypasses EZVIZ certificate pinning and hostname checks so a debugging proxy can read its HTTPS traffic. Also trusts user-installed certificates. Not selected by default.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.ezviz",
-          "name": "EZVIZ",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFFFFF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.6.1.0824",
-              "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
-              },
-              "isExperimental": false,
-              "minSdk": null,
               "description": null
             }
           ]
@@ -137,7 +137,7 @@
       "options": []
     },
     {
-      "name": "Bypass Signature Check",
+      "name": "Bypass signature check",
       "description": "Skips the repack signature hash check in LoadingActivity that closes the app before it can start.",
       "default": true,
       "category": null,
@@ -169,7 +169,39 @@
       "options": []
     },
     {
-      "name": "Disable Analytics / Telemetry",
+      "name": "Disable SSL pinning",
+      "description": "Bypasses OkHttp certificate pinning on Cloudflare API calls to allow TLS traffic inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.11",
+              "versionCodes": {
+                "ARM64_V8A": 5703,
+                "ARMEABI_V7A": 5703,
+                "X86_64": 5703,
+                "X86": 5703
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
       "description": "Disables all Cloudflare telemetry by no-oping the analytics bundle builder and the Firebase event dispatchers.",
       "default": true,
       "category": null,
@@ -201,7 +233,7 @@
       "options": []
     },
     {
-      "name": "Disable Analytics / Telemetry",
+      "name": "Disable analytics / telemetry",
       "description": "Disables Firebase Analytics, Crashlytics and Performance, stops Sentry uploads and turns off Facebook app events. The firebase_data_collection_default_enabled flag also prevents the SDKs from re-enabling collection.",
       "default": true,
       "category": null,
@@ -235,7 +267,7 @@
       "options": []
     },
     {
-      "name": "Disable Analytics / Telemetry",
+      "name": "Disable analytics / telemetry",
       "description": "Stops WeDJ's Mobylog tracking client from uploading playback, device-connection and startup app-check events.",
       "default": true,
       "category": null,
@@ -269,30 +301,32 @@
       "options": []
     },
     {
-      "name": "Disable SSL Pinning",
-      "description": "Bypasses OkHttp certificate pinning on Cloudflare API calls to allow TLS traffic inspection.",
-      "default": false,
+      "name": "Keep Gold badge toggle state local",
+      "description": "Makes the 'Locket Gold badge' toggle work without a subscription. The last on/off position is stored in Locket's local MMKV state file and restored after a restart, instead of being written to Locket's servers, which reject badge changes from unsubscribed accounts. Client-side only: the badge is not stored on Locket's servers.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.cloudflare.onedotonedotonedotone",
-          "name": "1.1.1.1",
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#F16F69",
-          "signatures": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.38.11",
+              "version": "1.247.3",
               "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 27,
               "description": null
             }
           ]
@@ -301,7 +335,7 @@
       "options": []
     },
     {
-      "name": "Remove Ad ID Permissions",
+      "name": "Remove ad ID permissions",
       "description": "Removes the advertising ID, Privacy Sandbox ad-services and Play install-referrer permissions. Device identification used for device management is left untouched.",
       "default": true,
       "category": null,
@@ -335,7 +369,7 @@
       "options": []
     },
     {
-      "name": "Remove Ads",
+      "name": "Remove ads",
       "description": "Removes banner, splash and hot open-screen ads.",
       "default": true,
       "category": null,
@@ -367,7 +401,7 @@
       "options": []
     },
     {
-      "name": "Remove Calendar Permissions",
+      "name": "Remove calendar permissions",
       "description": "Removes calendar read/write permissions. Programme reminders will no longer work.",
       "default": false,
       "category": null,
@@ -401,7 +435,7 @@
       "options": []
     },
     {
-      "name": "Remove Video Ads",
+      "name": "Remove video ads",
       "description": "Removes VTVGo pre-roll, mid-roll, welcome TVC and other VAST/IMA ads by rejecting ad requests before playback starts.",
       "default": true,
       "category": null,
@@ -479,7 +513,7 @@
       ]
     },
     {
-      "name": "Spoof WARP+ Unlimited UI",
+      "name": "Spoof WARP+ unlimited UI",
       "description": "Forces WarpPlusState to UNLIMITED on every AccountData instance by intercepting the primary constructor before the account type field is written.",
       "default": true,
       "category": null,
@@ -511,7 +545,7 @@
       "options": []
     },
     {
-      "name": "Trust User Certificates",
+      "name": "Trust user certificates",
       "description": "Adds user-installed CA certificates to the network security config so native traffic can be inspected with a debugging proxy. Flutter's Dart HTTP stack keeps its own trust store.",
       "default": false,
       "category": null,
@@ -546,7 +580,7 @@
     },
     {
       "name": "Unlock Locket Gold",
-      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. Client-side only: features validated by Locket's servers still need a real subscription.",
+      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. The runtime switches live in Locket Extra. Client-side only: features validated by Locket's servers still need a real subscription.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -576,17 +610,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "forceFeatureGates",
-          "title": "Force feature gates",
-          "description": "Also stub androidFeatureGatesOverride() to true, so client-side feature gates follow the Gold state even when Remote Config disagrees.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Unlock Plus",
@@ -687,7 +711,39 @@
       "options": []
     },
     {
-      "name": "Unlock Unlimited Playback",
+      "name": "Unlock VIP",
+      "description": "Forces permanent professional VIP tier, removes ads and upgrade popups, bypasses PairIP.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.6-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 181,
+                "ARMEABI_V7A": 181,
+                "X86_64": 181,
+                "X86": 181
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock unlimited playback",
       "description": "Makes WeDJ treat the \"Unlock Unlimited Playback\" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Use WeDJ 1.1.1.3 on Android 9-12 and 1.1.4.5 on Android 13+. Client-side only: the Play Store transaction itself is not simulated.",
       "default": true,
       "category": null,
@@ -739,50 +795,6 @@
               "isExperimental": false,
               "minSdk": 28,
               "description": "Use on Android 9-12."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock VIP",
-      "description": "Forces permanent professional VIP tier, removes ads and upgrade popups, bypasses PairIP.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.anetcapture.mock",
-          "name": "HTTP Sniffer",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#673AB7",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.2-ad_mob",
-              "versionCodes": {
-                "ARM64_V8A": 170,
-                "ARMEABI_V7A": 170,
-                "X86_64": 170,
-                "X86": 170
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.4.9-ad_mob",
-              "versionCodes": {
-                "ARM64_V8A": 167,
-                "ARMEABI_V7A": 167,
-                "X86_64": 167,
-                "X86": 167
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
