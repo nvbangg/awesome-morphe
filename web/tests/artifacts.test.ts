@@ -72,7 +72,7 @@ describe("catalog artifacts", () => {
 			},
 		});
 		expect(output.catalog.bundles[0]).not.toHaveProperty("source");
-		expect(output.catalog.bundles[0]).not.toHaveProperty("changelogUrl");
+		expect(output.catalog.bundles[0].changelogUrl).toBe(bundle.changelogUrl);
 		expect(output.catalog.store).not.toHaveProperty("com.old.app");
 		expect(input.store["com.old.app"].iconUrl).toBe(
 			"https://example.org/icon.png",

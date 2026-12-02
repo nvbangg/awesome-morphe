@@ -18,10 +18,10 @@ const patchSchema = z.object({
 	options: z.array(optionSchema).optional(),
 	isPreRelease: z.boolean().optional(),
 	firstSeen: z.number().optional(),
-	compatiblePackagesKey: z.number().int().nonnegative().optional(),
+	compatiblePackagesKey: z.int().nonnegative().optional(),
 });
 
-export const compatibilitySchema = z.object({
+const compatibilitySchema = z.object({
 	packageName: z.string(),
 	targets: z
 		.array(versionSchema.extend({ version: z.string().nullable() }))
@@ -41,15 +41,16 @@ export const appMetadataSchema = z.object({
 
 export const bundleMetadataSchema = z.object({
 	id: z.string(),
-	repoUrl: z.string().url(),
+	repoUrl: z.url(),
 	name: z.string(),
 	repoDescription: z.string(),
 	version: z.string(),
 	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
 	repo: z.string().optional(),
-	deepLink: z.string().url(),
+	deepLink: z.url(),
 	avatarUrl: z.string(),
-	releasesUrl: z.string().url(),
+	releasesUrl: z.url(),
+	changelogUrl: z.url(),
 	isOfficial: z.boolean().optional(),
 	isArchived: z.boolean().optional(),
 	isPreRelease: z.boolean().optional(),
@@ -77,9 +78,9 @@ export const bundleDetailsSchema = z
 	);
 
 export const catalogBundleSchema = bundleMetadataSchema.extend({
-	patchCount: z.number().int().nonnegative(),
-	appCount: z.number().int().nonnegative(),
-	appPatchCounts: z.record(z.string(), z.number().int().positive()),
+	patchCount: z.int().nonnegative(),
+	appCount: z.int().nonnegative(),
+	appPatchCounts: z.record(z.string(), z.int().positive()),
 	patchesUrl: z.string(),
 });
 

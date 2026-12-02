@@ -2,15 +2,10 @@ import type { z } from "zod";
 import type {
 	appMetadataSchema,
 	catalogBundleSchema,
-	compatibilitySchema,
 	optionSchema,
 	versionSchema,
 } from "./schema";
 export type PatchOption = z.infer<typeof optionSchema>;
-export type CompatibilityItem = Omit<
-	z.infer<typeof compatibilitySchema>,
-	"targets"
-> & { targets?: VersionItem[] };
 export type AppNameMeta = z.infer<typeof appMetadataSchema>;
 export type VersionItem = z.infer<typeof versionSchema>;
 type BundleArtifact = z.infer<typeof catalogBundleSchema>;

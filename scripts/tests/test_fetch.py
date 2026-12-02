@@ -875,7 +875,7 @@ class TestBundleFetch:
             source: str, repo: str, branch: str, _sha: str | None, repo_id: str, **_kwargs: object
         ) -> bundle_fetch.BranchFetchResult:
             return bundle_fetch.BranchFetchResult(
-                source, repo, branch, "new", status_changed=True, bundle_name=f"{branch} name", repo_id=source + ":1"
+                source, repo, branch, "new", status_changed=True, bundle_name=f"{branch} name", repo_id=repo_id
             )
 
         with (
@@ -1280,7 +1280,7 @@ def test_self_hosted_branch_downloads_and_publishes_validated_patch_list(tmp_pat
     with (
         patch.multiple(bundle_fetch, BUNDLES_DIR=tmp_path / "bundles", PATCHES_DIR=tmp_path / "patches"),
         patch.object(
-            bundle_fetch, "request", side_effect=lambda url, *args: httpx2.Response(200, content=content[url])
+            bundle_fetch, "request", side_effect=lambda url, *_args: httpx2.Response(200, content=content[url])
         ),
     ):
         result = bundle_fetch.process_repo_branch(source, repo, "main", None, "gitea.com:1")

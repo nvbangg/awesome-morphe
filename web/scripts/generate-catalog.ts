@@ -18,10 +18,7 @@ const REPOSITORY_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*:[1-9]\d*$/;
 
 export const sourceSchema = z.object({
 	bundles: z.array(
-		bundleMetadataSchema.extend({
-			changelogUrl: z.string().url(),
-			patches: bundleDetailsSchema.shape.patches,
-		}),
+		bundleMetadataSchema.extend({ patches: bundleDetailsSchema.shape.patches }),
 	),
 	compatibilities: bundleDetailsSchema.shape.compatibilities,
 	store: z.record(z.string(), z.looseObject({})),
@@ -31,54 +28,52 @@ export function createCatalogArtifacts(input: unknown) {
 	const source = sourceSchema.parse(input);
 	const details = new Map<string, string>();
 	const ids = new Set<string>();
-	const bundles = source.bundles.map(
-		({ patches, changelogUrl: _changelogUrl, ...bundle }) => {
-			if (!REPOSITORY_ID.test(bundle.id) || ids.has(bundle.id)) {
-				throw new Error(`Invalid or duplicate bundle ID: ${bundle.id}`);
+	const bundles = source.bundles.map(({ patches, ...bundle }) => {
+		if (!REPOSITORY_ID.test(bundle.id) || ids.has(bundle.id)) {
+			throw new Error(`Invalid or duplicate bundle ID: ${bundle.id}`);
+		}
+		ids.add(bundle.id);
+		const compatibilities: typeof source.compatibilities = [];
+		const localKeys = new Map<number, number>();
+		const appPatchCounts: Record<string, number> = {};
+		const localPatches = patches.map((patch) => {
+			const originalKey = patch.compatiblePackagesKey;
+			let packages =
+				originalKey === undefined ? [] : source.compatibilities[originalKey];
+			if (!packages)
+				throw new Error(`Invalid compatibility reference in ${bundle.id}`);
+			packages = packages.filter((item) => item.packageName);
+			for (const packageName of new Set(
+				packages.length
+					? packages.map((item) => item.packageName)
+					: [PACKAGE_UNIVERSAL],
+			)) {
+				appPatchCounts[packageName] = (appPatchCounts[packageName] ?? 0) + 1;
 			}
-			ids.add(bundle.id);
-			const compatibilities: typeof source.compatibilities = [];
-			const localKeys = new Map<number, number>();
-			const appPatchCounts: Record<string, number> = {};
-			const localPatches = patches.map((patch) => {
-				const originalKey = patch.compatiblePackagesKey;
-				let packages =
-					originalKey === undefined ? [] : source.compatibilities[originalKey];
-				if (!packages)
-					throw new Error(`Invalid compatibility reference in ${bundle.id}`);
-				packages = packages.filter((item) => item.packageName);
-				for (const packageName of new Set(
-					packages.length
-						? packages.map((item) => item.packageName)
-						: [PACKAGE_UNIVERSAL],
-				)) {
-					appPatchCounts[packageName] = (appPatchCounts[packageName] ?? 0) + 1;
-				}
-				if (originalKey === undefined) return patch;
-				let localKey = localKeys.get(originalKey);
-				if (localKey === undefined) {
-					localKey = compatibilities.length;
-					localKeys.set(originalKey, localKey);
-					compatibilities.push(source.compatibilities[originalKey]);
-				}
-				return { ...patch, compatiblePackagesKey: localKey };
-			});
-			const content = JSON.stringify({
-				patches: localPatches,
-				compatibilities,
-			});
-			const hash = createHash("sha256").update(content).digest("hex");
-			const filename = `${bundle.id.replace(":", "-")}-${hash}.json`;
-			details.set(filename, content);
-			return {
-				...bundle,
-				patchCount: patches.length,
-				appCount: Object.keys(appPatchCounts).length,
-				appPatchCounts,
-				patchesUrl: `/patches/${filename}`,
-			};
-		},
-	);
+			if (originalKey === undefined) return patch;
+			let localKey = localKeys.get(originalKey);
+			if (localKey === undefined) {
+				localKey = compatibilities.length;
+				localKeys.set(originalKey, localKey);
+				compatibilities.push(source.compatibilities[originalKey]);
+			}
+			return { ...patch, compatiblePackagesKey: localKey };
+		});
+		const content = JSON.stringify({
+			patches: localPatches,
+			compatibilities,
+		});
+		const hash = createHash("sha256").update(content).digest("hex");
+		const filename = `${bundle.id.replace(":", "-")}-${hash}.json`;
+		details.set(filename, content);
+		return {
+			...bundle,
+			patchCount: patches.length,
+			appCount: Object.keys(appPatchCounts).length,
+			appPatchCounts,
+			patchesUrl: `/patches/${filename}`,
+		};
+	});
 	const activeApps = new Set(
 		bundles.flatMap((bundle) => Object.keys(bundle.appPatchCounts)),
 	);
