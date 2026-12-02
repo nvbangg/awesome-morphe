@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.4.2",
+  "version": "0.6.0",
   "patches": [
     {
       "name": "Allow screenshots and screen recording",
@@ -37,6 +37,100 @@
       "options": []
     },
     {
+      "name": "Allow screenshots and screen recording",
+      "description": "Disables the secure flag on the player's `SurfaceView` so screenshots and screen recording work. DRM-protected streams may still be blanked by Android codecs.",
+      "default": true,
+      "category": "Interaction",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Alternative Hide Ads (clean-room)",
+      "description": "Hides the five ad player UI components (`AdHighlightLayout`, `SkipAdButton`, `AdCountdownView`, `AdProgressView`, `AdDisclosureBannerView`) after construction so they never become visible.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Auto-skip server-side ads",
       "description": "Automatically calls LuraPlayer.skipAd() when an ad starts on non-live VOD streams.",
       "default": true,
@@ -60,6 +154,147 @@
                 "ARMEABI_V7A": 7902,
                 "X86_64": 7902,
                 "X86": 7902
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block ad WebViews",
+      "description": "Hides `AdsWebView` and `PlayableAdWebView` after construction so display and playable ad pages never become visible, and stops `AdsWebView` from attaching to a window.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block ad brand/CTA overlays",
+      "description": "Hides the advertiser brand interaction card (`BrandInteractionView`) and the ad info chip (`InfoChip`) so they never cover the player.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block ad countdown/progress text overlays",
+      "description": "Hides the ad countdown timer (`AdCountdownTextView`) and the ad progress label (`AdProgressTextView`).",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
               },
               "isExperimental": false,
               "minSdk": null,
@@ -258,12 +493,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1015",
+              "version": "1016",
               "versionCodes": {
-                "ARM64_V8A": 20,
-                "ARMEABI_V7A": 20,
-                "X86_64": 20,
-                "X86": 20
+                "ARM64_V8A": 21,
+                "ARMEABI_V7A": 21,
+                "X86_64": 21,
+                "X86": 21
               },
               "isExperimental": false,
               "minSdk": null,
@@ -309,6 +544,53 @@
       "options": []
     },
     {
+      "name": "Bypass consent dialog delay",
+      "description": "Skips the OneTrust/GDPR consent WebView initialization at startup. The consent prompt is dismissed immediately, avoiding the blocking delay on launch.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass forced app update",
       "description": "Prevents SplashScreenFragment from displaying the blocking AppUpdateDialog.",
       "default": true,
@@ -332,6 +614,53 @@
                 "ARMEABI_V7A": 7902,
                 "X86_64": 7902,
                 "X86": 7902
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced app update",
+      "description": "Prevents `NewVersionAvailableActivity` from presenting the forced-upgrade screen by returning before its content view is created.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
               },
               "isExperimental": false,
               "minSdk": null,
@@ -377,6 +706,335 @@
       "options": []
     },
     {
+      "name": "Disable Firebase Analytics collection",
+      "description": "Stops YouTube from enabling Firebase Analytics collection and strips the Advertising ID permissions (`AD_ID`, `AD_ID_NOTIFICATION`, `ACCESS_ADSERVICES_AD_ID`, `ACCESS_ADSERVICES_ATTRIBUTION`) from `AndroidManifest.xml`.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable HATS surveys",
+      "description": "Hides Google HATS (Human Ads Testing System) survey prompts (`HatsSurvey`, `HatsContainer`, `HatsHorizontalSurvey`).",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable app promotional popups",
+      "description": "Disables in-app promotional banners and upgrade prompts controlled by the `Laebr` feature flag system.",
+      "default": false,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable haptic feedback",
+      "description": "Disables all haptic feedback (vibration) in the app.",
+      "default": false,
+      "category": "Interaction",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable logging sampler",
+      "description": "Forces YouTube's logging sampler off and stops its batch flush path, reducing background telemetry batching write traffic.",
+      "default": false,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable quick-seek tap bloom animation",
+      "description": "Hides the animated ripple (`TapBloomView`, `CircularClipTapBloomView`) shown while scrubbing.",
+      "default": false,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable subtitle rendering",
+      "description": "Hides both YouTube's native `SubtitleWindowView` and the ExoPlayer/Media3 `SubtitleView`.",
+      "default": false,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable telemetry and tracking",
       "description": "Disables NewRelic, Permutive, AppsFlyer attribution, Conviva/PAL player telemetry, advertising ID collection, and strips the AD_ID manifest permission.",
       "default": true,
@@ -411,6 +1069,53 @@
       "options": []
     },
     {
+      "name": "Disable video heatmap/chapter markers",
+      "description": "Hides the chapter/heatmap markers overlay (`HeatMarkerView`) on the seek bar.",
+      "default": false,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Glass channel grid",
       "description": "Gives channel cards one translucent surface, more legible labels, and a simpler loading indicator.",
       "default": true,
@@ -428,12 +1133,435 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1015",
+              "version": "1016",
               "versionCodes": {
-                "ARM64_V8A": 20,
-                "ARMEABI_V7A": 20,
-                "X86_64": 20,
-                "X86": 20
+                "ARM64_V8A": 21,
+                "ARMEABI_V7A": 21,
+                "X86_64": 21,
+                "X86": 21
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Cast buttons",
+      "description": "Hides the Cast device picker button (`MdxMediaRouteButton`) and the player overlay Cast entry point (`MdxEntryPointButton`).",
+      "default": false,
+      "category": "Cast",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Subscribe button on Shorts",
+      "description": "Hides the Subscribe button overlay on Shorts.",
+      "default": false,
+      "category": "Shorts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide cinematic ambient backdrop",
+      "description": "Hides the blurred `CinematicImageView` backdrop behind watch pages (saves battery/rendering).",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide filter chip cloud",
+      "description": "Hides the horizontal filter chips (`ChipCloudView`) above feeds and results.",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide fullscreen engagement panel",
+      "description": "Hides the engagement panel that slides up in fullscreen (related videos, comments).",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide in-app status bar",
+      "description": "Collapses the `SlimStatusBar` header so the in-app status bar takes no vertical space.",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide live chat components",
+      "description": "Hides the live chat message list (`LiveChatRecyclerView`), banners, and swipeable container. Choosing this removes the in-chat UI for live streams.",
+      "default": false,
+      "category": "Live",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide navigation bar divider",
+      "description": "Hides the divider line above the bottom navigation bar (`NavigationBarDividerLayout`).",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide offline download arrows",
+      "description": "Hides the download availability arrow (`OfflineArrowView`) on video thumbnails.",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
               },
               "isExperimental": false,
               "minSdk": null,
@@ -479,6 +1607,100 @@
       "options": []
     },
     {
+      "name": "Hide player overlay containers",
+      "description": "Hides the inline player overlay (`InlinePlayerOverlayLayout`) and the main player overlay container (`YouTubePlayerOverlaysLayout`). Choosing this removes most on-video UI.",
+      "default": false,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide promo/announcement snackbars",
+      "description": "Hides YouTube's bottom promo bar (`Mealbar`) used for feature announcements and offers.",
+      "default": true,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide promotional popups",
       "description": "Suppresses Braze in-app promotional dialogs and upgrade banners.",
       "default": true,
@@ -513,6 +1735,147 @@
       "options": []
     },
     {
+      "name": "Hide scrub preview thumbnails",
+      "description": "Hides the storyboard preview shown while dragging the seek bar (main player and Shorts).",
+      "default": false,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide supplemental player surfaces",
+      "description": "Hides the core `PlayerView` container and the VR welcome screen. Intended only for testing: hiding `PlayerView` removes video rendering entirely.",
+      "default": false,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide tutorial clings",
+      "description": "Hides first-run coach marks and tutorial popups (`ClingTutorialView`, `ClingView`).",
+      "default": true,
+      "category": "Layout",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a",
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.46.523",
+              "versionCodes": {
+                "ARM64_V8A": 1561314016,
+                "ARMEABI_V7A": 1561314016,
+                "X86_64": 1561314016,
+                "X86": 1561314016
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "21.46.524",
+              "versionCodes": {
+                "ARM64_V8A": 1561314017,
+                "ARMEABI_V7A": 1561314017,
+                "X86_64": 1561314017,
+                "X86": 1561314017
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open television on launch",
       "description": "Opens the television section directly when the startup menu contains the TV, RadioHub, and GeoSky cards.",
       "default": true,
@@ -530,12 +1893,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1015",
+              "version": "1016",
               "versionCodes": {
-                "ARM64_V8A": 20,
-                "ARMEABI_V7A": 20,
-                "X86_64": 20,
-                "X86": 20
+                "ARM64_V8A": 21,
+                "ARMEABI_V7A": 21,
+                "X86_64": 21,
+                "X86": 21
               },
               "isExperimental": false,
               "minSdk": null,

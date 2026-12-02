@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "patches": [
     {
       "name": "Bookmarks without account",
@@ -54,6 +54,43 @@
             "Cloudflare (1.1.1.1)": "1.1.1.1",
             "Cloudflare secondary (1.0.0.1)": "1.0.0.1"
           }
+        }
+      ]
+    },
+    {
+      "name": "Home audio Cast",
+      "description": "Adds a yt-fifo server to the Cast button. yt-fifo plays the audio of a video on Snapcast speakers. With the URL of the server set, tapping the Cast button while a video is open offers to play the video on home audio or to add it to the queue, next to the usual Cast dialog. A long press on the Cast button asks for the URL.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.23.492",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "serverUrl",
+          "title": "yt-fifo server URL",
+          "description": "Optional. URL of the yt-fifo server, for example http://192.168.1.10:8888. Left empty, the URL is typed in the app with a long press on the Cast button. A URL typed in the app takes the place of this one.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
         }
       ]
     },
