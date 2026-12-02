@@ -1,16 +1,16 @@
 {
-  "version": "1.1.3",
+  "version": "1.1.4",
   "patches": [
     {
       "name": "Camera Looks Backport",
-      "description": "Enables Google Pixel 11's 10 signature Camera Looks (Sauce & Tomte) on Pixel 6 through Pixel 10, fixes Portrait Mode blur on all cameras, and resolves Pixel 10 photo saving.",
+      "description": "Enables Google Pixel 11's 13 signature Camera Looks (Sauce & Tomte including Flat, Buffalo, Dijon) on Pixel 6 through Pixel 10, fixes Portrait Mode blur on all cameras, and resolves Pixel 10 photo saving.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "com.google.android.GoogleCamera",
           "name": "Pixel Camera",
-          "description": "Google Camera 11.0 with Tensor G5 Look processing backport",
+          "description": "Google Camera 11.1 with Tensor G5 Look processing backport",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#4285F4",
           "targets": [
@@ -29,7 +29,7 @@
     },
     {
       "name": "Viewfinder Quick Access Controls",
-      "description": "Enables customizable Left/Right viewfinder quick-access shortcut slots, interactive 10-tick Brightness & Shadow slider with tap-focus guards, smooth shadow curve, and proper tone pipeline reset.",
+      "description": "Enables customizable Left/Right viewfinder quick-access shortcut slots, interactive Brightness & Shadow tick-slider with tap-focus guards, smooth shadow curve, and Camera Looks quick-access items.",
       "default": true,
       "dependencies": [
         "Camera Looks Backport"
@@ -57,14 +57,14 @@
     },
     {
       "name": "10x Viewfinder Quick Zoom",
-      "description": "Unlocks the discrete 10x quick zoom button on viewfinder in Photo mode.",
+      "description": "Unlocks the discrete 10x quick zoom button across Photo and Night Sight modes on Pro and telephoto Pixel devices, dynamic 1x focal length cycling (1.0x -> 1.2x -> 1.5x) on the main camera, and automatic persistence of the last used focal length across app launches.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "com.google.android.GoogleCamera",
           "name": "Pixel Camera",
-          "description": "10x Viewfinder Quick Zoom button in Photo mode",
+          "description": "10x Viewfinder Quick Zoom button and 1x focal cycling",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#4285F4",
           "targets": [
@@ -85,7 +85,9 @@
       "name": "Pixel Camera Creator Suite",
       "description": "Enables Teleprompter HUD (Biotite), Live Audio VU Meter (Mica), and Social Framing Guides (Slate).",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "Camera Looks Backport"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.google.android.GoogleCamera",
@@ -111,7 +113,9 @@
       "name": "Pro Manual Controls",
       "description": "Enables Pro Manual Controls (Manual Focus, Shutter Speed, ISO, Focus Peaking, and Live Badges) on non-Pro Pixel models.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "Camera Looks Backport"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.google.android.GoogleCamera",
@@ -197,6 +201,62 @@
           "packageName": "com.google.android.GoogleCamera",
           "name": "Pixel Camera",
           "description": "AV1 hardware video encoding with automatic fallback",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "targets": [
+            {
+              "version": "11.1.040.982810059.19",
+              "versionCodes": [
+                69703284
+              ],
+              "isExperimental": false,
+              "minSdk": 31,
+              "description": "Official Pixel Camera 11.1 APKM bundle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4K 60 FPS 10-bit HDR & Log Video",
+      "description": "Unlocks 10-bit HDR (HLG10 / BT.2020) and Amethyst Log video recording at 4K resolution and 60 FPS across all supported Google Pixel devices (Pixel 8, 9, and 10 series). Unhides the 10-bit HDR toggle in Video Settings and overrides device capability gates.",
+      "default": true,
+      "dependencies": [
+        "Camera Looks Backport"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": "4K 60 FPS 10-bit HDR & Log video recording",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "targets": [
+            {
+              "version": "11.1.040.982810059.19",
+              "versionCodes": [
+                69703284
+              ],
+              "isExperimental": false,
+              "minSdk": 31,
+              "description": "Official Pixel Camera 11.1 APKM bundle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Seamless Video Lens Switching & Zoom Smoothing",
+      "description": "Eliminates video lens switching stutter and sluggish digital zoom crawl when transitioning between 0.5x, 1x, and 5x sensors. Enables Google's 1 Euro filter, spring dynamics, low-latency fast-out-slow-in zoom curve preset, standby sensor pre-warming, and multi-camera surface sharing in 4K and 60 FPS recording.",
+      "default": true,
+      "dependencies": [
+        "Camera Looks Backport"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.GoogleCamera",
+          "name": "Pixel Camera",
+          "description": "Seamless video lens switching and zoom smoothing",
           "apkFileType": "APK_REQUIRED",
           "appIconColor": "#4285F4",
           "targets": [
