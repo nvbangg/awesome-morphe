@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0-dev.7",
+  "version": "1.9.0-dev.9",
   "patches": [
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Neutralizes the PairIP license check at its real entry point so the re-signed app can start, without removing PairIP components.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newstargames.newstargp",
+          "name": "New Star GP",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "359404cac9e65f2cf05785931c65a5bb27856b55b027672a519d44de36400e31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.28",
+              "versionCodes": {
+                "ARM64_V8A": 28,
+                "ARMEABI_V7A": 28,
+                "X86_64": 28,
+                "X86": 28
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass PairIP protection",
       "description": "Restores the obfuscated runtime values and disables the PairIP virtual machine.",
@@ -26,6 +60,40 @@
                 "ARMEABI_V7A": 229,
                 "X86_64": 229,
                 "X86": 229
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass purchase check",
+      "description": "Reports every product as purchasable via c_GoogleIAPComponent.p_CanConsumeProduct in New Star Baseball.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
               },
               "isExperimental": false,
               "minSdk": null,
@@ -196,6 +264,40 @@
                 "ARMEABI_V7A": 4016002,
                 "X86_64": 4016002,
                 "X86": 4016002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Blocks AdMob interstitial ads in New Star Baseball without touching rewarded ads or ad SDK initialization.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
               },
               "isExperimental": false,
               "minSdk": null,
@@ -541,6 +643,40 @@
     },
     {
       "name": "Disable analytics and tracking",
+      "description": "Neutralizes all BBFlurry.logEvent overloads in New Star Baseball, cutting Flurry event emission.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics and tracking",
       "description": "Neutralizes Flurry event emission, deactivates Firebase Analytics, removes advertising-ID permissions and tracking auto-init providers.",
       "default": true,
       "category": null,
@@ -563,6 +699,40 @@
                 "ARMEABI_V7A": 33,
                 "X86_64": 33,
                 "X86": 33
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics and tracking",
+      "description": "Disables Firebase Analytics collection via manifest keys and removes advertising ID / AdServices permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newstargames.newstargp",
+          "name": "New Star GP",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "359404cac9e65f2cf05785931c65a5bb27856b55b027672a519d44de36400e31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.28",
+              "versionCodes": {
+                "ARM64_V8A": 28,
+                "ARMEABI_V7A": 28,
+                "X86_64": 28,
+                "X86": 28
               },
               "isExperimental": false,
               "minSdk": null,
@@ -631,6 +801,40 @@
                 "ARMEABI_V7A": 2561002,
                 "X86_64": 2561002,
                 "X86": 2561002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable non-rewarded ads",
+      "description": "Blocks AdMob banner, interstitial and app-open ad requests while leaving rewarded videos and consent intact.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.newstargames.newstargp",
+          "name": "New Star GP",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "359404cac9e65f2cf05785931c65a5bb27856b55b027672a519d44de36400e31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.28",
+              "versionCodes": {
+                "ARM64_V8A": 28,
+                "ARMEABI_V7A": 28,
+                "X86_64": 28,
+                "X86": 28
               },
               "isExperimental": false,
               "minSdk": null,
@@ -778,6 +982,74 @@
       "options": []
     },
     {
+      "name": "Disable rewarded ad rewards",
+      "description": "Forces New Star Baseball rewarded-ad availability checks to false (BUX and NRG reward store).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable rewarded ads",
+      "description": "Blocks AdMob rewarded video in New Star Baseball. WARNING: also removes the BUX/NRG reward granted by the reward callback.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable rewarded ads",
       "description": "Blocks rewarded video. EXPERIMENTAL: rewarded ads may grant in-game rewards; not enabled by default.",
       "default": false,
@@ -801,6 +1073,40 @@
                 "ARMEABI_V7A": 33,
                 "X86_64": 33,
                 "X86": 33
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable tracking (Flurry source)",
+      "description": "Blocks c_FlurryComponent.p_RegisterEvent in New Star Baseball before it reaches BBFlurry.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1281,6 +1587,40 @@
                 "ARMEABI_V7A": 2561002,
                 "X86_64": 2561002,
                 "X86": 2561002
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro features",
+      "description": "Reports every in-app product as owned by short-circuiting GooglePlayBB.HasPurchased in New Star Baseball.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "uk.fiveaces.baseball",
+          "name": "New Star Baseball",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "d7abb43041db6ce2e942bc400df12cc5de865c2e8ba20deface9034359939c9f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.8",
+              "versionCodes": {
+                "ARM64_V8A": 23,
+                "ARMEABI_V7A": 23,
+                "X86_64": 23,
+                "X86": 23
               },
               "isExperimental": false,
               "minSdk": null,

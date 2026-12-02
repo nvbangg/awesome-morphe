@@ -1,5 +1,5 @@
 {
-  "version": "1.4.3",
+  "version": "1.4.4",
   "patches": [
     {
       "name": "AMOLED Black & Bottom Bar Transparency",
@@ -99,6 +99,18 @@
       ]
     },
     {
+      "name": "Dark Mode: Auto High Contrast",
+      "description": "Adds an optional toggle under High contrast mode to automatically enable High Contrast when Dark Mode is active and turn it off in Light Mode.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.sec.android.app.sbrowser": [
+          "31.0.2.41"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Disable Update Prompts & Badges",
       "description": "Hides store update prompts, banners, and update badges.",
       "use": true,
@@ -172,7 +184,7 @@
     },
     {
       "name": "Unified Dark Mode & True AMOLED Websites",
-      "description": "Synchronizes website dark mode with the browser theme, removes dim overlays, and applies pure AMOLED black backgrounds when enabled.",
+      "description": "Disables Samsung's tinted dark shader (VAX) and dim overlay (NightDim) at the engine level and enables native Chromium Blink CIELAB dark mode. Websites with their own dark theme load natively, while light-only sites darken cleanly without color distortion, dimmed images, or inverted icons and logos. The obsolete website dark-mode toggle is hidden (use Light/Dark mode in the browser menu to switch any site manually). Also includes optional pure #000000 AMOLED mode for websites.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
