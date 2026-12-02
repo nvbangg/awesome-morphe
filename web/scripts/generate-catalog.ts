@@ -13,15 +13,15 @@ import {
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 const GENERATED_PATCH_FILE =
-	/^(github|gitlab|codeberg)-\d+-[a-f0-9]{64}\.json$/;
-const REPOSITORY_ID = /^(github|gitlab|codeberg):\d+$/;
+	/^[a-z0-9]+(?:[.-][a-z0-9]+)*-\d+-[a-f0-9]{64}\.json$/;
+const REPOSITORY_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*:[1-9]\d*$/;
 
 export const sourceSchema = z.object({
 	bundles: z.array(
 		bundleMetadataSchema.extend({ patches: bundleDetailsSchema.shape.patches }),
 	),
 	compatibilities: bundleDetailsSchema.shape.compatibilities,
-	store: catalogSchema.shape.store,
+	store: z.record(z.string(), z.looseObject({})),
 });
 
 export function createCatalogArtifacts(input: unknown) {
@@ -43,9 +43,11 @@ export function createCatalogArtifacts(input: unknown) {
 			if (!packages)
 				throw new Error(`Invalid compatibility reference in ${bundle.id}`);
 			packages = packages.filter((item) => item.packageName);
-			for (const { packageName } of packages.length
-				? packages
-				: [{ packageName: PACKAGE_UNIVERSAL }]) {
+			for (const packageName of new Set(
+				packages.length
+					? packages.map((item) => item.packageName)
+					: [PACKAGE_UNIVERSAL],
+			)) {
 				appPatchCounts[packageName] = (appPatchCounts[packageName] ?? 0) + 1;
 			}
 			if (originalKey === undefined) return patch;
@@ -57,18 +59,32 @@ export function createCatalogArtifacts(input: unknown) {
 			}
 			return { ...patch, compatiblePackagesKey: localKey };
 		});
-		const content = JSON.stringify({ patches: localPatches, compatibilities });
+		const content = JSON.stringify({
+			patches: localPatches,
+			compatibilities,
+		});
 		const hash = createHash("sha256").update(content).digest("hex");
 		const filename = `${bundle.id.replace(":", "-")}-${hash}.json`;
 		details.set(filename, content);
 		return {
 			...bundle,
 			patchCount: patches.length,
-			patchesUrl: `/patches/${filename}`,
+			appCount: Object.keys(appPatchCounts).length,
 			appPatchCounts,
+			patchesUrl: `/patches/${filename}`,
 		};
 	});
-	const catalog: CatalogArtifact = { bundles, store: source.store };
+	const activeApps = new Set(
+		bundles.flatMap((bundle) => Object.keys(bundle.appPatchCounts)),
+	);
+	const store = catalogSchema.shape.store.parse(
+		Object.fromEntries(
+			Object.entries(source.store).filter(([packageName]) =>
+				activeApps.has(packageName),
+			),
+		),
+	);
+	const catalog: CatalogArtifact = { bundles, store };
 	return { catalog, details };
 }
 

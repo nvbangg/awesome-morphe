@@ -6,9 +6,28 @@ from http import HTTPStatus
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
+from common.constants import GIT_HOSTS_PATH, REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
 from common.http import request
-from common.models import CODEBERG_REPOSITORY, GITHUB_REPOSITORY, GITLAB_REPOSITORY
+from common.models import GIT_HOSTS as HOST_CONFIG
+from common.models import GITEA_REPOSITORY, GITHUB_REPOSITORY, GITLAB_REPOSITORY
+
+GIT_HOSTS = HOST_CONFIG.validate_json(GIT_HOSTS_PATH.read_bytes())
+
+
+def get_repository_host(source: str | None) -> str | None:
+    host = REPOSITORY_HOSTS.get(source, source)
+    return host if host in GIT_HOSTS else None
+
+
+def get_repository_namespace(host: str) -> str:
+    return next((key for key, hostname in REPOSITORY_HOSTS.items() if hostname == host), host)
+
+
+def get_repository_api(source: str) -> str:
+    host = get_repository_host(source)
+    if host is None:
+        raise ValueError(f"Unsupported repository host: {source}")
+    return GIT_HOSTS[host]["api"]
 
 
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
@@ -18,49 +37,81 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
         return None, None
     if parsed_url.scheme not in ("http", "https"):
         return None, None
-    path = parsed_url.path.strip("/")
-    if parsed_url.hostname == "codeberg.org" and path.startswith(("attachments/", "avatars/")):
+    hostname = parsed_url.hostname
+    if hostname in ("api.github.com", "raw.githubusercontent.com"):
+        hostname = "github.com"
+    if hostname not in GIT_HOSTS:
         return None, None
+    api = GIT_HOSTS[hostname]["api"]
+    source = get_repository_namespace(hostname)
+    path = parsed_url.path.strip("/")
     if parsed_url.hostname == "api.github.com":
         if not path.startswith("repos/"):
             return None, None
         path = path.removeprefix("repos/")
-    if parsed_url.hostname == "codeberg.org" and path.startswith("api/"):
-        if not path.startswith("api/v1/repos/"):
+    elif api in ("github", "gitea") and path.startswith("api/"):
+        prefix = "api/v3/repos/" if api == "github" else "api/v1/repos/"
+        if not path.startswith(prefix):
             return None, None
-        path = path.removeprefix("api/v1/repos/")
-    if parsed_url.hostname in ("codeberg.org", "github.com", "raw.githubusercontent.com", "api.github.com"):
-        owner, separator, repository_path = path.partition("/")
-        repo = repository_path.split("/", 1)[0].removesuffix(".git")
-        if owner and separator and repo:
-            source = "codeberg" if parsed_url.hostname == "codeberg.org" else "github"
-            return source, f"{owner}/{repo}"
-    elif parsed_url.hostname == "gitlab.com":
+        path = path.removeprefix(prefix)
+    elif api == "gitea" and path.startswith(("attachments/", "avatars/")):
+        return None, None
+    if api == "gitlab":
         if path.startswith("api/v4/projects/"):
             project = urllib.parse.unquote(path.removeprefix("api/v4/projects/").split("/", 1)[0]).strip("/")
         else:
             project = path.split("/-/", 1)[0].removesuffix(".git")
         if "/" in project and all(project.split("/")):
-            return "gitlab", project
+            return source, project
+    else:
+        owner, separator, repository_path = path.partition("/")
+        repo = repository_path.split("/", 1)[0].removesuffix(".git")
+        if owner and separator and repo:
+            return source, f"{owner}/{repo}"
     return None, None
 
 
 def build_repo_url(source: str | None, repo: str | None) -> str | None:
-    return f"https://{REPOSITORY_HOSTS[source]}/{repo}" if source in REPOSITORY_HOSTS and repo else None
+    host = get_repository_host(source)
+    return f"https://{host}/{repo}" if host and repo else None
 
 
 def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | None:
-    if not source or not repo or not branch or not file_path:
+    host = get_repository_host(source)
+    if not host or not repo or not branch or not file_path:
         return None
-    if source == "github":
+    api = GIT_HOSTS[host]["api"]
+    if host == "github.com":
         return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
-    if source == "codeberg":
-        return f"https://codeberg.org/api/v1/repos/{repo}/raw/{file_path}?ref={branch}"
-    if source == "gitlab":
-        encoded_repo = urllib.parse.quote(repo, safe="")
-        encoded_file = urllib.parse.quote(file_path, safe="")
-        return f"https://gitlab.com/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={branch}"
-    return None
+    if api == "github":
+        return f"https://{host}/{repo}/raw/{branch}/{file_path}"
+    if api == "gitea":
+        return f"https://{host}/api/v1/repos/{repo}/raw/{file_path}?ref={branch}"
+    encoded_repo = urllib.parse.quote(repo, safe="")
+    encoded_file = urllib.parse.quote(file_path, safe="")
+    return f"https://{host}/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={branch}"
+
+
+def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
+    host = get_repository_host(source)
+    if host is None:
+        raise ValueError(f"Unsupported repository host: {source}")
+    profile = GIT_HOSTS[host]
+    repo_url = f"https://{host}/{repo}"
+    links = {"repoUrl": repo_url}
+    if morphe_source := profile.get("source"):
+        links.update(source=morphe_source, repo=repo)
+        branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[profile["api"]]
+        target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
+        links["deepLink"] = f"https://morphe.software/add-source?{morphe_source}={target}"
+    else:
+        manifest_url = build_raw_url(source, repo, branch, "patches-bundle.json")
+        assert manifest_url is not None
+        if profile["api"] == "gitlab":
+            manifest_url = f"{repo_url}/-/raw/{branch}/patches-bundle.json"
+        links["deepLink"] = manifest_url
+    links["releasesUrl"] = f"{repo_url}/{'-/releases' if profile['api'] == 'gitlab' else 'releases'}"
+    return links
 
 
 def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
@@ -68,22 +119,26 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
     if not source or not repo:
         return {}
 
+    host = get_repository_host(source)
+    api = get_repository_api(source)
     api_url = (
         f"https://api.github.com/repos/{repo}"
-        if source == "github"
-        else f"https://codeberg.org/api/v1/repos/{repo}"
-        if source == "codeberg"
-        else f"https://gitlab.com/api/v4/projects/{urllib.parse.quote(repo, safe='')}"
+        if host == "github.com"
+        else f"https://{host}/api/v3/repos/{repo}"
+        if api == "github"
+        else f"https://{host}/api/v1/repos/{repo}"
+        if api == "gitea"
+        else f"https://{host}/api/v4/projects/{urllib.parse.quote(repo, safe='')}"
     )
 
     try:
         response = request(api_url, {"If-None-Match": etag}) if source == "github" and etag else request(api_url)
-        if source in ("github", "codeberg"):
-            validator = GITHUB_REPOSITORY if source == "github" else CODEBERG_REPOSITORY
+        if api in ("github", "gitea"):
+            validator = GITHUB_REPOSITORY if api == "github" else GITEA_REPOSITORY
             data = validator.validate_python(response.json())
             details = {
                 "id": f"{source}:{data['id']}",
-                "stars": data.get("stargazers_count" if source == "github" else "stars_count", 0),
+                "stars": data.get("stargazers_count" if api == "github" else "stars_count", 0),
                 "description": data.get("description"),
                 "avatar_url": data.get("avatar_url") or data.get("owner", {}).get("avatar_url"),
                 "full_name": data["full_name"],
@@ -96,9 +151,9 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
         response = GITLAB_REPOSITORY.validate_python(response.json())
         avatar = response.get("avatar_url") or (response.get("namespace") or {}).get("avatar_url")
         if isinstance(avatar, str) and avatar.startswith("/"):
-            avatar = urllib.parse.urljoin("https://gitlab.com/", avatar)
+            avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
         return {
-            "id": f"gitlab:{response['id']}",
+            "id": f"{source}:{response['id']}",
             "stars": response.get("star_count", 0),
             "description": response.get("description"),
             "avatar_url": avatar,

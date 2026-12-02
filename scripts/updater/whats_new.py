@@ -13,7 +13,7 @@ from common.constants import (
     WHATS_NEW_PATH,
 )
 from common.files import load_json, save_json
-from common.repositories import build_repo_url, parse_repo_url
+from common.repositories import GIT_HOSTS, get_repository_host, parse_repo_url
 from common.summary import append_step_summary
 
 WHATS_NEW_JSON_PATH = PUBLIC_DIR / "whats-new.json"
@@ -64,10 +64,13 @@ def make_url(
     bundle_repo: str | None = None,
     app: str | None = None,
     patch: str | None = None,
+    bundle_id: str | None = None,
 ) -> str:
     params = {}
     if bundle_source and bundle_repo:
         params[bundle_source] = bundle_repo
+    elif bundle_id:
+        params["bundle"] = bundle_id
     if app:
         params["app"] = app
     if patch:
@@ -99,12 +102,10 @@ def extract_bundle_metadata(
     bundle_order = {}
 
     for bundle in bundles:
-        source = bundle["source"]
-        repo = bundle.get("repo", "")
-        repo_url = build_repo_url(source, repo)
-        if not repo_url:
-            continue
-        bundle_names[repo_url] = bundle.get("name") or repo.split("/")[-1]
+        repo_url = bundle["repoUrl"]
+        bundle_names[repo_url] = (
+            bundle.get("name") or urllib.parse.urlsplit(repo_url).path.rstrip("/").rsplit("/", 1)[-1]
+        )
         bundle_order[bundle["id"]] = bundle["hotRank"]
 
     return bundle_names, bundle_order
@@ -199,6 +200,7 @@ def generate_markdown(
     app_metadata: dict,
     bundle_names: dict,
     app_patch_counts: dict[str, int],
+    bundle_ids: dict[str, str],
 ) -> str:
     known_patches_by_app: dict[str, set[str]] = {}
     for bundle in old_history.values():
@@ -257,7 +259,9 @@ def generate_markdown(
             display_name = bundle_names.get(repo_url) or repo_path.split("/")[-1]
             owner = repo_path.split("/")[0]
             owner_suffix = f" (by {owner})" if should_show_bundle_owner(display_name, owner) else ""
-            bundle_url = make_url(source, repo_path)
+            host = get_repository_host(source)
+            morphe_source = GIT_HOSTS[host].get("source") if host else None
+            bundle_url = make_url(morphe_source, repo_path, bundle_id=bundle_ids[repo_url])
             bundle_lines.append(f"+ 📦 (✨New) [{display_name}]({bundle_url}){owner_suffix}")
         remaining_count = len(bundle_lines) - NEW_ENTRY_LIMIT
         if remaining_count > 0:
@@ -339,7 +343,7 @@ def generate(
         repo_url: {package_name: sorted(patches) for package_name, patches in sorted(bundle_apps.items())}
         for repo_url, bundle_apps in current_bundles.items()
     }
-    bundle_urls = {bundle["id"]: build_repo_url(bundle["source"], bundle["repo"]) for bundle in bundles}
+    bundle_urls = {bundle["id"]: bundle["repoUrl"] for bundle in bundles}
     app_patch_counts = count_app_patches(new_bundles)
     json_diff = build_json_diff(
         old_history,
@@ -364,13 +368,14 @@ def generate(
         append_step_summary(f"## 🆕 What's New:\n\n- {warning_message}")
         return old_history
 
-    json_diff = {bundle_urls[repo_id]: diff for repo_id, diff in json_diff.items()}
+    url_diff = {bundle_urls[repo_id]: diff for repo_id, diff in json_diff.items()}
     if markdown_str := generate_markdown(
-        json_diff,
+        url_diff,
         old_history,
         app_metadata,
         bundle_names,
         app_patch_counts,
+        {url: repo_id for repo_id, url in bundle_urls.items()},
     ):
         WHATS_NEW_PATH.parent.mkdir(parents=True, exist_ok=True)
         WHATS_NEW_PATH.write_text(markdown_str + "\n", encoding="utf-8")
@@ -380,7 +385,13 @@ def generate(
         print(f"[-] {info_message}")
         append_step_summary(f"## 🆕 What's New:\n\n- {info_message}")
 
-    whats_new_data.insert(0, {"date": today_str, "bundles": json_diff})
+    whats_new_data.insert(
+        0,
+        {
+            "date": today_str,
+            "bundles": {repo_id: {"repoUrl": bundle_urls[repo_id], **diff} for repo_id, diff in json_diff.items()},
+        },
+    )
     save_json(WHATS_NEW_JSON_PATH, whats_new_data[:WHATS_NEW_MAX_ENTRIES])
     print(f"Updated {WHATS_NEW_JSON_PATH.name}")
 

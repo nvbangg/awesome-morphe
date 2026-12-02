@@ -144,7 +144,7 @@ def test_group_is_saved_before_update_and_daily_marker_preserves_new_state(pipel
     new_hashes = {"github:1": {"app": "new-hash"}}
     new_history = {"github:1": {"app": ["New patch"]}}
 
-    def update(daily):
+    def update(_daily):
         state = load_json(sync.STATE_PATH)
         assert state["nextRepoGroup"] == 1
         state.update(appHashes=new_hashes, history=new_history)

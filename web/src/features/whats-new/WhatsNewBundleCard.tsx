@@ -1,34 +1,32 @@
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepositoryIcon } from "@/components/common/icons/RepositoryIcon";
-import { getAppMeta, getRepositorySource } from "@/features/catalog/helpers";
+import { getAppMeta } from "@/features/catalog/helpers";
 import type { ActiveData } from "@/features/catalog/types";
 import type { WhatsNewBundleChange } from "@/features/whats-new/schema";
 import { WhatsNewAppCard } from "./WhatsNewAppCard";
 
 interface WhatsNewBundleCardProps {
-	repo: string;
+	bundleId: string;
 	bundleData: WhatsNewBundleChange;
 	activeData: ActiveData | null;
-	onBundleClick: (bundleKey: string) => void;
+	onBundleClick: (bundleId: string) => void;
 	onAppClick: (packageName: string) => void;
 	onPatchClick: (packageName: string, patchName: string) => void;
 }
 
 export function WhatsNewBundleCard({
-	repo,
+	bundleId,
 	bundleData,
 	activeData,
 	onBundleClick,
 	onAppClick,
 	onPatchClick,
 }: WhatsNewBundleCardProps) {
-	const repositoryUrl = new URL(repo);
-	const repositoryPath = repositoryUrl.pathname.slice(1);
-	const source = getRepositorySource(repositoryUrl.hostname);
-	if (!source) return null;
-	const fullBundleKey = `${source}:${repositoryPath}`;
-	const bundle = activeData?.bundleMap[fullBundleKey.toLowerCase()];
+	const bundle = activeData?.bundleMap[bundleId];
+	const repoUrl = bundle?.repoUrl ?? bundleData.repoUrl;
+	const repositoryPath = new URL(repoUrl).pathname.slice(1);
+	const source = bundle?.source;
 	if (activeData && !bundle) return null;
 
 	const displayName =
@@ -47,7 +45,7 @@ export function WhatsNewBundleCard({
 		<div className="border border-divider rounded-2xl overflow-hidden shadow-2xs bg-background">
 			<button
 				type="button"
-				onClick={() => onBundleClick(fullBundleKey)}
+				onClick={() => onBundleClick(bundleId)}
 				className="w-full flex items-center justify-between gap-3 p-3 bg-primary/5 dark:bg-primary/10 border-b border-primary/10 dark:border-primary/20 text-left outline-none transition-colors group cursor-pointer"
 				title="Open bundle details"
 			>
@@ -59,8 +57,12 @@ export function WhatsNewBundleCard({
 							{isBundleNew && <Badge variant="new" />}
 						</div>
 						<span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary dark:text-secondary truncate">
-							<RepositoryIcon source={source} className="size-3.5 shrink-0" />
-							<span className="truncate">{repositoryPath}</span>
+							{source && (
+								<RepositoryIcon source={source} className="size-3.5 shrink-0" />
+							)}
+							<span className="truncate">
+								{source ? repositoryPath : repoUrl.replace(/^https?:\/\//, "")}
+							</span>
 						</span>
 					</div>
 				</div>

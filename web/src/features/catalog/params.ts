@@ -5,8 +5,8 @@ import {
 	parseAsStringLiteral,
 	useQueryStates,
 } from "nuqs";
-
 import type { RepositorySource } from "@/constants";
+import type { Bundle } from "./types";
 
 const APP_SORT_PARSER = parseAsStringLiteral([
 	"default",
@@ -31,6 +31,7 @@ const BUNDLE_CATEGORY_PARSER = parseAsStringLiteral([
 	"unofficial",
 ]).withDefault("all");
 const catalogParsers = {
+	bundle: parseAsString.withDefault(""),
 	app: parseAsString.withDefault(""),
 	github: parseAsString.withDefault(""),
 	gitlab: parseAsString.withDefault(""),
@@ -42,12 +43,14 @@ const serializeCatalogParams = createSerializer(catalogParsers);
 
 export type CatalogTab = "apps" | "bundles" | "whats-new";
 
-export function getBundleParams(bundleKey: string) {
-	const [source, repo] = bundleKey.split(":");
+export function getBundleParams(
+	bundle: Pick<Bundle, "id" | "source" | "repo">,
+) {
 	return {
-		github: source === "github" ? repo : "",
-		gitlab: source === "gitlab" ? repo : "",
-		codeberg: source === "codeberg" ? repo : "",
+		bundle: bundle.source && bundle.repo ? "" : bundle.id,
+		github: bundle.source === "github" ? (bundle.repo ?? "") : "",
+		gitlab: bundle.source === "gitlab" ? (bundle.repo ?? "") : "",
+		codeberg: bundle.source === "codeberg" ? (bundle.repo ?? "") : "",
 		app: "",
 		patch: "",
 	};
@@ -68,13 +71,14 @@ export function useCatalogParams() {
 export function setTestBundle(
 	repository?: { source: RepositorySource; repoName: string } | null,
 ) {
-	const target = repository
-		? `${repository.source}:${repository.repoName}`
-		: "";
 	const href = serializeCatalogParams(
 		`${window.location.pathname}${window.location.search}${window.location.hash}`,
 		{
-			...getBundleParams(target),
+			...getBundleParams({
+				id: "",
+				source: repository?.source,
+				repo: repository?.repoName,
+			}),
 			"test-bundle": repository === null ? null : "",
 		},
 	).replace(/([?&]test-bundle)=(?=&|#|$)/, "$1");

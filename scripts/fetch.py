@@ -1,6 +1,7 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import contextlib
+import hashlib
 import io
 import json
 import re
@@ -33,9 +34,12 @@ from common.http import request
 from common.images import normalize_image_url
 from common.models import BUNDLE_MANIFEST, DISCOVERY, REPOSITORIES, UPDATE_STATE
 from common.repositories import (
+    GIT_HOSTS,
     build_raw_url,
     build_repo_url,
     fetch_repo_details,
+    get_repository_api,
+    get_repository_namespace,
     parse_repo_url,
 )
 from common.summary import append_step_summary, format_summary_section
@@ -175,7 +179,7 @@ class BranchFetchResult:
 
 def get_remote_file_hash(url: str, source: str, fallback: str | None = None) -> str:
     response = request(url, HASH_REQUEST_HEADERS, "HEAD")
-    header_name = "ETag" if source == "github" else "x-gitlab-content-sha256"
+    header_name = "ETag" if get_repository_api(source) == "github" else "x-gitlab-content-sha256"
     if remote_hash := response.headers.get(header_name):
         return remote_hash.removeprefix("W/").strip('"')
     if fallback is not None:
@@ -191,7 +195,7 @@ def get_conditional_file(url: str, current_sha: str | None) -> tuple[str, bytes 
         response = request(url, headers)
         remote_hash = response.headers.get("ETag")
         if not remote_hash:
-            raise ValueError("Missing `ETag` header")
+            remote_hash = hashlib.sha256(response.content).hexdigest()
         return remote_hash.removeprefix("W/").strip('"'), response.content
     except httpx2.HTTPStatusError as error:
         if error.response.status_code == HTTPStatus.NOT_MODIFIED and current_sha:
@@ -229,7 +233,7 @@ def process_repo_branch(
         return failed("Metadata hash is unavailable", "metadata", True)
     bundle_content = None
     try:
-        if source in ("github", "codeberg"):
+        if get_repository_api(source) in ("github", "gitea"):
             remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha if has_local_bundle else None)
         else:
             remote_sha = get_remote_file_hash(bundle_url, source)
@@ -272,14 +276,15 @@ def process_repo_branch(
         parsed_url = urllib.parse.urlsplit(mpp_url)
         project_match = (
             re.match(r"/(?:api/v4/projects|-/project)/(\d+)/", parsed_url.path)
-            if parsed_url.hostname == "gitlab.com"
+            if GIT_HOSTS.get(parsed_url.hostname or "", {}).get("api") == "gitlab"
             else None
         )
         mpp_source, mpp_repo = parse_repo_url(mpp_url)
         repository_details = repository_details or RepositoryDetails()
         download_repo_id = None
         if project_match:
-            download_repo_id = f"gitlab:{project_match[1]}"
+            download_source = get_repository_namespace(parsed_url.hostname or "")
+            download_repo_id = f"{download_source}:{project_match[1]}"
         elif mpp_source and mpp_repo and (mpp_source != source or mpp_repo.lower() != repo.lower()):
             download_repo_url = build_repo_url(mpp_source, mpp_repo)
             assert download_repo_url is not None
@@ -410,7 +415,7 @@ def process_image(source: str, repo: str, current_image: str | None) -> tuple[st
     repo_url = build_repo_url(source, repo)
     try:
         image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
-        if source == "codeberg" and image_url:
+        if get_repository_api(source) == "gitea" and image_url:
             remote_sha, _ = get_conditional_file(image_url, current_image)
         else:
             remote_sha = get_remote_file_hash(image_url, source, "exists") if image_url else None

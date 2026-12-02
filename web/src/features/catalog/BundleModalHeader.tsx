@@ -1,4 +1,4 @@
-import { AddToMorpheButton } from "@/components/common/ActionButtons";
+import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { CloseButton, ModalHeader } from "@/components/common/CustomModal";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
@@ -24,7 +24,7 @@ export function BundleModalHeader({ bundleMeta }: BundleModalHeaderProps) {
 							{isNew(bundleMeta.firstSeen) && <Badge variant="new" />}
 							{bundleMeta.isPreRelease && <Badge variant="prerelease" />}
 							{bundleMeta.isArchived && <Badge variant="archived" />}
-							{bundleMeta.isUnofficial && <Badge variant="unofficial" />}
+							{!bundleMeta.isOfficial && <Badge variant="unofficial" />}
 							{bundleMeta.stars > 0 && (
 								<Badge variant="stars" value={bundleMeta.stars} />
 							)}
@@ -42,11 +42,9 @@ export function BundleModalHeader({ bundleMeta }: BundleModalHeaderProps) {
 					<Badge
 						variant="updated"
 						value={bundleMeta.updatedAt}
-						href={bundleMeta.changelogUrl}
+						href={bundleMeta.releasesUrl}
 					/>
-					{bundleMeta.deepLink && (
-						<AddToMorpheButton deepLink={bundleMeta.deepLink} />
-					)}
+					<BundleSourceButton deepLink={bundleMeta.deepLink} />
 					<CloseButton />
 				</div>
 
@@ -65,14 +63,12 @@ export function BundleModalHeader({ bundleMeta }: BundleModalHeaderProps) {
 				<Badge
 					variant="updated"
 					value={bundleMeta.updatedAt}
-					href={bundleMeta.changelogUrl}
+					href={bundleMeta.releasesUrl}
 				/>
-				{bundleMeta.deepLink && (
-					<AddToMorpheButton
-						deepLink={bundleMeta.deepLink}
-						className="shrink-0"
-					/>
-				)}
+				<BundleSourceButton
+					deepLink={bundleMeta.deepLink}
+					className="shrink-0"
+				/>
 			</div>
 		</ModalHeader>
 	);

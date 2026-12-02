@@ -19,7 +19,7 @@ from common.constants import (
 )
 from common.files import load_json
 from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch, PatchVersion
-from common.repositories import build_repo_url
+from common.repositories import build_raw_url, build_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
@@ -229,6 +229,10 @@ def process(
         use_dev = bool(dev_patches and (not main_patches or dev_timestamp > main_timestamp))
         source_entry["isPreRelease"] = not bool(main_patches)
         source_entry["updatedAt"] = dev_timestamp if use_dev else main_timestamp
+        chosen_bundle = (dev_bundle if use_dev else main_bundle) or {}
+        version = chosen_bundle.get("version")
+        source_entry["version"] = version if isinstance(version, str) else ""
+        source_entry["changelogUrl"] = build_raw_url(source, repo, "dev" if use_dev else "main", "CHANGELOG.md")
         chosen_patches = (dev_patches if use_dev else main_patches) or []
         chosen_raw_patches = dev_raw if use_dev else main_raw
         discovered_names = dev_names if use_dev else main_names

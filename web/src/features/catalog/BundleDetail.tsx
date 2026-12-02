@@ -11,7 +11,7 @@ import { BundleAppGroup } from "./BundleAppGroup";
 import { BundleModalHeader } from "./BundleModalHeader";
 
 interface BundleDetailProps {
-	bundleKey: string;
+	bundleId: string;
 	activeData: ActiveData;
 	searchQuery: string;
 	onSearchChange: (searchValue: string) => void;
@@ -19,7 +19,7 @@ interface BundleDetailProps {
 }
 
 export function BundleDetail({
-	bundleKey,
+	bundleId,
 	activeData,
 	searchQuery,
 	onSearchChange,
@@ -27,7 +27,7 @@ export function BundleDetail({
 }: BundleDetailProps) {
 	const { copiedText, copyToClipboard } = useCopy();
 
-	const bundleMeta = activeData.bundleMap[bundleKey.toLowerCase()];
+	const bundleMeta = activeData.bundleMap[bundleId];
 	const bundles = useMemo(() => [bundleMeta], [bundleMeta]);
 	const [result] = useBundlePatches(bundles);
 
@@ -35,12 +35,12 @@ export function BundleDetail({
 		() =>
 			getBundleAppGroups(
 				activeData,
-				bundleKey,
+				bundleId,
 				searchQuery,
 				result.data ?? [],
 				isWhatsNew,
 			),
-		[bundleKey, activeData, searchQuery, result.data, isWhatsNew],
+		[bundleId, activeData, searchQuery, result.data, isWhatsNew],
 	);
 
 	const appKeys = appGroups.map((group) => group.packageName);

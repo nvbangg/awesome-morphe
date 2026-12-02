@@ -1,9 +1,9 @@
-from typing import Annotated, NotRequired, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
 
 NonEmptyString = Annotated[str, Field(min_length=1)]
-RepositoryId = Annotated[str, Field(pattern=r"^(github|gitlab|codeberg):[1-9]\d*$")]
+RepositoryId = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:[.-][a-z0-9]+)*:[1-9]\d*$")]
 
 
 @with_config(strict=True, extra="allow")
@@ -45,6 +45,12 @@ class Patch(TypedDict):
 @with_config(strict=True)
 class PatchList(TypedDict):
     patches: list[OnErrorOmit[Patch]]
+
+
+@with_config(strict=True)
+class GitHost(TypedDict):
+    api: Literal["github", "gitlab", "gitea"]
+    source: NotRequired[Literal["github", "gitlab", "codeberg"]]
 
 
 @with_config(strict=True, extra="allow")
@@ -130,7 +136,7 @@ class GitHubRepository(TypedDict):
 
 
 @with_config(strict=True)
-class CodebergRepository(TypedDict):
+class GiteaRepository(TypedDict):
     id: int
     full_name: NonEmptyString
     stars_count: NotRequired[int]
@@ -153,6 +159,7 @@ class GitLabRepository(TypedDict):
 
 BUNDLE_MANIFEST = TypeAdapter(BundleManifest)
 PATCH_LIST = TypeAdapter(PatchList)
+GIT_HOSTS = TypeAdapter(dict[Annotated[str, Field(pattern=r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")], GitHost])
 SOURCES = TypeAdapter(dict[str, SourceConfig])
 PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
@@ -161,5 +168,5 @@ REPOSITORIES = TypeAdapter(dict[RepositoryId, RepositoryState])
 DISCOVERY = TypeAdapter(DiscoveryState)
 UPDATE_STATE = TypeAdapter(UpdateState)
 GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
-CODEBERG_REPOSITORY = TypeAdapter(CodebergRepository)
+GITEA_REPOSITORY = TypeAdapter(GiteaRepository)
 GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)

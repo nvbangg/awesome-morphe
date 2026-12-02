@@ -10,7 +10,7 @@ interface BundleGridProps {
 	sortOrder: string;
 	selectedCategory?: string;
 	globalSearch: string;
-	onBundleClick: (bundleKey: string) => void;
+	onBundleClick: (bundleId: string) => void;
 }
 
 export function BundleGrid({
@@ -43,7 +43,7 @@ export function BundleGrid({
 		<CardGrid hasMore={hasMore} loadMoreRef={loadMoreRef}>
 			{visibleItems.map((bundleItem) => (
 				<BundleCard
-					key={bundleItem.key}
+					key={bundleItem.id}
 					bundleItem={bundleItem}
 					onClick={onBundleClick}
 				/>

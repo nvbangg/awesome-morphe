@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AddToMorpheButton } from "@/components/common/ActionButtons";
+import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { ExpandChevron } from "@/components/common/ExpandChevron";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
@@ -13,7 +13,7 @@ interface AppBundleGroupProps {
 	group: BundleGroupData;
 	displayPackage: string | null;
 	isExpanded: boolean;
-	toggleBundleGroup: (bundleKey: string) => void;
+	toggleBundleGroup: (bundleId: string) => void;
 	copiedText: string | null;
 	copyToClipboard: (text: string, key?: string) => void;
 	isAppNew?: boolean;
@@ -37,7 +37,7 @@ export function AppBundleGroup({
 	const showBundleNewBadge =
 		!isAppNew &&
 		Boolean(
-			displayPackage && isNew(group.bundleMeta.appFirstSeen?.[displayPackage]),
+			displayPackage && isNew(group.bundleMeta.appFirstSeen[displayPackage]),
 		);
 	const showBundlePreReleaseBadge = !isAppPreRelease && isBundleRowPreRelease;
 	const hidePatchPreReleaseBadge = isAppPreRelease || isBundleRowPreRelease;
@@ -54,7 +54,7 @@ export function AppBundleGroup({
 			className="relative z-20"
 			variant="updated"
 			value={updatedAt}
-			href={group.bundleMeta.changelogUrl}
+			href={group.bundleMeta.releasesUrl}
 		/>
 	);
 
@@ -67,7 +67,7 @@ export function AppBundleGroup({
 					type="button"
 					aria-label={group.bundleMeta.name}
 					aria-expanded={isExpanded}
-					onClick={() => toggleBundleGroup(group.bundleKey)}
+					onClick={() => toggleBundleGroup(group.bundleId)}
 					className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 				/>
 				<div className="flex items-center justify-between gap-3 w-full">
@@ -81,7 +81,7 @@ export function AppBundleGroup({
 							{showBundleNewBadge && <Badge variant="new" />}
 							{showBundlePreReleaseBadge && <Badge variant="prerelease" />}
 							{group.bundleMeta.isArchived && <Badge variant="archived" />}
-							{group.bundleMeta.isUnofficial && <Badge variant="unofficial" />}
+							{!group.bundleMeta.isOfficial && <Badge variant="unofficial" />}
 							{group.bundleMeta.stars > 0 && (
 								<Badge variant="stars" value={group.bundleMeta.stars} />
 							)}
@@ -96,22 +96,15 @@ export function AppBundleGroup({
 					</div>
 
 					<div className="flex items-center gap-2 shrink-0">
-						{group.bundleMeta.deepLink ? (
-							<div className="hidden sm:flex items-center gap-2">
-								{patchBadge}
-								{dateBadge}
-								<AddToMorpheButton
-									className="relative z-20"
-									deepLink={group.bundleMeta.deepLink}
-									size="sm"
-								/>
-							</div>
-						) : (
-							<>
-								{patchBadge}
-								{dateBadge}
-							</>
-						)}
+						<div className="hidden sm:flex items-center gap-2">
+							{patchBadge}
+							{dateBadge}
+							<BundleSourceButton
+								className="relative z-20"
+								deepLink={group.bundleMeta.deepLink}
+								size="sm"
+							/>
+						</div>
 						<ExpandChevron
 							isExpanded={isExpanded}
 							className="hidden sm:inline-flex"
@@ -119,19 +112,17 @@ export function AppBundleGroup({
 					</div>
 				</div>
 
-				{group.bundleMeta.deepLink && (
-					<div className="sm:hidden flex items-center justify-between gap-2 pt-1">
-						<div className="flex items-center gap-1.5 flex-wrap min-w-0">
-							{patchBadge}
-							{dateBadge}
-						</div>
-						<AddToMorpheButton
-							className="relative z-20"
-							deepLink={group.bundleMeta.deepLink}
-							size="sm"
-						/>
+				<div className="sm:hidden flex items-center justify-between gap-2 pt-1">
+					<div className="flex items-center gap-1.5 flex-wrap min-w-0">
+						{patchBadge}
+						{dateBadge}
 					</div>
-				)}
+					<BundleSourceButton
+						className="relative z-20"
+						deepLink={group.bundleMeta.deepLink}
+						size="sm"
+					/>
+				</div>
 			</div>
 
 			{isExpanded && (

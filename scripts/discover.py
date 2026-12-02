@@ -2,9 +2,10 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
-from common.constants import CUSTOM_JSON_PATH, DISCOVERY_JSON_PATH, REPOSITORY_HOSTS
+from common.constants import CUSTOM_JSON_PATH, DISCOVERY_JSON_PATH
 from common.files import load_json, save_json
 from common.models import DISCOVERY, SOURCES
+from common.repositories import GIT_HOSTS
 from common.summary import append_step_summary, format_summary_section
 from discovery import (
     jman,
@@ -43,7 +44,7 @@ def run() -> None:
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
-        if owner_base.removeprefix("https://") in REPOSITORY_HOSTS.values() and owner:
+        if owner_base.removeprefix("https://") in GIT_HOSTS and owner:
             owner_rules[owner_url] = config.get("enabled") is False
             continue
         repositories[url] = {

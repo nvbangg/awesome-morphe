@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PACKAGE_UNIVERSAL } from "../src/constants";
-import { buildBundleUrls } from "../src/features/catalog/helpers";
+import { buildMorpheDeepLink } from "../src/features/catalog/helpers";
 import { buildCatalog, buildPatchRows } from "../src/features/catalog/model";
 import {
 	bundleDetailsSchema,
@@ -17,8 +17,8 @@ import {
 	ALPHA_PACKAGE,
 	artifacts,
 	BETA_PACKAGE,
-	COMMUNITY_KEY,
-	CORE_KEY,
+	COMMUNITY_ID,
+	CORE_ID,
 	catalog,
 	TEST_TIMESTAMP,
 } from "./catalog";
@@ -57,7 +57,7 @@ describe("catalog rules", () => {
 				?.patchCount,
 		).toBe(1);
 		const rows = getRows(data);
-		expect(rows.filter((row) => row.bundleKey === CORE_KEY)).toHaveLength(4);
+		expect(rows.filter((row) => row.bundleId === CORE_ID)).toHaveLength(4);
 		expect(
 			rows.find((patch) => patch.patchName === "Playback options")?.versions,
 		).toEqual([{ version: "2.0", isExperimental: false }]);
@@ -65,6 +65,44 @@ describe("catalog rules", () => {
 			rows.find((patch) => patch.patchName === "Theme controls")
 				?.isPatchPreRelease,
 		).toBe(true);
+	});
+
+	it("merges repeated package compatibility and versions into one patch row", () => {
+		const data = buildCatalog(catalog);
+		const details = bundleDetailsSchema.parse({
+			patches: [{ name: "Patch", compatiblePackagesKey: 0 }],
+			compatibilities: [
+				[
+					{
+						packageName: ALPHA_PACKAGE,
+						targets: [{ version: "1.0", isExperimental: true }],
+					},
+					{
+						packageName: ALPHA_PACKAGE,
+						targets: [
+							{ version: "1.0" },
+							{ version: "2.0" },
+							{ version: null },
+						],
+					},
+					{ packageName: BETA_PACKAGE },
+					{ packageName: BETA_PACKAGE },
+				],
+			],
+		});
+		const original = structuredClone(details);
+		const rows = buildPatchRows(data.bundleMap[CORE_ID], details);
+		expect(rows).toHaveLength(2);
+		expect(
+			rows.find((row) => row.packageName === ALPHA_PACKAGE)?.versions,
+		).toEqual([
+			{ version: "2.0", isExperimental: false },
+			{ version: "1.0", isExperimental: false },
+		]);
+		expect(
+			rows.find((row) => row.packageName === BETA_PACKAGE)?.versions,
+		).toEqual([]);
+		expect(details).toEqual(original);
 	});
 
 	it.each([undefined, null, {}])(
@@ -123,8 +161,8 @@ describe("catalog rules", () => {
 				"GROUP COMMUNITY",
 				"default",
 				"unofficial",
-			).map((bundle) => bundle.key),
-		).toEqual([COMMUNITY_KEY]);
+			).map((bundle) => bundle.id),
+		).toEqual([COMMUNITY_ID]);
 	});
 
 	it("preserves default ranking, explicit sort order and universal-last placement", () => {
@@ -137,13 +175,13 @@ describe("catalog rules", () => {
 		expect(
 			getAppItems(data.appItems, "", "patches").map((app) => app.packageName),
 		).toEqual([ALPHA_PACKAGE, BETA_PACKAGE, PACKAGE_UNIVERSAL]);
-		expect(getBundleItems(data.bundles).map((bundle) => bundle.key)).toEqual([
-			CORE_KEY,
-			COMMUNITY_KEY,
+		expect(getBundleItems(data.bundles).map((bundle) => bundle.id)).toEqual([
+			CORE_ID,
+			COMMUNITY_ID,
 		]);
 		expect(
-			getBundleItems(data.bundles, "", "stars").map((bundle) => bundle.key),
-		).toEqual([COMMUNITY_KEY, CORE_KEY]);
+			getBundleItems(data.bundles, "", "stars").map((bundle) => bundle.id),
+		).toEqual([COMMUNITY_ID, CORE_ID]);
 	});
 
 	it("groups patches in both directions and searches options without losing totals", () => {
@@ -162,7 +200,7 @@ describe("catalog rules", () => {
 		).toEqual(["Playback options", "Remove ads"]);
 		expect(groups).toHaveLength(1);
 		expect(groups[0]).toMatchObject({
-			bundleKey: CORE_KEY.toLowerCase(),
+			bundleId: CORE_ID,
 			totalPatchCount: 2,
 		});
 		expect(groups[0].patches.map((patch) => patch.patchName)).toEqual([
@@ -171,21 +209,19 @@ describe("catalog rules", () => {
 		expect(
 			getBundleAppGroups(
 				data,
-				CORE_KEY,
+				CORE_ID,
 				"",
-				rows.filter((row) => row.bundleKey === CORE_KEY),
+				rows.filter((row) => row.bundleId === CORE_ID),
 			).map((group) => group.packageName),
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
 	});
 });
 
 it.each([false, true])(
-	"builds Codeberg repo, release and Add URLs for prerelease=%s",
+	"builds the Codeberg preview Add URL for prerelease=%s",
 	(isPreRelease) => {
-		expect(buildBundleUrls("codeberg", "owner/patches", isPreRelease)).toEqual({
-			repoUrl: "https://codeberg.org/owner/patches",
-			changelogUrl: "https://codeberg.org/owner/patches/releases",
-			deepLink: `https://morphe.software/add-source?codeberg=owner/patches${isPreRelease ? "/src/branch/dev" : ""}`,
-		});
+		expect(buildMorpheDeepLink("codeberg", "owner/patches", isPreRelease)).toBe(
+			`https://morphe.software/add-source?codeberg=owner/patches${isPreRelease ? "/src/branch/dev" : ""}`,
+		);
 	},
 );

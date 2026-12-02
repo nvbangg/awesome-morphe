@@ -43,16 +43,16 @@ export function AppDetail({
 		isWhatsNew,
 	);
 
-	const bundleKeys = bundleGroups.map((group) => group.bundleKey);
+	const bundleIds = bundleGroups.map((group) => group.bundleId);
 
 	const { expandedKeys, toggleKey: toggleBundleGroup } = useExpandedKeys(
 		true,
-		bundleKeys,
+		bundleIds,
 		searchQuery,
 	);
 
 	const resultMap = new Map(
-		bundles.map((bundle, index) => [bundle.key.toLowerCase(), results[index]]),
+		bundles.map((bundle, index) => [bundle.id, results[index]]),
 	);
 
 	return (
@@ -84,11 +84,11 @@ export function AppDetail({
 						</div>
 					) : (
 						bundleGroups.map((group) => {
-							const isExpanded = expandedKeys.has(group.bundleKey);
-							const result = resultMap.get(group.bundleKey);
+							const isExpanded = expandedKeys.has(group.bundleId);
+							const result = resultMap.get(group.bundleId);
 							return (
 								<AppBundleGroup
-									key={group.bundleKey}
+									key={group.bundleId}
 									group={group}
 									displayPackage={packageName}
 									isExpanded={isExpanded}

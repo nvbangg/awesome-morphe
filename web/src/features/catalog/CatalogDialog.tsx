@@ -16,29 +16,44 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 	const [params, setParams] = useCatalogParams();
 	const app =
 		data && Object.hasOwn(data.appBundlesMap, params.app) ? params.app : "";
-	const bundleKey = params.github
-		? `github:${params.github}`
+	const source = params.github
+		? "github"
 		: params.gitlab
-			? `gitlab:${params.gitlab}`
+			? "gitlab"
 			: params.codeberg
-				? `codeberg:${params.codeberg}`
-				: "";
-	const bundle =
-		data && Object.hasOwn(data.bundleMap, bundleKey.toLowerCase())
-			? bundleKey
-			: "";
+				? "codeberg"
+				: undefined;
+	const repo = params.github || params.gitlab || params.codeberg;
+	const selected =
+		data &&
+		(params.bundle
+			? data.bundleMap[params.bundle]
+			: data.bundles.find(
+					(bundle) =>
+						bundle.source === source &&
+						bundle.repo?.toLowerCase() === repo.toLowerCase(),
+				));
+	const bundle = selected?.id ?? "";
+
 	const close = () =>
-		setParams({ app: "", github: "", gitlab: "", codeberg: "", patch: "" });
+		setParams({
+			bundle: "",
+			app: "",
+			github: "",
+			gitlab: "",
+			codeberg: "",
+			patch: "",
+		});
 	if (!data || params["test-bundle"] !== null) return null;
 	return (
 		<CustomModal
 			focusPopup
-			isOpen={Boolean(params.app || bundleKey)}
+			isOpen={Boolean(params.app || params.bundle || repo)}
 			onClose={close}
 			label={
 				app
 					? (data.namesMap[app]?.name ?? app)
-					: (data.bundleMap[bundle.toLowerCase()]?.name ?? "Details")
+					: (data.bundleMap[bundle]?.name ?? "Details")
 			}
 		>
 			{app ? (
@@ -53,7 +68,7 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 			) : bundle ? (
 				<BundleDetail
 					key={bundle}
-					bundleKey={bundle}
+					bundleId={bundle}
 					activeData={data}
 					searchQuery={params.patch}
 					onSearchChange={(patch) => setParams({ patch })}
