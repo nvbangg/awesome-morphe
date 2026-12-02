@@ -54,7 +54,7 @@ FETCH_ERROR_SECTIONS = {
     "image": "Bundle image",
 }
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
-REPO_GROUPS = 2
+REPO_GROUPS = 3
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
