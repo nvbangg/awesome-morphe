@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.6",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "Ambient mode",
@@ -30,8 +30,121 @@
       "options": []
     },
     {
+      "name": "Bypass country withheld restrictions",
+      "description": "Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.46.1-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "apiRelayUrl",
+          "title": "Serverless API relay URL (no VPN)",
+          "description": "HTTPS relay URL (e.g. AWS Lambda Function URL / Deno Deploy) to route api.x.com without any VPN or proxy. Set to NONE to disable.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "https://6bxpcgnmpqgtwnixgtj2rynzj40emqjq.lambda-url.us-east-1.on.aws",
+          "values": null
+        },
+        {
+          "key": "proxyType",
+          "title": "In-app proxy type",
+          "description": "Routes X API requests through an in-app proxy without toggling a system VPN.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "NONE",
+          "values": {
+            "Disabled (use fallback relay only)": "NONE",
+            "SOCKS5 proxy": "SOCKS",
+            "HTTP CONNECT proxy": "HTTP"
+          }
+        },
+        {
+          "key": "proxyHost",
+          "title": "Proxy host",
+          "description": "Hostname or IP of your SOCKS5/HTTP proxy (e.g. 127.0.0.1 or proxy.example.com).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "proxyPort",
+          "title": "Proxy port",
+          "description": "Port of your SOCKS5/HTTP proxy.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 1080,
+          "values": null
+        },
+        {
+          "key": "proxyUsername",
+          "title": "Proxy username (optional)",
+          "description": "Username if your proxy requires authentication.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "proxyPassword",
+          "title": "Proxy password (optional)",
+          "description": "Password if your proxy requires authentication.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "proxyApiOnly",
+          "title": "Proxy X API domains only",
+          "description": "When enabled, only api.x.com / x.com traffic uses the proxy; media (twimg.com) loads directly.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "tombstoneFallback",
+          "title": "Fallback relay for withheld tweets",
+          "description": "When X returns a withheld TweetTombstone without a proxy, fetch the post text via a fallback API.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "fallbackApiBaseUrl",
+          "title": "Fallback API base URL",
+          "description": "FxTwitter-compatible endpoint used when a tweet is withheld in your region.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "https://api.fxtwitter.com",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Follow device rotation",
-      "description": "Swipe-up fullscreen enters the landscape that matches how the phone is held: with the right side of the phone down, the video goes into reverse landscape. Works together with \"Swipe to fullscreen\".",
+      "description": "Fullscreen landscape follows how the phone is held: with the right side of the phone down the video enters reverse landscape, and flipping the phone 180 degrees in fullscreen flips the video with it, both ways. Works together with \"Swipe to fullscreen\".",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -61,7 +174,26 @@
       "description": "Stops Google Maps from requesting a promoted (Live Update) notification, so the navigation notification is posted as a normal ongoing one.",
       "default": false,
       "category": null,
-      "compatiblePackages": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.44.06.1006895251",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     },
     {
