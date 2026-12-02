@@ -13,9 +13,11 @@ export function RepoLink({
 	source,
 	className = "",
 }: RepoLinkProps) {
-	if (!repo || !repoUrl) return null;
+	if (!repoUrl) return null;
 
-	const tooltipTitle = `${source === "gitlab" ? "GitLab" : source === "codeberg" ? "Codeberg" : "GitHub"} Repository`;
+	const tooltipTitle = source
+		? `${source === "gitlab" ? "GitLab" : source === "codeberg" ? "Codeberg" : "GitHub"} Repository`
+		: "Repository";
 
 	return (
 		<a
@@ -26,8 +28,12 @@ export function RepoLink({
 			className={`text-xs text-primary hover:underline font-medium dark:text-secondary inline-flex items-center gap-1.5 mt-0.5 max-w-full w-fit self-start ${className}`}
 			rel="noopener"
 		>
-			<RepositoryIcon source={source} className="size-3.5 shrink-0" />
-			<span className="break-all whitespace-normal min-w-0">{repo}</span>
+			{source && (
+				<RepositoryIcon source={source} className="size-3.5 shrink-0" />
+			)}
+			<span className="break-all whitespace-normal min-w-0">
+				{repo || repoUrl.replace(/^https?:\/\//, "")}
+			</span>
 		</a>
 	);
 }

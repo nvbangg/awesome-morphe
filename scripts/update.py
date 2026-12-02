@@ -17,7 +17,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.models import DISCOVERY, REPOSITORIES, UPDATE_STATE, RepositoryState
-from common.repositories import build_raw_url, build_repo_url
+from common.repositories import build_raw_url, build_repo_url, build_source_links
 from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
 
@@ -117,27 +117,39 @@ def build_catalog(
     final_bundles: list[dict[str, Any]] = []
     for key in sorted_keys:
         bundle = bundle_sources[key]
+        links = build_source_links(
+            key.split(":", 1)[0], bundle["repo"], "dev" if bundle.get("isPreRelease") else "main"
+        )
         ordered_bundle = {
             "id": key,
-            "source": bundle["source"],
-            "repo": bundle["repo"],
+            "repoUrl": links["repoUrl"],
             "name": bundle["name"],
             "repoDescription": html.unescape(bundle["repoDescription"]),
-            "avatarUrl": bundle["avatarUrl"],
-            "hotRank": bundle_hot_ranks[key],
-            "stars": bundle["stars"],
-            "updatedAt": bundle["updatedAt"],
-            "firstSeen": existing_bundles.get(key, {}).get("firstSeen", now_ms),
-            "appFirstSeen": bundle["appFirstSeen"],
-            "appUpdates": bundle["appUpdates"],
-            "patches": bundle["patches"],
+            "version": bundle["version"],
         }
+        if "source" in links:
+            ordered_bundle.update(source=links["source"], repo=links["repo"])
+        ordered_bundle.update(
+            deepLink=links["deepLink"],
+            avatarUrl=bundle["avatarUrl"],
+            releasesUrl=links["releasesUrl"],
+            changelogUrl=bundle["changelogUrl"],
+        )
         if key in official_repositories:
             ordered_bundle["isOfficial"] = True
-        if bundle.get("isPreRelease"):
-            ordered_bundle["isPreRelease"] = True
         if bundle.get("isArchived"):
             ordered_bundle["isArchived"] = True
+        if bundle.get("isPreRelease"):
+            ordered_bundle["isPreRelease"] = True
+        ordered_bundle.update(
+            stars=bundle["stars"],
+            hotRank=bundle_hot_ranks[key],
+            firstSeen=existing_bundles.get(key, {}).get("firstSeen", now_ms),
+            updatedAt=bundle["updatedAt"],
+            appFirstSeen=bundle["appFirstSeen"],
+            appUpdates=bundle["appUpdates"],
+            patches=bundle["patches"],
+        )
         final_bundles.append(ordered_bundle)
 
     app_prerelease: dict[str, bool] = {}
@@ -175,6 +187,9 @@ def build_catalog(
     apps_store = {}
     incomplete_apps = []
     for package_name, app_data in apps_dict.items():
+        if package_name not in app_prerelease:
+            apps_store[package_name] = app_data
+            continue
         app_data.setdefault("firstSeen", now_ms)
         name = app_data.get("name")
         icon_url = app_data.get("iconUrl")
@@ -271,13 +286,11 @@ def run(daily: bool = False) -> None:
     )
     successful_repo_count = len(local_hashes)
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
-    apps_dict = {
-        package_name: app_data
-        for package_name, app_data in apps_dict.items()
-        if package_name in active_apps or package_name == PACKAGE_UNIVERSAL
+    active_metadata = {
+        package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
     official_data = load_json(OFFICIAL_BUNDLES_PATH)
-    gplay_scrape.process(apps_dict, official_data.get("store", {}), daily)
+    gplay_scrape.process(active_metadata, official_data.get("store", {}), daily)
     catalog, current_history, incomplete_apps = build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, daily
     )

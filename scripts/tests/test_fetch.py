@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import threading
@@ -20,11 +21,10 @@ DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5
 HTTP_NOT_FOUND = 404
 
 
-@pytest.mark.parametrize("source", ("github", "codeberg"))
 class TestConditionalFile:
     @pytest.fixture(autouse=True)
-    def prepare(self, block_network, source) -> None:
-        url = build_raw_url(source, "owner/alpha", "main", "patches-bundle.json")
+    def prepare(self, block_network) -> None:
+        url = build_raw_url("github", "owner/alpha", "main", "patches-bundle.json")
         assert url is not None
         self.url = url
         self.open_url = block_network
@@ -59,10 +59,12 @@ class TestConditionalFile:
         )
         self.open_url.assert_called_once()
 
-    def test_missing_etag_is_reported(self) -> None:
+    def test_missing_etag_uses_content_hash(self) -> None:
         self.response.headers.clear()
-        with pytest.raises(ValueError, match="Missing `ETag`"):
-            bundle_fetch.get_conditional_file(self.url, None)
+        assert bundle_fetch.get_conditional_file(self.url, None) == (
+            hashlib.sha256(self.response.content).hexdigest(),
+            self.response.content,
+        )
 
 
 @pytest.mark.parametrize("failure", (None, httpx2.ConnectError("Download failed")))
@@ -1260,3 +1262,43 @@ def test_codeberg_images_use_conditional_get_without_head(status, expected, bloc
     assert request.method == "GET"
     assert str(request.url) == "https://codeberg.org/api/v1/repos/owner/alpha/raw/patches-bundle.png?ref=main"
     assert request.headers["If-None-Match"] == '"old-hash"'
+
+
+def test_self_hosted_branch_downloads_and_publishes_validated_patch_list(tmp_path):
+    source = "gitea.com"
+    repo = "owner/alpha"
+    manifest_url = build_raw_url(source, repo, "main", "patches-bundle.json")
+    patch_url = build_raw_url(source, repo, "main", "patches-list.json")
+    download_url = "https://gitea.com/owner/alpha/releases/download/v1/bundle.mpp"
+    manifest = {"version": "1.0.0", "download_url": download_url}
+    patch_list = {"version": "1.0.0", "patches": [{"name": "Patch"}]}
+    content = {
+        manifest_url: json.dumps(manifest).encode(),
+        patch_url: json.dumps(patch_list).encode(),
+        download_url: b"mpp-content",
+    }
+    with (
+        patch.multiple(bundle_fetch, BUNDLES_DIR=tmp_path / "bundles", PATCHES_DIR=tmp_path / "patches"),
+        patch.object(
+            bundle_fetch, "request", side_effect=lambda url, *args: httpx2.Response(200, content=content[url])
+        ),
+    ):
+        result = bundle_fetch.process_repo_branch(source, repo, "main", None, "gitea.com:1")
+    assert result.error_message is None
+    assert not result.needs_parse
+    assert result.new_sha == hashlib.sha256(content[manifest_url]).hexdigest()
+    assert load_json(tmp_path / "bundles/gitea.com-1-main.json") == manifest
+    assert load_json(tmp_path / "patches/gitea.com-1-main.json") == patch_list
+
+
+@pytest.mark.parametrize(
+    "api,headers,expected",
+    (
+        ("github", {"ETag": '"sha"'}, "sha"),
+        ("gitlab", {"x-gitlab-content-sha256": "sha"}, "sha"),
+    ),
+)
+def test_self_hosted_image_hash_uses_configured_api_family(monkeypatch, api, headers, expected):
+    monkeypatch.setitem(bundle_fetch.GIT_HOSTS, "git.example.org", {"api": api})
+    with patch.object(bundle_fetch, "request", return_value=httpx2.Response(200, headers=headers)):
+        assert bundle_fetch.get_remote_file_hash("https://git.example.org/image.png", "git.example.org") == expected

@@ -1,4 +1,4 @@
-import { AddToMorpheButton } from "@/components/common/ActionButtons";
+import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { CloseButton, ModalHeader } from "@/components/common/CustomModal";
 
 interface TestBundleViewModalHeaderProps {
@@ -57,7 +57,7 @@ export function TestBundleViewModalHeader({
 						})}
 					</div>
 
-					<AddToMorpheButton deepLink={deepLink} />
+					<BundleSourceButton deepLink={deepLink} />
 				</div>
 			</div>
 		</ModalHeader>

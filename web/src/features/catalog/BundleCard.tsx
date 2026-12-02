@@ -1,4 +1,4 @@
-import { AddToMorpheButton } from "@/components/common/ActionButtons";
+import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepoLink } from "@/components/common/RepoLink";
@@ -7,7 +7,7 @@ import { isNew } from "@/lib/formatters";
 
 interface BundleCardProps {
 	bundleItem: Bundle;
-	onClick: (bundleKey: string) => void;
+	onClick: (bundleId: string) => void;
 }
 
 export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
@@ -18,7 +18,7 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 			<button
 				type="button"
 				aria-label={bundleItem.name}
-				onClick={() => onClick(bundleItem.key)}
+				onClick={() => onClick(bundleItem.id)}
 				className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 			/>
 			<div className="flex items-center gap-3.5">
@@ -36,7 +36,7 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 						{bundleItem.isArchived && (
 							<Badge variant="archived" className="ml-1.5" />
 						)}
-						{bundleItem.isUnofficial && (
+						{!bundleItem.isOfficial && (
 							<Badge variant="unofficial" className="ml-1.5" />
 						)}
 						{bundleItem.stars > 0 && (
@@ -68,10 +68,10 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 						className="relative z-20"
 						variant="updated"
 						value={bundleItem.updatedAt}
-						href={bundleItem.changelogUrl}
+						href={bundleItem.releasesUrl}
 					/>
 				</div>
-				<AddToMorpheButton
+				<BundleSourceButton
 					deepLink={deepLink}
 					className="relative z-20 ml-auto"
 				/>

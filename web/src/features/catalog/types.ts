@@ -15,19 +15,12 @@ export type AppNameMeta = z.infer<typeof appMetadataSchema>;
 export type VersionItem = z.infer<typeof versionSchema>;
 type BundleArtifact = z.infer<typeof catalogBundleSchema>;
 export interface Bundle extends BundleArtifact {
-	isPreRelease: boolean;
-	key: string;
-	appCount: number;
-	repoUrl: string;
-	deepLink: string;
-	changelogUrl: string;
 	searchableText: string;
-	isUnofficial: boolean;
 }
 
 export interface RowItem {
 	id: string;
-	bundleKey: string;
+	bundleId: string;
 	patchName: string;
 	patchDesc: string;
 	packageName: string;

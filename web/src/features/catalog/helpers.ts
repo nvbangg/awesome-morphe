@@ -5,7 +5,6 @@ import {
 } from "@/constants";
 import type {
 	AppNameMeta,
-	Bundle,
 	RowItem,
 	VersionItem,
 } from "@/features/catalog/types";
@@ -21,23 +20,22 @@ export function isAllPatchesPreRelease(patches: RowItem[]): boolean {
 export function extractVersions(
 	rawVersions: { version: string | null; isExperimental?: boolean }[] = [],
 ): VersionItem[] {
-	return rawVersions
-		.flatMap(({ version, isExperimental }) =>
-			version
-				? [
-						{
-							version,
-							isExperimental: !!isExperimental,
-						},
-					]
-				: [],
-		)
-		.sort((versionA, versionB) =>
-			versionB.version.localeCompare(versionA.version, undefined, {
-				numeric: true,
-				sensitivity: "base",
-			}),
-		);
+	const versions = new Map<string, VersionItem>();
+	for (const { version, isExperimental } of rawVersions) {
+		if (!version) continue;
+		const previous = versions.get(version);
+		versions.set(version, {
+			version,
+			isExperimental:
+				Boolean(isExperimental) && (!previous || !!previous.isExperimental),
+		});
+	}
+	return [...versions.values()].sort((versionA, versionB) =>
+		versionB.version.localeCompare(versionA.version, undefined, {
+			numeric: true,
+			sensitivity: "base",
+		}),
+	);
 }
 
 export function getRepositorySource(
@@ -48,14 +46,12 @@ export function getRepositorySource(
 	);
 }
 
-export function buildBundleUrls(
-	source: Bundle["source"],
+export function buildMorpheDeepLink(
+	source: RepositorySource,
 	repo: string,
 	isPreRelease: boolean | undefined,
-): { repoUrl: string; deepLink: string; changelogUrl: string } {
-	if (!repo) return { repoUrl: "", deepLink: "", changelogUrl: "" };
-
-	const repoUrl = `https://${REPOSITORY_HOSTS[source]}/${repo}`;
+): string {
+	if (!repo) return "";
 	const deepLinkRepo = isPreRelease
 		? source === "gitlab"
 			? `${repo}/-/tree/dev`
@@ -63,12 +59,7 @@ export function buildBundleUrls(
 				? `${repo}/src/branch/dev`
 				: `${repo}/tree/dev`
 		: repo;
-	return {
-		repoUrl,
-		deepLink: `https://morphe.software/add-source?${source}=${deepLinkRepo}`,
-		changelogUrl:
-			source === "gitlab" ? `${repoUrl}/-/releases` : `${repoUrl}/releases`,
-	};
+	return `https://morphe.software/add-source?${source}=${deepLinkRepo}`;
 }
 
 export function getAppMeta(

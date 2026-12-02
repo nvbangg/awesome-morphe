@@ -35,7 +35,10 @@ export function BundlesView() {
 				sortOrder={params.sort}
 				selectedCategory={params.category}
 				globalSearch={search}
-				onBundleClick={(bundle) => setParams(getBundleParams(bundle))}
+				onBundleClick={(bundleId) => {
+					const bundle = data?.bundleMap[bundleId];
+					if (bundle) setParams(getBundleParams(bundle));
+				}}
 			/>
 		</>
 	);

@@ -7,6 +7,7 @@ DATA_DIR = ROOT_DIR / "data"
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 PUBLIC_DIR = ROOT_DIR / "web" / "public"
 
+GIT_HOSTS_PATH = DATA_DIR / "git-hosts.json"
 CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
 DISCOVERY_JSON_PATH = DATA_DIR / "discovery.json"
 BUNDLES_DIR = DATA_DIR / "bundles"

@@ -4,7 +4,7 @@ import { createCatalogArtifacts } from "../scripts/generate-catalog";
 import {
 	ALPHA_PACKAGE,
 	artifacts,
-	CORE_KEY,
+	CORE_ID,
 	catalog,
 	previewDev,
 	previewMain,
@@ -33,7 +33,8 @@ test.beforeEach(async ({ page, baseURL }) => {
 						{
 							date: "2026-01-15",
 							bundles: {
-								"https://github.com/Example/core": {
+								[CORE_ID]: {
+									repoUrl: "https://github.com/Example/old-core",
 									apps: { [ALPHA_PACKAGE]: { patches: ["Playback options"] } },
 								},
 							},
@@ -66,6 +67,17 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 	await expect(
 		page.getByRole("button", { name: "Playback options", exact: true }),
 	).toBeVisible();
+	const changedBundle = page.getByTitle("Open bundle details");
+	await expect(changedBundle).toContainText("Example/core");
+	await expect(changedBundle).not.toContainText("Example/old-core");
+	await changedBundle.click();
+	await expect(
+		page.getByRole("dialog", { name: "Core patches" }),
+	).toBeVisible();
+	await expect(page).toHaveURL(
+		(url) => url.searchParams.get("github") === "Example/core",
+	);
+	await page.getByRole("button", { name: "Close modal" }).click();
 	const response = await page.goto("/missing-page");
 	expect(response?.status()).toBe(404);
 	await expect(
@@ -187,7 +199,7 @@ test("keeps the catalog and modal accessible without horizontal overflow", async
 				.analyze()
 		).violations,
 	).toEqual([]);
-	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", { name: "Core patches" });
 	await expect(dialog).toBeVisible();
 	expect(
@@ -278,7 +290,7 @@ test("reuses detail queries and releases inactive data after the default cache l
 		if (new URL(request.url()).pathname.startsWith("/patches/"))
 			requested.push(request.url());
 	});
-	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", {
 		name: "Core patches",
 		exact: true,
@@ -333,7 +345,7 @@ test("refreshes a stale catalog once when its hashed detail file is gone", async
 			),
 		}),
 	);
-	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", {
 		name: "Core patches",
 		exact: true,
@@ -407,7 +419,7 @@ test("reports a removed bundle after a 404 without repeatedly refreshing the cat
 	await page.route(`**${catalog.bundles[0].patchesUrl}`, (route) =>
 		route.fulfill({ status: 404 }),
 	);
-	await page.goto(`/?github=${CORE_KEY.split(":")[1]}`);
+	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog");
 	await expect(
 		dialog.getByRole("heading", { name: "Details unavailable" }),
@@ -427,6 +439,11 @@ test("opens Codeberg catalog links and previews bundles through API raw", async 
 	const codeberg = structuredClone(source);
 	codeberg.bundles[0].source = "codeberg";
 	codeberg.bundles[0].id = "codeberg:123";
+	codeberg.bundles[0].repoUrl = "https://codeberg.org/Example/core";
+	codeberg.bundles[0].deepLink =
+		"https://morphe.software/add-source?codeberg=Example/core";
+	codeberg.bundles[0].releasesUrl =
+		"https://codeberg.org/Example/core/releases";
 	const generated = createCatalogArtifacts(codeberg);
 	await page.route("**/catalog.json", (route) =>
 		route.fulfill({ json: generated.catalog }),
@@ -469,4 +486,54 @@ test("opens Codeberg catalog links and previews bundles through API raw", async 
 	).toBeVisible();
 	await page.getByRole("button", { name: "Close modal" }).click();
 	await expect(page).toHaveURL("/");
+});
+
+test("opens a self-hosted bundle by ID and copies its manifest URL", async ({
+	page,
+	context,
+}) => {
+	const input = structuredClone(source);
+	const bundle = input.bundles[0];
+	bundle.id = "gitea.com:123";
+	delete bundle.source;
+	delete bundle.repo;
+	bundle.repoUrl = "https://gitea.com/owner/patches";
+	bundle.deepLink =
+		"https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=main";
+	const generated = createCatalogArtifacts(input);
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({ json: generated.catalog }),
+	);
+	await page.route("**/patches/gitea.com-*.json", (route) =>
+		route.fulfill({
+			contentType: "application/json",
+			body: generated.details.get(
+				new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
+			),
+		}),
+	);
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await page.goto(`/bundles?bundle=${bundle.id}`);
+	const dialog = page.getByRole("dialog", { name: bundle.name });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByTitle("Repository")).toHaveAttribute(
+		"href",
+		bundle.repoUrl,
+	);
+	await expect(dialog.getByRole("link", { name: "Add to Morphe" })).toHaveCount(
+		0,
+	);
+	await dialog
+		.getByRole("button", { name: "Copy JSON URL", exact: true })
+		.filter({ visible: true })
+		.click();
+	await expect
+		.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+		.toBe(bundle.deepLink);
+	await dialog.getByRole("button", { name: "Close modal" }).click();
+	await expect(page).toHaveURL("/bundles");
+	await page.getByRole("button", { name: bundle.name, exact: true }).click();
+	await expect(page).toHaveURL(
+		(url) => url.searchParams.get("bundle") === bundle.id,
+	);
 });

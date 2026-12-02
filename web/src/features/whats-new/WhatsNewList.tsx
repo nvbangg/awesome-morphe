@@ -9,7 +9,7 @@ interface WhatsNewListProps {
 	history: WhatsNewHistoryItem[];
 	isLoading: boolean;
 	activeData: ActiveData | null;
-	onBundleClick: (bundleKey: string) => void;
+	onBundleClick: (bundleId: string) => void;
 	onAppClick: (packageName: string) => void;
 	onPatchClick: (packageName: string, patchName: string) => void;
 }
@@ -57,10 +57,10 @@ export function WhatsNewList({
 					</div>
 
 					<div className="flex flex-col gap-3">
-						{Object.entries(dayItem.bundles).map(([repo, bundleData]) => (
+						{Object.entries(dayItem.bundles).map(([bundleId, bundleData]) => (
 							<WhatsNewBundleCard
-								key={repo}
-								repo={repo}
+								key={bundleId}
+								bundleId={bundleId}
 								bundleData={bundleData}
 								activeData={activeData}
 								onBundleClick={onBundleClick}

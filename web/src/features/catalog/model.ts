@@ -1,36 +1,43 @@
 import { PACKAGE_UNIVERSAL } from "@/constants";
 import { simplifyString } from "@/lib/stringUtils";
-import { buildBundleUrls, extractVersions, getAppMeta } from "./helpers";
+import { extractVersions, getAppMeta } from "./helpers";
 import type { BundleDetailsArtifact, CatalogArtifact } from "./schema";
 import type {
 	ActiveData,
 	ActiveStats,
 	AppItem,
 	Bundle,
-	CompatibilityItem,
 	RowItem,
 } from "./types";
 
-const UNIVERSAL_TARGET: CompatibilityItem[] = [
-	{ packageName: PACKAGE_UNIVERSAL, targets: [] },
-];
+const UNIVERSAL_TARGET = [{ packageName: PACKAGE_UNIVERSAL, targets: [] }];
 
 export function buildPatchRows(
 	bundle: Bundle,
 	details: BundleDetailsArtifact,
 ): RowItem[] {
+	const compatibilities = details.compatibilities.map((compatiblePackages) => {
+		const packageTargets = new Map<
+			string,
+			NonNullable<(typeof compatiblePackages)[number]["targets"]>
+		>();
+		for (const { packageName, targets = [] } of compatiblePackages) {
+			if (!packageName) continue;
+			const existing = packageTargets.get(packageName);
+			if (existing) existing.push(...targets);
+			else packageTargets.set(packageName, [...targets]);
+		}
+		const packages = [...packageTargets].map(([packageName, targets]) => ({
+			packageName,
+			targets: extractVersions(targets),
+		}));
+		return packages.length ? packages : UNIVERSAL_TARGET;
+	});
 	return details.patches.flatMap((patch, patchIndex) => {
-		const compatiblePackages =
+		const packages =
 			patch.compatiblePackagesKey === undefined
-				? []
-				: details.compatibilities[patch.compatiblePackagesKey];
-		let packages: CompatibilityItem[] = compatiblePackages
-			.filter((item) => item.packageName)
-			.map((item) => ({
-				packageName: item.packageName,
-				targets: extractVersions(item.targets),
-			}));
-		if (packages.length === 0) packages = UNIVERSAL_TARGET;
+				? UNIVERSAL_TARGET
+				: compatibilities[patch.compatiblePackagesKey];
 		const searchParts = [patch.name, patch.description];
 		for (const option of patch.options ?? [])
 			searchParts.push(option.title, option.key, option.description);
@@ -39,12 +46,12 @@ export function buildPatchRows(
 		);
 		return packages.map((target, targetIndex) => ({
 			id: `${bundle.id}:${patchIndex}:${targetIndex}`,
-			bundleKey: bundle.key,
+			bundleId: bundle.id,
 			patchName: patch.name,
 			patchDesc: patch.description,
 			packageName: target.packageName,
-			isPatchPreRelease: bundle.isPreRelease || !!patch.isPreRelease,
-			versions: target.targets ?? [],
+			isPatchPreRelease: Boolean(bundle.isPreRelease || patch.isPreRelease),
+			versions: target.targets,
 			searchPatchesText,
 			options: patch.options,
 			default: patch.default,
@@ -56,37 +63,27 @@ export function buildPatchRows(
 export function buildCatalog(source: CatalogArtifact): ActiveData {
 	const bundles: Bundle[] = source.bundles.map((bundle) => ({
 		...bundle,
-		...buildBundleUrls(bundle.source, bundle.repo, bundle.isPreRelease),
-		key: `${bundle.source}:${bundle.repo}`,
-		isOfficial: !!bundle.isOfficial,
-		isPreRelease: !!bundle.isPreRelease,
-		isUnofficial: !bundle.isOfficial,
-		isArchived: !!bundle.isArchived,
-		appCount: Object.keys(bundle.appFirstSeen).length,
 		searchableText: simplifyString(
-			`${bundle.name} ${bundle.source} ${bundle.repo}`,
+			`${bundle.name} ${bundle.source ?? ""} ${bundle.repo ?? bundle.repoUrl}`,
 		),
 	}));
 	const bundleMap: Record<string, Bundle> = {};
 	const appBundlesMap: Record<string, Bundle[]> = {};
 	const appMap = new Map<string, AppItem>();
 	for (const bundle of bundles) {
-		bundleMap[bundle.key.toLowerCase()] = bundle;
+		bundleMap[bundle.id] = bundle;
 		for (const [packageName, patchCount] of Object.entries(
 			bundle.appPatchCounts,
 		)) {
 			appBundlesMap[packageName] ??= [];
 			appBundlesMap[packageName].push(bundle);
-			const updatedAt = bundle.appUpdates?.[packageName] ?? 0;
 			const existingApp = appMap.get(packageName);
 			if (existingApp) {
 				existingApp.patchCount += patchCount;
-				existingApp.updatedAt = Math.max(existingApp.updatedAt, updatedAt);
 			} else {
 				const appMeta = getAppMeta(packageName, source.store);
 				appMap.set(packageName, {
 					...appMeta,
-					updatedAt: Math.max(appMeta.updatedAt, updatedAt),
 					patchCount,
 					searchableText: simplifyString(
 						`${appMeta.appName} ${packageName} ${appMeta.description}`,

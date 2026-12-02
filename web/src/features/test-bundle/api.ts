@@ -81,7 +81,7 @@ async function fetchBranch(
 
 function buildTestRows(
 	data: TestBundleArtifact,
-	bundleKey: string,
+	bundleId: string,
 	mainPatchNames?: Set<string>,
 	isDev = false,
 ): RowItem[] {
@@ -90,8 +90,8 @@ function buildTestRows(
 			? patch.compatiblePackages
 			: [{ packageName: PACKAGE_UNIVERSAL, targets: [] }];
 		return packages.map(({ packageName, targets }) => ({
-			id: `${bundleKey}-${packageName}-${patch.name}`,
-			bundleKey,
+			id: `${bundleId}-${packageName}-${patch.name}`,
+			bundleId,
 			patchName: patch.name,
 			patchDesc: patch.description,
 			packageName,

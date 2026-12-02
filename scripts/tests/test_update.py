@@ -131,6 +131,7 @@ class TestBundleUpdate:
             {
                 "download_url": f"{repositories.build_repo_url(source, repo)}/releases/bundle.mpp",
                 "created_at": timestamp,
+                "version": "1.0.0",
             },
         )
         patch_path = self.patches_dir / f"{prefix}.json"
@@ -173,6 +174,25 @@ class TestBundleUpdate:
         assert data["bundles"][0]["source"] == "codeberg"
         assert "https://codeberg.org/owner/alpha" in json.dumps(load_json(self.changelog_path))
         self.fetch_repo.assert_not_called()
+
+    def test_self_hosted_bundle_uses_id_links_and_keeps_inactive_store(self) -> None:
+        self.add_target(source="gitea.com")
+        inactive = {"name": "Manual app", "iconUrl": "https://example.org/icon.png", "updatedAt": 123}
+        save_json(self.public_path, {"store": {"com.old.app": inactive}})
+        data = self.run_update("daily")
+        bundle = data["bundles"][0]
+        assert bundle["id"] == "gitea.com:1"
+        assert "source" not in bundle and "repo" not in bundle
+        assert bundle["repoUrl"] == "https://gitea.com/owner/alpha"
+        assert bundle["version"] == "1.0.0"
+        assert bundle["deepLink"] == repositories.build_raw_url(
+            "gitea.com", "owner/alpha", "main", "patches-bundle.json"
+        )
+        assert data["store"]["com.old.app"] == inactive
+        assert all(call.args[0] != "com.old.app" for call in self.fetch_app.call_args_list)
+        assert load_json(self.changelog_path)[0]["bundles"]["gitea.com:1"]["repoUrl"] == bundle["repoUrl"]
+        assert "bundle=gitea.com%3A1" in self.markdown_path.read_text(encoding="utf-8")
+        assert self.run_update()["store"]["com.old.app"] == inactive
 
     def test_missing_state_stops_before_writing_catalog(self) -> None:
         self.state_path.unlink()
@@ -286,7 +306,7 @@ class TestBundleUpdate:
         )
         catalog = self.run_update()
         assert catalog["bundles"] == []
-        assert catalog["store"] == {}
+        assert catalog["store"] == {"com.old.app": {"name": "Old app"}}
         assert catalog["compatibilities"] == []
         assert load_json(self.repos_path)[repo_key("owner/alpha")]["main"] == "downloaded-sha"
 
@@ -534,7 +554,7 @@ class TestBundleUpdate:
         self.run_update("daily")
         repo_url = repo_key("owner/alpha")
         assert load_json(self.state_path)["history"] == {repo_url: {"com.test.app": ["Patch"]}}
-        assert load_json(self.changelog_path)[0]["bundles"]["https://github.com/owner/alpha"]["isNew"]
+        assert load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]["isNew"]
         assert self.markdown_path.is_file()
 
     @pytest.mark.parametrize("mode", ("default", "daily"))
@@ -570,7 +590,7 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path) == []
         self.add_target(patches=[self.app_patch(), self.app_patch(name="Added patch")])
         self.run_update("daily")
-        changes = load_json(self.changelog_path)[0]["bundles"]["https://github.com/owner/alpha"]
+        changes = load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]
         assert "isNew" not in changes
         assert changes["apps"] == {"com.test.app": {"patches": ["Added patch"]}}
 
@@ -599,7 +619,7 @@ class TestBundleUpdate:
             ]
         )
         self.run_update("daily")
-        changes = load_json(self.changelog_path)[0]["bundles"]["https://github.com/owner/alpha"]
+        changes = load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]
         assert "isNew" not in changes
         assert changes["apps"] == {"com.test.app": {"patches": ["Patch"], "isNew": True}}
         assert not self.markdown_path.exists()
@@ -634,7 +654,7 @@ class TestBundleUpdate:
         self.run_update("daily")
         assert load_json(self.changelog_path)[0]["date"] == "November 16, 2026"
         changes = load_json(self.changelog_path)[0]["bundles"]
-        assert changes["https://github.com/owner/alpha"]["apps"] == {"com.test.app": {"patches": ["Next patch"]}}
+        assert changes[repo_key("owner/alpha")]["apps"] == {"com.test.app": {"patches": ["Next patch"]}}
 
     def test_changelog_failure_propagates_without_advancing_state(self) -> None:
         self.add_target()

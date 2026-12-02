@@ -6,14 +6,20 @@ import {
 
 export const ALPHA_PACKAGE = "com.example.alpha";
 export const BETA_PACKAGE = "com.example.beta";
-export const CORE_KEY = "github:Example/core";
-export const COMMUNITY_KEY = "gitlab:group/community";
+export const CORE_ID = "github:1";
+export const COMMUNITY_ID = "gitlab:1";
 export const TEST_TIMESTAMP = Date.UTC(2026, 0, 15);
 
 export const source: z.infer<typeof sourceSchema> = {
 	bundles: [
 		{
 			id: "github:1",
+			repoUrl: "https://github.com/Example/core",
+			version: "1.0.0",
+			deepLink: "https://morphe.software/add-source?github=Example/core",
+			releasesUrl: "https://github.com/Example/core/releases",
+			changelogUrl:
+				"https://raw.githubusercontent.com/Example/core/main/CHANGELOG.md",
 			source: "github",
 			repo: "Example/core",
 			name: "Core patches",
@@ -52,6 +58,12 @@ export const source: z.infer<typeof sourceSchema> = {
 		},
 		{
 			id: "gitlab:1",
+			repoUrl: "https://gitlab.com/group/community",
+			version: "2.0.0-dev",
+			deepLink:
+				"https://morphe.software/add-source?gitlab=group/community/-/tree/dev",
+			releasesUrl: "https://gitlab.com/group/community/-/releases",
+			changelogUrl: "https://gitlab.com/group/community/-/raw/dev/CHANGELOG.md",
 			source: "gitlab",
 			repo: "group/community",
 			name: "Community patches",

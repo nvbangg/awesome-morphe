@@ -43,6 +43,42 @@ describe("catalog artifacts", () => {
 		expect(source).toEqual(original);
 	});
 
+	it("exports generic hosts and derives distinct app counts while retaining the full source store", () => {
+		const input = structuredClone(source);
+		const bundle = input.bundles[0];
+		bundle.id = "git.example.org:123";
+		delete bundle.source;
+		delete bundle.repo;
+		bundle.repoUrl = "https://git.example.org/owner/patches";
+		bundle.deepLink =
+			"https://git.example.org/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=main";
+		input.compatibilities[0].push({ packageName: "com.example.alpha" });
+		input.store["com.old.app"] = {
+			name: "Manual app",
+			iconUrl: "https://example.org/icon.png",
+			firstSeen: null,
+		};
+		const output = createCatalogArtifacts(input);
+		expect(output.catalog.bundles[0]).toMatchObject({
+			id: bundle.id,
+			repoUrl: bundle.repoUrl,
+			deepLink: bundle.deepLink,
+			patchCount: 3,
+			appCount: 3,
+			appPatchCounts: {
+				"com.example.alpha": 2,
+				"com.example.beta": 1,
+				__universal__: 1,
+			},
+		});
+		expect(output.catalog.bundles[0]).not.toHaveProperty("source");
+		expect(output.catalog.bundles[0]).not.toHaveProperty("changelogUrl");
+		expect(output.catalog.store).not.toHaveProperty("com.old.app");
+		expect(input.store["com.old.app"].iconUrl).toBe(
+			"https://example.org/icon.png",
+		);
+	});
+
 	it("changes only the affected detail URL and keeps it stable across metadata changes and repeated generation", () => {
 		const original = createCatalogArtifacts(source);
 		expect(createCatalogArtifacts(source)).toEqual(original);

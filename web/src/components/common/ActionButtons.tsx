@@ -1,4 +1,6 @@
-import { Play, Plus } from "lucide-react";
+import { Check, Copy, Play, Plus } from "lucide-react";
+
+import { useCopy } from "@/hooks/useCopy";
 
 type ButtonSize = "sm" | "md";
 
@@ -9,27 +11,45 @@ const LINK_BUTTON_SIZES = {
 	md: "h-7 px-2.5 text-xs gap-1.5",
 };
 
-interface AddToMorpheButtonProps {
+interface BundleSourceButtonProps {
 	deepLink?: string;
 	size?: ButtonSize;
 	className?: string;
 }
 
-export function AddToMorpheButton({
+export function BundleSourceButton({
 	deepLink,
 	size = "md",
 	className = "",
-}: AddToMorpheButtonProps) {
+}: BundleSourceButtonProps) {
+	const { copiedText, copyToClipboard } = useCopy();
 	if (!deepLink) return null;
 
 	const isSmall = size === "sm";
+	const buttonClass = `${LINK_BUTTON_CLASS} ${LINK_BUTTON_SIZES[size]} ${className}`;
+	if (!deepLink.startsWith("https://morphe.software/add-source?")) {
+		const Icon = copiedText === deepLink ? Check : Copy;
+		return (
+			<button
+				type="button"
+				className={buttonClass}
+				onClick={(event) => {
+					event.stopPropagation();
+					void copyToClipboard(deepLink);
+				}}
+			>
+				<Icon className={isSmall ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
+				{copiedText === deepLink ? "Copied" : "Copy JSON URL"}
+			</button>
+		);
+	}
 
 	return (
 		<a
 			href={deepLink}
 			target="_blank"
 			onClick={(e) => e.stopPropagation()}
-			className={`${LINK_BUTTON_CLASS} ${LINK_BUTTON_SIZES[size]} ${className}`}
+			className={buttonClass}
 			rel="noopener"
 		>
 			<Plus className={isSmall ? "size-3 shrink-0" : "size-3.5 shrink-0"} />

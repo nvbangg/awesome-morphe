@@ -34,7 +34,7 @@ export function BundleAppGroup({
 
 	const isAppNew =
 		!isBundleNew &&
-		Boolean(bundleMeta && isNew(bundleMeta.appFirstSeen?.[group.packageName]));
+		Boolean(bundleMeta && isNew(bundleMeta.appFirstSeen[group.packageName]));
 	const isAppPreRelease =
 		!isBundlePreRelease && isAllPatchesPreRelease(group.patches);
 

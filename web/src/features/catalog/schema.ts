@@ -41,18 +41,22 @@ export const appMetadataSchema = z.object({
 
 export const bundleMetadataSchema = z.object({
 	id: z.string(),
-	source: z.enum(["github", "gitlab", "codeberg"]),
-	repo: z.string(),
+	repoUrl: z.string().url(),
 	name: z.string(),
 	repoDescription: z.string(),
+	version: z.string(),
+	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
+	repo: z.string().optional(),
+	deepLink: z.string().url(),
 	avatarUrl: z.string(),
-	stars: z.number(),
-	updatedAt: z.number(),
-	firstSeen: z.number(),
-	hotRank: z.number(),
-	isPreRelease: z.boolean().optional(),
-	isArchived: z.boolean().optional(),
+	releasesUrl: z.string().url(),
 	isOfficial: z.boolean().optional(),
+	isArchived: z.boolean().optional(),
+	isPreRelease: z.boolean().optional(),
+	stars: z.number(),
+	hotRank: z.number(),
+	firstSeen: z.number(),
+	updatedAt: z.number(),
 	appFirstSeen: z.record(z.string(), z.number()),
 	appUpdates: z.record(z.string(), z.number()).optional(),
 });
@@ -74,8 +78,9 @@ export const bundleDetailsSchema = z
 
 export const catalogBundleSchema = bundleMetadataSchema.extend({
 	patchCount: z.number().int().nonnegative(),
-	patchesUrl: z.string(),
+	appCount: z.number().int().nonnegative(),
 	appPatchCounts: z.record(z.string(), z.number().int().positive()),
+	patchesUrl: z.string(),
 });
 
 export const catalogSchema = z.object({

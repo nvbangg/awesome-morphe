@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { CustomModal, ModalBody } from "@/components/common/CustomModal";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
 import { BundleAppGroup } from "@/features/catalog/BundleAppGroup";
-import { buildBundleUrls } from "@/features/catalog/helpers";
+import { buildMorpheDeepLink } from "@/features/catalog/helpers";
 import { groupPatchesByApp } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useCopy } from "@/hooks/useCopy";
@@ -45,8 +45,7 @@ export function TestBundleViewModal({
 	const currentRows = data?.branches[currentBranch] ?? [];
 
 	const deepLink = data
-		? buildBundleUrls(data.source, data.repoName, currentBranch === "dev")
-				.deepLink
+		? buildMorpheDeepLink(data.source, data.repoName, currentBranch === "dev")
 		: "";
 
 	const appGroups = useMemo(() => {

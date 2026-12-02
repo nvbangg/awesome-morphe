@@ -6,6 +6,7 @@ const appChangeSchema = z.object({
 	appName: z.string().optional(),
 });
 const bundleChangeSchema = z.object({
+	repoUrl: z.string().url(),
 	apps: z.record(z.string(), appChangeSchema).optional(),
 	isNew: z.boolean().optional(),
 });
