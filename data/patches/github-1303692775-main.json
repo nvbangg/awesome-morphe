@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.95.0",
+  "version": "1.96.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -579,7 +579,7 @@
     },
     {
       "name": "AMOLED dark theme",
-      "description": "Replaces the dark theme background with pure black and can dim menus, bars and buttons.",
+      "description": "Replaces the dark theme background with pure black and can dim bars, cards, banners and sheets.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -7653,18 +7653,6 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
-            },
-            {
-              "version": "4.0.04.1127.03",
-              "versionCodes": {
-                "ARM64_V8A": 50020139,
-                "ARMEABI_V7A": 50020139,
-                "X86_64": 50020139,
-                "X86": 50020139
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
             }
           ]
         }
@@ -11392,6 +11380,76 @@
     },
     {
       "name": "GmsCore support",
+      "description": "Signs in through GmsCore instead of Google Play Services. Google Drive sync works only with this patch. Requires GmsCore to be installed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.orion.notein.global",
+          "name": "Notein",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#0088FF",
+          "signatures": [
+            "740847519c431975924d4ea55d10ef2dad77d43c6565a9b6d3218c4c00c3279d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v2.1.37.0",
+              "versionCodes": {
+                "ARM64_V8A": 409,
+                "ARMEABI_V7A": 409,
+                "X86_64": 409,
+                "X86": 409
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "v2.1.49.0",
+              "versionCodes": {
+                "ARM64_V8A": 413,
+                "ARMEABI_V7A": 413,
+                "X86_64": 413,
+                "X86": 413
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "v2.1.56.0",
+              "versionCodes": {
+                "ARM64_V8A": 414,
+                "ARMEABI_V7A": 414,
+                "X86_64": 414,
+                "X86": 414
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "v2.1.67.0",
+              "versionCodes": {
+                "ARM64_V8A": 419,
+                "ARMEABI_V7A": 419,
+                "X86_64": 419,
+                "X86": 419
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
       "description": "Signs in to Google accounts through GmsCore instead of Google Play Services. Requires GmsCore.",
       "default": true,
       "category": null,
@@ -12225,18 +12283,6 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
-            },
-            {
-              "version": "4.0.04.1127.03",
-              "versionCodes": {
-                "ARM64_V8A": 50020139,
-                "ARMEABI_V7A": 50020139,
-                "X86_64": 50020139,
-                "X86": 50020139
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
             }
           ]
         }
@@ -12463,18 +12509,6 @@
                 "ARMEABI_V7A": 50020133,
                 "X86_64": 50020133,
                 "X86": 50020133
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "4.0.04.1127.03",
-              "versionCodes": {
-                "ARM64_V8A": 50020139,
-                "ARMEABI_V7A": 50020139,
-                "X86_64": 50020139,
-                "X86": 50020139
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -15215,18 +15249,6 @@
               "isExperimental": false,
               "minSdk": 29,
               "description": null
-            },
-            {
-              "version": "4.0.04.1127.03",
-              "versionCodes": {
-                "ARM64_V8A": 50020139,
-                "ARMEABI_V7A": 50020139,
-                "X86_64": 50020139,
-                "X86": 50020139
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
             }
           ]
         }
@@ -15838,7 +15860,7 @@
     },
     {
       "name": "Hide upgrade promotions",
-      "description": "Hides the top-bar upgrade button, promotional sidebar rows and the auto-delete upgrade banner in Trash and Spam, and skips the seasonal sale screens shown at launch. Keeps the Empty trash and Empty spam buttons.",
+      "description": "Hides upgrade buttons, sidebar promotions, upgrade banners and sale screens.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -20708,6 +20730,40 @@
       "options": []
     },
     {
+      "name": "Reduce background activity",
+      "description": "Stops the push poller, the network report and the notification refresh service from waking MovieBox in the background. Downloads keep running.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.community.oneroom",
+          "name": "MovieBox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#30E66D",
+          "signatures": [
+            "03d4b741632d136bc23e2de4c6adcdb7712f1980b619c183221801730bbd0410"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.03.1020.03",
+              "versionCodes": {
+                "ARM64_V8A": 50020133,
+                "ARMEABI_V7A": 50020133,
+                "X86_64": 50020133,
+                "X86": 50020133
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove 'Sent from' signature",
       "description": "Removes the 'Sent from Proton Mail' signature and unlocks the mobile signature setting.",
       "default": true,
@@ -21705,18 +21761,6 @@
                 "ARMEABI_V7A": 50020133,
                 "X86_64": 50020133,
                 "X86": 50020133
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "4.0.04.1127.03",
-              "versionCodes": {
-                "ARM64_V8A": 50020139,
-                "ARMEABI_V7A": 50020139,
-                "X86_64": 50020139,
-                "X86": 50020139
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -23958,7 +24002,7 @@
     },
     {
       "name": "Remove late flag",
-      "description": "Sends BeReals you take after the moment's window as on time.",
+      "description": "Sends BeReals you take after the moment's window as on time. After you take a late BeReal, a toggle on the photo lets you send that post as late instead.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -25947,6 +25991,40 @@
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Save downloads to phone",
+      "description": "Adds Save to phone to Downloads. It copies finished movies and episodes to Movies/MovieBox, where any video player can open them.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.community.oneroom",
+          "name": "MovieBox",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#30E66D",
+          "signatures": [
+            "03d4b741632d136bc23e2de4c6adcdb7712f1980b619c183221801730bbd0410"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.0.03.1020.03",
+              "versionCodes": {
+                "ARM64_V8A": 50020133,
+                "ARMEABI_V7A": 50020133,
+                "X86_64": 50020133,
+                "X86": 50020133
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -33304,18 +33382,6 @@
                 "ARMEABI_V7A": 50020133,
                 "X86_64": 50020133,
                 "X86": 50020133
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "4.0.04.1127.03",
-              "versionCodes": {
-                "ARM64_V8A": 50020139,
-                "ARMEABI_V7A": 50020139,
-                "X86_64": 50020139,
-                "X86": 50020139
               },
               "isExperimental": false,
               "minSdk": 29,
