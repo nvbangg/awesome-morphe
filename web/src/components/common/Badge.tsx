@@ -153,7 +153,7 @@ export function Badge({
 				onClick={
 					href ? (e: React.MouseEvent) => e.stopPropagation() : undefined
 				}
-				className={`inline-flex items-center justify-center align-middle gap-1 px-2 py-1 text-xs font-semibold whitespace-nowrap text-primary border border-primary/20 rounded-full shrink-0 ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
+				className={`inline-flex items-center justify-center align-middle gap-1 px-2 py-1 text-xs font-semibold whitespace-nowrap text-primary dark:text-secondary border border-primary/20 rounded-full shrink-0 ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
 				title={title || "View release changelog"}
 			>
 				<Calendar className="size-3.5 shrink-0" />

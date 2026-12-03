@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createCatalogArtifacts } from "../scripts/generate-catalog";
+import { ITEMS_PER_PAGE } from "../src/constants";
 import {
 	ALPHA_PACKAGE,
 	artifacts,
@@ -88,6 +89,61 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 		page.getByRole("button", { name: "Alpha Player", exact: true }),
 	).toBeVisible();
 	await expect(page).toHaveURL("/");
+});
+
+test("renders long daily histories incrementally when revisiting What's New", async ({
+	page,
+}) => {
+	const updates = Array.from({ length: ITEMS_PER_PAGE + 1 }, (_, index) => ({
+		...catalog.bundles[0],
+		id: `github:update-${index}`,
+		name: `Update bundle ${index}`,
+		repo: `Example/update-${index}`,
+		repoUrl: `https://github.com/Example/update-${index}`,
+	}));
+	const change = {
+		repoUrl: catalog.bundles[0].repoUrl,
+		apps: { [ALPHA_PACKAGE]: { patches: ["Playback options"] } },
+	};
+	let historyRequests = 0;
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({
+			json: { ...catalog, bundles: [...catalog.bundles, ...updates] },
+		}),
+	);
+	await page.route("**/whats-new.json", (route) => {
+		historyRequests++;
+		return route.fulfill({
+			json: [
+				{
+					date: "2026-01-15",
+					bundles: Object.fromEntries([
+						...Array.from({ length: ITEMS_PER_PAGE }, (_, index) => [
+							`github:removed-${index}`,
+							change,
+						]),
+						...updates.map((bundle) => [bundle.id, change]),
+					]),
+				},
+				{ date: "2026-01-14", bundles: { [CORE_ID]: change } },
+			],
+		});
+	});
+	await page.goto("/whats-new");
+	const bundleLinks = page.getByTitle("Open bundle details");
+	await expect(bundleLinks).toHaveCount(ITEMS_PER_PAGE);
+	await bundleLinks.last().scrollIntoViewIfNeeded();
+	await expect(bundleLinks).toHaveCount(updates.length + 1);
+	await expect(page.getByText("2026-01-15", { exact: true })).toHaveCount(1);
+	await expect(page.getByText("2026-01-14", { exact: true })).toBeVisible();
+	await page.getByRole("link", { name: "Apps", exact: true }).click();
+	await expect(page).toHaveURL("/");
+	await expect(
+		page.getByRole("button", { name: "Alpha Player", exact: true }),
+	).toBeVisible();
+	await page.getByRole("link", { name: "What's New", exact: true }).click();
+	await expect(bundleLinks).toHaveCount(ITEMS_PER_PAGE);
+	expect(historyRequests).toBe(1);
 });
 
 test("preserves filters and search through popup close and Back/Forward", async ({
@@ -355,6 +411,7 @@ test("shows popup metadata immediately and loads bundle details independently", 
 			(url) => url.startsWith("/patches/") || url === "/bundles.json",
 		),
 	).toBe(false);
+	expect(requested.filter((url) => url === "/catalog.json")).toHaveLength(1);
 	await page.getByRole("button", { name: "Alpha Player", exact: true }).click();
 	const dialog = page.getByRole("dialog", {
 		name: "Alpha Player",

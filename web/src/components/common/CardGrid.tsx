@@ -1,9 +1,9 @@
 import { SearchX } from "lucide-react";
 import type { ReactNode, Ref } from "react";
+import { ITEMS_PER_PAGE } from "@/constants";
 
-const SKELETON_COUNT = 6;
 const SKELETON_KEYS = Array.from(
-	{ length: SKELETON_COUNT },
+	{ length: ITEMS_PER_PAGE },
 	(_, skeletonId) => `skeleton-${skeletonId}`,
 );
 
@@ -38,16 +38,20 @@ export function SkeletonGrid() {
 			{SKELETON_KEYS.map((skeletonId) => (
 				<div
 					key={skeletonId}
-					className="p-4 border border-divider rounded-2xl bg-card flex flex-col gap-4"
+					className="p-5 md:p-4 border border-divider rounded-2xl bg-card flex flex-col gap-4 md:gap-3"
 				>
-					<div className="flex gap-4">
-						<div className="size-14 rounded-xl shrink-0 bg-divider animate-pulse" />
-						<div className="flex flex-col gap-2 flex-1 justify-center">
-							<div className="h-4 w-3/4 rounded bg-divider animate-pulse" />
-							<div className="h-3 w-1/2 rounded bg-divider animate-pulse" />
+					<div className="flex items-center gap-3.5">
+						<div className="size-14 rounded-2xl shrink-0 bg-divider animate-pulse" />
+						<div className="flex flex-col gap-0.5 flex-1 justify-center">
+							<div className="h-6 w-3/4 rounded bg-divider animate-pulse" />
+							<div className="h-6 w-1/2 rounded bg-divider animate-pulse" />
 						</div>
 					</div>
-					<div className="h-10 w-full rounded-xl bg-divider animate-pulse mt-auto" />
+					<div className="h-[2lh] text-sm leading-relaxed rounded bg-divider animate-pulse" />
+					<div className="flex items-center justify-between gap-2 mt-auto">
+						<div className="h-5 w-1/3 rounded-full bg-divider animate-pulse" />
+						<div className="h-7 w-28 rounded-lg bg-divider animate-pulse" />
+					</div>
 				</div>
 			))}
 		</CardGrid>

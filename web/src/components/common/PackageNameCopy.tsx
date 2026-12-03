@@ -25,7 +25,7 @@ export function PackageNameCopy({
 				event.stopPropagation();
 				copyToClipboard(packageName);
 			}}
-			className={`inline-flex items-center gap-1.5 mt-0.5 text-xs text-primary cursor-pointer max-w-full w-fit self-start ${className}`}
+			className={`inline-flex items-center gap-1.5 min-h-6 mt-0.5 text-xs text-primary cursor-pointer max-w-full w-fit self-start ${className}`}
 			title="Copy Package Name"
 		>
 			{isCopied ? (
