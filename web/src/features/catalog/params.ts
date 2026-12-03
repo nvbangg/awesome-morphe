@@ -43,6 +43,15 @@ const serializeCatalogParams = createSerializer(catalogParsers);
 
 export type CatalogTab = "apps" | "bundles" | "whats-new";
 
+export function useCatalogTab(): CatalogTab {
+	const pathname = usePathname();
+	return pathname === "/bundles"
+		? "bundles"
+		: pathname === "/whats-new"
+			? "whats-new"
+			: "apps";
+}
+
 export function getBundleParams(
 	bundle: Pick<Bundle, "id" | "source" | "repo">,
 ) {

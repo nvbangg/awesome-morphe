@@ -25,7 +25,7 @@ export function RepoLink({
 			target="_blank"
 			title={tooltipTitle}
 			onClick={(e) => e.stopPropagation()}
-			className={`text-xs text-primary hover:underline font-medium dark:text-secondary inline-flex items-center gap-1.5 mt-0.5 max-w-full w-fit self-start ${className}`}
+			className={`text-xs text-primary hover:underline font-medium dark:text-secondary inline-flex items-center gap-1.5 min-h-6 mt-0.5 max-w-full w-fit self-start ${className}`}
 			rel="noopener"
 		>
 			{source && (

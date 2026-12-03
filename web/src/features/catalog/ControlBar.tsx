@@ -6,6 +6,7 @@ import {
 	Sparkles,
 } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Badge } from "@/components/common/Badge";
 import { CustomSelect } from "@/components/common/CustomSelect";
 import { SearchInput } from "@/components/common/SearchInput";
@@ -68,6 +69,83 @@ export function ControlBar({
 			? totalCount
 			: (categoryCounts[selectedCategory] ?? 0);
 
+	return (
+		<ControlBarLayout activeTab={activeTab}>
+			<div className="w-full sm:w-52 shrink-0">
+				<CustomSelect
+					value={sortOrder || "default"}
+					onChange={onSortOrderChange}
+					options={sortOptions}
+					icon={ArrowDownWideNarrow}
+					ariaLabel="Sort order"
+					className="w-full"
+				/>
+			</div>
+
+			{categories.length > 0 && (
+				<div className="w-full sm:w-56 shrink-0">
+					<CustomSelect
+						value={selectedCategory || "all"}
+						onChange={(categoryValue) => onCategoryChange?.(categoryValue)}
+						options={categories}
+						icon={Shapes}
+						ariaLabel="Category filter"
+						className="w-full"
+					/>
+				</div>
+			)}
+
+			<div className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0">
+				<SearchInput
+					id="search-input"
+					value={globalSearchQuery}
+					onChange={onSearchQueryChange}
+					placeholder={
+						activeTab === "apps" ? "Search apps…" : "Search bundles…"
+					}
+					className="flex-1 min-w-0"
+				/>
+				<div className="shrink-0 sm:ml-auto">
+					<Badge variant="count">
+						{activeTab === "apps"
+							? `${count.toLocaleString()} Apps`
+							: `${count.toLocaleString()} Bundles`}
+					</Badge>
+				</div>
+			</div>
+		</ControlBarLayout>
+	);
+}
+
+export function ControlBarSkeleton({ activeTab }: { activeTab: TabType }) {
+	return (
+		<ControlBarLayout activeTab={activeTab}>
+			<div
+				aria-hidden="true"
+				className="w-full sm:w-52 h-10 rounded-xl bg-divider animate-pulse"
+			/>
+			<div
+				aria-hidden="true"
+				className="w-full sm:w-56 h-10 rounded-xl bg-divider animate-pulse"
+			/>
+			<div
+				aria-hidden="true"
+				className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0"
+			>
+				<div className="h-10 flex-1 rounded-xl bg-divider animate-pulse" />
+				<div className="h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse" />
+			</div>
+		</ControlBarLayout>
+	);
+}
+
+function ControlBarLayout({
+	activeTab,
+	children,
+}: {
+	activeTab: TabType;
+	children: ReactNode;
+}) {
 	return (
 		<div
 			className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 sm:gap-4 mt-2 mb-3 relative"
@@ -138,50 +216,7 @@ export function ControlBar({
 					</span>
 				</div>
 			) : (
-				<>
-					<div className="w-full sm:w-52 shrink-0">
-						<CustomSelect
-							value={sortOrder || "default"}
-							onChange={onSortOrderChange}
-							options={sortOptions}
-							icon={ArrowDownWideNarrow}
-							ariaLabel="Sort order"
-							className="w-full"
-						/>
-					</div>
-
-					{categories.length > 0 && (
-						<div className="w-full sm:w-56 shrink-0">
-							<CustomSelect
-								value={selectedCategory || "all"}
-								onChange={(categoryValue) => onCategoryChange?.(categoryValue)}
-								options={categories}
-								icon={Shapes}
-								ariaLabel="Category filter"
-								className="w-full"
-							/>
-						</div>
-					)}
-
-					<div className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0">
-						<SearchInput
-							id="search-input"
-							value={globalSearchQuery}
-							onChange={onSearchQueryChange}
-							placeholder={
-								activeTab === "apps" ? "Search apps…" : "Search bundles…"
-							}
-							className="flex-1 min-w-0"
-						/>
-						<div className="shrink-0 sm:ml-auto">
-							<Badge variant="count">
-								{activeTab === "apps"
-									? `${count.toLocaleString()} Apps`
-									: `${count.toLocaleString()} Bundles`}
-							</Badge>
-						</div>
-					</div>
-				</>
+				children
 			)}
 		</div>
 	);

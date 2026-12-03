@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SkeletonGrid } from "@/components/common/CardGrid";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
-import { CatalogShell } from "@/features/catalog/CatalogShell";
+import { CatalogLoading, CatalogShell } from "@/features/catalog/CatalogShell";
 import { Providers } from "./providers";
 import "@/index.css";
 
@@ -14,6 +13,9 @@ export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
 	title: "Awesome Morphe Website",
 	description: SITE_DESCRIPTION,
+	verification: {
+		google: "WjiI6MpSYsaDdM-tDeur57tw30YeMCuBNWTDpOQ4tK4",
+	},
 	icons: { icon: "/assets/favicon.svg" },
 	manifest: "/site.webmanifest",
 	openGraph: {
@@ -39,13 +41,6 @@ export default function RootLayout({
 }) {
 	return (
 		<html lang="en" className="scroll-smooth" suppressHydrationWarning>
-			<head>
-				<script
-					async
-					src="https://www.googletagmanager.com/gtag/js?id=G-80G574QRZ0"
-				/>
-				<script id="google-tag">{`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', 'G-80G574QRZ0');`}</script>
-			</head>
 			<body>
 				<script type="application/ld+json">
 					{JSON.stringify({
@@ -59,15 +54,7 @@ export default function RootLayout({
 				<Providers>
 					<div className="min-h-screen bg-background text-foreground transition-colors duration-300">
 						<Header />
-						<Suspense
-							fallback={
-								<main className="pt-1 pb-4" aria-label="Catalog">
-									<div className="container mx-auto px-6 max-w-300">
-										<SkeletonGrid />
-									</div>
-								</main>
-							}
-						>
+						<Suspense fallback={<CatalogLoading />}>
 							<CatalogShell>{children}</CatalogShell>
 						</Suspense>
 						<Footer />

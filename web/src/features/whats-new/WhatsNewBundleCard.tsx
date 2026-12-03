@@ -3,12 +3,16 @@ import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepositoryIcon } from "@/components/common/icons/RepositoryIcon";
 import { getAppMeta } from "@/features/catalog/helpers";
 import type { ActiveData } from "@/features/catalog/types";
-import type { WhatsNewBundleChange } from "@/features/whats-new/schema";
+import type {
+	WhatsNewAppChange,
+	WhatsNewBundleChange,
+} from "@/features/whats-new/schema";
 import { WhatsNewAppCard } from "./WhatsNewAppCard";
 
 interface WhatsNewBundleCardProps {
 	bundleId: string;
 	bundleData: WhatsNewBundleChange;
+	appEntries: [string, WhatsNewAppChange][];
 	activeData: ActiveData | null;
 	onBundleClick: (bundleId: string) => void;
 	onAppClick: (packageName: string) => void;
@@ -18,6 +22,7 @@ interface WhatsNewBundleCardProps {
 export function WhatsNewBundleCard({
 	bundleId,
 	bundleData,
+	appEntries,
 	activeData,
 	onBundleClick,
 	onAppClick,
@@ -27,19 +32,10 @@ export function WhatsNewBundleCard({
 	const repoUrl = bundle?.repoUrl ?? bundleData.repoUrl;
 	const repositoryPath = new URL(repoUrl).pathname.slice(1);
 	const source = bundle?.source;
-	if (activeData && !bundle) return null;
 
 	const displayName =
 		bundle?.name || repositoryPath.split("/").at(-1) || repositoryPath;
 	const isBundleNew = !!bundleData.isNew;
-
-	const validAppEntries = bundleData.apps
-		? Object.entries(bundleData.apps).filter(
-				([packageName]) => !activeData || !!bundle?.appPatchCounts[packageName],
-			)
-		: [];
-
-	if (!isBundleNew && validAppEntries.length === 0) return null;
 
 	return (
 		<div className="border border-divider rounded-2xl overflow-hidden shadow-2xs bg-background">
@@ -68,9 +64,9 @@ export function WhatsNewBundleCard({
 				</div>
 			</button>
 
-			{validAppEntries.length > 0 && (
+			{appEntries.length > 0 && (
 				<div className="p-2.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-					{validAppEntries.map(([packageName, appData]) => {
+					{appEntries.map(([packageName, appData]) => {
 						const meta = activeData
 							? getAppMeta(packageName, activeData.namesMap)
 							: null;

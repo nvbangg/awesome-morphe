@@ -62,7 +62,7 @@ export function Footer() {
 							<a
 								href="https://github.com/nvbangg/awesome-morphe"
 								target="_blank"
-								className="font-semibold text-primary no-underline hover:opacity-80 transition-opacity"
+								className="font-semibold text-primary dark:text-secondary no-underline hover:underline"
 								rel="noopener"
 							>
 								This project
@@ -71,7 +71,7 @@ export function Footer() {
 							<a
 								href="https://morphe.software/"
 								target="_blank"
-								className="font-semibold text-primary no-underline hover:opacity-80 transition-opacity"
+								className="font-semibold text-primary dark:text-secondary no-underline hover:underline"
 								rel="noopener"
 							>
 								Morphe

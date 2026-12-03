@@ -1,16 +1,15 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
-import { usePathname } from "next/navigation";
-import { createContext, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { ZodError } from "zod";
 import { SkeletonGrid } from "@/components/common/CardGrid";
 import { BUNDLE_CATEGORY_OPTIONS } from "@/constants";
 import { TestBundleController } from "@/features/test-bundle/TestBundleController";
 import { useCatalog } from "./api";
 import { CatalogDialog } from "./CatalogDialog";
-import { ControlBar } from "./ControlBar";
-import { type CatalogTab, useCatalogParams } from "./params";
+import { ControlBar, ControlBarSkeleton } from "./ControlBar";
+import { type CatalogTab, useCatalogParams, useCatalogTab } from "./params";
 import { getAvailableCategories } from "./search";
 
 const SearchContext = createContext("");
@@ -20,13 +19,7 @@ export function useCatalogSearch() {
 }
 
 export function CatalogShell({ children }: { children: React.ReactNode }) {
-	const pathname = usePathname();
-	const tab: CatalogTab =
-		pathname === "/bundles"
-			? "bundles"
-			: pathname === "/whats-new"
-				? "whats-new"
-				: "apps";
+	const tab = useCatalogTab();
 	return (
 		<>
 			<CatalogContent key={tab} tab={tab}>
@@ -38,6 +31,24 @@ export function CatalogShell({ children }: { children: React.ReactNode }) {
 	);
 }
 
+function CatalogFrame({ children }: { children: ReactNode }) {
+	return (
+		<main className="pt-1 pb-4" aria-label="Catalog">
+			<div className="container mx-auto px-6 max-w-300">{children}</div>
+		</main>
+	);
+}
+
+export function CatalogLoading() {
+	const tab = useCatalogTab();
+	return (
+		<CatalogFrame>
+			<ControlBarSkeleton activeTab={tab} />
+			<SkeletonGrid />
+		</CatalogFrame>
+	);
+}
+
 function CatalogContent({
 	tab,
 	children,
@@ -45,66 +56,54 @@ function CatalogContent({
 	tab: CatalogTab;
 	children: React.ReactNode;
 }) {
-	const { data, error, isPending } = useCatalog();
+	const { data, error } = useCatalog();
 	const [params, setParams] = useCatalogParams();
 	const [search, setSearch] = useState("");
+	if (!data) {
+		return error ? (
+			<CatalogFrame>
+				<div
+					role="alert"
+					className="my-8 p-4 rounded-xl border border-warning/30 bg-card flex items-start gap-3 text-warning"
+				>
+					<TriangleAlert className="size-5 shrink-0 mt-0.5" />
+					<div>
+						<h3 className="font-bold text-sm text-foreground">Error</h3>
+						<p className="text-sm text-foreground-muted">
+							{error instanceof ZodError
+								? "Catalog data is invalid. Please try again later."
+								: error.message}
+						</p>
+					</div>
+				</div>
+			</CatalogFrame>
+		) : (
+			<CatalogLoading />
+		);
+	}
 	const categories =
 		tab === "bundles"
 			? BUNDLE_CATEGORY_OPTIONS
-			: getAvailableCategories(data?.appItems ?? []);
+			: getAvailableCategories(data.appItems);
 	const category = categories.some((option) => option.value === params.category)
 		? params.category
 		: "all";
 	return (
-		<main className="pt-1 pb-4" aria-label="Catalog">
-			<div className="container mx-auto px-6 max-w-300">
-				{error && !data ? (
-					<div
-						role="alert"
-						className="my-8 p-4 rounded-xl border border-warning/30 bg-card flex items-start gap-3 text-warning"
-					>
-						<TriangleAlert className="size-5 shrink-0 mt-0.5" />
-						<div>
-							<h3 className="font-bold text-sm text-foreground">Error</h3>
-							<p className="text-sm text-foreground-muted">
-								{error instanceof ZodError
-									? "Catalog data is invalid. Please try again later."
-									: error.message}
-							</p>
-						</div>
-					</div>
-				) : (
-					<>
-						<ControlBar
-							activeTab={tab}
-							globalSearchQuery={search}
-							onSearchQueryChange={setSearch}
-							sortOrder={params.sort}
-							onSortOrderChange={(value) =>
-								setParams({ sort: value as typeof params.sort })
-							}
-							selectedCategory={category}
-							onCategoryChange={(category) => setParams({ category })}
-							categories={categories}
-							stats={
-								data?.stats ?? {
-									appsCount: 0,
-									bundlesCount: 0,
-									categoryAppsCount: {},
-									categoryBundlesCount: {},
-								}
-							}
-						/>
-						{isPending ? (
-							<SkeletonGrid />
-						) : (
-							<SearchContext.Provider value={search}>
-								{children}
-							</SearchContext.Provider>
-						)}
-					</>
-				)}
-			</div>
-		</main>
+		<CatalogFrame>
+			<ControlBar
+				activeTab={tab}
+				globalSearchQuery={search}
+				onSearchQueryChange={setSearch}
+				sortOrder={params.sort}
+				onSortOrderChange={(value) =>
+					setParams({ sort: value as typeof params.sort })
+				}
+				selectedCategory={category}
+				onCategoryChange={(category) => setParams({ category })}
+				categories={categories}
+				stats={data.stats}
+			/>
+			<SearchContext.Provider value={search}>{children}</SearchContext.Provider>
+		</CatalogFrame>
 	);
 }

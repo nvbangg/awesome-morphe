@@ -1,5 +1,5 @@
 import { Calendar, Loader2, Sparkles } from "lucide-react";
-import { WHATS_NEW_DAYS_PER_PAGE } from "@/constants";
+import { useMemo } from "react";
 import type { ActiveData } from "@/features/catalog/types";
 import type { WhatsNewHistoryItem } from "@/features/whats-new/schema";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
@@ -22,10 +22,24 @@ export function WhatsNewList({
 	onAppClick,
 	onPatchClick,
 }: WhatsNewListProps) {
-	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(
-		history,
-		WHATS_NEW_DAYS_PER_PAGE,
+	const entries = useMemo(
+		() =>
+			history.flatMap(({ date, bundles }) =>
+				Object.entries(bundles).flatMap(([bundleId, bundleData]) => {
+					const bundle = activeData?.bundleMap[bundleId];
+					if (activeData && !bundle) return [];
+					const appEntries = Object.entries(bundleData.apps ?? {}).filter(
+						([packageName]) =>
+							!activeData || !!bundle?.appPatchCounts[packageName],
+					);
+					return bundleData.isNew || appEntries.length
+						? [{ date, bundleId, bundleData, appEntries }]
+						: [];
+				}),
+			),
+		[history, activeData],
 	);
+	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(entries);
 
 	if (isLoading) {
 		return (
@@ -38,7 +52,7 @@ export function WhatsNewList({
 		);
 	}
 
-	if (history.length === 0) {
+	if (entries.length === 0) {
 		return (
 			<div className="py-12 flex flex-col items-center justify-center text-center text-foreground-subtle gap-2">
 				<Sparkles className="size-8" />
@@ -47,21 +61,29 @@ export function WhatsNewList({
 		);
 	}
 
+	const days = new Map<string, typeof visibleItems>();
+	for (const entry of visibleItems) {
+		const day = days.get(entry.date);
+		if (day) day.push(entry);
+		else days.set(entry.date, [entry]);
+	}
+
 	return (
 		<div className="flex flex-col gap-6">
-			{visibleItems.map((dayItem) => (
-				<div key={dayItem.date} className="flex flex-col gap-3">
+			{[...days].map(([date, bundles]) => (
+				<div key={date} className="flex flex-col gap-3">
 					<div className="sticky top-16 z-10 bg-background-translucent backdrop-blur-xs py-2 flex items-center gap-2 text-xs font-bold text-primary dark:text-secondary uppercase tracking-wider border-b border-divider mb-1.5">
 						<Calendar className="size-3.5" />
-						<span>{dayItem.date}</span>
+						<span>{date}</span>
 					</div>
 
 					<div className="flex flex-col gap-3">
-						{Object.entries(dayItem.bundles).map(([bundleId, bundleData]) => (
+						{bundles.map(({ bundleId, bundleData, appEntries }) => (
 							<WhatsNewBundleCard
 								key={bundleId}
 								bundleId={bundleId}
 								bundleData={bundleData}
+								appEntries={appEntries}
 								activeData={activeData}
 								onBundleClick={onBundleClick}
 								onAppClick={onAppClick}
