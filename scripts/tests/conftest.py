@@ -5,11 +5,12 @@ from unittest.mock import MagicMock
 import httpx2
 import pytest
 
-from common import http
+from common import http, images
 
 
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
+    images.fetch_icon_color.cache_clear()
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
     for name in ("GITHUB_TOKEN", "GITLAB_TOKEN"):
         monkeypatch.delenv(name, raising=False)

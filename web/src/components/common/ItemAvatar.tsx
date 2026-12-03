@@ -39,6 +39,7 @@ function BaseAvatar({
 		return (
 			<img
 				src={src}
+				referrerPolicy="no-referrer"
 				alt=""
 				aria-hidden="true"
 				onError={() => setHasError(true)}

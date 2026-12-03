@@ -1,11 +1,40 @@
 import json
 import os
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+import httpx2
 import pytest
+from PIL import Image
 
-from common import files, http, repositories
+from common import files, http, images, repositories
+
+
+@pytest.mark.parametrize(
+    "pixel,expected", (((220, 60, 40, 255), "#dc3c28"), ((220, 60, 40, 0), None), ((90, 90, 90, 255), None))
+)
+def test_accent_color_ignores_transparent_and_neutral_pixels(pixel, expected) -> None:
+    image = Image.new("RGBA", (16, 16), pixel)
+    content = BytesIO()
+    image.save(content, format="PNG")
+    assert images.extract_accent_color(content.getvalue()) == (expected, True)
+
+
+@pytest.mark.parametrize("result", ("unreadable", "neutral", "unavailable"))
+def test_icon_colors_distinguish_image_failures_and_download_each_url_once(result, block_network) -> None:
+    content = BytesIO()
+    Image.new("RGBA", (16, 16), (90, 90, 90, 255)).save(content, format="PNG")
+    block_network.side_effect = None
+    block_network.return_value = httpx2.Response(
+        503 if result == "unavailable" else 200,
+        content=content.getvalue() if result == "neutral" else b"<svg/>",
+    )
+    url = "https://example.org/icon.png"
+    expected = {url: None} if result == "neutral" else {}
+    assert images.fetch_icon_colors([url, url, ""]) == expected
+    assert images.fetch_icon_colors([url]) == expected
+    block_network.assert_called_once()
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,61 @@
 import re
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache
+from io import BytesIO
+
+import httpx2
+from PIL import Image
+
+from common.constants import CONCURRENCY
+from common.http import request
 
 IMAGE_SIZE_PIXELS = 128
+COLOR_SAMPLE_SIZE = 16
+COLOR_CHANNELS = 4
+MIN_COLOR_ALPHA = 200
+MIN_COLOR_RANGE = 40
+
+
+def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
+    try:
+        with Image.open(BytesIO(content)) as image:
+            pixels = (
+                image.convert("RGBA")
+                .resize((COLOR_SAMPLE_SIZE, COLOR_SAMPLE_SIZE), Image.Resampling.BILINEAR)
+                .tobytes()
+            )
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None, False
+    red_total = green_total = blue_total = count = 0
+    for red, green, blue, alpha in zip(*(pixels[channel::COLOR_CHANNELS] for channel in range(COLOR_CHANNELS))):
+        if alpha < MIN_COLOR_ALPHA or max(red, green, blue) - min(red, green, blue) < MIN_COLOR_RANGE:
+            continue
+        red_total += red
+        green_total += green
+        blue_total += blue
+        count += 1
+    return (f"#{red_total // count:02x}{green_total // count:02x}{blue_total // count:02x}" if count else None), True
+
+
+@cache
+def fetch_icon_color(url: str) -> tuple[str | None, bool]:
+    try:
+        return extract_accent_color(request(url).content)
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
+        return None, False
+
+
+def fetch_icon_colors(urls: Iterable[str]) -> dict[str, str | None]:
+    unique_urls = dict.fromkeys(url for url in urls if url)
+    if not unique_urls:
+        return {}
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        return {
+            url: color
+            for url, (color, loaded) in zip(unique_urls, executor.map(fetch_icon_color, unique_urls))
+            if loaded
+        }
 
 
 def _set_query_param(url: str, pattern: str, param: str) -> str:

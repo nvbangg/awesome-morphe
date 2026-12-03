@@ -102,6 +102,7 @@ class RepositoryState(TypedDict, total=False):
     name: str | None
     description: str
     avatarUrl: str
+    accentColor: str
     stars: int
     isArchived: bool
 
