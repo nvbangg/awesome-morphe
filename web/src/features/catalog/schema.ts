@@ -32,7 +32,7 @@ export const appMetadataSchema = z.object({
 	name: z.string().catch(""),
 	iconUrl: z.string().catch(""),
 	description: z.string().catch(""),
-	minInstalls: z.number().catch(0),
+	installs: z.number().catch(0),
 	category: z.string().catch(""),
 	firstSeen: z.number(),
 	updatedAt: z.number().optional(),

@@ -197,7 +197,7 @@ def build_catalog(
             "name": name,
             "iconUrl": icon_url,
             "description": html.unescape(app_data.get("description") or ""),
-            "minInstalls": app_data.get("minInstalls"),
+            "installs": app_data.get("installs"),
             "category": app_data.get("category"),
             "updatedAt": app_latest_updates.get(package_name, 0),
             "firstSeen": app_data["firstSeen"],

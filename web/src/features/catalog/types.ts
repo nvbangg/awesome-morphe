@@ -32,7 +32,7 @@ export interface AppItem {
 	appName: string;
 	appIcon: string;
 	description: string;
-	minInstalls: number;
+	installs: number;
 	category: string;
 	firstSeen: number;
 	updatedAt: number;

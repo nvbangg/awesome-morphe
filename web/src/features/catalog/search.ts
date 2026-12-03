@@ -36,20 +36,20 @@ function compareUniversalApp(
 function compareDefaultApp(
 	appItemA: {
 		packageName?: string;
-		minInstalls: number;
+		installs: number;
 		appName: string;
 		patchCount?: number;
 	},
 	appItemB: {
 		packageName?: string;
-		minInstalls: number;
+		installs: number;
 		appName: string;
 		patchCount?: number;
 	},
 ): number {
 	return (
 		compareUniversalApp(appItemA, appItemB) ||
-		appItemB.minInstalls - appItemA.minInstalls ||
+		appItemB.installs - appItemA.installs ||
 		(appItemB.patchCount ?? 0) - (appItemA.patchCount ?? 0) ||
 		appItemA.appName.localeCompare(appItemB.appName) ||
 		(appItemA.packageName || "").localeCompare(appItemB.packageName || "")
