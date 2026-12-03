@@ -3,6 +3,7 @@ import { UI_NEW_BADGE_MS } from "@/constants";
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const DAYS_PER_MONTH = 30;
 const DAYS_PER_YEAR = 365;
+const COMPACT_STAR_THRESHOLD = 1000;
 const relativeDayFormatter = new Intl.RelativeTimeFormat("en", {
 	numeric: "auto",
 	style: "narrow",
@@ -24,7 +25,9 @@ export function formatNumberCompact(count: number | undefined | null): string {
 
 export function formatStarCount(count: number | undefined | null): string {
 	if (!count) return "0";
-	return standardFormatter.format(count);
+	return count >= COMPACT_STAR_THRESHOLD
+		? compactFormatter.format(count).replace("K", "k")
+		: standardFormatter.format(count);
 }
 
 export function isNew(firstSeen: number | undefined | null): boolean {

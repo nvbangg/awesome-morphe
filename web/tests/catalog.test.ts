@@ -118,7 +118,7 @@ describe("catalog rules", () => {
 							name: value,
 							iconUrl: value,
 							description: value,
-							minInstalls: value,
+							installs: value,
 							category: value,
 						},
 					},
@@ -130,7 +130,7 @@ describe("catalog rules", () => {
 				appName: ALPHA_PACKAGE,
 				appIcon: "",
 				description: "",
-				minInstalls: 0,
+				installs: 0,
 			});
 			expect(
 				data.appItems.find((app) => app.packageName === BETA_PACKAGE),

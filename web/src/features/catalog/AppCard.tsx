@@ -43,10 +43,10 @@ export function AppCard({ appItem, onClick }: AppCardProps) {
 						{appItem.isPreRelease && (
 							<Badge variant="prerelease" className="ml-1.5" />
 						)}
-						{showGooglePlay && appItem.minInstalls >= MIN_DISPLAY_INSTALLS && (
+						{showGooglePlay && appItem.installs >= MIN_DISPLAY_INSTALLS && (
 							<Badge
 								variant="downloads"
-								value={appItem.minInstalls}
+								value={appItem.installs}
 								className="ml-1.5"
 							/>
 						)}

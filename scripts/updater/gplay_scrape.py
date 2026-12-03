@@ -21,7 +21,7 @@ def fetch_app_details(package_name: str) -> tuple[dict | None, bool]:
             "name": result.get("title"),
             "iconUrl": normalize_image_url(result.get("icon")),
             "description": result.get("summary") or "",
-            "minInstalls": result.get("minInstalls") or 0,
+            "installs": result.get("realInstalls") or 0,
             "category": category,
         }, False
     except NotFoundError:
@@ -44,7 +44,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
                     "name",
                     "iconUrl",
                     "description",
-                    "minInstalls",
+                    "installs",
                     "category",
                 )
             )
@@ -61,7 +61,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
                 if not is_404 and details:
                     current_app.update((key, value) for key, value in details.items() if value is not None)
                 elif is_404:
-                    current_app["minInstalls"] = 0
+                    current_app["installs"] = 0
                     current_app["category"] = ""
                 else:
                     continue

@@ -415,7 +415,7 @@ class TestBundleUpdate:
                     "name": "Cached app",
                     "iconUrl": "https://example.com/cached.png",
                     "description": "Cached description",
-                    "minInstalls": 10,
+                    "installs": 10,
                     "category": "Tools",
                     "firstSeen": FIRST_SEEN_MS,
                 }
@@ -728,18 +728,19 @@ class TestBundleUpdate:
 
 
 def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> None:
-    saved_app = {"name": "Saved app", "minInstalls": 100, "category": "Tools"}
+    saved_app = {"name": "Saved app", "installs": 100, "category": "Tools"}
     apps = {"com.test.failed": dict(saved_app), "com.test.working": {}}
 
     def fetch_app(package_name: str, **_kwargs: object) -> dict:
         if package_name == "com.test.failed":
             raise ExtraHTTPError("HTTP 503")
-        return {"title": "Working app"}
+        return {"title": "Working app", "realInstalls": 1234}
 
     with patch.object(gplay_scrape, "gplay_app", side_effect=fetch_app):
         gplay_scrape.process(apps, {}, True)
     assert apps["com.test.failed"] == saved_app
     assert apps["com.test.working"]["name"] == "Working app"
+    assert apps["com.test.working"]["installs"] == 1234
 
 
 @pytest.mark.parametrize("mode", ("default", "daily"))

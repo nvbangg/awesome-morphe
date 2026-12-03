@@ -41,9 +41,9 @@ export function AppModalHeader({
 							{isNew(appMeta.firstSeen) && <Badge variant="new" />}
 							{appMeta.isPreRelease && <Badge variant="prerelease" />}
 							{showGooglePlay &&
-								appMeta.minInstalls !== undefined &&
-								appMeta.minInstalls >= MIN_DISPLAY_INSTALLS && (
-									<Badge variant="downloads" value={appMeta.minInstalls} />
+								appMeta.installs !== undefined &&
+								appMeta.installs >= MIN_DISPLAY_INSTALLS && (
+									<Badge variant="downloads" value={appMeta.installs} />
 								)}
 						</div>
 						<PackageNameCopy

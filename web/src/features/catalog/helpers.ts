@@ -73,7 +73,7 @@ export function getAppMeta(
 		appName: appMeta?.name || packageName,
 		appIcon: appMeta?.iconUrl || "",
 		description: appMeta?.description || "",
-		minInstalls: appMeta?.minInstalls || 0,
+		installs: appMeta?.installs || 0,
 		category,
 		categorySlug: slugifyCategory(category),
 		firstSeen: appMeta?.firstSeen || 0,

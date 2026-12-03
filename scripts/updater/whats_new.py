@@ -85,10 +85,10 @@ def get_app_sort_key(
 ) -> tuple:
     is_universal = 1 if package_name == PACKAGE_UNIVERSAL else 0
     app_name = format_app_name(package_name, app_metadata)
-    min_installs = app_metadata.get(package_name, {}).get("minInstalls", 0)
+    installs = app_metadata.get(package_name, {}).get("installs", 0)
     return (
         is_universal,
-        -(min_installs or 0),
+        -(installs or 0),
         -patch_count,
         app_name.lower(),
         package_name.lower(),
