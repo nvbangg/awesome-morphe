@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { useRef } from "react";
+import { type CSSProperties, useRef } from "react";
 
 interface CustomModalProps {
 	isOpen: boolean;
@@ -39,7 +39,7 @@ export function CustomModal({
 						initialFocus={focusPopup ? popupRef : undefined}
 						aria-label={label}
 						aria-describedby={undefined}
-						className={`relative z-10 rounded-3xl w-full ${maxWidth} overflow-hidden flex flex-col max-h-[90vh] shadow-modal bg-background border-none ${centerMobile ? "" : "max-sm:rounded-none max-sm:max-h-dvh max-sm:h-full"} outline-none duration-200 isolate transform-gpu backface-hidden`}
+						className={`relative z-10 rounded-3xl w-full ${maxWidth} overflow-hidden flex flex-col max-h-[90vh] shadow-modal bg-background border-none ${centerMobile ? "" : "max-sm:rounded-none max-sm:max-h-dvh max-sm:h-full"} outline-none transition-[opacity,scale] duration-200 ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[starting-style]:scale-98 data-[closed]:transition-none motion-reduce:transition-none isolate transform-gpu backface-hidden`}
 					>
 						{children}
 					</Dialog.Popup>
@@ -52,11 +52,21 @@ export function CustomModal({
 interface ModalHeaderProps {
 	children: React.ReactNode;
 	className?: string;
+	accentColor?: string;
 }
 
-export function ModalHeader({ children, className = "" }: ModalHeaderProps) {
+export function ModalHeader({
+	children,
+	className = "",
+	accentColor,
+}: ModalHeaderProps) {
 	return (
 		<div
+			style={
+				accentColor
+					? ({ "--icon-accent": accentColor } as CSSProperties)
+					: undefined
+			}
 			className={`px-3.5 sm:px-6 pt-5 pb-3 border-b border-divider flex flex-col gap-3 sticky top-0 bg-background-translucent backdrop-blur-xl z-20 shrink-0 ${className}`}
 		>
 			{children}

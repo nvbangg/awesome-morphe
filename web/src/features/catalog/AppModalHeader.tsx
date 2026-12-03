@@ -29,7 +29,10 @@ export function AppModalHeader({
 		appMeta.category !== CATEGORY_LABEL_UNIVERSAL;
 
 	return (
-		<ModalHeader>
+		<ModalHeader
+			className="icon-accent-header"
+			accentColor={appMeta.accentColor}
+		>
 			<div className="flex flex-row items-start justify-between gap-4 w-full">
 				<div className="flex flex-row items-center gap-4 flex-1 min-w-0">
 					<AppAvatar src={appMeta.appIcon} size="lg" />

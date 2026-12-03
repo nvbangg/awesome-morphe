@@ -175,6 +175,48 @@ class TestBundleUpdate:
         assert "https://codeberg.org/owner/alpha" in json.dumps(load_json(self.changelog_path))
         self.fetch_repo.assert_not_called()
 
+    def test_catalog_keeps_stored_app_and_bundle_colors_without_downloading_icons(self) -> None:
+        self.add_target()
+        repos = load_json(self.repos_path)
+        repos[repo_key("owner/alpha")]["accentColor"] = "#dc3c28"
+        self.save_repos(repos)
+        app = {"name": "Saved app", "iconUrl": "https://example.org/saved.png", "accentColor": "#518cfc"}
+        save_json(self.public_path, {"store": {"com.test.app": app}})
+        data = self.run_update()
+        assert data["bundles"][0]["accentColor"] == "#dc3c28"
+        assert data["store"]["com.test.app"]["accentColor"] == "#518cfc"
+
+    @pytest.mark.parametrize("mode", ("default", "daily"))
+    def test_only_daily_refreshes_avatar_colors_and_retries_missing_bundle_colors(self, mode) -> None:
+        self.add_target()
+        self.add_target(repo="owner/beta")
+        repos = load_json(self.repos_path)
+        repos[repo_key("owner/alpha")].update(image="image-hash", avatarUrl="https://example.org/owner.png")
+        repos[repo_key("owner/beta")].update(avatarUrl="https://example.org/saved.png", accentColor="#518cfc")
+        self.save_repos(repos)
+        icon_url = repositories.build_raw_url("github", "owner/alpha", "main", "patches-bundle.png")
+        requested = []
+
+        def colors(urls):
+            urls = list(urls)
+            requested.extend(urls)
+            return {url: "#dc3c28" if url == icon_url else None for url in urls}
+
+        with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
+            catalog = self.run_update(mode)
+        expected = "#dc3c28" if mode == "daily" else None
+        expected_urls = [icon_url, "https://example.org/saved.png"] if mode == "daily" else []
+        assert requested == expected_urls
+        assert catalog["bundles"][0].get("accentColor") == expected
+        assert load_json(self.repos_path)[repo_key("owner/alpha")].get("accentColor") == expected
+        assert catalog["bundles"][1].get("accentColor") == (None if mode == "daily" else "#518cfc")
+        assert load_json(self.repos_path)[repo_key("owner/beta")].get("accentColor") == (
+            None if mode == "daily" else "#518cfc"
+        )
+        with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
+            assert self.run_update() == catalog
+        assert requested == expected_urls
+
     def test_self_hosted_bundle_uses_id_links_and_keeps_inactive_store(self) -> None:
         self.add_target(source="gitea.com")
         inactive = {"name": "Manual app", "iconUrl": "https://example.org/icon.png", "updatedAt": 123}
@@ -414,6 +456,7 @@ class TestBundleUpdate:
                 "com.test.app": {
                     "name": "Cached app",
                     "iconUrl": "https://example.com/cached.png",
+                    "accentColor": "#518cfc",
                     "description": "Cached description",
                     "installs": 10,
                     "category": "Tools",
@@ -431,7 +474,8 @@ class TestBundleUpdate:
         save_json(self.public_path, existing_catalog)
         self.fetch_repo.reset_mock()
         self.fetch_app.reset_mock()
-        catalog = self.run_update(mode)
+        with patch.object(bundle_update, "fetch_icon_colors", return_value={}):
+            catalog = self.run_update(mode)
         assert self.fetch_repo.call_count == 0
         assert self.fetch_app.call_count == (1 if mode == "daily" else 0)
         assert catalog["store"]["com.test.app"]["name"] == "Official app"
@@ -764,3 +808,55 @@ def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
     request.assert_called_once_with("com.test.app")
     assert apps[PACKAGE_UNIVERSAL] == official["store"][PACKAGE_UNIVERSAL]
     assert apps["com.test.app"]["name"] == "Real app"
+
+
+@pytest.mark.parametrize("daily", (False, True))
+def test_app_colors_refresh_same_urls_daily_and_distinguish_failed_downloads(daily) -> None:
+    apps = {
+        "changed": {"iconUrl": "https://example.org/new.png", "accentColor": "#123456"},
+        "saved": {"iconUrl": "https://example.org/saved.png", "accentColor": "#518cfc"},
+        "missing": {"iconUrl": "https://example.org/missing.png"},
+        "neutral": {"iconUrl": "https://example.org/neutral.png", "accentColor": "#123456"},
+        "failed": {"iconUrl": "https://example.org/failed.png", "accentColor": "#123456"},
+    }
+    previous = {
+        "changed": "https://example.org/old.png",
+        "saved": apps["saved"]["iconUrl"],
+        "missing": apps["missing"]["iconUrl"],
+        "neutral": apps["neutral"]["iconUrl"],
+        "failed": apps["failed"]["iconUrl"],
+    }
+    requested = []
+
+    def colors(urls):
+        requested.extend(urls)
+        return {
+            url: "#dc3c28" if url.endswith(("missing.png", "saved.png")) else None
+            for url in requested
+            if not url.endswith("failed.png")
+        }
+
+    with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
+        bundle_update.refresh_app_colors(apps, previous, daily)
+    assert requested == [
+        "https://example.org/new.png",
+        *([f"https://example.org/{name}.png" for name in ("saved", "missing", "neutral", "failed")] if daily else []),
+    ]
+    assert "accentColor" not in apps["changed"]
+    assert apps["saved"]["accentColor"] == ("#dc3c28" if daily else "#518cfc")
+    assert apps["missing"].get("accentColor") == ("#dc3c28" if daily else None)
+    assert apps["neutral"].get("accentColor") == (None if daily else "#123456")
+    assert apps["failed"]["accentColor"] == "#123456"
+
+
+def test_avatar_download_failure_keeps_color_and_known_bundle_image_is_not_downloaded() -> None:
+    bundles = {
+        "github:1": {"avatarUrl": "https://example.org/avatar.png", "accentColor": "#518cfc"},
+        "github:2": {"avatarUrl": "https://example.org/bundle.png", "accentColor": "#dc3c28"},
+    }
+    repos = {repo_id: dict(metadata) for repo_id, metadata in bundles.items()}
+    repos["github:2"]["image"] = "unchanged-hash"
+    with patch.object(bundle_update, "fetch_icon_colors", return_value={}) as colors:
+        assert not bundle_update.refresh_bundle_colors(bundles, repos)
+    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
+    assert bundles["github:1"]["accentColor"] == repos["github:1"]["accentColor"] == "#518cfc"

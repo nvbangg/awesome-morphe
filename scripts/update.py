@@ -16,6 +16,7 @@ from common.constants import (
     STATE_PATH,
 )
 from common.files import load_json, save_json
+from common.images import fetch_icon_colors
 from common.models import DISCOVERY, REPOSITORIES, UPDATE_STATE, RepositoryState
 from common.repositories import build_raw_url, build_repo_url, build_source_links
 from common.summary import append_step_summary, format_summary_section
@@ -51,6 +52,8 @@ def prepare_bundle_sources(
             if repo_metadata.get("image")
             else repo_metadata.get("avatarUrl") or ""
         )
+        if color := repo_metadata.get("accentColor"):
+            source_entry["accentColor"] = color
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
@@ -132,9 +135,10 @@ def build_catalog(
         ordered_bundle.update(
             deepLink=links["deepLink"],
             avatarUrl=bundle["avatarUrl"],
-            releasesUrl=links["releasesUrl"],
-            changelogUrl=bundle["changelogUrl"],
         )
+        if color := bundle.get("accentColor"):
+            ordered_bundle["accentColor"] = color
+        ordered_bundle.update(releasesUrl=links["releasesUrl"], changelogUrl=bundle["changelogUrl"])
         if key in official_repositories:
             ordered_bundle["isOfficial"] = True
         if bundle.get("isArchived"):
@@ -196,12 +200,16 @@ def build_catalog(
         app_entry = {
             "name": name,
             "iconUrl": icon_url,
-            "description": html.unescape(app_data.get("description") or ""),
-            "installs": app_data.get("installs"),
-            "category": app_data.get("category"),
-            "updatedAt": app_latest_updates.get(package_name, 0),
-            "firstSeen": app_data["firstSeen"],
         }
+        if color := app_data.get("accentColor"):
+            app_entry["accentColor"] = color
+        app_entry.update(
+            description=html.unescape(app_data.get("description") or ""),
+            installs=app_data.get("installs"),
+            category=app_data.get("category"),
+            updatedAt=app_latest_updates.get(package_name, 0),
+            firstSeen=app_data["firstSeen"],
+        )
         if app_prerelease.get(package_name):
             app_entry["isPreRelease"] = True
         apps_store[package_name] = app_entry
@@ -265,6 +273,47 @@ def write_summary(
     )
 
 
+def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
+    targets = {}
+    for package_name, metadata in apps.items():
+        icon_url = metadata.get("iconUrl")
+        if icon_url != previous_icons.get(package_name):
+            metadata.pop("accentColor", None)
+            if icon_url:
+                targets[package_name] = icon_url
+        elif daily and icon_url:
+            targets[package_name] = icon_url
+    colors = fetch_icon_colors(targets.values())
+    for package_name, url in targets.items():
+        if url not in colors:
+            continue
+        if color := colors[url]:
+            apps[package_name]["accentColor"] = color
+        else:
+            apps[package_name].pop("accentColor", None)
+
+
+def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
+    targets = {
+        repo_id: bundle["avatarUrl"]
+        for repo_id, bundle in bundle_sources.items()
+        if bundle.get("avatarUrl") and (not repos_data[repo_id].get("image") or not bundle.get("accentColor"))
+    }
+    colors = fetch_icon_colors(targets.values())
+    changed = False
+    for repo_id, url in targets.items():
+        if url not in colors:
+            continue
+        color = colors[url]
+        changed |= repos_data[repo_id].get("accentColor") != color
+        for metadata in (bundle_sources[repo_id], repos_data[repo_id]):
+            if color:
+                metadata["accentColor"] = color
+            else:
+                metadata.pop("accentColor", None)
+    return changed
+
+
 def run(daily: bool = False) -> None:
     repos_data = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
     update_state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
@@ -273,6 +322,7 @@ def run(daily: bool = False) -> None:
     existing_bundles_data = load_json(BUNDLES_JSON_PATH)
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
     apps_dict = existing_bundles_data.get("store", {})
+    previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
     bundle_sources, total_repo_count = prepare_bundle_sources(repos_data, existing_bundles)
 
     patch_list_errors: list[str] = []
@@ -285,12 +335,15 @@ def run(daily: bool = False) -> None:
         existing_bundles,
     )
     successful_repo_count = len(local_hashes)
+    if daily and refresh_bundle_colors(bundle_sources, repos_data):
+        save_json(REPOS_JSON_PATH, repos_data)
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
     official_data = load_json(OFFICIAL_BUNDLES_PATH)
     gplay_scrape.process(active_metadata, official_data.get("store", {}), daily)
+    refresh_app_colors(active_metadata, previous_icons, daily)
     catalog, current_history, incomplete_apps = build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, daily
     )

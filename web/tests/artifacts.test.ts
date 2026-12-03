@@ -85,7 +85,16 @@ describe("catalog artifacts", () => {
 		const renamed = structuredClone(source);
 		renamed.bundles[0].repo = "Example/renamed";
 		renamed.store["com.example.alpha"].iconUrl = "https://example.com/icon.png";
-		expect(createCatalogArtifacts(renamed).details).toEqual(original.details);
+		Object.assign(renamed.bundles[0], { accentColor: "#dc3c28" });
+		Object.assign(renamed.store["com.example.alpha"], {
+			accentColor: "#518cfc",
+		});
+		const colored = createCatalogArtifacts(renamed);
+		expect(colored.catalog.bundles[0].accentColor).toBe("#dc3c28");
+		expect(colored.catalog.store["com.example.alpha"].accentColor).toBe(
+			"#518cfc",
+		);
+		expect(colored.details).toEqual(original.details);
 		const changed = structuredClone(source);
 		changed.bundles[0].patches[0].description = "Updated description";
 		const updated = createCatalogArtifacts(changed);

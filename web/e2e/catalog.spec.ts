@@ -118,6 +118,108 @@ test("preserves filters and search through popup close and Back/Forward", async 
 	await expect(page).toHaveURL("/bundles");
 });
 
+for (const [kind, hasColor, imageFailure] of [
+	["app", true, false],
+	["bundle", true, false],
+	["app", false, false],
+	["bundle", false, false],
+	["app", true, true],
+] as const) {
+	test(`uses catalog tint for the ${kind} popup independently of icon loading (color: ${hasColor}, image failure: ${imageFailure})`, async ({
+		page,
+	}) => {
+		const iconUrl = "https://icons.example/alpha.svg";
+		const accentColor = hasColor ? "#dc3c28" : undefined;
+		let corsLoads = 0;
+		await page.route("**/catalog.json", (route) =>
+			route.fulfill({
+				json: {
+					...catalog,
+					bundles: catalog.bundles.map((bundle) =>
+						bundle.id === CORE_ID
+							? { ...bundle, avatarUrl: iconUrl, accentColor }
+							: bundle,
+					),
+					store: {
+						...catalog.store,
+						[ALPHA_PACKAGE]: {
+							...catalog.store[ALPHA_PACKAGE],
+							iconUrl,
+							accentColor,
+						},
+					},
+				},
+			}),
+		);
+		await page.route(iconUrl, (route) => {
+			const headers = route.request().headers();
+			if (headers.origin) corsLoads++;
+			if (imageFailure || headers.referer || headers.origin)
+				return route.fulfill({ status: 429 });
+			return route.fulfill({
+				contentType: "image/svg+xml",
+				body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="rgb(220,60,40)"/></svg>',
+			});
+		});
+		const title = kind === "app" ? "Alpha Player" : "Core patches";
+		await page.goto(kind === "app" ? "/apps" : "/bundles");
+		const card = page.getByRole("button", { name: title, exact: true });
+		await expect(card).toBeVisible();
+		if (!imageFailure)
+			await expect
+				.poll(() =>
+					card
+						.locator("..")
+						.locator("img")
+						.evaluate((image: HTMLImageElement) => image.naturalWidth),
+				)
+				.toBeGreaterThan(0);
+		await card.click();
+		const dialog = page.getByRole("dialog", { name: title });
+		await expect(dialog).toBeVisible();
+		const header = dialog.locator(".icon-accent-header");
+		await expect
+			.poll(() =>
+				header.evaluate((element) =>
+					(element as HTMLElement).style.getPropertyValue("--icon-accent"),
+				),
+			)
+			.toBe(accentColor ?? "");
+		await expect
+			.poll(() =>
+				header.evaluate(
+					(element) => getComputedStyle(element, "::before").backgroundImage,
+				),
+			)
+			.toContain("radial-gradient(");
+		if (imageFailure) await expect(header.locator("img")).toHaveCount(0);
+		else {
+			const icon = header.locator("img");
+			await expect
+				.poll(() =>
+					icon.evaluate((image: HTMLImageElement) => image.naturalWidth),
+				)
+				.toBeGreaterThan(0);
+			await expect(icon).not.toHaveAttribute("crossorigin");
+		}
+		if (!imageFailure) {
+			for (const colorScheme of ["light", "dark"] as const) {
+				await page.emulateMedia({ colorScheme });
+				await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+				expect(
+					(
+						await new AxeBuilder({ page })
+							.include(".icon-accent-header")
+							.withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+							.analyze()
+					).violations,
+				).toEqual([]);
+			}
+		}
+		await dialog.getByRole("button", { name: "Close modal" }).click();
+		expect(corsLoads).toBe(0);
+	});
+}
 test("opens deep links independently of the background tab", async ({
 	page,
 }) => {
@@ -188,6 +290,7 @@ test("previews Test Bundle branches and fetches fresh data when checked again", 
 test("keeps the catalog and modal accessible without horizontal overflow", async ({
 	page,
 }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/");
 	await expect(
 		page.getByRole("button", { name: "Alpha Player", exact: true }),
@@ -202,6 +305,7 @@ test("keeps the catalog and modal accessible without horizontal overflow", async
 	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", { name: "Core patches" });
 	await expect(dialog).toBeVisible();
+	await expect(dialog).toHaveCSS("transition-property", "none");
 	expect(
 		(
 			await new AxeBuilder({ page })

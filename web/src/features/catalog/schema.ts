@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+const accentColorSchema = z
+	.string()
+	.regex(/^#[0-9a-f]{6}$/i)
+	.optional()
+	.catch(undefined);
+
 export const versionSchema = z.object({
 	version: z.string(),
 	isExperimental: z.boolean().optional(),
@@ -31,6 +37,7 @@ const compatibilitySchema = z.object({
 export const appMetadataSchema = z.object({
 	name: z.string().catch(""),
 	iconUrl: z.string().catch(""),
+	accentColor: accentColorSchema,
 	description: z.string().catch(""),
 	installs: z.number().catch(0),
 	category: z.string().catch(""),
@@ -49,6 +56,7 @@ export const bundleMetadataSchema = z.object({
 	repo: z.string().optional(),
 	deepLink: z.url(),
 	avatarUrl: z.string(),
+	accentColor: accentColorSchema,
 	releasesUrl: z.url(),
 	changelogUrl: z.url(),
 	isOfficial: z.boolean().optional(),

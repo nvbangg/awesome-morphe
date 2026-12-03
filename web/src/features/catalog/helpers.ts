@@ -72,6 +72,7 @@ export function getAppMeta(
 		packageName,
 		appName: appMeta?.name || packageName,
 		appIcon: appMeta?.iconUrl || "",
+		accentColor: appMeta?.accentColor,
 		description: appMeta?.description || "",
 		installs: appMeta?.installs || 0,
 		category,

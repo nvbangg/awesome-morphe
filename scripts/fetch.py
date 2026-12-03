@@ -31,7 +31,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import request
-from common.images import normalize_image_url
+from common.images import extract_accent_color, fetch_icon_color, fetch_icon_colors, normalize_image_url
 from common.models import BUNDLE_MANIFEST, DISCOVERY, REPOSITORIES, UPDATE_STATE
 from common.repositories import (
     GIT_HOSTS,
@@ -411,19 +411,24 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         target.error_message = "Failed to generate `patches-list.json`"
 
 
-def process_image(source: str, repo: str, current_image: str | None) -> tuple[str | None, str | None]:
+def process_image(
+    source: str, repo: str, current_image: str | None, current_color: str | None = None
+) -> tuple[str | None, str | None, str | None]:
     repo_url = build_repo_url(source, repo)
     try:
         image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
         if get_repository_api(source) == "gitea" and image_url:
-            remote_sha, _ = get_conditional_file(image_url, current_image)
+            remote_sha, content = get_conditional_file(image_url, current_image)
         else:
             remote_sha = get_remote_file_hash(image_url, source, "exists") if image_url else None
+            content = None
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES:
-            return None, None
-        return current_image, f"{repo_url}: {error}"
-    return remote_sha, None
+            return None, current_color if not current_image else None, None
+        return current_image, current_color, f"{repo_url}: {error}"
+    if remote_sha != current_image and image_url:
+        current_color, _ = extract_accent_color(content) if content is not None else fetch_icon_color(image_url)
+    return remote_sha, current_color, None
 
 
 def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list[str]]:
@@ -586,9 +591,10 @@ def apply_branch_results(
     return grouped_results, updated_count
 
 
-def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
+def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str], initial_repos: dict) -> tuple[list[str], int]:
     updated_count = 0
     image_errors = []
+    avatar_targets = {}
     image_ids = [repo_id for repo_id in repo_ids if any(repos_data[repo_id].get(branch) for branch in DEFAULT_BRANCHES)]
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         futures = [
@@ -597,16 +603,31 @@ def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[li
                 repo_id.split(":", 1)[0],
                 repos_data[repo_id]["repo"],
                 repos_data[repo_id].get("image"),
+                repos_data[repo_id].get("accentColor"),
             )
             for repo_id in image_ids
         ]
         for repo_id, future in zip(image_ids, futures):
-            image_sha, error = future.result()
+            image_sha, accent_color, error = future.result()
             if image_sha != repos_data[repo_id].get("image"):
                 repos_data[repo_id]["image"] = image_sha
                 updated_count += 1
+            metadata = repos_data[repo_id]
+            if accent_color:
+                metadata["accentColor"] = accent_color
+            else:
+                metadata.pop("accentColor", None)
+            previous = initial_repos.get(repo_id, {})
+            if not image_sha and (previous.get("image") or metadata.get("avatarUrl") != previous.get("avatarUrl")):
+                metadata.pop("accentColor", None)
+                if avatar_url := metadata.get("avatarUrl"):
+                    avatar_targets[repo_id] = avatar_url
             if error:
                 image_errors.append(error)
+    avatar_colors = fetch_icon_colors(avatar_targets.values())
+    for repo_id, url in avatar_targets.items():
+        if color := avatar_colors.get(url):
+            repos_data[repo_id]["accentColor"] = color
     return image_errors, updated_count
 
 
@@ -653,7 +674,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     results.sort(key=lambda result: (result.repo.lower(), result.source, DEFAULT_BRANCHES.index(result.branch)))
     run_bundle_parser([result for result in results if result.needs_parse])
     grouped_results, updated_count = apply_branch_results(repos_data, initial_repos, results, bundle_downloads)
-    image_errors, updated_images = refresh_bundle_images(repos_data, grouped_results)
+    image_errors, updated_images = refresh_bundle_images(repos_data, grouped_results, initial_repos)
     updated_count += updated_images
     if repos_data != initial_repos:
         save_json(REPOS_JSON_PATH, dict(sorted(repos_data.items())))
