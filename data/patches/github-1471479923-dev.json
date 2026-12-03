@@ -1,11 +1,40 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "version": "1.3.0-dev.2",
   "patches": [
     {
       "name": "Bypass forced updates",
       "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable push notification prompts",
+      "description": "Prevents startup push notification permission prompts and device-token registration on sideloaded builds. Trade-off: remote push notifications will not be received.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -62,7 +91,36 @@
     },
     {
       "name": "Enable developer tools",
-      "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings without switching away from production APIs.",
+      "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fast startup",
+      "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch.",
       "default": false,
       "category": null,
       "compatiblePackages": [
