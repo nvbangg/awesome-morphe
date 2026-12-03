@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Ambient mode",
@@ -62,6 +62,15 @@
           "required": false,
           "type": "kotlin.String",
           "default": "https://6bxpcgnmpqgtwnixgtj2rynzj40emqjq.lambda-url.us-east-1.on.aws",
+          "values": null
+        },
+        {
+          "key": "selectiveRelay",
+          "title": "Selective on-demand relay (recommended)",
+          "description": "Routes normal traffic directly and only uses the API relay for withheld profiles, tweets, or Spaces (~95% fewer relay requests).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         },
         {
@@ -213,6 +222,33 @@
           "targets": [
             {
               "version": "26.44.06.1006895251",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Swipe Patches settings",
+      "description": "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.46.1-prod.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

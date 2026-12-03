@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "patches": [
     {
       "name": "Append futatabi version to device info",
@@ -115,9 +115,65 @@
       ]
     },
     {
+      "name": "Compress video attachments",
+      "description": "Compress oversized MP4/WebM attachments on-device to the stock upload limit. Preserve the source; never auto-submit.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Nanasaki.ftutter",
+          "name": "futatter",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Default dark mode",
       "description": "Use dark mode when the theme is unset. Preserve saved choices and allow changing the theme in settings.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Nanasaki.ftutter",
+          "name": "futatter",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Image NG (experimental)",
+      "description": "Enable this patch explicitly (OFF by default) / 要有効化。画像NG登録・管理をカタログとピックアップ・NG管理に追加。Android 10+, ARM64. Manual refresh may be required.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -227,8 +283,8 @@
       "options": []
     },
     {
-      "name": "futatabi branding",
-      "description": "Use the futatabi launcher and stats icons, rename the home title, and tailor the settings and feedback entry. Optional.",
+      "name": "Settings search",
+      "description": "Search the existing settings labels and navigate to their original category or row.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -253,6 +309,72 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Thumbnail attachment picker",
+      "description": "Select photos in an in-app thumbnail sheet. Videos and files use the original picker; permission denial falls back.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Nanasaki.ftutter",
+          "name": "futatter",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "futatabi branding",
+      "description": "Choose the futatabi or original launcher icon, retain futatabi branding, and tailor the settings and feedback entry. Optional.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.Nanasaki.ftutter",
+          "name": "futatter",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 65
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "useFutatabiLauncherIcon",
+          "title": "Use futatabi launcher icon",
+          "description": "ON: futatabi icon. OFF: original futatter launcher icon. Other branding stays unchanged.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     }
   ]
 }
