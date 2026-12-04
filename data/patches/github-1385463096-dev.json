@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0-dev.11",
+  "version": "1.6.0-dev.13",
   "patches": [
     {
       "name": "Allow System UI",
@@ -813,6 +813,40 @@
       "options": []
     },
     {
+      "name": "Enable Debuggable",
+      "description": "Sets android:debuggable=\"true\" on the application element in AndroidManifest.xml.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.yamahamotor.yamahamotorcycleconnect.sccu",
+          "name": "Y-Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#003399",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "First Launch Credit",
       "description": "Shows a one-time 'Patched with ❤️ by Plyrs' notification on first launch.",
       "default": true,
@@ -913,6 +947,86 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Inject Frida Gadget",
+      "description": "Embeds libfrida-gadget.so (arm64-v8a) and its config into the APK and loads it in SccuApplication.onCreate().",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.yamahamotor.yamahamotorcycleconnect.sccu",
+          "name": "Y-Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#003399",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fridaVersion",
+          "title": "Frida Version",
+          "description": "Frida release version to download if gadgetPath is not set.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "17.30.2",
+          "values": null
+        },
+        {
+          "key": "gadgetPath",
+          "title": "Local Frida Gadget Path",
+          "description": "Optional path to a local arm64-v8a libfrida-gadget.so file (skips download).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "listenAddress",
+          "title": "Listen Address",
+          "description": "IP address for Frida Gadget listener.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "127.0.0.1",
+          "values": null
+        },
+        {
+          "key": "listenPort",
+          "title": "Listen Port",
+          "description": "TCP port for Frida Gadget listener.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 27042,
+          "values": null
+        },
+        {
+          "key": "pauseOnLaunch",
+          "title": "Pause on Launch",
+          "description": "If true, sets on_load=\"wait\" so Frida must attach before app startup continues.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Instant Armoire Reward",
@@ -1047,6 +1161,40 @@
           "targets": [
             {
               "version": "3.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Optional Permissions",
+      "description": "Makes all blocking runtime permission checks optional so Y-Connect features remain usable when permissions are denied.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.yamahamotor.yamahamotorcycleconnect.sccu",
+          "name": "Y-Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#003399",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.9.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1286,7 +1434,7 @@
           "title": "Google Maps API Key",
           "description": "Your Google Maps Android SDK API key (leave empty to keep original).",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         }

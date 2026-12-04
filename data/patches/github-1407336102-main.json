@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "patches": [
     {
       "name": "Bitwarden: Trust re-signed browsers for passkeys",
@@ -84,7 +84,7 @@
           "title": "Rewarded videos",
           "description": "Block by default. The lottery-only skip experiment requires online 7.27.0; it preserves actual server results, not guaranteed rewards. Includes scoped initialization recovery without diagnostics or extra quota queries.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "block",
           "values": {
             "Block videos (no reward flow)": "block",
@@ -140,7 +140,7 @@
           "title": "Folder limit",
           "description": null,
           "required": true,
-          "type": "kotlin.Int",
+          "type": "int (Kotlin reflection is not available)",
           "default": 0,
           "values": {
             "Keep original limit": 0,
@@ -316,7 +316,7 @@
           "title": "Package name",
           "description": "Used only when this patch is selected. Keep the default to update an existing .morphe install with the same signing key. The app name is unchanged.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "com.waccliu.taiwanrail.morphe",
           "values": null
         }
@@ -422,7 +422,7 @@
           "title": "Google Maps API key",
           "description": "Optional Maps key override; this does not guarantee map access. Leave blank to keep the original key.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "",
           "values": null
         }
@@ -649,8 +649,40 @@
       "options": []
     },
     {
+      "name": "智生活: Block platform message notifications (experimental)",
+      "description": "Experimental. Stop the promotional platform messages from showing as phone notifications in the original 智生活 4.21.0 APK. Parcel, order, announcement and community notifications are not changed. It only recognizes messages the app itself labels as platform messages, so some promotions may still arrive. You must uninstall the original app and sign in again.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "chk.kingnet.app",
+          "name": "智生活",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.21.0",
+              "versionCodes": {
+                "ARM64_V8A": 421004,
+                "ARMEABI_V7A": 421004,
+                "X86_64": 421004,
+                "X86": 421004
+              },
+              "isExperimental": true,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "智生活: Remove ads and marketing messages",
-      "description": "Hide the in-app ad cards, banners and pop-ups, stop the third-party marketing message service and cancel the automatic come-back reminder in the original 智生活 4.20.8 APK. Parcel, order and community notifications are not changed. You must uninstall the original app and sign in again.",
+      "description": "Hide the in-app ad cards, banners and pop-ups, the notification-box platform messages and their unread count, stop the third-party marketing message service and cancel the automatic come-back reminder in the original 智生活 4.21.0 APK. Parcel, order and community notifications are not changed. You must uninstall the original app and sign in again.",
       "default": true,
       "category": null,
       "dependencies": [],
@@ -664,12 +696,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "4.20.8",
+              "version": "4.21.0",
               "versionCodes": {
-                "ARM64_V8A": 420080,
-                "ARMEABI_V7A": 420080,
-                "X86_64": 420080,
-                "X86": 420080
+                "ARM64_V8A": 421004,
+                "ARMEABI_V7A": 421004,
+                "X86_64": 421004,
+                "X86": 421004
               },
               "isExperimental": false,
               "minSdk": 30,

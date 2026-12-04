@@ -1,5 +1,5 @@
 {
-    "version": "1.9.0",
+    "version": "1.11.0",
     "patches": [
         {
             "name": "Add DuckDuckGo No AI search",
@@ -74,6 +74,114 @@
                         "44 dp": 44,
                         "48 dp": 48
                     }
+                }
+            ]
+        },
+        {
+            "name": "Custom app name",
+            "description": "Changes the app name under the icon and in recent apps.",
+            "default": false,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "appName",
+                    "title": "App name",
+                    "description": "The name to show for the app.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": "RS File Manager",
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Custom icon",
+            "description": "Changes the app icon to your own.",
+            "default": false,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "iconFolder",
+                    "title": "Icon folder",
+                    "description": "            Folder with your icon, in the same layout as Morphe's custom icons.\n\n            It needs one or more of these folders:\n            - mipmap-mdpi\n- mipmap-hdpi\n- mipmap-xhdpi\n- mipmap-xxhdpi\n- mipmap-xxxhdpi\n\n            Each of them needs both of these PNG files:\n            - morphe_adaptive_background_custom.png\n            - morphe_adaptive_foreground_custom.png\n\n            Sizes:\n            - mipmap-mdpi: 108×108 px\n- mipmap-hdpi: 162×162 px\n- mipmap-xhdpi: 216×216 px\n- mipmap-xxhdpi: 324×324 px\n- mipmap-xxxhdpi: 432×432 px\n\n            Only the middle two thirds of each image always shows (288×288 px of 432×432). Launchers cut the rest to a circle or other shape, so keep anything important inside it. The foreground needs a transparent background.\n\n            Optional: a 'drawable' folder with morphe_adaptive_monochrome_custom.xml (a one color vector drawable) for themed icons on Android 13 and up.\n\n            Android 7 has no layered icons and shows the foreground alone.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": null,
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Custom new tab page",
+            "description": "Opens a URL of your choice instead of the new tab page, in normal and private tabs.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.brave.browser_beta",
+                    "name": "Brave Beta",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#FB542B",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": null,
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "url",
+                    "title": "New tab URL",
+                    "description": "The page new tabs open to, such as https://search.brave.com. Must include the scheme (https://).",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": null,
+                    "values": null
                 }
             ]
         },
