@@ -112,13 +112,13 @@ Helpers for downloading original APKs.
 [![d3ffen/patchit](https://github-stats-extended.vercel.app/api/pin?username=d3ffen&repo=patchit&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/d3ffen/patchit)
 [![SatanMerde/Morphy-Patches-Creator](https://github-stats-extended.vercel.app/api/pin?username=SatanMerde&repo=Morphy-Patches-Creator&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/SatanMerde/Morphy-Patches-Creator)
 [![j0p3s/morphe-json-to-mpp](https://github-stats-extended.vercel.app/api/pin?username=j0p3s&repo=morphe-json-to-mpp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/j0p3s/morphe-json-to-mpp)
-[![ngocthanhgl/morphe-audit-bot](https://github-stats-extended.vercel.app/api/pin?username=ngocthanhgl&repo=morphe-audit-bot&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/ngocthanhgl/morphe-audit-bot)
 [![pkok1099/morphe-iconpack](https://github-stats-extended.vercel.app/api/pin?username=pkok1099&repo=morphe-iconpack&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/pkok1099/morphe-iconpack)
 [![hoo-dles/jadx-morphe](https://github-stats-extended.vercel.app/api/pin?username=hoo-dles&repo=jadx-morphe&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/hoo-dles/jadx-morphe)
 [![crimera/morphe-bytecode](https://github-stats-extended.vercel.app/api/pin?username=crimera&repo=morphe-bytecode&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/crimera/morphe-bytecode)
 [![brosssh/morphe-mcp](https://github-stats-extended.vercel.app/api/pin?username=brosssh&repo=morphe-mcp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/brosssh/morphe-mcp)
 [![jpa102/morphe_feature_flags](https://github-stats-extended.vercel.app/api/pin?username=jpa102&repo=morphe_feature_flags&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/jpa102/morphe_feature_flags)
 [![Jman-Github/Awesome-Android-Patching](https://github-stats-extended.vercel.app/api/pin?username=Jman-Github&repo=Awesome-Android-Patching&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Jman-Github/Awesome-Android-Patching)
+<!-- [![ngocthanhgl/morphe-audit-bot](https://github-stats-extended.vercel.app/api/pin?username=ngocthanhgl&repo=morphe-audit-bot&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/ngocthanhgl/morphe-audit-bot) -->
 
 <details>
 <summary>Alternative Patching Tools</summary>
