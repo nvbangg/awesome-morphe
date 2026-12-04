@@ -1,10 +1,51 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0-dev.7",
+  "version": "1.2.0-dev.9",
   "patches": [
     {
       "name": "Bypass forced updates",
       "description": "Prevents forced update dialogs, Google Play in-app update flows, and automatic review prompts. [Toggle in Settings: Live (native Play update flow)]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat ghost mode",
+      "description": "Suppresses read receipts in 1-on-1 DMs and Group Chats while still clearing your local unread badge. [Toggle in Settings: Restart (defaults OFF)]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -372,6 +413,90 @@
       "options": []
     },
     {
+      "name": "High-quality media",
+      "description": "Uploads full-quality photos (100%, 1440px+), unlocks 1080p extended camera video recording, and loads full-res photos in History. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "imageUploadSizePx",
+          "title": "Photo upload size (px)",
+          "description": "Square upload resolution for captured and gallery Moment photos (1020–2160 px).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 1440,
+          "values": {
+            "1020 px (Stock)": 1020,
+            "1440 px (Default)": 1440,
+            "1920 px (Full HD)": 1920,
+            "2160 px (4K)": 2160
+          }
+        },
+        {
+          "key": "videoResolutionPx",
+          "title": "Camera video resolution (px)",
+          "description": "Target resolution for in-app camera video recording (720–2160 px).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 1080,
+          "values": {
+            "720p (Stock)": 720,
+            "1080p (Default)": 1080,
+            "1440p (2K)": 1440,
+            "2160p (4K)": 2160
+          }
+        },
+        {
+          "key": "maxRecordingSeconds",
+          "title": "Max camera video duration (s)",
+          "description": "Maximum camera video recording length in seconds (3–60 s).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 15,
+          "values": {
+            "10 s (Stock Gold)": 10,
+            "15 s (Default)": 15,
+            "30 s": 30,
+            "60 s": 60
+          }
+        }
+      ]
+    },
+    {
       "name": "Locket Gold ring & badge",
       "description": "Shows the client-side Locket Gold avatar ring and self-only Gold heart badge locally. [Toggle in Settings: Restart (badge defaults OFF)]",
       "default": true,
@@ -495,6 +620,88 @@
       "options": []
     },
     {
+      "name": "Save & share any moment",
+      "description": "Unlocks History sharing on restricted/celebrity accounts, exports raw video Memories as MP4, and removes Rewind watermarks. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Screenshot & recording privacy",
+      "description": "Blocks Android 14+ screenshot detection callbacks, strips FLAG_SECURE restrictions, and disables Sentry UI screenshot capture. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Settings menu",
       "description": "Adds a Locket-styled 'Locket Patches' bottom sheet inside Locket's Support settings to toggle patches live or on restart, plus a master Pause all patches switch.",
       "default": true,
@@ -536,10 +743,176 @@
       "options": []
     },
     {
+      "name": "Unlimited captions",
+      "description": "Raises the 36-char single-line and 4-line / 200-char multi-line Moment caption limits. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "maxLines",
+          "title": "Max caption lines",
+          "description": "Maximum visible lines for multi-line Moment captions (4–30).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 12,
+          "values": {
+            "4 lines (Stock)": 4,
+            "8 lines": 8,
+            "12 lines (Default)": 12,
+            "20 lines": 20
+          }
+        },
+        {
+          "key": "maxMultilineChars",
+          "title": "Max multi-line characters",
+          "description": "Maximum character count for multi-line Moment captions (200–5000).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 1000,
+          "values": {
+            "200 chars (Stock)": 200,
+            "500 chars": 500,
+            "1000 chars (Default)": 1000,
+            "2500 chars": 2500
+          }
+        },
+        {
+          "key": "maxSingleLineChars",
+          "title": "Max single-line characters",
+          "description": "Maximum character count for single-line overlay captions (36–1000).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 240,
+          "values": {
+            "36 chars (Stock)": 36,
+            "120 chars": 120,
+            "240 chars (Default)": 240,
+            "500 chars": 500
+          }
+        }
+      ]
+    },
+    {
       "name": "Unlock Gold",
       "description": "Unlocks client-side Locket Gold features, preserves custom Gold app icons/widget frames/camera themes across launches, and unlocks the seasonal Year of the Horse app icon. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Gold & Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all caption overlays",
+      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unmirror front camera",
+      "description": "Horizontally flips front-camera selfies so preview and uploaded photos match what you see. [Toggle in Settings: Restart (defaults OFF)]",
+      "default": true,
+      "category": "Camera & Media",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",

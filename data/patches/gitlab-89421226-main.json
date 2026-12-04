@@ -1,5 +1,5 @@
 {
-    "version": "1.8.1",
+    "version": "1.9.0",
     "patches": [
         {
             "name": "Add DuckDuckGo No AI search",
@@ -104,6 +104,32 @@
             "options": []
         },
         {
+            "name": "Disable analytics",
+            "description": "Turns off Firebase, AppMetrica, TikTok and ByteDance tracking, and removes access to your advertising ID.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Disable default bookmarks",
             "description": "Blocks the bookmark and speed dial spam entries Vivaldi adds on first install. Bookmarks you already have are not changed or deleted on updates.",
             "default": true,
@@ -130,6 +156,68 @@
             "options": []
         },
         {
+            "name": "Disable rate us dialog",
+            "description": "Stops the rate us dialog from popping up on its own. Rate us in Settings still works.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide Home promotions",
+            "description": "Removes eBay's promo cards from Home, and the pills you choose under the search bar (Holiday Gifting by default).",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.ebay.mobile",
+                    "name": "eBay",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064D2",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "6.244.0.1",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "pills",
+                    "title": "Pills to hide",
+                    "description": "Labels of the pills under the search bar to hide, separated by commas. Each must match a pill's whole label (case is ignored). Leave blank to keep all pills.",
+                    "required": false,
+                    "type": "kotlin.String",
+                    "default": "Holiday Gifting",
+                    "values": null
+                }
+            ]
+        },
+        {
             "name": "Hide Notes and Translate panels",
             "description": "Removes the Notes and Translate panels and their buttons from Panels, and centers the remaining buttons.",
             "default": true,
@@ -154,6 +242,69 @@
                 }
             ],
             "options": []
+        },
+        {
+            "name": "Hide Selling tab promotions",
+            "description": "Removes the promotion and suggestion sections you choose from the Selling tab, without leaving gaps.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.ebay.mobile",
+                    "name": "eBay",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064D2",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "6.244.0.1",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "sellingPromotions",
+                    "title": "Selling promotions",
+                    "description": "The \"Selling promotions\" carousel of free listing and other offers.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "opportunities",
+                    "title": "Opportunities",
+                    "description": "The \"Opportunities\" cards telling you to lower a price or send offers.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "itemWorth",
+                    "title": "Find out what your items are worth",
+                    "description": "The card with the \"Research products\" search box. The Research shortcut under Jump to stays.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "highDemandCategories",
+                    "title": "Sell items in high-demand categories",
+                    "description": "The list of categories in high demand with \"Sell similar\" buttons.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                }
+            ]
         },
         {
             "name": "Hide Vivaldia Games by default",
@@ -206,6 +357,356 @@
                 }
             ],
             "options": []
+        },
+        {
+            "name": "Hide eBay Live on Home",
+            "description": "Removes the eBay Live pill under the search bar and the Live carousels and banners from Home, without leaving a gap.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.ebay.mobile",
+                    "name": "eBay",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064D2",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "6.244.0.1",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide file actions",
+            "description": "Choose which actions show in the bar and More menu when files are selected.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "copy",
+                    "title": "Hide Copy",
+                    "description": "Removes \"Copy\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "cut",
+                    "title": "Hide Cut",
+                    "description": "Removes \"Cut\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "delete",
+                    "title": "Hide Delete",
+                    "description": "Removes \"Delete\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "rename",
+                    "title": "Hide Rename",
+                    "description": "Removes \"Rename\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "share",
+                    "title": "Hide Share",
+                    "description": "Removes \"Share\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "shareViaBrowser",
+                    "title": "Hide Share via browser",
+                    "description": "Removes \"Share via browser\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "sendToTv",
+                    "title": "Hide Send to TV",
+                    "description": "Removes \"Send to TV\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "copyTo",
+                    "title": "Hide Copy to",
+                    "description": "Removes \"Copy to\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "moveTo",
+                    "title": "Hide Move to",
+                    "description": "Removes \"Move to\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "open",
+                    "title": "Hide Open",
+                    "description": "Removes \"Open\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "openAs",
+                    "title": "Hide Open As",
+                    "description": "Removes \"Open As\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "play",
+                    "title": "Hide Play",
+                    "description": "Removes \"Play\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "addToPlaying",
+                    "title": "Hide Add to playing",
+                    "description": "Removes \"Add to playing\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "jumpTo",
+                    "title": "Hide Jump to",
+                    "description": "Removes \"Jump to\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "install",
+                    "title": "Hide Install",
+                    "description": "Removes \"Install\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "compress",
+                    "title": "Hide Compress",
+                    "description": "Removes \"Compress\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "extract",
+                    "title": "Hide Extract",
+                    "description": "Removes \"Extract\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "extractTo",
+                    "title": "Hide Extract to",
+                    "description": "Removes \"Extract to\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "encrypt",
+                    "title": "Hide Encrypt",
+                    "description": "Removes \"Encrypt\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "decrypt",
+                    "title": "Hide Decrypt",
+                    "description": "Removes \"Decrypt\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "hide",
+                    "title": "Hide Hide",
+                    "description": "Removes \"Hide\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "addToDesktop",
+                    "title": "Hide Add to desktop",
+                    "description": "Removes \"Add to desktop\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "addBookmark",
+                    "title": "Hide Add bookmark",
+                    "description": "Removes \"Add bookmark\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "pinToTop",
+                    "title": "Hide Pin to top",
+                    "description": "Removes \"Pin to top\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "webSearch",
+                    "title": "Hide Web Search",
+                    "description": "Removes \"Web Search\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "properties",
+                    "title": "Hide Properties",
+                    "description": "Removes \"Properties\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "analyze",
+                    "title": "Hide Analyze",
+                    "description": "Removes \"Analyze\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "uninstall",
+                    "title": "Hide Uninstall",
+                    "description": "Removes \"Uninstall\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "backupTo",
+                    "title": "Hide Backup to",
+                    "description": "Removes \"Backup to\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "restore",
+                    "title": "Hide Restore",
+                    "description": "Removes \"Restore\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "stopShare",
+                    "title": "Hide Stop Share",
+                    "description": "Removes \"Stop Share\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "editServer",
+                    "title": "Hide Edit Server",
+                    "description": "Removes \"Edit Server\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "addToServerList",
+                    "title": "Hide Add to server list",
+                    "description": "Removes \"Add to server list\" from the actions for selected files.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                }
+            ]
         },
         {
             "name": "Hide menu items",
@@ -424,6 +925,348 @@
             ]
         },
         {
+            "name": "Hide sidebar items",
+            "description": "Choose which sections and entries show in the slide out menu.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "storageSection",
+                    "title": "Hide Storage",
+                    "description": "Removes \"Storage\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "networkSection",
+                    "title": "Hide Network",
+                    "description": "Removes \"Network\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "bookmarksSection",
+                    "title": "Hide Bookmarks",
+                    "description": "Removes \"Bookmarks\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "typeSection",
+                    "title": "Hide Type",
+                    "description": "Removes \"Type\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "toolsSection",
+                    "title": "Hide Tools",
+                    "description": "Removes \"Tools\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "autoCleanup",
+                    "title": "Hide Auto cleanup",
+                    "description": "Removes \"Auto cleanup\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "ignoreNomedia",
+                    "title": "Hide Ignore .nomedia",
+                    "description": "Removes \"Ignore .nomedia\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "showHiddenFiles",
+                    "title": "Hide Show hidden files",
+                    "description": "Removes \"Show hidden files\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "shareWithFriends",
+                    "title": "Hide Share with friends",
+                    "description": "Removes \"Share with friends\" and everything in it from the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "home",
+                    "title": "Hide Home",
+                    "description": "Removes \"Home\" from the Storage section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "system",
+                    "title": "Hide System",
+                    "description": "Removes \"System\" from the Storage section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "root",
+                    "title": "Hide Root",
+                    "description": "Removes \"Root\" from the Storage section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "cloudDrive",
+                    "title": "Hide Cloud Drive",
+                    "description": "Removes \"Cloud Drive\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "lan",
+                    "title": "Hide LAN",
+                    "description": "Removes \"LAN\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "ftp",
+                    "title": "Hide FTP",
+                    "description": "Removes \"FTP\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "connectToTv",
+                    "title": "Hide Connect to TV",
+                    "description": "Removes \"Connect to TV\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "shareViaBrowser",
+                    "title": "Hide Share via browser",
+                    "description": "Removes \"Share via browser\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "viewOnPc",
+                    "title": "Hide View on PC",
+                    "description": "Removes \"View on PC\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "webDav",
+                    "title": "Hide WebDAV",
+                    "description": "Removes \"WebDAV\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "rsBrowser",
+                    "title": "Hide RS Browser",
+                    "description": "Removes \"RS Browser\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "flashAir",
+                    "title": "Hide FlashAir",
+                    "description": "Removes \"FlashAir\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "bluetooth",
+                    "title": "Hide Bluetooth",
+                    "description": "Removes \"Bluetooth\" from the Network section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "images",
+                    "title": "Hide Images",
+                    "description": "Removes \"Images\" from the Type section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "audio",
+                    "title": "Hide Audio",
+                    "description": "Removes \"Audio\" from the Type section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "videos",
+                    "title": "Hide Videos",
+                    "description": "Removes \"Videos\" from the Type section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "documents",
+                    "title": "Hide Documents",
+                    "description": "Removes \"Documents\" from the Type section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "compressed",
+                    "title": "Hide Compressed",
+                    "description": "Removes \"Compressed\" from the Type section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "recent",
+                    "title": "Hide Recent",
+                    "description": "Removes \"Recent\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "recycleBin",
+                    "title": "Hide Recycle Bin",
+                    "description": "Removes \"Recycle Bin\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "encrypted",
+                    "title": "Hide Encrypted",
+                    "description": "Removes \"Encrypted\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "rsDownloader",
+                    "title": "Hide RS Downloader",
+                    "description": "Removes \"RS Downloader\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "analyze",
+                    "title": "Hide Analyze",
+                    "description": "Removes \"Analyze\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "hideList",
+                    "title": "Hide Hide List",
+                    "description": "Removes \"Hide List\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "rsTextEditor",
+                    "title": "Hide RS Text Editor",
+                    "description": "Removes \"RS Text Editor\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                },
+                {
+                    "key": "rootExplorer",
+                    "title": "Hide Root Explorer",
+                    "description": "Removes \"Root Explorer\" from the Tools section of the sidebar.",
+                    "required": false,
+                    "type": "kotlin.Boolean",
+                    "default": false,
+                    "values": null
+                }
+            ]
+        },
+        {
             "name": "Move Panels button to menu",
             "description": "Removes the Panels button from the address bar and adds it to the main menu instead (where it can also be hidden).",
             "default": true,
@@ -465,6 +1308,84 @@
                     "targets": [
                         {
                             "version": "8.3.4192.96",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Open to Selling tab",
+            "description": "Opens the app on the Selling tab instead of Home when started from the launcher. Back goes to Home.",
+            "default": false,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.ebay.mobile",
+                    "name": "eBay",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064D2",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "6.244.0.1",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Remove RS Downloader from Open with",
+            "description": "Stops RS Downloader from showing up when you open web links to images, videos or APKs in other apps.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Skip splash screen",
+            "description": "Opens straight to your files instead of the splash screen and its ad.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
                             "versionCodes": null,
                             "isExperimental": false,
                             "minSdk": null,

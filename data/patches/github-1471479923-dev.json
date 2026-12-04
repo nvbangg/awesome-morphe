@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0-dev.5",
+  "version": "1.3.0-dev.8",
   "patches": [
     {
       "name": "Akira patches menu",
-      "description": "Adds an \"Akira patches\" menu in Profile -> Settings matching the app UI to toggle installed JS patches (Unlimited energy, Unlock curriculum map, Bypass forced updates, Hide upgrade prompts, Enable developer tools, Fast startup, Disable push notification prompts) on/off at runtime.",
+      "description": "Adds an \"Akira patches\" menu in Profile -> Settings matching the app UI to toggle installed JS patches (Unlimited energy, Unlock curriculum map, Copy code button, Quiz study helper, Bypass forced updates, Hide upgrade prompts, Skip onboarding tours, Unlock Lynx Advent calendar, Enable developer tools, Fast startup, Disable push notification prompts) on/off at runtime.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -42,7 +42,7 @@
         {
           "key": "menuTitle",
           "title": "Menu title",
-          "description": "Label displayed on the Settings row and modal header.",
+          "description": "Label displayed on the Settings row and modal header (1-32 characters).",
           "required": false,
           "type": "kotlin.String",
           "default": "Akira patches",
@@ -80,8 +80,37 @@
       "options": []
     },
     {
+      "name": "Copy code button",
+      "description": "Adds a one-tap Copy button to lesson and quiz code blocks so snippets copy cleanly on mobile. Can be toggled on/off in Settings -> Akira patches.",
+      "default": true,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable push notification prompts",
-      "description": "Prevents startup push notification permission prompts and device-token registration on sideloaded builds. Trade-off: remote push notifications will not be received. Can be toggled on/off in Settings -> Akira patches.",
+      "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> Akira patches.",
       "default": false,
       "category": "Privacy",
       "compatiblePackages": [
@@ -216,7 +245,7 @@
     },
     {
       "name": "Hide upgrade prompts",
-      "description": "Hides the Explore plans upsell card on the Streak screen and the Go unlimited link in Code Duel. Can be toggled on/off in Settings -> Akira patches.",
+      "description": "Hides the Explore plans upsell card on Streak, Go unlimited in Code Duel, Unlock quests in Daily Quests, and the Billing row in Settings. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -287,10 +316,97 @@
       ]
     },
     {
+      "name": "Quiz study helper",
+      "description": "Adds Fill answer and Learn why controls before submitting and unlocks Show answer across all quiz question types when you get stuck. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip onboarding tours",
+      "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, and the Code Duel battle intro modal. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlimited energy",
       "description": "Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
       "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Lynx Advent calendar",
+      "description": "Unlocks the 24-door Lynx Advent Calendar tab year-round and enables the w3s-advent-dev-date override outside dev builds (server-side reward claims still validate dates). Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
