@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when release.yml runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "patches": [
     {
       "name": "In-app patch settings",
@@ -311,7 +311,7 @@
     },
     {
       "name": "M3 homepage",
-      "description": "Redesigns the Homepage with rounded M3 shortcut and carousel cards, Monet-styled Vibe chips and top bar, pull-to-refresh support, and optional removal of promotional banners.",
+      "description": "Redesigns the Homepage with selectable Expressive (PixelPlayer) and Clean M3 (Rhythm/Metrolist) presets, ambient top glow, greeting & tonal app bar pills, morphing Vibe chips, Hero Mix & Monet list cards, expressive Artist shapes, pull-to-refresh, and banner decluttering.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -335,6 +335,61 @@
         }
       ],
       "options": [
+        {
+          "key": "homeStylePreset",
+          "title": "Homepage style preset",
+          "description": "Expressive (PixelPlayer-inspired: greeting, Monet glow, organic artist pebbles, squircle Quick-Play) or Clean M3 (Rhythm/Metrolist-inspired: sleek cards, circle+ring artists, subtle wash). Also customizable live in Settings → MaterialTidal.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "expressive",
+          "values": {
+            "Expressive (PixelPlayer-inspired, recommended)": "expressive",
+            "Clean M3 (Rhythm / Metrolist-inspired)": "clean"
+          }
+        },
+        {
+          "key": "homeHeaderStyle",
+          "title": "Header & action bar style",
+          "description": "Controls time-of-day greeting and circular tonal action pills in the Homepage top bar (also adjustable in Settings → MaterialTidal).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (follows preset, recommended)": "auto",
+            "Time-of-day greeting + tonal icons": "greeting",
+            "Original title + tonal icons": "original",
+            "Minimal (original title & icons)": "minimal"
+          }
+        },
+        {
+          "key": "homeAmbientGlow",
+          "title": "Ambient top glow",
+          "description": "Adds a soft vertical Monet wash behind the Homepage header (automatically disabled in AMOLED pure black mode; also adjustable in Settings → MaterialTidal).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (follows preset, recommended)": "auto",
+            "Monet top glow": "monet",
+            "Subtle wash": "subtle",
+            "Off": "off"
+          }
+        },
+        {
+          "key": "homeArtistShape",
+          "title": "Artist artwork shape",
+          "description": "Shape and Monet ring styling for circular Artist cards (also adjustable in Settings → MaterialTidal).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (follows preset, recommended)": "auto",
+            "Organic M3E pebble + ring": "organic",
+            "Squircle + ring": "squircle",
+            "Circle + Monet ring": "circle_ring",
+            "Plain circle": "circle_plain"
+          }
+        },
         {
           "key": "homeCoverRadiusStyle",
           "title": "Cover & shortcut corner shape",

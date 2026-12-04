@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0-dev.10",
+  "version": "1.3.0-dev.11",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -33,7 +33,7 @@
     },
     {
       "name": "Akira patches menu",
-      "description": "Adds an \"Akira patches\" menu in Profile -> Settings, matching the app UI, to turn installed runtime patches on/off grouped by category.",
+      "description": "Adds an \"Akira patches\" menu in Profile -> Settings, matching the app UI, to turn installed runtime patches and sub-options on/off grouped by category, plus Export/Import backup and Debug info.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -139,7 +139,7 @@
     },
     {
       "name": "Customize navigation bar",
-      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Can be toggled live in Settings -> Akira patches.",
+      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> Akira patches.",
       "default": false,
       "category": "Interface",
       "compatiblePackages": [
@@ -168,7 +168,7 @@
         {
           "key": "hideClashAndQuests",
           "title": "Hide Code Clash & Quests",
-          "description": "Hides Code Clash and Weekly Quests tabs when Focus navigation is enabled.",
+          "description": "Initial default for hiding Code Clash and Weekly Quests tabs (can also be toggled live in Settings -> Akira patches).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -177,7 +177,7 @@
         {
           "key": "hideLeaderboard",
           "title": "Hide Leaderboard / League",
-          "description": "Hides Leaderboard / League tabs when Focus navigation is enabled (preserving Weekly Quests access if Code Clash & Quests stay visible).",
+          "description": "Initial default for hiding Leaderboard / League tabs while preserving Weekly Quests access if Code Clash & Quests stay visible.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -186,7 +186,7 @@
         {
           "key": "hideCertificates",
           "title": "Hide Certificates (tablet/landscape)",
-          "description": "Hides the external Certificates link in the tablet/landscape side navigation when Focus navigation is enabled.",
+          "description": "Initial default for hiding the external Certificates link in the tablet/landscape side navigation.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -311,7 +311,7 @@
     },
     {
       "name": "Enable pinch-to-zoom",
-      "description": "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled live in Settings -> Akira patches.",
+      "description": "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> Akira patches.",
       "default": false,
       "category": "Interface",
       "compatiblePackages": [
@@ -336,7 +336,22 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "maxZoomScale",
+          "title": "Max zoom scale",
+          "description": "Initial maximum zoom multiplier (3x, 5x, 8x, or 10x). Can also be adjusted live in Settings -> Akira patches.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "5",
+          "values": {
+            "3x": "3",
+            "5x (Default)": "5",
+            "8x": "8",
+            "10x": "10"
+          }
+        }
+      ]
     },
     {
       "name": "Fast startup",

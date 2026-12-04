@@ -1,5 +1,5 @@
 {
-    "version": "1.11.0",
+    "version": "1.12.0",
     "patches": [
         {
             "name": "Add DuckDuckGo No AI search",
@@ -115,7 +115,7 @@
         },
         {
             "name": "Custom icon",
-            "description": "Changes the app icon to your own.",
+            "description": "Changes the app icon to your own image.",
             "default": false,
             "category": "Other",
             "compatiblePackages": [
@@ -139,12 +139,21 @@
             ],
             "options": [
                 {
-                    "key": "iconFolder",
-                    "title": "Icon folder",
-                    "description": "            Folder with your icon, in the same layout as Morphe's custom icons.\n\n            It needs one or more of these folders:\n            - mipmap-mdpi\n- mipmap-hdpi\n- mipmap-xhdpi\n- mipmap-xxhdpi\n- mipmap-xxxhdpi\n\n            Each of them needs both of these PNG files:\n            - morphe_adaptive_background_custom.png\n            - morphe_adaptive_foreground_custom.png\n\n            Sizes:\n            - mipmap-mdpi: 108×108 px\n- mipmap-hdpi: 162×162 px\n- mipmap-xhdpi: 216×216 px\n- mipmap-xxhdpi: 324×324 px\n- mipmap-xxxhdpi: 432×432 px\n\n            Only the middle two thirds of each image always shows (288×288 px of 432×432). Launchers cut the rest to a circle or other shape, so keep anything important inside it. The foreground needs a transparent background.\n\n            Optional: a 'drawable' folder with morphe_adaptive_monochrome_custom.xml (a one color vector drawable) for themed icons on Android 13 and up.\n\n            Android 7 has no layered icons and shows the foreground alone.",
+                    "key": "icon",
+                    "title": "Icon",
+                    "description": "A square image, at least 192×192 px. 512×512 looks sharp on any phone. It fills the icon, and launchers round off the corners to their icon shape, so keep anything important away from the edges.",
                     "required": true,
                     "type": "kotlin.String",
                     "default": null,
+                    "values": null
+                },
+                {
+                    "key": "background",
+                    "title": "Background",
+                    "description": "Shows behind any transparent parts of the icon.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": "#FFFFFF",
                     "values": null
                 }
             ]
@@ -1033,6 +1042,58 @@
             ]
         },
         {
+            "name": "Hide premium buttons",
+            "description": "Hides the premium button on the home tab and the premium card at the top of the sidebar.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide premium page",
+            "description": "Stops the go premium page from opening on its own after the splash screen. Premium buttons still work.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Hide sidebar items",
             "description": "Choose which sections and entries show in the slide out menu.",
             "default": true,
@@ -1455,6 +1516,32 @@
         {
             "name": "Remove RS Downloader from Open with",
             "description": "Stops RS Downloader from showing up when you open web links to images, videos or APKs in other apps.",
+            "default": true,
+            "category": "Other",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rs.explorer.filemanager",
+                    "name": "RS File Manager",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0480F4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "2.3.2",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Remove ads",
+            "description": "Turns off every ad in the app, and stops the ad SDKs from starting.",
             "default": true,
             "category": "Other",
             "compatiblePackages": [
