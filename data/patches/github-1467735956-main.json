@@ -1,0 +1,78 @@
+{
+    "version": "1.0.8",
+    "patches": [
+        {
+            "name": "Make iPlayer SHIELD 1.8.0 work on more TVs",
+            "description": "Experimental compatibility patch for NVIDIA SHIELD 1.8.0 (build 137). Checks for Android TV at startup. Requires Android 10 or later and 32-bit ARM app support.",
+            "default": false,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "com.nvidia.bbciplayer",
+                    "name": "BBC iPlayer (NVIDIA SHIELD TV)",
+                    "description": null,
+                    "apkFileType": null,
+                    "appIconColor": null,
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "nvidia 1.8.0",
+                            "versionCodes": {
+                                "ARMEABI_V7A": 137
+                            },
+                            "isExperimental": false,
+                            "minSdk": 29,
+                            "description": "NVIDIA SHIELD build for devices with 32-bit ARM app support."
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Make iPlayer work on more TVs",
+            "description": "Lets iPlayer start on Android TVs without the BBC TV feature and reports a Google TV model in its web player's user agent, so iPlayer stops saying the TV is unsupported. For use in the UK. BBC sign-in, geographic checks and DRM still apply.",
+            "default": false,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "bbc.iplayer.android",
+                    "name": "BBC iPlayer (Android TV)",
+                    "description": null,
+                    "apkFileType": null,
+                    "appIconColor": "#FF4C98",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "1.0.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 101,
+                                "ARMEABI_V7A": 101,
+                                "X86_64": 101,
+                                "X86": 101
+                            },
+                            "isExperimental": true,
+                            "minSdk": 31,
+                            "description": "Use rushiranpise/helper-for-morphe (7.2.0 or newer) if you can't download the APK."
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "modelCode",
+                    "title": "TV model code",
+                    "description": "Model code iPlayer puts in its user agent. Change it if BBC stops accepting the default.",
+                    "required": true,
+                    "type": "kotlin.String",
+                    "default": "X3",
+                    "values": {
+                        "Chromecast with Google TV 4K (P1)": "P1",
+                        "Chromecast with Google TV HD (X2)": "X2",
+                        "Google TV Streamer (X3)": "X3"
+                    }
+                }
+            ]
+        }
+    ]
+}

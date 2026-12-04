@@ -1,12 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0-dev.2",
+  "version": "1.3.0-dev.4",
   "patches": [
     {
-      "name": "Bypass forced updates",
-      "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds.",
+      "name": "Akira patches menu",
+      "description": "Adds an \"Akira patches\" menu in Profile -> Settings matching the app UI to toggle installed JS patches (Unlimited energy, Unlock curriculum map, Bypass forced updates, Hide upgrade prompts, Enable developer tools, Fast startup, Disable push notification prompts) on/off at runtime.",
       "default": true,
-      "category": null,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> Akira patches.",
+      "default": true,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -33,9 +62,9 @@
     },
     {
       "name": "Disable push notification prompts",
-      "description": "Prevents startup push notification permission prompts and device-token registration on sideloaded builds. Trade-off: remote push notifications will not be received.",
+      "description": "Prevents startup push notification permission prompts and device-token registration on sideloaded builds. Trade-off: remote push notifications will not be received. Can be toggled on/off in Settings -> Akira patches.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -62,9 +91,9 @@
     },
     {
       "name": "Disable tracking and analytics",
-      "description": "Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, and RevenueCat diagnostic telemetry while preserving login and billing.",
+      "description": "Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, and RevenueCat diagnostic telemetry while preserving login and billing. Applied at APK build time (not runtime-toggleable).",
       "default": true,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -91,9 +120,9 @@
     },
     {
       "name": "Enable developer tools",
-      "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs.",
+      "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> Akira patches.",
       "default": false,
-      "category": null,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -120,9 +149,9 @@
     },
     {
       "name": "Fast startup",
-      "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch.",
+      "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> Akira patches.",
       "default": false,
-      "category": null,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -149,9 +178,9 @@
     },
     {
       "name": "Hide upgrade prompts",
-      "description": "Hides the Explore plans upsell card on the Streak screen and the Go unlimited link in Code Duel.",
+      "description": "Hides the Explore plans upsell card on the Streak screen and the Go unlimited link in Code Duel. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
-      "category": null,
+      "category": "Interface",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -178,9 +207,9 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (app.revanced.android.gms) with package and signature spoofing so Google Sign-In works on re-signed builds.",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (app.revanced.android.gms) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
       "default": false,
-      "category": null,
+      "category": "Integrations",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -207,9 +236,9 @@
     },
     {
       "name": "Unlimited energy",
-      "description": "Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI.",
+      "description": "Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
-      "category": null,
+      "category": "Learning",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -236,9 +265,9 @@
     },
     {
       "name": "Unlock curriculum map",
-      "description": "Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners.",
+      "description": "Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
-      "category": null,
+      "category": "Learning",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",

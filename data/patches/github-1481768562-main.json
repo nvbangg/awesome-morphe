@@ -1,0 +1,118 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.8.0",
+  "patches": [
+    {
+      "name": "Carmin: All-in-One Patch",
+      "description": "Saves readable documents to /sdcard/Download/Carmin, adds long-press Share/Open menu, spoofs installer & Play Store signature, fixes notch/navbar overlap, and adds hot-configurable ad & consent toggles.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.min.car",
+          "name": "Carmin",
+          "description": "Carmin - Car Wiring Diagrams",
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "installerPackage",
+          "title": "Installer package name",
+          "description": "Package name returned to the app when querying who installed it.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.android.vending",
+          "values": {
+            "Google Play Store": "com.android.vending",
+            "Huawei AppGallery": "com.huawei.appmarket",
+            "Samsung Galaxy Store": "com.sec.android.app.samsungapps",
+            "Xiaomi GetApps": "com.xiaomi.mipicks"
+          }
+        },
+        {
+          "key": "fixDisplayInsets",
+          "title": "Fix fullscreen & notch/navbar overlap",
+          "description": "Applies safe WindowInsets and immersive bars on Android 11-15 so notch and navigation bar never cover the UI.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "spoofSignature",
+          "title": "Spoof Play Store signature",
+          "description": "Preserves the Play Store signing certificate for Carmin's backend AES-128 key derivation (LU/m->f / LL/a) and Firebase after re-signing.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableFullscreenAds",
+          "title": "Disable fullscreen ads",
+          "description": "Default state for skipping full-screen interstitial ads (also toggleable live in app Settings).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideBannerAds",
+          "title": "Hide banner ads",
+          "description": "Default state for hiding banner ads and collapsing their container (also toggleable live in app Settings).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "skipConsentDialog",
+          "title": "Skip ad consent dialog",
+          "description": "Default state for skipping the Google UMP privacy/consent popup (also toggleable live in app Settings).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableLongPressMenu",
+          "title": "Long-press Share / Open menu",
+          "description": "Default state for showing a Share / Open with... quick menu when long-pressing items in the document list (also toggleable live in app Settings).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "unlockProSettings",
+          "title": "Unlock Pro Settings & Grid",
+          "description": "Default state for showing Carmin's Settings menu & grid layout (dark mode, fullscreen, columns, maker/model filters) (also toggleable live in app Settings).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    }
+  ]
+}

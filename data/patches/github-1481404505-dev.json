@@ -1,0 +1,79 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.1",
+  "patches": [
+    {
+      "name": "Dark theme",
+      "description": "Always-dark colours for every page the Omnivox app renders. The colours are decided at runtime by a small script, so the SPA modules and the legacy pages both go dark without any layout, spacing or type change. The two tab options below do move the vendor's own tab row; the theme itself moves nothing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.skytech.omnivoxmobile",
+          "name": "Omnivox",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F58220",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.8.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideAvisTab",
+          "title": "Hide the Avis tab",
+          "description": "Removes the fifth tab from the bottom row. The Commentaire module itself stays reachable from Services.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bottomTabRow",
+          "title": "Tab row at the bottom",
+          "description": "The vendor CSS asks for a bottom row and then loses the rule to top:53px. Turn this off to keep the row under the header.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "installBeside",
+          "title": "Install beside the stock app",
+          "description": "Renames the package id and its provider authorities so the patched app installs next to the Play Store app, with its own session. Turn this off to replace the stock app instead.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "packageId",
+          "title": "Package name",
+          "description": "The id the patched copy installs under. The stock id is refused, the vendor id with a suffix is the convention.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.skytech.omnivoxmobile.z0xca",
+          "values": null
+        },
+        {
+          "key": "appLabel",
+          "title": "App name",
+          "description": "Name shown on the launcher. The vendor name by default; the copy is told apart by its package name, not by this.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Omnivox",
+          "values": null
+        }
+      ]
+    }
+  ]
+}
