@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.13.0-dev.1",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -235,6 +235,52 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Ad blocker",
+      "description": "Stops the banner ads and the ironSource and Tapjoy ad services from starting. Rewarded ads and Tapjoy offers stop working unless you keep them.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "blockAds",
+          "title": "Block ads",
+          "description": "Turn off to change nothing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepRewardedAds",
+          "title": "Keep rewarded ads",
+          "description": "Keep the ads and Tapjoy offers you open yourself for Cat Food and other rewards. Only banner ads are blocked.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Advanced downloads",
@@ -497,6 +543,35 @@
       "options": []
     },
     {
+      "name": "Battle pillarbox HUD",
+      "description": "Adds a time and frame counter, a cannon timer you start yourself, and repeated deploy taps at positions you choose. Any touch stops the taps.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block P2P video relay",
       "description": "Removes the files TikTok uses to pass videos on to other viewers through your phone's internet connection. The app gets about 4.5 MB smaller. It's built in while patching, so only patching again without it brings them back.",
       "default": false,
@@ -716,6 +791,35 @@
           "targets": [
             {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bulk Normal Ticket roller",
+      "description": "Adds a button to the Normal Capsule and storage screens that repeats taps at positions you choose. Any touch stops it.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1217,6 +1321,316 @@
       "options": []
     },
     {
+      "name": "Custom Officer's Club card",
+      "description": "Uses your own pictures for the card background and avatar of the Officers' Club. Choose them here or later inside the game, on the club screen.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "backgroundPath",
+          "title": "Card background (PNG)",
+          "description": "Optional. Best at 388x240 or the same shape. Other shapes are cropped.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "avatarPath",
+          "title": "Avatar (PNG)",
+          "description": "Optional. Best at 166x128 or the same shape. Other shapes are cropped.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom audio and logo",
+      "description": "Replaces the startup logo and the music files stored inside the app. Music that the game downloads is not affected.",
+      "default": false,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "logo",
+          "title": "Logo",
+          "description": "PNG image with the same size as the original, 1024x768.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd000",
+          "title": "snd000.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd034",
+          "title": "snd034.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd062",
+          "title": "snd062.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd164",
+          "title": "snd164.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd165",
+          "title": "snd165.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd166",
+          "title": "snd166.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd171",
+          "title": "snd171.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd172",
+          "title": "snd172.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd173",
+          "title": "snd173.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd174",
+          "title": "snd174.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd175",
+          "title": "snd175.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd176",
+          "title": "snd176.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd177",
+          "title": "snd177.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd178",
+          "title": "snd178.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd179",
+          "title": "snd179.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd180",
+          "title": "snd180.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd181",
+          "title": "snd181.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd182",
+          "title": "snd182.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd183",
+          "title": "snd183.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd184",
+          "title": "snd184.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd185",
+          "title": "snd185.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd186",
+          "title": "snd186.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd187",
+          "title": "snd187.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd193",
+          "title": "snd193.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "snd195",
+          "title": "snd195.ogg",
+          "description": "OGG Vorbis music, 16 MiB at most. Where the game plays this track is unverified.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Custom collection covers",
       "description": "Hold a collection's card to put your own picture on it. The picture stays on this phone. On by default. Turn it off in Erudite settings > Collections.",
       "default": true,
@@ -1468,6 +1882,35 @@
             },
             {
               "version": "47.2.41",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Deck screenshot and presets",
+      "description": "Adds a screenshot button and named deck notes to the Equip screen. Notes are plain text on this phone. They do not read or change your real deck.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3940,6 +4383,35 @@
             },
             {
               "version": "47.2.41",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Inline stat inspector",
+      "description": "Adds a searchable window with cat, enemy and stage stats, read from the game files.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -6839,6 +7311,35 @@
           "targets": [
             {
               "version": "48.0.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upgrade MAX button",
+      "description": "Adds +10 and MAX buttons to the upgrade screen. They tap the game's own Level Up button at a normal speed. Drag a marker onto Level Up once before the first use.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.ponos.battlecatsen",
+          "name": "The Battle Cats",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#FFCC00",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.7.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
