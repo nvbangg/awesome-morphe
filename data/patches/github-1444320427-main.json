@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "AMOLED theme",
-      "description": "Makes dark mode pure black for AMOLED screens. Light mode stays normal.",
-      "default": false,
+      "description": "Makes dark mode pure black for AMOLED screens, including the status and navigation bars.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -18,7 +18,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.0.4",
+              "version": "5.0.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -27,48 +27,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "amoledColor",
-          "title": "AMOLED color",
-          "description": "Hex color to use for AMOLED (e.g. #FF000000 pure black, #FF0A0A0A near-black).",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "#FF000000",
-          "values": {
-            "Pure Black": "#FF000000",
-            "Near Black": "#FF0A0A0A",
-            "Dark Charcoal": "#FF121212"
-          }
-        },
-        {
-          "key": "amoledBlackenStatusBar",
-          "title": "Blacken Status Bar",
-          "description": "Also force the status bar background to AMOLED on dark themes.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "amoledBlackenNavigationBar",
-          "title": "Blacken Navigation Bar",
-          "description": "Also force the navigation bar background to AMOLED on dark themes.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "amoledBlackenSurfaces",
-          "title": "Blacken Surfaces",
-          "description": "Also blacken Material3 surface container colors (recommended for full AMOLED).",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Add Brokenn settings",
@@ -86,7 +45,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -213,6 +172,33 @@
       "compatiblePackages": [
         {
           "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Bypasses app signature verification to allow API access.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
           "name": "JioHotstar",
           "description": null,
           "apkFileType": "APKM",
@@ -221,7 +207,88 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass signature check",
+      "description": "Stops the app from closing itself when the APK is signed with a different certificate.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.piyush.music",
+          "name": "Oto Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.1.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Customize navigation bar",
+      "description": "Hides and reorders buttons in the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Amazon Appstore redirects",
+      "description": "Prevents update, connection, and help prompts from redirecting to the Amazon Appstore.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rovio.angrybirds",
+          "name": "Angry Birds Classic",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#709020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -268,33 +335,6 @@
       "options": []
     },
     {
-      "name": "Disable notification permission prompt",
-      "description": "Disables the recurring notification permission nag shown every few app launches enabled from My Space.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "in.startv.hotstar",
-          "name": "JioHotstar",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1A237E",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.10.26.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable update prompt",
       "description": "Skips the launch version check that shows the update dialog.",
       "default": true,
@@ -322,6 +362,87 @@
       "options": []
     },
     {
+      "name": "Enable One UI Conversation Design",
+      "description": "Unlocks Samsung's exclusive One UI conversation design and one-handed layout on any Android phone.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.messaging",
+          "name": "Google Messages",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Pro",
+      "description": "Unlocks the Pro membership and every feature gated behind it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chessimprovement.chessis",
+          "name": "Chessis",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#769656",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "22.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable all codecs",
+      "description": "Unlocks H.265, VP9, AV1 and 4K playback on capable devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable all codecs",
       "description": "Unlocks H.265, VP9, AV1 and 4K playback on capable devices.",
       "default": true,
@@ -337,7 +458,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable display cutout",
+      "description": "Allows the game to render into the display cutout area, removing black bars on tall aspect ratio screens.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rovio.angrybirds",
+          "name": "Angry Birds Classic",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#709020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -391,7 +539,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -418,7 +566,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -445,11 +593,65 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force Dolby Vision",
+      "description": "Forces the Dolby Vision capability check to pass so DV streams are offered on capable displays.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force HDR10",
+      "description": "Enables HDR10 and HDR10+ playback on compatible devices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
             }
           ]
         }
@@ -472,7 +674,61 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide kids profile",
+      "description": "Removes the kids profile from the profile picker.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide notification nudge",
+      "description": "Disables the in-app notification popup permanently.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -499,7 +755,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -553,7 +809,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -580,11 +836,38 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Premium unlock",
+      "description": "Unlocks premium UI features, removes subscription nudges, and enables downloads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
             }
           ]
         }
@@ -607,7 +890,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Amazon Appstore check",
+      "description": "Removes the Amazon Appstore licensing check so the game can launch without the Amazon Appstore installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rovio.angrybirds",
+          "name": "Angry Birds Classic",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#709020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -634,11 +944,38 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes pre-roll, mid-roll, live-match and home-feed ads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar TV",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#002434",
+          "signatures": null,
+          "formFactor": "TV",
+          "targets": [
+            {
+              "version": "26.11.09.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Android TV build"
             }
           ]
         }
@@ -661,7 +998,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -728,7 +1065,7 @@
     },
     {
       "name": "Remove top bar switcher",
-      "description": "Removes the JioHotstar/Tadka switcher from the top of Home and snaps the header expand/collapse on tab switches.",
+      "description": "Removes the JioHotstar/Tadka switcher from the top of Home",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -742,7 +1079,34 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "26.10.26.0",
+              "version": "26.11.09.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove tracking",
+      "description": "Disables Flurry, Firebase Analytics, Facebook App Events, and install referrer tracking.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rovio.angrybirds",
+          "name": "Angry Birds Classic",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#709020",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "8.0.3",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -808,6 +1172,87 @@
       "options": []
     },
     {
+      "name": "Unlock Premium",
+      "description": "Unlocks all Pro features without requiring the separate Unlocker app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "eu.thedarken.sdm",
+          "name": "SD Maid 1 - System Cleaner",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#93C55D",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Unlocks full version behind the paywall without in-app purchase.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.cryptomator.freemium",
+          "name": "Cryptomator",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#49B04A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock lifetime premium",
+      "description": "Unlocks the features behind the subscription paywall.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.adguard.android.contentblocker",
+          "name": "AdGuard Mini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#68BC71",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
       "description": "Unlocks premium and removes Family-apps promos from the About screens.",
       "default": true,
@@ -823,7 +1268,61 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "5.0.4",
+              "version": "5.0.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks AutoEq, the 32-band equalizer, custom decoders, tags & covers and now playing themes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.piyush.music",
+          "name": "Oto Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E91E63",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.1.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use system font",
+      "description": "Replaces the bundled Inter typeface with your device's system font",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "in.startv.hotstar",
+          "name": "JioHotstar",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1A237E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.09.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0-dev.4",
+  "version": "1.3.0-dev.5",
   "patches": [
     {
       "name": "Akira patches menu",
@@ -29,7 +29,26 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "startEnabled",
+          "title": "Start with patches enabled",
+          "description": "Initial state of the master switch on first launch. Set to false to boot with runtime patches disabled until turned on inside Settings.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "menuTitle",
+          "title": "Menu title",
+          "description": "Label displayed on the Settings row and modal header.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Akira patches",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Bypass forced updates",
@@ -116,7 +135,26 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "disableMetaSdk",
+          "title": "Disable Meta AppEvents & AdServices",
+          "description": "Stubs Meta/Facebook AppEvents, AAID/InstallReferrer harvesting, manifest auto-logging flags, and AdServices attribution config.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableRevenueCatTelemetry",
+          "title": "Disable RevenueCat diagnostics & events",
+          "description": "Stubs RevenueCat DiagnosticsTracker and EventsManager telemetry while preserving billing purchases.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Enable developer tools",
@@ -207,7 +245,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (app.revanced.android.gms) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
       "default": false,
       "category": "Integrations",
       "compatiblePackages": [
@@ -232,7 +270,21 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        }
+      ]
     },
     {
       "name": "Unlimited energy",

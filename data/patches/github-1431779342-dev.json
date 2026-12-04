@@ -1,10 +1,44 @@
 {
-  "NOTE": "Do NOT manually edit this file. Regenerate it with ./gradlew :patches:generatePatchesList. Manually editing this file can break third party tools that use this file.",
-  "version": "1.8.0",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.11.0",
   "patches": [
     {
-      "name": "Block Product Ad Banners",
-      "description": "Points the product-ad API endpoint at a non-existent path so in-app ad banners are not loaded. Best effort: ads embedded in content responses are not affected.",
+      "name": "Avoid duplicate camera capture",
+      "description": "Only falls back to a full photo when the camera has no snapshot frame, so a failed snapshot save cannot start a second capture.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block product ad banners",
+      "description": "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -20,12 +54,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -37,8 +71,40 @@
       "options": []
     },
     {
-      "name": "Bypass SSL Pinning",
-      "description": "For TLS debugging: trusts user-installed CA certificates, skips OkHttp certificate pinning and accepts any hostname, so a local proxy can inspect HTTPS traffic. Not selected by default and not needed for a normally signed spoofer server.",
+      "name": "Bypass SSL pinning",
+      "description": "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass SSL pinning",
+      "description": "Trusts user certificates and disables pinning and hostname checks for TLS inspection.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -72,39 +138,7 @@
     },
     {
       "name": "Bypass SSL pinning",
-      "description": "Bypasses EZVIZ certificate pinning and hostname checks so a debugging proxy can read its HTTPS traffic. Also trusts user-installed certificates. Not selected by default.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.ezviz",
-          "name": "EZVIZ",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFFFFF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.6.1.0824",
-              "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass SSL pinning",
-      "description": "Skips TeraBox certificate pinning and hostname checks, trusts user-installed certificates and lets the WebView ignore certificate errors, so a proxy can read HTTPS.",
+      "description": "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -120,12 +154,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.29.0",
+              "version": "4.30.0",
               "versionCodes": {
-                "ARM64_V8A": 710,
-                "ARMEABI_V7A": 710,
-                "X86_64": 710,
-                "X86": 710
+                "ARM64_V8A": 712,
+                "ARMEABI_V7A": 712,
+                "X86_64": 712,
+                "X86": 712
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -137,8 +171,8 @@
       "options": []
     },
     {
-      "name": "Bypass Signature Check",
-      "description": "Skips the repack signature hash check in LoadingActivity that closes the app before it can start.",
+      "name": "Bypass signature check",
+      "description": "Skips the signature check that closes the repacked app on startup.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -152,15 +186,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.1.0824",
+              "version": "7.6.11.1125",
               "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -169,8 +203,142 @@
       "options": []
     },
     {
-      "name": "Disable Analytics / Telemetry",
-      "description": "Disables all Cloudflare telemetry by no-oping the analytics bundle builder and the Firebase event dispatchers.",
+      "name": "Cap camera photo resolution",
+      "description": "Caps Locket's default camera photo output at 1440x1920 instead of the sensor's full resolution. An explicit camera-config resolution still wins.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable History ads",
+      "description": "Forces Locket's History feed ads off. A Locket Extra switch can allow them again.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable SSL pinning",
+      "description": "Bypasses OkHttp certificate pinning for TLS inspection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable all telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, Amplitude and Locket telemetry. A Locket Extra switch can turn the SDKs back on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Cloudflare analytics and Firebase event logging.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -184,15 +352,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.38.11",
+              "version": "6.38.12",
               "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -201,8 +369,8 @@
       "options": []
     },
     {
-      "name": "Disable Analytics / Telemetry",
-      "description": "Disables Firebase Analytics, Crashlytics and Performance, stops Sentry uploads and turns off Facebook app events. The firebase_data_collection_default_enabled flag also prevents the SDKs from re-enabling collection.",
+      "name": "Disable analytics / telemetry",
+      "description": "Disables Firebase, Sentry and Facebook analytics and telemetry.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -218,12 +386,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -235,8 +403,8 @@
       "options": []
     },
     {
-      "name": "Disable Analytics / Telemetry",
-      "description": "Stops WeDJ's Mobylog tracking client from uploading playback, device-connection and startup app-check events.",
+      "name": "Disable analytics / telemetry",
+      "description": "Stops WeDJ's Mobylog tracker from uploading usage events.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -261,7 +429,7 @@
               },
               "isExperimental": false,
               "minSdk": 33,
-              "description": "Latest release; requires Android 13+."
+              "description": "Requires Android 13+."
             }
           ]
         }
@@ -269,40 +437,8 @@
       "options": []
     },
     {
-      "name": "Disable SSL Pinning",
-      "description": "Bypasses OkHttp certificate pinning on Cloudflare API calls to allow TLS traffic inspection.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.cloudflare.onedotonedotonedotone",
-          "name": "1.1.1.1",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#F16F69",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.38.11",
-              "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remote Config overrides",
-      "description": "Forces selected client-side Remote Config flags regardless of what Locket's server returns. Recaptcha and history ads can be turned off; the Gold subscribe button and beta features can be turned on. Server-enforced features are unaffected.",
+      "name": "Faster camera shutter",
+      "description": "Adds a Locket Extra switch between fast preview-frame capture and a full photo. The switch overrides Remote Config camera flags; fast capture may miss focus/exposure and loses HDR or low-light quality.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -332,48 +468,147 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "disableRecaptcha",
-          "title": "Disable recaptcha gates",
-          "description": "Forces the six android_*_recaptcha_enabled getters to false. Backend checks, if any, are not affected.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "disableHistoryAds",
-          "title": "Disable history ads",
-          "description": "Forces android_history_ads_enabled to false.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "enableSubscribeGoldButton",
-          "title": "Show Gold subscribe button",
-          "description": "Forces android_subscribe_gold_button_enabled to true.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "enableBetaFeatures",
-          "title": "Enable beta features",
-          "description": "Forces beta_features_enabled to true.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
-      "name": "Remove Ad ID Permissions",
-      "description": "Removes the advertising ID, Privacy Sandbox ad-services and Play install-referrer permissions. Device identification used for device management is left untouched.",
+      "name": "Faster photo fallback",
+      "description": "Uses speed-first capture and a Locket Extra JPEG-quality setting when Locket's camera config omits the photo tuning, so its validation fallback does not run the slower balanced pipeline.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix reactions in History",
+      "description": "Makes reactions on History moments register on the server.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep Gold badge toggle state local",
+      "description": "Stores the Gold badge toggle locally so it works without a subscription.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Non-blocking camera overrides",
+      "description": "Stops Locket's camera configuration from blocking the JavaScript thread.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ad ID permissions",
+      "description": "Removes advertising ID, ad-services and install-referrer permissions.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -389,12 +624,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -406,8 +641,8 @@
       "options": []
     },
     {
-      "name": "Remove Ads",
-      "description": "Removes banner, splash and hot open-screen ads.",
+      "name": "Remove ads",
+      "description": "Removes banner, splash and app-open ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -421,15 +656,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.1.0824",
+              "version": "7.6.11.1125",
               "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -438,8 +673,8 @@
       "options": []
     },
     {
-      "name": "Remove Calendar Permissions",
-      "description": "Removes calendar read/write permissions. Programme reminders will no longer work.",
+      "name": "Remove calendar permissions",
+      "description": "Removes calendar permissions. Programme reminders will no longer work.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -455,12 +690,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -472,8 +707,8 @@
       "options": []
     },
     {
-      "name": "Remove Video Ads",
-      "description": "Removes VTVGo pre-roll, mid-roll, welcome TVC and other VAST/IMA ads by rejecting ad requests before playback starts.",
+      "name": "Remove video ads",
+      "description": "Removes pre-roll, mid-roll and welcome video ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -489,12 +724,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -506,8 +741,42 @@
       "options": []
     },
     {
+      "name": "Skip redundant video crop",
+      "description": "Copies a recorded video that already matches the crop size instead of re-encoding it with Media3 Transformer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFB201",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": {
+                "ARM64_V8A": 636,
+                "ARMEABI_V7A": 636,
+                "X86_64": 636,
+                "X86": 636
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof Firebase signing certificate",
-      "description": "Sends Locket's original signing-certificate SHA-1 to Firebase Installations, Remote Config, App Check and Auth. Required after repackaging: Morphe re-signs the APK, and Google otherwise rejects the requests with HTTP 403.",
+      "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -550,8 +819,8 @@
       ]
     },
     {
-      "name": "Spoof WARP+ Unlimited UI",
-      "description": "Forces WarpPlusState to UNLIMITED on every AccountData instance by intercepting the primary constructor before the account type field is written.",
+      "name": "Spoof WARP+ unlimited UI",
+      "description": "Shows every account as WARP+ unlimited.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -565,15 +834,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.38.11",
+              "version": "6.38.12",
               "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -582,97 +851,8 @@
       "options": []
     },
     {
-      "name": "Spoofer server",
-      "description": "Sends Locket's API traffic (feed, profile, moments, overlays) to a self-hosted spoofer server instead of api.locketcamera.com. Enter the server address; the app keeps using the server's own HTTPS certificate, so no DNS profile or CA install is needed. Other hosts are opt-in. Not selected by default.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFB201",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": {
-                "ARM64_V8A": 636,
-                "ARMEABI_V7A": 636,
-                "X86_64": 636,
-                "X86": 636
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "spooferServer",
-          "title": "Spoofer server",
-          "description": "Address of the spoofer server, for example https://spoofer.example. It must answer HTTPS with a certificate for this name. A scheme is optional and is assumed to be https when missing; a path is not supported.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": null,
-          "values": null
-        },
-        {
-          "key": "routeRevenueCat",
-          "title": "Route RevenueCat",
-          "description": "Sends api.revenuecat.com and api-production.8-lives-cat.io to the spoofer server so its Gold payload reaches the app. The server must answer /v1/subscribers* and /v1/receipts*. Rebuilds a dex file.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "routeRemoteConfig",
-          "title": "Route Firebase Remote Config",
-          "description": "Sends firebaseremoteconfig.googleapis.com/v1/projects/...:fetch to the spoofer server so its feature flags reach the app. The realtime stream is left on Google; it only triggers re-fetches. Rebuilds a dex file.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "routeCdn",
-          "title": "Route CDN",
-          "description": "Points cdn.locketcamera.com at the same server for overlay and sticker images. The server must serve the same paths under /.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "routeGroupsWebsocket",
-          "title": "Route groups WebSocket",
-          "description": "Points wss://api.locketcamera.com/wss_v2/groups at the same host over wss. Only enable this when the server actually terminates WebSocket connections.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "trustUserCertificates",
-          "title": "Trust user certificates",
-          "description": "Adds a network security config that trusts user-installed CAs, for local MITM deployments. Not needed when the spoofer has its own public HTTPS certificate.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Trust User Certificates",
-      "description": "Adds user-installed CA certificates to the network security config so native traffic can be inspected with a debugging proxy. Flutter's Dart HTTP stack keeps its own trust store.",
+      "name": "Trust user certificates",
+      "description": "Trusts user-installed certificates for native traffic; Flutter keeps its own trust store.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -688,12 +868,46 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "12.11.19",
+              "version": "12.12.01",
               "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock 1080p quality",
+      "description": "Unlocks the app's FullHD (1080p) quality option without the premium package.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.01",
+              "versionCodes": {
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -706,7 +920,7 @@
     },
     {
       "name": "Unlock Locket Gold",
-      "description": "Makes the app treat the signed-in account as a Locket Gold subscriber, enabling the Gold-only feature gates and replacing the paywall with subscription management. Client-side only: features validated by Locket's servers still need a real subscription.",
+      "description": "Treats the account as a Locket Gold subscriber and removes the paywall.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -736,21 +950,11 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "forceFeatureGates",
-          "title": "Force feature gates",
-          "description": "Also stub androidFeatureGatesOverride() to true, so client-side feature gates follow the Gold state even when Remote Config disagrees.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Unlock Plus",
-      "description": "Unlocks Universal Copy Plus: removes ads, upgrade prompts and the Internet permission, and bypasses the PairIP license check so the patched app starts.",
+      "description": "Unlocks Plus, removes ads and the Internet permission, and bypasses PairIP.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -766,15 +970,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.2.0",
+              "version": "7.2.3",
               "versionCodes": {
-                "ARM64_V8A": 106,
-                "ARMEABI_V7A": 106,
-                "X86_64": 106,
-                "X86": 106
+                "ARM64_V8A": 111,
+                "ARMEABI_V7A": 111,
+                "X86_64": 111,
+                "X86": 111
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -792,31 +996,41 @@
           "packageName": "cz.mroczis.netmonster",
           "name": "NetMonster",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#0A995B",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.5",
+              "version": "5.4.0",
               "versionCodes": {
-                "ARM64_V8A": 277,
-                "ARMEABI_V7A": 277,
-                "X86_64": 277,
-                "X86": 277
+                "ARM64_V8A": 287,
+                "ARMEABI_V7A": 287,
+                "X86_64": 287,
+                "X86": 287
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "mapsApiKey",
+          "title": "Google Maps API key",
+          "description": "Optional. Google Maps API key; leave empty to keep the app's own key.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Unlock Pro",
-      "description": "Unlocks Pro: unlimited SSL proxying entries, filters, pinning, block/map/rewrite and breakpoint rules, the advanced body editor, Compose entries, Live Update and the widget. Also bypasses the PairIP license check so the repacked app starts.",
+      "description": "Unlocks all Pro features and bypasses the PairIP license check.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -847,8 +1061,40 @@
       "options": []
     },
     {
-      "name": "Unlock Unlimited Playback",
-      "description": "Makes WeDJ treat the \"Unlock Unlimited Playback\" in-app purchase as owned. The free-version limit that stops playback after loading a few tracks is removed and the purchase entry disappears from the track browser. Use WeDJ 1.1.1.3 on Android 9-12 and 1.1.4.5 on Android 13+. Client-side only: the Play Store transaction itself is not simulated.",
+      "name": "Unlock VIP",
+      "description": "Unlocks permanent VIP, removes ads and upgrade prompts, and bypasses PairIP.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.6-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 181,
+                "ARMEABI_V7A": 181,
+                "X86_64": 181,
+                "X86": 181
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock unlimited playback",
+      "description": "Unlocks Unlimited Playback and removes the free-version track limit.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -873,110 +1119,7 @@
               },
               "isExperimental": false,
               "minSdk": 33,
-              "description": "Latest release; requires Android 13+."
-            }
-          ]
-        },
-        {
-          "packageName": "com.pioneerdj.WeDJ",
-          "name": "WeDJ",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#007CFC",
-          "signatures": [
-            "f17221c501b8a3b13a6903419fe9afd62653c5898f6c80be698f9e10ade998c1"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.1.1.3",
-              "versionCodes": {
-                "ARM64_V8A": 1113,
-                "ARMEABI_V7A": 1113,
-                "X86_64": 1113,
-                "X86": 1113
-              },
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": "Use on Android 9-12."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock VIP",
-      "description": "Forces permanent professional VIP tier, removes ads and upgrade popups, bypasses PairIP.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.anetcapture.mock",
-          "name": "HTTP Sniffer",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#673AB7",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.2-ad_mob",
-              "versionCodes": {
-                "ARM64_V8A": 170,
-                "ARMEABI_V7A": 170,
-                "X86_64": 170,
-                "X86": 170
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.4.9-ad_mob",
-              "versionCodes": {
-                "ARM64_V8A": 167,
-                "ARMEABI_V7A": 167,
-                "X86_64": 167,
-                "X86": 167
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Video quality control",
-      "description": "Adds an on-screen settings menu for the player's video quality. Auto follows the app's own selection; the other presets override the player's quality caps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "vn.vtv.vtvgo",
-          "name": "VTVGo",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#DC0000",
-          "signatures": [
-            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.11.19",
-              "versionCodes": {
-                "ARM64_V8A": 260938,
-                "ARMEABI_V7A": 260938,
-                "X86_64": 260938,
-                "X86": 260938
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
+              "description": "Requires Android 13+."
             }
           ]
         }
