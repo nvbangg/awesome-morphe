@@ -1,15 +1,93 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "2.0.0",
   "patches": [
+    {
+      "name": "Add Reddit chat",
+      "description": "Adds Reddit chat to the Inbox.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add archive links to post menu",
+      "description": null,
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Animated profile pictures",
+      "description": "Plays animated profile pictures and animated PNGs in the image viewer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Bypass developer options",
       "description": "Bypasses app usb debugging, wireless debugging and developer options checks.",
       "default": true,
       "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "org.cris.aikyam",
@@ -18,9 +96,10 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.1.62",
+              "version": "2.1.79",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -36,10 +115,6 @@
       "description": "Bypasses startup validation: client-side licensing and Developer Option / USB / Wireless debugging state checks.",
       "default": true,
       "category": null,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "com.ipay.mobile",
@@ -48,6 +123,7 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "4.17.2",
@@ -73,11 +149,6 @@
       "description": "Bypasses app anti-tampering protection so to work when signed by a different signature.",
       "default": true,
       "category": null,
-      "dependencies": [
-        "ResourcePatch",
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "org.cris.aikyam",
@@ -86,9 +157,37 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.1.62",
+              "version": "2.1.79",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Choose video quality",
+      "description": "Replaces the viewer's HD button on Reddit videos with a choice of the video's renditions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -104,9 +203,6 @@
       "description": "Changes the app package name to allow installing the same app multiple times. By default \".morphe\" is appended to the package name. Each cloned install must use a unique package name. Cloning does not work with all apps and using this patch may cause app crashes or other unexpected behavior.",
       "default": false,
       "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": null,
       "options": [
         {
@@ -114,7 +210,7 @@
           "title": "Package name",
           "description": "Package name to use for the cloned app.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Default",
           "values": {
             "Default": "Default"
@@ -125,7 +221,7 @@
           "title": "Update permissions",
           "description": "Update custom permissions declared by the app. Enabling this can fix installation conflicts, but this can also break features in certain apps.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         },
@@ -134,29 +230,17 @@
           "title": "Update providers",
           "description": "Update provider names declared by the app. Enabling this can fix installation conflicts, but this can also break features in certain apps.",
           "required": false,
-          "type": "kotlin.Boolean",
+          "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
         }
       ]
     },
     {
-      "name": "Disable Pairip license check",
-      "description": "Disables Play Integrity API (pairip) client-side license check. This patch does not bypass Play Integrity attestation or pairipcore virtualization.",
+      "name": "Clone app",
+      "description": "Changes the app package name to allow installing Sync alongside the original. By default \".morphe\" is appended to the package name.",
       "default": false,
       "category": null,
-      "dependencies": [],
-      "compatiblePackages": null,
-      "options": []
-    },
-    {
-      "name": "Fix Other discussions",
-      "description": "Uses Reddit search for Other discussions and applies the selected sort.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -165,6 +249,320 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom fonts",
+      "description": "Adds fonts picked from files, variable fonts included, to Sync's typeface choices.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Diagnostics",
+      "description": "Saves crash reports and reports on request, with optional detailed tracing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Pairip license check",
+      "description": "Disables Play Integrity API (pairip) client-side license check. This patch does not bypass Play Integrity attestation or pairipcore virtualization.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Disable Play Store updates",
+      "description": "Disables Play Store updates by setting the version code to the maximum allowed. This patch may cause unexpected issues with some apps and does not work if the app is installed by root mounting",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Disable Sync for Lemmy bottom sheet",
+      "description": "Disables the bottom sheet at the startup that asks you to signup to \"Sync for Lemmy\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": null,
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable predictive back gesture",
+      "description": "Use Android's predictive back navigation.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix /api/info endpoint",
+      "description": "Emulates /api/info.json post lookups via /comments/<id>.json, indirectly fixing Reddit gallery loading.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix /s/ links",
+      "description": null,
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix GIF decoding",
+      "description": "Opens GIFs with a stray byte between frames, which the image viewer fails to load.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Image Post Selftext",
+      "description": "Fixes selftext in image posts to properly render Markdown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Other discussions",
+      "description": "Uses Reddit search for Other discussions and applies the selected sort.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Reddit Video Links",
+      "description": "Fixes reddit video links (reddit.com/link/.../video) so they open in the native video player.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "v23.06.30-13:39",
@@ -183,10 +581,6 @@
       "description": null,
       "default": true,
       "category": null,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -195,6 +589,169 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix Restore comment",
+      "description": "Fixes the \"Restore Comment\" feature (requires Sync Ultra) by fetching from an alternative API. Also includes UI changes to make this feature more accessible.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix image link detection",
+      "description": "Opens WebP images and image links with a query string in the image viewer instead of the browser.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix imgur links",
+      "description": "Fixes imgur.com/a/ links to properly display in the image viewer.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix inline images",
+      "description": "Fixes images in text posts showing as plain links instead of rendering inline. Also adds captions below the images where applicable.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix post thumbnails",
+      "description": "Fixes loading post thumbnails by correcting their URLs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix r/random",
+      "description": "Restores random subreddit functionality by fetching from an alternative API.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "v23.06.30-13:39",
@@ -213,7 +770,6 @@
       "description": "Fixes an occasional crash while browsing Reddit.",
       "default": true,
       "category": null,
-      "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -222,6 +778,7 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "v23.06.30-13:39",
@@ -236,13 +793,10 @@
       "options": []
     },
     {
-      "name": "Merge profile feeds",
-      "description": "Merges profile submissions and comments from Arctic Shift and Reddit.",
+      "name": "Fix redirected threads",
+      "description": "Opens threads in subreddits whose thread links the API redirects to a subreddit search.",
       "default": true,
       "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -251,6 +805,169 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix subreddit About and Wiki",
+      "description": "Fills empty About and Wiki pages from the subreddit's sidebar widgets and wiki pages.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix video downloads",
+      "description": "Fixes a bug in Sync's MPD parser resulting in only the audio-track being saved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix webpage previews",
+      "description": "Recovers broken webpage preview images from their own Open Graph metadata.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hacker News Feed",
+      "description": "Integrates Hacker News (news.ycombinator.com) into Reddit Sync as a custom feed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keyword filter matching",
+      "description": "Adds whole-word, regex and loose matching to keyword filters, with per-filter toggles and bulk editing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Modify login WebView",
+      "description": "Modify the WebView used for logging into Reddit to prevent login issues.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "v23.06.30-13:39",
@@ -269,9 +986,6 @@
       "description": "Falls back to Sync's in-app WebView when native Redgifs playback fails.",
       "default": true,
       "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -280,6 +994,7 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "v23.06.30-13:39",
@@ -294,13 +1009,10 @@
       "options": []
     },
     {
-      "name": "Restore deleted posts",
-      "description": "Restores deleted or removed post content from Arctic Shift when available.",
+      "name": "Restore deleted content",
+      "description": "Restores removed posts, comments and banned-subreddit listings from Arctic Shift, with Wayback fallback for unavailable media.",
       "default": true,
       "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": [
         {
           "packageName": "com.laurencedawson.reddit_sync",
@@ -309,6 +1021,115 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show linked images inline",
+      "description": "Shows direct Reddit images and Giphy GIFs inline in posts and comments.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show linked videos inline",
+      "description": "Shows Reddit videos embedded in post text and comments inline.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show subreddit highlights",
+      "description": "Pins the subreddit's community highlights atop its hot feed, as on the website.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show subreddit weekly stats",
+      "description": "Shows weekly visitors and contributions in place of the online count Reddit no longer returns.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "v23.06.30-13:39",
@@ -327,9 +1148,6 @@
       "description": "Spoofs the app's package certificate hash used by Firebase Installations so that push notifications, remote config, and other Firebase services continue to work as expected.",
       "default": false,
       "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
       "compatiblePackages": null,
       "options": [
         {
@@ -337,8 +1155,63 @@
           "title": "Certificate hash",
           "description": "The SHA-1 hash of the app's package certificate.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Spoof client",
+      "description": "Restores functionality of the app by using custom client ID. Configure the client in Morphe Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "clientId",
+          "title": "Default client ID",
+          "description": null,
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Default",
+          "values": null
+        },
+        {
+          "key": "redirectUri",
+          "title": "Default redirect URI",
+          "description": null,
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "redreader://rr_oauth_redir",
+          "values": null
+        },
+        {
+          "key": "userAgent",
+          "title": "Default User-Agent",
+          "description": null,
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "org.quantumbadger.redreader/1.25.1",
           "values": null
         }
       ]
@@ -348,11 +1221,6 @@
       "description": "Spoofs the signature verification when the app starts up. It is recommended to use the unmodified app to work properly.",
       "default": false,
       "category": null,
-      "dependencies": [
-        "ResourcePatch",
-        "RawResourcePatch",
-        "ResourcePatch"
-      ],
       "compatiblePackages": null,
       "options": [
         {
@@ -360,7 +1228,7 @@
           "title": "Package name",
           "description": "The package name of the app, if modified. This must match the package name defined when the 'Change package name' patch is selected or as defined in the AndroidManifest.xml.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Default",
           "values": {
             "Default": "Default"
@@ -371,7 +1239,7 @@
           "title": "Base64-encoded signature",
           "description": "The base64-encoded signature from the original, unmodified APK. This extracts the certificate/signature in the APK by default if blank.",
           "required": true,
-          "type": "kotlin.String",
+          "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "Default",
           "values": {
             "Default": "Default"
@@ -380,11 +1248,91 @@
       ]
     },
     {
+      "name": "Translation",
+      "description": "Translates posts and comments into any language without Sync Ultra, with optional auto-translate.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unhide profile feed",
+      "description": "Loads hidden and removed profile submissions and comments from Arctic Shift.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Sync Ultra",
+      "description": "Unlocks Sync Ultra Lifetime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock pro",
       "description": "Remove ads, add VIP badge and allow to view 'Your Month in Review'.",
       "default": true,
       "category": null,
-      "dependencies": [],
       "compatiblePackages": [
         {
           "packageName": "tv.trakt.trakt",
@@ -393,9 +1341,91 @@
           "apkFileType": "APK",
           "appIconColor": null,
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "3.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use /user/ endpoint",
+      "description": "Replaces the deprecated endpoint for viewing user profiles /u with /user, that used to fix a bug.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use Reddit media uploads",
+      "description": "Uploads images, galleries and videos to Reddit instead of the anonymous Imgur upload. Video comments need a web session.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use Reddit web session",
+      "description": "Keeps a Reddit website session per account for features the app's API access cannot reach, and retries requests Reddit blocks through it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

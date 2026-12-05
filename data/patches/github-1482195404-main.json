@@ -1,0 +1,71 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.1.0",
+  "download_url": "https://github.com/hmy0901/GPhotos-MediaScanner/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "patches": [
+    {
+      "name": "Independent media scanner",
+      "description": "Enables Google Photos to discover, display, classify, and back up local photos and videos (including >200MB files) directly from the filesystem and SAF document trees without blocking the UI thread, even when Android's native MediaStore is empty, stale, or broken.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version-agnostic (primary verified baseline: 7.92.0.977185651 / 7.92.x)"
+            }
+          ]
+        },
+        {
+          "packageName": "app.morphe.android.apps.photos",
+          "name": "Google Photos (Morphe)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version-agnostic (primary verified baseline: 7.92.0.977185651 / 7.92.x)"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "bypass200MbLimit",
+          "title": "Bypass 200MB backup file size limit",
+          "description": "Raises hardcoded 200 MiB (209715200 bytes) backup/upload file size limits to 10 GiB. Gracefully skips the bytecode size hook if the target APK uses server-side flags instead of a hardcoded constant.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "customScanRoots",
+          "title": "Custom scan folders (optional)",
+          "description": "Semicolon- or newline-separated absolute directory paths to scan in background workers (e.g., /storage/usb0/DVR;/storage/sdcard1/Dashcam).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -85,8 +85,35 @@
     },
     {
       "name": "Call recording",
-      "description": "Adds a record button to the Zalo 1-1 in-call screen. Recordings are saved as m4a in Music/ZaloRecordings.",
+      "description": "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be recorded with picture as mp4 in Movies/ZaloRecordings. A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Chat File Keeper",
+      "description": "Experimental: this patch is still being tested and may not work correctly yet. Backs up chat photos, videos, voice messages and files, encrypted, to your own S3 server and shows them again in the chat after Zalo deletes them from its servers. Set up in Nezumi Settings.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -211,8 +238,35 @@
       ]
     },
     {
+      "name": "Custom accent color",
+      "description": "Choose Zalo's accent color and light header gradient in Nezumi's Settings (Android 11+). Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. Applied after restarting Zalo.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom app icon",
-      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon.",
+      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -338,6 +392,33 @@
       "options": []
     },
     {
+      "name": "Customize navigation tabs",
+      "description": "Hide and reorder the tabs of Zalo's main navigation bar in Nezumi Settings. The first tab opens when Zalo starts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Drive backup via microG",
       "description": "Enable Google Drive photo backup and use microG for Drive accounts and authentication.",
       "default": true,
@@ -365,9 +446,9 @@
       "options": []
     },
     {
-      "name": "Hide Business Box in Messages",
-      "description": "Hide the Business Box row in Messages when enabled in Nezumi Settings.",
-      "default": true,
+      "name": "Fix video call volume",
+      "description": "Fixes very low incoming voice volume on video calls by re-applying the speaker route after the call connects. Only enable this if your video calls are too quiet on speaker.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -392,8 +473,8 @@
       "options": []
     },
     {
-      "name": "Hide Discovery tab",
-      "description": "Remove the Discovery tab from Zalo's main navigation.",
+      "name": "Hide Business Box in Messages",
+      "description": "Hide the Business Box row in Messages when enabled in Nezumi Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -716,6 +797,33 @@
       "options": []
     },
     {
+      "name": "Message input lines",
+      "description": "Adds a setting to change how many lines the chat message input shows before scrolling.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Mute @All notifications",
       "description": "Block @All and forced notifications in muted group chats. Configurable in Nezumi Settings and per group in the group options.",
       "default": true,
@@ -773,6 +881,33 @@
       "name": "Open links in external browser",
       "description": "Applies Zalo's \"Mở bằng trình duyệt web\" choice (Settings > Privacy > Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select \"Mở bằng trình duyệt web\" in that setting; with the default \"Mở bằng Zalo\" nothing changes.",
       "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Passcode relock grace",
+      "description": "Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a \"When app closes or screen turns off\" option that keeps Zalo unlocked while you switch apps and locks it when the screen turns off or Zalo is closed.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

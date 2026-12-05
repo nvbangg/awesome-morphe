@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "0 Signature Killer",
@@ -37,42 +37,8 @@
       "options": []
     },
     {
-      "name": "APK cleanup",
-      "description": "Удаляет папки kotlin, com, fabric, META-INF, okhttp3, org, assets/dexopt, служебные файлы в корне APK (*.properties, *.proto, version.txt, builddef.lst, DebugProbesKt.bin и т.д.), конфигурацию рекламных сервисов gma_ad_services_config (res/XrZ.xml) и лишние бинарные файлы локализаций из assets (остаются ru и en). Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": "Cleaning 🧹",
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Anti-delete",
-      "description": "Вечное анти-удаление (по AntiDelete_PlusMessenger.txt): удалённые собеседником сообщения остаются в чате с красной пометкой «удалено · ». Лимит 3000 ID. Собственное удаление работает как обычно. Автор: ЕгорКрон EgorKron (4PDA).",
+      "description": "Вечное анти-удаление (по AntiDelete_PlusMessenger.txt): удалённые собеседником сообщения остаются в чате с красной пометкой «удалено · ». Лимит 3000 ID. Собственное удаление работает как обычно. Автор: EgorKon (4PDA).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -105,8 +71,144 @@
       "options": []
     },
     {
-      "name": "App name Telegram",
-      "description": "Меняет имя приложения с «Plus» / «Plus Messenger» на «Telegram». Автор: Айфона нет (4PDA).",
+      "name": "Anti-disappearing media",
+      "description": "Сохраняет секретные медиа (фото/видео с таймером) в устройстве после просмотра: callback уничтожения при закрытии проигрывателя пропускается для секретных сообщений.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Anti-screenshot notification",
+      "description": "Прекращает отправку уведомлений об снимке автору сообщения: ветка TL_messages_sendScreenshotNotification в Lwzb.l0 обходится через общий хвост.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass channel restrictions",
+      "description": "Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass content restrictions",
+      "description": "Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, isUserNoForwards, MessageObject.v5/w и прямые чтения Message.noforwards фиксируются в false.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass integrity check",
+      "description": "Преодолевает проверку целостности: заменяет SHA-256 хэш сертификата в ConnectionsManager на оригинальный Plus и заставляет SafetyNet-проверки basicIntegrity/ctsProfileMatch возвращать true.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -207,8 +309,8 @@
       "options": []
     },
     {
-      "name": "Force Russian language",
-      "description": "Принудительно использует русский язык только при выбранном украинском, белорусском или русском языке: заменяет localization_uk.bin и localization_be.bin на localization_ru.bin, остальные языки оставляют без изменений. Автор: Айфона нет (4PDA).",
+      "name": "Download speed boost",
+      "description": "Увеличивает размер чанка загрузки до 1 МБ и максимальное число параллельных запросов до 12 в FileLoadOperation.updateParams (Lq25.r).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -241,214 +343,10 @@
       "options": []
     },
     {
-      "name": "Hide proxy sponsor",
-      "description": "Убирает спонсорский канал, который закрепляет прокси (promo data). Автор: Айфона нет (4PDA).",
+      "name": "Remove ads",
+      "description": "Отключает все источники рекламы: sponsored-сообщения, промо-загрузку, рекламу в ленте/поиске и видео-рекламу.",
       "default": true,
       "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide sponsored messages",
-      "description": "Убирает рекламные (спонсорские) посты в каналах и ботах. Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide themes app prompt",
-      "description": "Убирает предложение установить приложение тем Plus Messenger (диалог при запуске и баннер в списке чатов). Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide video ads",
-      "description": "Убирает рекламу в видео. Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove Plus channel link",
-      "description": "Удаляет ссылку https://t.me/plusmsgr и вызов строки «ChannelLink» в j0a.q(), а также саму строку ChannelLink из strings.xml и public.xml. Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": "Cleaning 🧹",
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove ads menu item",
-      "description": "Удаляет из меню настроек пункт «Реклама» (рекламный экран). Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Remove themes house ad",
-      "description": "В op2: «OnHouseNativeAdClicked» → \"\", удалены ссылка на Google Play и пакет es.rafalense.telegram.themes; нажатие на рекламу тем ничего не делает. Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": "Cleaning 🧹",
       "compatiblePackages": [
         {
           "packageName": "org.telegram.plus",
@@ -513,44 +411,10 @@
       "options": []
     },
     {
-      "name": "Support link DroidModded",
-      "description": "Заменяет ссылку на группу Plus (https://t.me/+uufT4kle-OU0ZTJk) на https://t.me/DroidModded. Автор: Айфона нет (4PDA).",
+      "name": "Удаление мусорных файлов",
+      "description": "Удаляет папки kotlin, com, fabric, META-INF, okhttp3, org, assets/dexopt, служебные файлы в корне APK (*.properties, *.proto, version.txt, builddef.lst, DebugProbesKt.bin и т.д.), конфигурацию рекламных сервисов gma_ad_services_config (res/XrZ.xml) и лишние бинарные файлы локализаций из assets (остаются ru и en). Также меняет ссылку поддержки на t.me/DroidModded, подсказку цвета в редакторе темы на синий FF2196F3 и отключает домашнюю рекламу тем Plus. Автор: Айфона нет (4PDA).",
       "default": true,
       "category": "Cleaning 🧹",
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Theme editor blue color",
-      "description": "Подсказка HEX-цвета в редакторе темы (i0): FF009688 (зелёный Plus) → FF2196F3 (синий). Автор: Айфона нет (4PDA).",
-      "default": true,
-      "category": null,
       "compatiblePackages": [
         {
           "packageName": "org.telegram.plus",

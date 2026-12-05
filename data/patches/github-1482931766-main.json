@@ -1,0 +1,234 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.0",
+  "patches": [
+    {
+      "name": "Change package name",
+      "description": "Changes the app package name and ContentProvider authorities so the patched app can be installed side-by-side with the official Colgate Connect app.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.colgate.hum",
+          "name": "Colgate Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E21836",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "New Android package name (e.g. com.colgate.hum.offline).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "com.colgate.hum.offline",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom branding",
+      "description": "Changes the app name and/or recolors the red launcher icon to blue.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.colgate.hum",
+          "name": "Colgate Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E21836",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Custom launcher name for the app. Leave empty to keep the original name.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Colgate Offline",
+          "values": null
+        },
+        {
+          "key": "blueIcon",
+          "title": "Blue app icon",
+          "description": "Recolors the red Colgate launcher icons to blue across all densities.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Disable app retirement",
+      "description": "Disables the Dec 12, 2026 decommission kill-switch, local data wiper, and App Retirement nag popup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.colgate.hum",
+          "name": "Colgate Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E21836",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local database backup & restore",
+      "description": "Replaces 'Email me my data' in Settings with a local .zip backup & restore picker, and automatically mirrors databases to Android/data/<pkg>/files/backup/.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.colgate.hum",
+          "name": "Colgate Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E21836",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline backend fallback",
+      "description": "Passes API requests through while live servers are available, and seamlessly falls back to local mock responses when offline or after server shutdown. Supports initializing from exported profile data via patch options or Android/data/com.colgate.hum/files/seed.json.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.colgate.hum",
+          "name": "Colgate Connect",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E21836",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "forceOffline",
+          "title": "Force offline mode",
+          "description": "Skip live server requests immediately and always use local mock responses.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "accountEmail",
+          "title": "Offline profile email",
+          "description": "Email used for the local fallback account (overridden by files/seed.json if present).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "offline@local.hum",
+          "values": null
+        },
+        {
+          "key": "firstName",
+          "title": "Offline profile first name",
+          "description": "First name used for the local fallback profile.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Colgate User",
+          "values": null
+        },
+        {
+          "key": "accountId",
+          "title": "Account ID",
+          "description": "Numeric account ID from your Colgate data export.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "100001",
+          "values": null
+        },
+        {
+          "key": "profileId",
+          "title": "Owner Profile ID",
+          "description": "Numeric owner_profile_id from your Colgate data export.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "200001",
+          "values": null
+        },
+        {
+          "key": "brushingGoalTime",
+          "title": "Brushing goal time (seconds)",
+          "description": "Target brushing duration in seconds (default 120).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "120",
+          "values": null
+        },
+        {
+          "key": "handedness",
+          "title": "Handedness (R or L)",
+          "description": "Brushing handedness: R or L.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "R",
+          "values": null
+        }
+      ]
+    }
+  ]
+}
