@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0-dev.14",
+  "version": "1.14.0-dev.16",
   "patches": [
     {
       "name": "Auto reward ads",
@@ -68,6 +68,39 @@
             },
             {
               "version": "4.0.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "No-ops LicenseClient.checkLicense(Context) and LicenseClient.initializeLicenseCheck() to prevent the PairIP license verification from running. Required for the app to start when installed via Morphe/SAI (not from the Play Store).",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.emulator.gba.gbcfree.gameboyadvance",
+          "name": "Emulador GBA - Jogos Retro",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E53935",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.87",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -472,6 +505,17 @@
       "options": []
     },
     {
+      "name": "MicroG integration",
+      "description": "Allows the app to work without root by using microG (ReVanced GmsCore) instead of Google Play Services. Use together with the 'Spoof signature' patch so Google Play Games / Google sign-in accepts the patched app (enables online multiplayer with your account in Polytopia, for example).",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
       "name": "Remove ads",
       "description": "Prevents video ads from loading. When the game tries to load an ad, nothing happens. Ads will not be shown.",
       "default": true,
@@ -487,6 +531,39 @@
           "targets": [
             {
               "version": "3.16.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes all ads: rewarded videos, interstitials, app-open ads and the full-screen \"The ad is loading...\" wait dialog. Actions that required watching an ad (starting a game, saving/loading progress, downloading) proceed immediately.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.emulator.gba.gbcfree.gameboyadvance",
+          "name": "Emulador GBA - Jogos Retro",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E53935",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.87",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -542,6 +619,16 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "Spoof signature",
+      "description": "Spoofs the package signature of the original APK so that Google Play Games / Google sign-in accepts the patched app. Use together with the 'MicroG integration' patch (required for online features, e.g. Polytopia multiplayer with your account).",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": null,
       "options": []
     },
     {
@@ -608,6 +695,39 @@
           "targets": [
             {
               "version": "2.041",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Premium (VIP) permanently. The subscription state is forced to active on every update (app start, RevenueCat refresh, restore), which also closes every ad gate and skips the paywall.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.emulator.gba.gbcfree.gameboyadvance",
+          "name": "Emulador GBA - Jogos Retro",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E53935",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.87",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

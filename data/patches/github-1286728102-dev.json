@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.54.0-dev.2",
+  "version": "1.54.0-dev.3",
   "patches": [
     {
       "name": "AD Instant Rewards",
@@ -821,6 +821,58 @@
           "targets": [
             {
               "version": "1.5.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable cheats panel",
+      "description": "Enables the cheats/developer panel that ships inside the game (Settings → CHEATS or the backquote key): FULL toggle, heroes, trails, levels, skins and locations, plus run/VFX/payments/popups/debug sections.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.vector",
+          "name": "Vector",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extract native libs (emulator)",
+      "description": "Sets android:extractNativeLibs=true so the ARM-only build can run on x86_64 emulators/Waydroid with libhoudini. Not required on real ARM devices.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.vector",
+          "name": "Vector",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -3363,6 +3415,32 @@
       "options": []
     },
     {
+      "name": "Remove ads",
+      "description": "Disables interstitial and rewarded ad requests in assets/www/level.js. Rewarded-ad rewards (crate ad, ad hero, double coins) become unavailable as a consequence. The FULL edition patch already removes ads by itself.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.vector",
+          "name": "Vector",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ads & free rewards",
       "description": "Interstitial ads no longer show, and reward ads pay out instantly — tap the reward button and the coins/gems are granted without watching a video. The \"watch ad for gems\" button is always available.",
       "default": true,
@@ -4567,6 +4645,58 @@
       "options": []
     },
     {
+      "name": "Unlock FULL edition",
+      "description": "Unlocks the FULL edition by enabling the client-side \"premiumBonus\" feature flag: FULL skins, trails and heroes, the FULL badge, 2x race/star coins, and ads disabled. No purchase or server check is involved.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.vector",
+          "name": "Vector",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all heroes",
+      "description": "Marks every hero in the shipped roster as owned by setting window.VECTOR_ALL_HEROES before the game boots. Hero trails and skins are entitlements and need the FULL edition patch.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.vector",
+          "name": "Vector",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#00E676",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock full version",
       "description": "Makes PremiumUpgrade.HasPremiumUpgrade() always return true, unlocking the full version: no lives/energy system, unlocked character and gem selection, and no out-of-lives ad popup. The check is a local PlayerPrefs flag with no server-side validation, so the entitlement persists.",
       "default": true,
@@ -4637,58 +4767,6 @@
           "targets": [
             {
               "version": "1.18.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Vector Ad Spoof",
-      "description": "Spoofs rewarded ad callbacks to grant coins/rewards without showing ads.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.nekki.vector",
-          "name": "Vector",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#00E676",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "2.10.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Vector Money Mod",
-      "description": "Spending money increases your balance instead of decreasing it (native libil2cpp.so patch).",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.nekki.vector",
-          "name": "Vector",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#00E676",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "2.10.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

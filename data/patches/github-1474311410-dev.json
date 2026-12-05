@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0-dev.8",
+  "version": "1.4.0-dev.12",
   "patches": [
     {
       "name": "Account export & copy link",
@@ -45,7 +45,7 @@
     },
     {
       "name": "Anti-unsend (keep retracted messages)",
-      "description": "Keeps DM and Group Chat messages visible when the other person unsends them (your own deletes stay normal), with an optional [unsent] badge. [Toggle in Settings: Restart]",
+      "description": "Keeps DM and Group Chat messages visible when the other person unsends them, with persistent 1-on-1 DM storage across restarts, configurable auto-delete interval, and optional [unsent] badge. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -83,6 +83,35 @@
         }
       ],
       "options": [
+        {
+          "key": "dmPersistenceMode",
+          "title": "1-on-1 DM persistence mode",
+          "description": "Full vault caches incoming friend DMs to catch offline unsends across restarts; Live unsends saves caught unsends to disk; Session only stays in memory.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "vault",
+          "values": {
+            "Full vault (offline + restart)": "vault",
+            "Live unsends (keep on restart)": "live_unsent",
+            "Session only (RAM)": "memory"
+          }
+        },
+        {
+          "key": "autoDeleteHours",
+          "title": "Auto-delete kept messages (hours)",
+          "description": "Automatically expire saved 1-on-1 & Group unsent messages after N hours (0 = Never, up to 8760 hours).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 168,
+          "values": {
+            "Never (keep forever)": 0,
+            "1 hour": 1,
+            "24 hours": 24,
+            "3 days": 72,
+            "7 days (Default)": 168,
+            "30 days": 720
+          }
+        },
         {
           "key": "showUnsentBadge",
           "title": "Mark kept messages as [unsent]",
@@ -211,7 +240,7 @@
     },
     {
       "name": "Chat ghost mode",
-      "description": "Suppresses read receipts in 1-on-1 DMs and Group Chats while still clearing your local unread badge. [Toggle in Settings: Restart (defaults OFF)]",
+      "description": "Suppresses read receipts in 1-on-1 DMs and Group Chats (while clearing local badges) and adds a manual mark-as-read eye icon in chat headers. [Toggle in Settings: Restart (defaults OFF)]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -637,6 +666,47 @@
       "options": []
     },
     {
+      "name": "Force-silent shutter",
+      "description": "Forces the camera shutter completely silent even when Remote Config sets shutterSound=\"on\" or on JP/KR regional defaults, without affecting capture callbacks. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Frosted background blur",
       "description": "Enables Locket's frosted glass background blur across navigation bars, reply bars, and sheets. [Toggle in Settings: Restart]",
       "default": true,
@@ -720,7 +790,7 @@
     },
     {
       "name": "Ghost mode",
-      "description": "Prevents Locket from marking viewed History moments as seen. [Toggle in Settings: Restart (defaults OFF)]",
+      "description": "Prevents Locket from marking viewed History moments as seen and adds a manual mark-as-viewed eye icon on friend moments. [Toggle in Settings: Restart (defaults OFF)]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -1365,6 +1435,75 @@
       "options": []
     },
     {
+      "name": "Streak & nudge silencer",
+      "description": "Unlocks Locket's built-in Notifications settings sheet, silences daily streak reminders and weekly Rollcall prompts live without muting friends' posts, and optionally hides streak UI counters. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Widgets & Tools",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "silenceDailyReminders",
+          "title": "Silence daily streak reminders",
+          "description": "Cancels and drops local daily streak reminder notifications live.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "silenceRollcallPrompts",
+          "title": "Silence weekly Rollcall prompts",
+          "description": "Drops weekly Rollcall prompt nudges live while preserving friends' Rollcall posts, comments, and reactions.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideStreakCountersUi",
+          "title": "Hide streak counters in UI",
+          "description": "Hides streak flame counters on the calendar and stats footer (requires app restart).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Unlimited captions",
       "description": "Raises Moment caption line/character caps and displays full multi-line captions in History without 4-line truncation. [Toggle in Settings: Restart]",
       "default": true,
@@ -1781,7 +1920,7 @@
     },
     {
       "name": "Volume zoom & self-timer",
-      "description": "Repurposes volume keys on the camera screen to step zoom stops or zoom smoothly ±0.5x (or restore stock shutter / system volume), and adds a live 3/5/10 s self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
+      "description": "Repurposes volume keys on the camera screen to step zoom stops or zoom smoothly ±0.5x (or restore stock shutter / system volume), and adds a live 3/5/10 s photo & video self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -1836,7 +1975,7 @@
         {
           "key": "selfTimerSec",
           "title": "Default camera self-timer",
-          "description": "Initial capture countdown duration in seconds (live customizable in settings).",
+          "description": "Initial photo & video countdown duration in seconds (live customizable in settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "0",
@@ -1905,6 +2044,15 @@
           "required": false,
           "type": "kotlin.Int",
           "default": 15,
+          "values": null
+        },
+        {
+          "key": "stealthOpen",
+          "title": "Stealth widget open",
+          "description": "Open directly to the camera when tapping the home-screen widget without auto-launching Catch Up or logging opened_from_widget analytics (live toggleable in settings).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         }
       ]
