@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.13.0-experimental.11",
+  "version": "2.13.0-experimental.12",
   "patches": [
     {
       "name": "Allow Screenshots",
@@ -30,7 +30,7 @@
     },
     {
       "name": "Allow Screenshots (Universal)",
-      "description": "Removes screenshot blocking and capture detection.",
+      "description": "Lets you screenshot and record screens the app protects.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -68,7 +68,7 @@
     },
     {
       "name": "Auto-Pause First Video",
-      "description": "Pauses the first video on launch so it plays without lag.",
+      "description": "Pauses the first video on launch to avoid startup lag.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -95,8 +95,8 @@
       "options": []
     },
     {
-      "name": "Battery & Resource Saver",
-      "description": "Stops 3D ad sensors and aggressive video preloading to save battery and data.",
+      "name": "Battery & Data Saver",
+      "description": "Stops interactive ad sensors and aggressive video preloading to save battery and data.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -174,7 +174,7 @@
     },
     {
       "name": "Block Coin Rewards",
-      "description": "Removes floating reward and ad pendant widgets from the feed and the Rewards entry from your profile.",
+      "description": "Removes the Rewards entry and floating coin widgets.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -192,6 +192,34 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Download com.tiktok.lite.go v48.0.52 (APKM) arm64-v8a versionCode 480052 (APKM) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Device Access",
+      "description": "Removes access to contacts, location, installed apps, and sensors.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
             }
           ]
         }
@@ -510,7 +538,7 @@
     },
     {
       "name": "Block Trackers",
-      "description": "Stops background metrics, event logging and crash reporting.",
+      "description": "Stops background metrics, event logging, and crash reporting.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -639,7 +667,7 @@
     },
     {
       "name": "Block Trackers (Universal)",
-      "description": "Removes ad IDs, disables tracking components, and adds opt-out flags.",
+      "description": "Removes advertising IDs, disables tracking components, and adds opt-out flags.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -792,7 +820,7 @@
     },
     {
       "name": "Block Tracking SDKs",
-      "description": "Disables analytics, crash and ad SDKs inside the app.",
+      "description": "Disables analytics, crash-reporting, and attribution SDKs.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -900,7 +928,7 @@
     },
     {
       "name": "Block Tracking Servers (Universal)",
-      "description": "Rewrites tracking addresses to nowhere using your blocklist.",
+      "description": "Rewrites blocked tracking hosts to 0.0.0.0 using your blocklist.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -908,7 +936,7 @@
         {
           "key": "hostsFile",
           "title": "Blocklist file",
-          "description": "Blocklist file on this device. Empty skips the patch.",
+          "description": "Blocklist file on the machine running the patch. Empty skips the patch.",
           "required": false,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": null,
@@ -1037,8 +1065,128 @@
       "options": []
     },
     {
+      "name": "Cap Playback Quality",
+      "description": "Caps playback resolution and HDR, and pins the screen refresh rate, to save battery.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
+            }
+          ]
+        },
+        {
+          "packageName": "com.tiktok.lite.go",
+          "name": "TikTok Lite",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.0.52",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tiktok.lite.go v48.0.52 (APKM) arm64-v8a versionCode 480052 (APKM) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "capPlaybackQuality",
+          "title": "Cap Playback Resolution",
+          "description": "Caps video playback resolution to conserve battery, GPU/MediaCodec load, and mobile data.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "maxQuality",
+          "title": "Maximum Playback Resolution",
+          "description": "Select maximum video playback resolution ceiling: 1080 (1080p ExtremelyHigh), 720 (720p SuperHigh), 540 (540p H_High), 480 (480p High), or 360 (360p Standard).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "480",
+          "values": {
+            "1080p ExtremelyHigh": "1080",
+            "720p SuperHigh": "720",
+            "540p H_High": "540",
+            "480p High": "480",
+            "360p Standard": "360"
+          }
+        },
+        {
+          "key": "avoidByteVC2",
+          "title": "Avoid ByteVC2 Software Decoding",
+          "description": "Drops ByteVC2 renditions from playback bitrate lists when an H.264 or ByteVC1 alternative exists, so videos use the hardware decoder instead of TikTok's CPU-bound ByteVC2 software decoder.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "dropUndecodableVideo",
+          "title": "Drop Undecodable Video Streams",
+          "description": "When the ladder's lowest video stream exceeds the device hardware decoder capability (queried via MediaCodecList), drops video streams and keeps audio-only instead of entering decoder-reject retry loops that freeze the device.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableHdr",
+          "title": "Disable HDR Video Playback",
+          "description": "Plays standard video instead of HDR. Keeps screen brightness normal.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "governRefreshRate",
+          "title": "Govern Display Refresh Rate",
+          "description": "Forces TikTok to run at peak display refresh rate (120Hz/90Hz/60Hz) and neutralizes video playback framerate downclocking routines.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "targetRate",
+          "title": "Target Refresh Rate",
+          "description": "Select target display refresh rate: max (display peak rate), 120 (120 Hz), 90 (90 Hz), or 60 (60 Hz). Clamped automatically to display maximum.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "max",
+          "values": {
+            "Display peak rate": "max",
+            "120 Hz": "120",
+            "90 Hz": "90",
+            "60 Hz": "60"
+          }
+        }
+      ]
+    },
+    {
       "name": "Clean App Packaging",
-      "description": "Removes build leftovers and duplicate files.",
+      "description": "Removes build metadata, duplicate licenses, and root junk.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -1046,7 +1194,7 @@
     },
     {
       "name": "Clean New Tab",
-      "description": "Removes sponsored wallpapers, news feed and promo cards.",
+      "description": "Removes sponsored wallpapers, the news feed, and promo cards.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1167,7 +1315,7 @@
     },
     {
       "name": "Comment Customizer",
-      "description": "Takes control of comments: sort, copy, translate and hide clutter.",
+      "description": "Adds comment sorting, copying, translation, and clutter hiding.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1313,7 +1461,7 @@
     },
     {
       "name": "Custom Brave theme",
-      "description": "Applies custom colors to Brave dark mode chrome, defaulting to pure OLED black for battery saving on OLED screens.",
+      "description": "Applies custom colors to Brave's dark theme; defaults to pure black.",
       "default": false,
       "dependencies": [
         "ResourcePatch"
@@ -2455,36 +2603,8 @@
       ]
     },
     {
-      "name": "Device Privacy Guard",
-      "description": "Blocks access to your contacts, location, apps and sensors.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.zhiliaoapp.musically",
-          "name": "TikTok",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.1.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable Browser File Associations",
-      "description": "Removes HTTP/HTTPS web-link intent filters (VIEW + BROWSABLE) so the app no longer appears in the browser app chooser for online files, while preserving local file handling.",
+      "description": "Stops the app from appearing in the browser chooser for web links.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -2640,6 +2760,14 @@
       "options": []
     },
     {
+      "name": "Disable Play Billing",
+      "description": "Makes Play Billing unavailable so apps fall back cleanly when Google Play is unavailable.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
       "name": "Disable Play Services",
       "description": "Runs without Google Play services. Also turns off inline Translate.",
       "default": false,
@@ -2674,7 +2802,7 @@
     },
     {
       "name": "Disable Play Store updates",
-      "description": "Disables Play Store updates by setting the version code to the maximum allowed.",
+      "description": "Stops Play Store updates by setting the installed version code above any release.",
       "default": false,
       "dependencies": [
         "ResourcePatch",
@@ -2728,7 +2856,7 @@
     },
     {
       "name": "Disable QUIC",
-      "description": "Loads videos, uploads, and live connections over standard HTTPS instead of QUIC.",
+      "description": "Uses HTTPS instead of QUIC for video, uploads, and live traffic.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -2878,8 +3006,34 @@
       "options": []
     },
     {
+      "name": "Faster Cold Start",
+      "description": "Skips the cold-start splash and ad preload delays.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Feed Ad Blocker",
-      "description": "Removes commercial advertisements, brand promotions, and promotional audio from the For You, Following, and Search feeds.",
+      "description": "Removes ads and promotional audio from the feed and search results.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -2923,8 +3077,197 @@
       "options": []
     },
     {
-      "name": "Feed Content & Bloat Filter",
-      "description": "Filters bloat, shopping tags, live cards, and clutter from your feed.",
+      "name": "Force Auto-Scroll",
+      "description": "Enables native auto-scrolling to the next video.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force Screen Timeout",
+      "description": "Makes apps respect your screen-off timer.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Friends & Suggestions Filter",
+      "description": "Keeps the Friends feed strictly mutual and hides suggested accounts across the app.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "strictMutualsOnly",
+          "title": "Strict Mutual Friends Feed",
+          "description": "The Friends feed only shows people you both follow.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "filterFriendFeedBloat",
+          "title": "Filter Friends Feed Bloat",
+          "description": "Removes suggested friend card insertions, recommended user horizontal lists, and swipe cards from the Friends feed.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideSuggestedAccounts",
+          "title": "Hide Suggested Accounts",
+          "description": "Removes suggested-account cards from profile headers and inbox surfaces.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Go Fully Offline",
+      "description": "Removes internet permissions so the app cannot reach the network.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "stripNetworkState",
+          "title": "Network state",
+          "description": "Also removes network and Wi-Fi state permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripWifiControls",
+          "title": "Wi-Fi controls",
+          "description": "Removes Wi-Fi management and nearby device permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripPush",
+          "title": "Push permissions",
+          "description": "Removes push notification permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripGoogleServices",
+          "title": "Google sync",
+          "description": "Removes Google Services and account sync permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "blockCleartext",
+          "title": "Block unencrypted traffic",
+          "description": "Blocks cleartext HTTP traffic in the manifest.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Hide AI-Generated Content",
+      "description": "Hides videos tagged as AI-generated in For You, Following, and Friends.",
+      "default": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.zhiliaoapp.musically",
+          "name": "TikTok",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.1.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
+            }
+          ]
+        },
+        {
+          "packageName": "com.tiktok.lite.go",
+          "name": "TikTok Lite",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FE2C55",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "48.0.52",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tiktok.lite.go v48.0.52 (APKM) arm64-v8a versionCode 480052 (APKM) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Feed Clutter",
+      "description": "Hides shopping tags, live cards, and other feed clutter.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3122,195 +3465,6 @@
       ]
     },
     {
-      "name": "Force Auto-Scroll",
-      "description": "Enables native auto-scrolling to the next video.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.zhiliaoapp.musically",
-          "name": "TikTok",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.1.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Force Screen Timeout",
-      "description": "Makes apps respect your screen-off timer.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": null,
-      "options": []
-    },
-    {
-      "name": "Friends & Suggestions Filter",
-      "description": "Keeps the Friends feed strictly mutual and hides suggested accounts across the app.",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.zhiliaoapp.musically",
-          "name": "TikTok",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.1.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "strictMutualsOnly",
-          "title": "Strict Mutual Friends Feed",
-          "description": "The Friends feed only shows people you both follow.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "filterFriendFeedBloat",
-          "title": "Filter Friends Feed Bloat",
-          "description": "Removes suggested friend card insertions, recommended user horizontal lists, and swipe cards from the Friends feed.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "hideSuggestedAccounts",
-          "title": "Hide Suggested Accounts",
-          "description": "Removes suggested-account cards from profile headers and inbox surfaces.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Go Fully Offline",
-      "description": "Removes internet access completely.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": null,
-      "options": [
-        {
-          "key": "stripNetworkState",
-          "title": "Network state",
-          "description": "Also removes network and Wi-Fi state permissions.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "stripWifiControls",
-          "title": "Wi-Fi controls",
-          "description": "Removes Wi-Fi management and nearby device permissions.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "stripPush",
-          "title": "Push permissions",
-          "description": "Removes push notification permissions.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "stripGoogleServices",
-          "title": "Google sync",
-          "description": "Removes Google Services and account sync permissions.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "blockCleartext",
-          "title": "Block unencrypted traffic",
-          "description": "Enforces encrypted traffic in the manifest.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Hide AI-Generated Content",
-      "description": "Filters and skips videos tagged with native AI-generated metadata, C2PA content credentials, or creator AI disclosure tags across the For You, Following, and Friends feeds.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.zhiliaoapp.musically",
-          "name": "TikTok",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.1.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
-            }
-          ]
-        },
-        {
-          "packageName": "com.tiktok.lite.go",
-          "name": "TikTok Lite",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.0.52",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.tiktok.lite.go v48.0.52 (APKM) arm64-v8a versionCode 480052 (APKM) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide Inbox Promos & Alerts",
       "description": "Hides promo banners, streak cards and suggestions in your inbox.",
       "default": true,
@@ -3392,7 +3546,7 @@
     },
     {
       "name": "Hide Sponsored & Paid Partnership",
-      "description": "Removes creator commercial disclosures, branded content, and posts labeled 'Sponsored' or 'Paid partnership' from the feed.",
+      "description": "Hides sponsored and paid-partnership posts from the feed.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3464,8 +3618,8 @@
       "options": []
     },
     {
-      "name": "Install a Copy",
-      "description": "Installs this Gboard next to the original one.",
+      "name": "Install Alongside Original",
+      "description": "Installs a second copy alongside the original Gboard.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -3516,32 +3670,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Instant Launch",
-      "description": "Opens the app immediately without splash screens or ad delays.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.zhiliaoapp.musically",
-          "name": "TikTok",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.1.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Keep All Tabs Loaded",
@@ -3617,7 +3745,7 @@
     },
     {
       "name": "Lock Screen Brightness",
-      "description": "Stops apps from changing brightness by themselves.",
+      "description": "Stops apps from changing screen brightness by themselves.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -3669,14 +3797,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Neutralize Play Billing",
-      "description": "Removes Play Billing permission and service query intents from AndroidManifest.xml for graceful degradation on devices without Google Mobile Services.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": null,
-      "options": []
     },
     {
       "name": "Offline Only",
@@ -3748,126 +3868,6 @@
           "type": "int (Kotlin reflection is not available)",
           "default": 1000,
           "values": null
-        }
-      ]
-    },
-    {
-      "name": "Playback & Display Governor",
-      "description": "Limits playback resolution and HDR to save battery, and locks the screen refresh rate.",
-      "default": false,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.zhiliaoapp.musically",
-          "name": "TikTok",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.1.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.zhiliaoapp.musically v48.1.3 (APK) arm64-v8a nodpi versionCode 2024801030 (APK) from APKMirror"
-            }
-          ]
-        },
-        {
-          "packageName": "com.tiktok.lite.go",
-          "name": "TikTok Lite",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FE2C55",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "48.0.52",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.tiktok.lite.go v48.0.52 (APKM) arm64-v8a versionCode 480052 (APKM) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "capPlaybackQuality",
-          "title": "Cap Playback Resolution",
-          "description": "Caps video playback resolution to conserve battery, GPU/MediaCodec load, and mobile data.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "maxQuality",
-          "title": "Maximum Playback Resolution",
-          "description": "Select maximum video playback resolution ceiling: 1080 (1080p ExtremelyHigh), 720 (720p SuperHigh), 540 (540p H_High), 480 (480p High), or 360 (360p Standard).",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "480",
-          "values": {
-            "1080p ExtremelyHigh": "1080",
-            "720p SuperHigh": "720",
-            "540p H_High": "540",
-            "480p High": "480",
-            "360p Standard": "360"
-          }
-        },
-        {
-          "key": "avoidByteVC2",
-          "title": "Avoid ByteVC2 Software Decoding",
-          "description": "Drops ByteVC2 renditions from playback bitrate lists when an H.264 or ByteVC1 alternative exists, so videos use the hardware decoder instead of TikTok's CPU-bound ByteVC2 software decoder.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "dropUndecodableVideo",
-          "title": "Drop Undecodable Video Streams",
-          "description": "When the ladder's lowest video stream exceeds the device hardware decoder capability (queried via MediaCodecList), drops video streams and keeps audio-only instead of entering decoder-reject retry loops that freeze the device.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "disableHdr",
-          "title": "Disable HDR Video Playback",
-          "description": "Plays standard video instead of HDR. Keeps screen brightness normal.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "governRefreshRate",
-          "title": "Govern Display Refresh Rate",
-          "description": "Forces TikTok to run at peak display refresh rate (120Hz/90Hz/60Hz) and neutralizes video playback framerate downclocking routines.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "targetRate",
-          "title": "Target Refresh Rate",
-          "description": "Select target display refresh rate: max (display peak rate), 120 (120 Hz), 90 (90 Hz), or 60 (60 Hz). Clamped automatically to display maximum.",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "max",
-          "values": {
-            "Display peak rate": "max",
-            "120 Hz": "120",
-            "90 Hz": "90",
-            "60 Hz": "60"
-          }
         }
       ]
     },
@@ -4015,7 +4015,7 @@
     },
     {
       "name": "Remove Extra Files",
-      "description": "Deletes licenses, tutorial animations and junk.",
+      "description": "Stubs tutorial GIFs and Lottie animations and replaces embedded license texts.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4146,7 +4146,7 @@
     },
     {
       "name": "Remove Extra Languages (Universal)",
-      "description": "Deletes unselected translation folders.",
+      "description": "Deletes translation folders for languages you do not keep.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -4164,7 +4164,7 @@
     },
     {
       "name": "Remove Live Stream Files",
-      "description": "Removes live streaming and minigame files. Breaks lives and video calls.",
+      "description": "Removes live streaming and minigame files. Breaks live streams and video calls.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -4269,7 +4269,7 @@
     },
     {
       "name": "Remove TikTok Minis",
-      "description": "Removes the TikTok Minis entry points from the profile menu and the search results.",
+      "description": "Removes TikTok Minis from the profile menu and search.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4292,42 +4292,6 @@
         }
       ],
       "options": []
-    },
-    {
-      "name": "Remove Tracking Libraries",
-      "description": "Deletes tracking and crash-reporting native libraries.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": null,
-      "options": [
-        {
-          "key": "trimCrashReporters",
-          "title": "Crash reporters",
-          "description": "Removes native crash reporting libraries.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "trimDebugProfilers",
-          "title": "Debuggers",
-          "description": "Removes debug memory and profiling libraries.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "trimBandwidthSharing",
-          "title": "Bandwidth-sharing SDKs",
-          "description": "Removes Honeygain bandwidth monetization native library.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        }
-      ]
     },
     {
       "name": "Remove Translate Limit",
@@ -4402,7 +4366,7 @@
     },
     {
       "name": "Remove Unused Screen Sizes",
-      "description": "Deletes image folders for screen sizes you do not use.",
+      "description": "Deletes image folders for unused screen densities and device types.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -4473,7 +4437,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Blocks common third-party ad networks from loading ads in any app.",
+      "description": "Blocks common third-party ad networks from loading ads.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -4483,7 +4447,7 @@
     },
     {
       "name": "Report Play Store as installer",
-      "description": "Tells apps that check their install source that they came from Google Play.",
+      "description": "Reports Google Play as the installer to apps that check their source.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -4729,7 +4693,7 @@
     },
     {
       "name": "Shrink PNG Images",
-      "description": "Recompresses PNGs without losing quality.",
+      "description": "Losslessly recompresses PNG images to save space.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -4737,7 +4701,7 @@
     },
     {
       "name": "Shrink WebP Images",
-      "description": "Strips hidden metadata from WebP images.",
+      "description": "Strips hidden EXIF, XMP, and color-profile metadata from WebP images.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -4799,7 +4763,7 @@
     },
     {
       "name": "Spoof signature",
-      "description": "Presents the original release signature so modified-app checks pass.",
+      "description": "Reports the original signing certificate to in-app signature checks.",
       "default": false,
       "dependencies": [
         "BytecodePatch"
@@ -4842,7 +4806,7 @@
     },
     {
       "name": "Stop Background Sync (Universal)",
-      "description": "Stops background sync schedulers and boot wakeups.",
+      "description": "Stops boot wakeups and disables background sync components.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -4859,7 +4823,7 @@
         {
           "key": "disableBootReceivers",
           "title": "Disable Boot Receivers",
-          "description": "Disables broadcast receivers that launch the app on device startup (BOOT_COMPLETED, LOCKED_BOOT_COMPLETED, QUICKBOOT_POWERON, REBOOT, MY_PACKAGE_REPLACED and PACKAGE_REPLACED/RESTARTED). Disables the whole receiver, including its non-boot filters.",
+          "description": "Removes boot and package-replaced actions from receiver filters; disables a receiver only when no actions remain.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -4878,7 +4842,7 @@
     },
     {
       "name": "Stop Background Wakeups",
-      "description": "Stops background wakeups and battery drain.",
+      "description": "Stops Brave's background sync and its wakeups.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -5211,7 +5175,7 @@
     },
     {
       "name": "Strip Sensitive Permissions (Universal)",
-      "description": "Removes sensitive privacy and hardware permissions you select.",
+      "description": "Removes the privacy and hardware permissions you select.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
@@ -5451,11 +5415,47 @@
     },
     {
       "name": "Wake Locks Off (Universal)",
-      "description": "Stops apps from keeping the phone awake with wake locks.",
+      "description": "Stops apps from holding CPU wake locks.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
       "options": []
+    },
+    {
+      "name": "Zero Tracking Libraries",
+      "description": "Zeroes tracking, crash-reporting, and profiler native libraries in place.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": null,
+      "options": [
+        {
+          "key": "trimCrashReporters",
+          "title": "Crash reporters",
+          "description": "Zeroes native crash reporting libraries in place.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "trimDebugProfilers",
+          "title": "Debuggers",
+          "description": "Zeroes debug memory and profiling libraries in place.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "trimBandwidthSharing",
+          "title": "Bandwidth-sharing SDKs",
+          "description": "Zeroes the Honeygain bandwidth monetization native library in place.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
     }
   ]
 }

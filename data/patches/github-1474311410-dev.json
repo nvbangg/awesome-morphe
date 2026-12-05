@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0-dev.4",
+  "version": "1.5.0-dev.6",
   "patches": [
     {
       "name": "Account export & copy link",
@@ -259,6 +259,47 @@
       ]
     },
     {
+      "name": "Bulk save moments",
+      "description": "Batch-downloads loaded History photos and videos in full quality to DCIM/Locket with original capture timestamps, friend/scope filters, and duplicate skip tracking. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass forced updates",
       "description": "Prevents forced update dialogs, Google Play in-app update flows, and automatic review prompts. [Toggle in Settings: Live (native Play update flow)]",
       "default": true,
@@ -370,6 +411,60 @@
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "Chat conversation export",
+      "description": "Exports 1-on-1 DM threads (merging loaded messages and kept unsent vault entries) and full Group Chat histories to formatted .txt or structured .json files. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultFormat",
+          "title": "Default export format",
+          "description": "Output file format when exporting DM and Group Chat threads.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "txt",
+          "values": {
+            "Formatted text (.txt)": "txt",
+            "Structured JSON (.json)": "json"
+          }
         }
       ]
     },
@@ -1160,6 +1255,47 @@
       ]
     },
     {
+      "name": "Local friend feed mute",
+      "description": "Hides chosen friends' moments from your History feed and Catch Up deck locally without unadding or notifying them, while keeping recipient pickers intact. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Locket Gold ring & badge",
       "description": "Shows the client-side Locket Gold avatar ring and self-only Gold heart badge locally. [Toggle in Settings: Restart (badge defaults OFF)]",
       "default": true,
@@ -1281,6 +1417,57 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Per-friend notification mute",
+      "description": "Silences push notifications (moments, Group Chats, reactions, and Rollcalls) from chosen friends live while optionally still delivering their 1-on-1 direct messages. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allowDirectMessages",
+          "title": "Allow 1-on-1 direct messages",
+          "description": "Still deliver 1-on-1 DM notifications from muted friends while silencing their moments, Group Chats, and Rollcalls.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Prevent double shutter firing",
@@ -1530,7 +1717,7 @@
     },
     {
       "name": "Selfie screen-flash boost",
-      "description": "Boosts display brightness to 100% during front-camera flash (with guaranteed restore) and lets you customize the softbox flash color tone. [Toggle in Settings: Live (peak brightness) / Restart (tone)]",
+      "description": "Boosts display brightness to 100% before front-camera capture (with configurable warm-up delay and guaranteed restore) and lets you customize the softbox flash color tone. [Toggle in Settings: Live (peak brightness) / Restart (tone & delay)]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -1585,11 +1772,25 @@
         {
           "key": "peakBrightness",
           "title": "Boost screen brightness to 100%",
-          "description": "Temporarily sets window screenBrightness to 1.0 during front-camera faux flash and restores immediately afterward.",
+          "description": "Temporarily sets window screenBrightness to 1.0 before front-camera faux flash and restores immediately afterward.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
+        },
+        {
+          "key": "settleDelayMs",
+          "title": "Flash warm-up delay (ms)",
+          "description": "Wait time after screen lights up before snapping so OLED brightness and front-camera exposure settle (200–1000 ms).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 500,
+          "values": {
+            "200 ms (Stock — fastest)": 200,
+            "350 ms (Fast)": 350,
+            "500 ms (Default — balanced)": 500,
+            "700 ms (Slow OLED / low-light)": 700
+          }
         }
       ]
     },
@@ -2170,6 +2371,70 @@
             "512 MiB (Default)": 512,
             "1024 MiB (1 GiB)": 1024
           }
+        }
+      ]
+    },
+    {
+      "name": "Video autoplay & data saver",
+      "description": "Controls video moment autoplay (Always, Wi-Fi / unmetered only, or Tap to play), gates cellular video prefetching until tapped, and optionally starts videos muted with tap-to-unmute. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "autoplayMode",
+          "title": "Video autoplay",
+          "description": "When video moments download and play automatically.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "always",
+          "values": {
+            "Always autoplay (Stock)": "always",
+            "Wi-Fi / unmetered only": "wifi_only",
+            "Tap to play (Off)": "off"
+          }
+        },
+        {
+          "key": "startMuted",
+          "title": "Start videos muted",
+          "description": "Mute video moments initially until you tap the video to toggle audio.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
     },
