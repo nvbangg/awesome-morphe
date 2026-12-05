@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Block remote network policy",
@@ -19,7 +19,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -49,7 +49,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -61,8 +61,8 @@
       "options": []
     },
     {
-      "name": "Disable TV install",
-      "description": "Removes local network and multicast access and disables scanning the network for TVs to install apps over ADB.",
+      "name": "Disable advertisements and promotions",
+      "description": "Removes ad providers, disables ad and promotion requests, sanitizes ad identifiers, blocks post-view ads, promo tracking pixels, and ad-link auto-install, and keeps advertising consent disabled.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -79,65 +79,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable ad-link auto-install",
-      "description": "Requires a tap to install apps opened from ad links instead of starting the install automatically.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable advertisements",
-      "description": "Removes ad providers, sanitizes ad identifiers, returns an empty ad list, blocks post-view ad requests and promo tracking pixels, and keeps advertising consent disabled.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -150,7 +92,7 @@
     },
     {
       "name": "Disable analytics and trackers",
-      "description": "Disables audited analytics transports, including VK Push metrics, and replaces the stable request device identifier.",
+      "description": "Disables audited analytics, crash-sampling, and tracker SDKs, including VK Push metrics, and replaces stable request and SDK device identifiers.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -167,7 +109,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -179,8 +121,8 @@
       "options": []
     },
     {
-      "name": "Disable background hooks",
-      "description": "Disables audited boot, network-state, VPN, and Connect session hooks.",
+      "name": "Disable gaming features",
+      "description": "Removes the gaming profile permission, hides gaming profile and web game entries, and blocks web game installed-app uploads and tracking requests.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -197,7 +139,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -209,8 +151,8 @@
       "options": []
     },
     {
-      "name": "Disable invasive permissions",
-      "description": "Removes privileged install, location, storage, billing, USB, and vendor data access while preserving user-driven installs.",
+      "name": "Disable invasive permissions and device access",
+      "description": "Removes privileged install, location, billing, USB, SMS, call, phone-state, SID, Mail.ru verification, and local-network TV install access while preserving user-driven installs.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -227,7 +169,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -239,8 +181,8 @@
       "options": []
     },
     {
-      "name": "Disable push services",
-      "description": "Disables RuStore and VK push initialization, services, and audited push receivers.",
+      "name": "Disable prompts and nags",
+      "description": "Hides app rating prompts, skips update authentication suggestions, and disables extra onboarding prompts for existing users.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -257,93 +199,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable review prompts",
-      "description": "Hides app rating prompts and stops sending installed catalog apps to the rating-status service.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable verification hooks",
-      "description": "Disables audited SMS, call, phone-state, SID, and Mail.ru verification hooks.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable web games",
-      "description": "Hides the web game entry and Mine banner, and stops uploading the installed app list and a persistent identifier to the web game service.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -371,93 +227,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide gaming profile",
-      "description": "Removes the gaming profile permission, hides the gaming profile widget, and blocks navigation to the gaming profile.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Replace RuStore SDK device identifier",
-      "description": "Replaces the RuStore SDK device identifier sent with payment and session requests with the zero UUID.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Replace VK SDK device identifier",
-      "description": "Replaces the VK SDK device fingerprint sent by VK ID and VK Pay request paths with the zero UUID.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -485,7 +255,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -497,39 +267,8 @@
       "options": []
     },
     {
-      "name": "Restrict background work to updates",
-      "description": "Keeps only the workers required for automatic updates and allows update checks to run while RuStore is foreground or background.",
-      "default": true,
-      "dependencies": [
-        "ResourcePatch",
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "ru.vk.store",
-          "name": "RuStore",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0A85FF",
-          "signatures": [
-            "661f20828ef780de0b79bc59f26a30864316355f30e4f91cfa14a20791839914"
-          ],
-          "targets": [
-            {
-              "version": "1.114.0.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Skip update authentication",
-      "description": "Skips the update authentication suggestion and returns a valid completed result.",
+      "name": "Restrict background work and services",
+      "description": "Keeps only update workers, allows foreground and background update checks, and disables push services and audited boot, network-state, VPN, and Connect session hooks.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -546,7 +285,7 @@
           ],
           "targets": [
             {
-              "version": "1.114.0.3",
+              "version": "1.116.0.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
