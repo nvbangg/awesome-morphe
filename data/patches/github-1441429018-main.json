@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "patches": [
     {
       "name": "Accent color",
@@ -324,7 +324,7 @@
     },
     {
       "name": "BoldVoice subscription features",
-      "description": "Enables client-side subscriber lessons and features in BoldVoice 5.1.3 and bypasses PairIP licensing. Server-controlled features are unchanged.",
+      "description": "Enables local subscriber features, bypasses PairIP licensing, and disables automatic subscription paywalls in BoldVoice 5.1.3 and 5.4.0. Server-controlled features are unchanged.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -345,6 +345,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Version 5.1.3, build 470 (ARM64 split)."
+            },
+            {
+              "version": "5.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 503
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 5.4.0, build 503 (ARM64 split)."
             }
           ]
         }
@@ -903,6 +912,18 @@
               "description": "Version 8.3.1.1, build 8311."
             },
             {
+              "version": "8.3.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 8320,
+                "ARMEABI_V7A": 8320,
+                "X86_64": 8320,
+                "X86": 8320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 8.3.2.0, build 8320."
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -1174,7 +1195,7 @@
     },
     {
       "name": "Disable upgrade nudges",
-      "description": "Disables the BoldVoice in-app force-update screen in 5.1.3 so the current installed version keeps working.",
+      "description": "Disables the BoldVoice in-app force-update screen in 5.1.3 and 5.4.0 so the current installed version keeps working.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1195,6 +1216,15 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Version 5.1.3, build 470 (ARM64 split)."
+            },
+            {
+              "version": "5.4.0",
+              "versionCodes": {
+                "ARM64_V8A": 503
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 5.4.0, build 503 (ARM64 split)."
             }
           ]
         }
@@ -2416,64 +2446,6 @@
       "options": []
     },
     {
-      "name": "Install next to ChatGPT",
-      "description": "Installs a second ChatGPT alongside the original with separate data and sign-in. Choose the copy if Android prompts for OAuth.",
-      "default": false,
-      "category": "Misc",
-      "compatiblePackages": [
-        {
-          "packageName": "com.openai.chatgpt",
-          "name": "ChatGPT",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#10A37F",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.2026.307",
-              "versionCodes": {
-                "ARM64_V8A": 2630718,
-                "ARMEABI_V7A": 2630718,
-                "X86_64": 2630718,
-                "X86": 2630718
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Version 1.2026.307, build 2630718."
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": "Any version (experimental). Every patch verifies its own anchors."
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "packageName",
-          "title": "Package name",
-          "description": "The second ChatGPT's package. Each part starts with a letter, with dots between the parts, and it can't be ChatGPT's own.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "com.openai.chatgpt.clone",
-          "values": null
-        },
-        {
-          "key": "appName",
-          "title": "App name",
-          "description": "The name under the second ChatGPT's icon. It starts with a letter and holds up to 50 characters.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "ChatGPT Clone",
-          "values": null
-        }
-      ]
-    },
-    {
       "name": "Install next to LinkedIn",
       "description": "Installs a second LinkedIn alongside the original with separate data and sign-in. Pick its package and app name in options.",
       "default": false,
@@ -3255,33 +3227,6 @@
       "options": []
     },
     {
-      "name": "Pep Talk Elite features",
-      "description": "Enables local Elite features and silences unavailable-purchase warnings. Does not grant a server subscription.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.peptalk.app",
-          "name": "Pep Talk",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FFCF4B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Pitch black",
       "description": "Replaces dark mode's gray backgrounds with pure black across the app when system dark mode is active.",
       "default": false,
@@ -3463,45 +3408,6 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Any version (experimental). Every patch verifies its own anchors."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Quinn Premium features",
-      "description": "Enables local subscription entitlement (login required) for unlimited listening and downloads, and removes screen-recording and capture-protection restrictions.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.quinn.android",
-          "name": "Quinn",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#1A1A1A",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": "Any version (experimental). Every patch verifies its own anchors."
-            },
-            {
-              "version": "4.5.12",
-              "versionCodes": {
-                "ARM64_V8A": 799,
-                "ARMEABI_V7A": 799,
-                "X86_64": 799,
-                "X86": 799
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Version 4.5.12, build 799."
             }
           ]
         }
@@ -3750,6 +3656,18 @@
               "description": "Version 8.3.1.1, build 8311."
             },
             {
+              "version": "8.3.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 8320,
+                "ARMEABI_V7A": 8320,
+                "X86_64": 8320,
+                "X86": 8320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 8.3.2.0, build 8320."
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -3799,6 +3717,18 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Version 8.3.1.1, build 8311."
+            },
+            {
+              "version": "8.3.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 8320,
+                "ARMEABI_V7A": 8320,
+                "X86_64": 8320,
+                "X86": 8320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 8.3.2.0, build 8320."
             },
             {
               "version": null,
@@ -3900,35 +3830,6 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Any version (experimental). Every patch verifies its own anchors."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Science News Daily local subscription",
-      "description": "Unlocks local ad-free reading, premium-post browsing, and downloads, and bypasses PairIP install checks. Server verification is unchanged.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.appsfornexus.dailysciencenews",
-          "name": "Science News Daily",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "23.8",
-              "versionCodes": {
-                "ARM64_V8A": 238
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Version 23.8, build 238 (ARM64 split)."
             }
           ]
         }
@@ -4257,6 +4158,18 @@
               "description": "Version 8.3.1.1, build 8311."
             },
             {
+              "version": "8.3.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 8320,
+                "ARMEABI_V7A": 8320,
+                "X86_64": 8320,
+                "X86": 8320
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Version 8.3.2.0, build 8320."
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -4534,33 +4447,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Version 2.230, build 2026112404 (universal)."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "YouCaster unlock Pro",
-      "description": "Unlocks Pro features and removes local play and livestream limits.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.plusw.youcaster",
-          "name": "YouCaster",
-          "description": "Reviewed on 1.10.1 build 11001. Preserves native libraries.",
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
