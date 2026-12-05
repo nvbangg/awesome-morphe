@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0",
+  "version": "1.5.1",
   "patches": [
     {
       "name": "AMOLED black theme",
       "description": "Sets the dark theme backgrounds (window, toolbars, cards, dialogs) to pure black (#000000) so OLED and AMOLED screens turn those pixels off and battery is saved. Light appearance is unchanged. Original APK: https://www.animewitcher.com/",
-      "default": false,
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
@@ -17,7 +17,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -29,7 +29,7 @@
       "options": []
     },
     {
-      "name": "Android TV",
+      "name": "Android TV support and D-pad navigation",
       "description": "Adds full Android TV / Fire TV support: manifest declarations, TV launcher entry and D-pad remote navigation (focusable content rows, focus out of the top bar, dialog focus). Original APK: https://www.animewitcher.com/",
       "default": false,
       "dependencies": [
@@ -45,33 +45,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Android TV: D-pad navigation",
-      "description": "Part of Android TV: makes the app fully navigable with a TV / Fire TV remote (focusable content rows, D-pad focus out of the top bar, dialog focus). Original APK: https://www.animewitcher.com/",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.anime.witcher",
-          "name": "Anime Witcher",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF0000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.4.9",
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -97,7 +71,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -109,8 +83,8 @@
       "options": []
     },
     {
-      "name": "Disable ads",
-      "description": "Disables all ad display logic in the app. Original APK: https://www.animewitcher.com/",
+      "name": "Disable original ads",
+      "description": "Stops the stock ad loaders and AppLovin initialization. Does not affect the optional Start.io test banner.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -123,7 +97,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -136,7 +110,7 @@
     },
     {
       "name": "Play with external player",
-      "description": "Opens episodes in a system intent chooser so the user can pick their favorite video player (VLC, MX Player, etc.). Original APK: https://www.animewitcher.com/",
+      "description": "Opens episodes in a system intent chooser (VLC, MX Player, etc.) and reads manga chapters in a built-in reader instead of requiring the AW Player app. Original APK: https://www.animewitcher.com/",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -149,7 +123,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -162,7 +136,7 @@
     },
     {
       "name": "Rebranding",
-      "description": "Renames the app to 'Anime Witcher +', changes the package id to app.catsmoker.anime.witcher, badges the icon with a red +, points Telegram links to https://t.me/CATSM0KER and credits the About screen. Original APK: https://www.animewitcher.com/",
+      "description": "Renames the app to Anime Witcher +, changes its package ID, badges the icon, and updates the Telegram links and About credit.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -177,33 +151,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Rebranding: Telegram & About",
-      "description": "Part of Rebranding: points Telegram links to the configured handle (default https://t.me/CATSM0KER) and adds a credit line to the About screen. Original APK: https://www.animewitcher.com/",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.anime.witcher",
-          "name": "Anime Witcher",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF0000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.4.9",
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -218,7 +166,7 @@
           "title": "Telegram handle",
           "description": "Telegram username used for every support/contact link in the app.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "String",
           "default": "CATSM0KER",
           "values": null
         },
@@ -227,39 +175,20 @@
           "title": "About credit",
           "description": "Extra credit line appended to the About screen.",
           "required": false,
-          "type": "kotlin.String",
+          "type": "String",
           "default": "Patched by Catsmoker",
+          "values": null
+        },
+        {
+          "key": "keepGoogleSignIn",
+          "title": "Keep Google sign-in button",
+          "description": "Leave the Google card visible. Only useful after this build's signing certificate SHA-1 is registered in the app's Firebase project.",
+          "required": false,
+          "type": "Boolean",
+          "default": false,
           "values": null
         }
       ]
-    },
-    {
-      "name": "Remove AppLovin initialization",
-      "description": "Removes AppLovin SDK initialization from the Application class. Original APK: https://www.animewitcher.com/",
-      "default": true,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.anime.witcher",
-          "name": "Anime Witcher",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF0000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.4.9",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Remove startup popup",
@@ -276,7 +205,33 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.4.9",
+              "version": "1.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Start.io banner ads",
+      "description": "Adds a Start.io banner below the phone home screen. Banners never appear during playback.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.anime.witcher",
+          "name": "Anime Witcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

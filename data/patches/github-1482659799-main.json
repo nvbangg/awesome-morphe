@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "1.6.2",
   "patches": [
     {
       "name": "1 Signature Killer",
@@ -139,6 +139,40 @@
       "options": []
     },
     {
+      "name": "App name Telegram",
+      "description": "Меняет имя приложения с «Plus» / «Plus Messenger» на «Telegram»: AppName и ShortAppName из res/values/strings.xml.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass channel restrictions",
       "description": "Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна.",
       "default": true,
@@ -175,40 +209,6 @@
     {
       "name": "Bypass content restrictions",
       "description": "Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, isUserNoForwards, MessageObject.v5/w и прямые чтения Message.noforwards фиксируются в false.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Plus Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2AA3E6",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "13.4.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass integrity check",
-      "description": "Преодолевает проверку целостности: заменяет SHA-256 хэш сертификата в ConnectionsManager на оригинальный Plus и заставляет SafetyNet-проверки basicIntegrity/ctsProfileMatch возвращать true.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -343,6 +343,40 @@
       "options": []
     },
     {
+      "name": "Premium (local)",
+      "description": "Локальный премиум: поле TLRPC$User.premium фиксируется в true, локальный флаг блокировки премиум (premiumLocked) никогда не записывается — аккаунт считается премиумом без подключения к реальным премиум-сервисам.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ads",
       "description": "Отключает все источники рекламы: sponsored-сообщения, промо-загрузку, рекламу в ленте/поиске и видео-рекламу.",
       "default": true,
@@ -379,6 +413,40 @@
     {
       "name": "Replace resources",
       "description": "Заменяет ресурсы файлами из Resources.zip: иконки (mipmap-*), drawable, colors.xml, assets/localization_ru.bin и assets/audience_network.dex. Автор: Айфона нет (4PDA).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ukrainian to Russian language",
+      "description": "При выбранном украинском языке загружает русский словарь: localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale).",
       "default": true,
       "category": null,
       "compatiblePackages": [

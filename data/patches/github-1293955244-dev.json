@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0-dev.16",
+  "version": "1.14.0-dev.18",
   "patches": [
     {
       "name": "Auto reward ads",
@@ -87,9 +87,11 @@
     },
     {
       "name": "Bypass PairIP license check",
-      "description": "No-ops LicenseClient.checkLicense(Context) and LicenseClient.initializeLicenseCheck() to prevent the PairIP license verification from running. Required for the app to start when installed via Morphe/SAI (not from the Play Store).",
+      "description": "Neutralises the complete PairIP enforcement chain, not only the public entry points: the SignatureCheck, the LicenseClient state machine and every failure/exit path (handleError, retryOrThrow, startErrorDialogActivity, startPaywallActivity, scheduleAppShutdown, exitAction, LicenseActivity). It also forces licenseCheckState to FULL_CHECK_OK at class-init time, so the PairIP VM startup program — which reads that field through JNI and initialises the virtualised methods/strings — sees a licensed app. Required for the app to start when installed via Morphe/SAI (not from the Play Store).",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "ResourcePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "com.emulator.gba.gbcfree.gameboyadvance",
@@ -162,6 +164,39 @@
             },
             {
               "version": "2025.2.24",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP manifest",
+      "description": "Changes the application class from com.pairip.application.Application to com.from90s.emulators.play.application.EmulatorApp so the PairIP attachBaseContext hook never runs. The PairIP VM still starts from yk2.<clinit> and keeps initialising the virtualised methods.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.emulator.gba.gbcfree.gameboyadvance",
+          "name": "Emulador GBA - Jogos Retro",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E53935",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2.87",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

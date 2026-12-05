@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0-dev.12",
+  "version": "1.5.0-dev.4",
   "patches": [
     {
       "name": "Account export & copy link",
@@ -42,6 +42,71 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Always-on flash (hold icon)",
+      "description": "Hold the camera flash icon to latch continuous hardware LED torch on across live preview, photo capture, and video recording, with automatic pause on review/background and 1-tap off. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "holdDelayMs",
+          "title": "Flash icon hold delay (ms)",
+          "description": "How long to press and hold the camera flash icon to toggle continuous LED torch (200–1000 ms).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 350,
+          "values": {
+            "250 ms (Quick)": 250,
+            "350 ms (Default)": 350,
+            "500 ms (Standard)": 500,
+            "750 ms (Long)": 750
+          }
+        },
+        {
+          "key": "autoOffAfterCapture",
+          "title": "Turn off torch after capture",
+          "description": "Reset always-on flash back to off after taking a photo or video instead of re-arming automatically on return to the live viewfinder.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Anti-unsend (keep retracted messages)",
@@ -120,6 +185,76 @@
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "App & chat biometric lock",
+      "description": "Locks Locket launch/resume and/or Chat behind fingerprint, face, or device PIN with a recents privacy shield. Starts OFF in Settings until you enable it. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultScope",
+          "title": "Default lock scope",
+          "description": "Initial lock scope once App & chat biometric lock is turned on in Locket Patches settings.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "both",
+          "values": {
+            "App & Chat (Default)": "both",
+            "App only": "app",
+            "Chat only": "chat"
+          }
+        },
+        {
+          "key": "defaultTimeoutSec",
+          "title": "Default re-lock timeout (seconds)",
+          "description": "Grace period before requiring authentication again (0–3600 s).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 60,
+          "values": {
+            "Immediately (0 s)": 0,
+            "30 seconds": 30,
+            "1 minute (Default)": 60,
+            "5 minutes (300 s)": 300,
+            "15 minutes (900 s)": 900
+          }
         }
       ]
     },
@@ -383,6 +518,61 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Default start tab",
+      "description": "Lets you choose whether a plain launcher cold start opens Camera, History, or Chat without affecting widget taps, notifications, or deep links. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Gold & Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultTab",
+          "title": "Default start tab",
+          "description": "Initial tab opened on a plain launcher cold start (can also be changed anytime in Locket Patches settings).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "camera",
+          "values": {
+            "Camera (Stock)": "camera",
+            "History feed": "history",
+            "Chat": "chat"
+          }
+        }
+      ]
     },
     {
       "name": "Disable haptic feedback",
@@ -1339,6 +1529,71 @@
       "options": []
     },
     {
+      "name": "Selfie screen-flash boost",
+      "description": "Boosts display brightness to 100% during front-camera flash (with guaranteed restore) and lets you customize the softbox flash color tone. [Toggle in Settings: Live (peak brightness) / Restart (tone)]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultTone",
+          "title": "Default screen-flash color tone",
+          "description": "Softbox tint applied to Locket's front-camera screen flash.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "white",
+          "values": {
+            "Pure white (#FFFFFF)": "white",
+            "Warm softbox (#FFF3DC)": "warm",
+            "Rose tint (#FFE6EE)": "rose",
+            "Golden hour (#FFE0B2)": "gold"
+          }
+        },
+        {
+          "key": "peakBrightness",
+          "title": "Boost screen brightness to 100%",
+          "description": "Temporarily sets window screenBrightness to 1.0 during front-camera faux flash and restores immediately afterward.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Settings menu",
       "description": "Adds a Locket-styled 'Locket Patches' bottom sheet inside Locket's Support settings to toggle patches live or on restart, plus a master Pause all patches switch.",
       "default": true,
@@ -1920,7 +2175,7 @@
     },
     {
       "name": "Volume zoom & self-timer",
-      "description": "Repurposes volume keys on the camera screen to step zoom stops or zoom smoothly ±0.5x (or restore stock shutter / system volume), and adds a live 3/5/10 s photo & video self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
+      "description": "Repurposes volume keys on the camera screen to step zoom stops or zoom smoothly ±0.5x (or restore stock shutter / system volume), and adds a live customizable 1–60 s photo & video self-timer with viewfinder countdown HUD. [Toggle in Settings: Live]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -1974,22 +2229,24 @@
         },
         {
           "key": "selfTimerSec",
-          "title": "Default camera self-timer",
-          "description": "Initial photo & video countdown duration in seconds (live customizable in settings).",
+          "title": "Default camera self-timer (seconds)",
+          "description": "Initial photo & video countdown duration in seconds (0 = Off, or 1–60 s; live customizable in settings).",
           "required": false,
-          "type": "kotlin.String",
-          "default": "0",
+          "type": "kotlin.Int",
+          "default": 0,
           "values": {
-            "Off": "0",
-            "3 seconds": "3",
-            "5 seconds": "5",
-            "10 seconds": "10"
+            "Off (0 s)": 0,
+            "2 seconds": 2,
+            "3 seconds": 3,
+            "5 seconds": 5,
+            "10 seconds": 10,
+            "15 seconds": 15
           }
         },
         {
           "key": "showTimerQuickToggle",
           "title": "Show viewfinder timer button",
-          "description": "Displays a compact self-timer button in the bottom-left corner of the camera viewfinder (tap to cycle 3s/5s/10s, hold to reset).",
+          "description": "Displays a compact self-timer button inside the collapsible viewfinder drawer (tap to cycle presets & custom timer, hold to reset).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
