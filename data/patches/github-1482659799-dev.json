@@ -1,5 +1,5 @@
 {
-    "version": "1.6.3-dev.1",
+    "version": "1.7.0-dev.2",
     "patches": [
         {
             "name": "1 Signature Killer",
@@ -70,7 +70,7 @@
         {
             "name": "Anti-disappearing media",
             "description": "Сохраняет секретные медиа (фото/видео с таймером) в устройстве после просмотра: callback уничтожения при закрытии проигрывателя пропускается для секретных сообщений.",
-            "default": true,
+            "default": false,
             "category": null,
             "compatiblePackages": [
                 {
@@ -103,7 +103,7 @@
         {
             "name": "Anti-screenshot notification",
             "description": "Прекращает отправку уведомлений об снимке автору сообщения: ветка TL_messages_sendScreenshotNotification в Lwzb.l0 обходится через общий хвост.",
-            "default": true,
+            "default": false,
             "category": null,
             "compatiblePackages": [
                 {
@@ -169,7 +169,7 @@
         {
             "name": "Bypass channel restrictions",
             "description": "Отключает ограничения каналов и чатов: restriction_reason пусто, sensitive-поля всегда доступны, окно запрета открытия чата не показывается, проверка открытия всегда успешна.",
-            "default": true,
+            "default": false,
             "category": null,
             "compatiblePackages": [
                 {
@@ -202,7 +202,7 @@
         {
             "name": "Bypass content restrictions",
             "description": "Убирает ограничения запрета пересылки (no-forwards): предикаты isChatNoForwards, isUserNoForwards, MessageObject.v5/w и прямые чтения Message.noforwards фиксируются в false.",
-            "default": true,
+            "default": false,
             "category": null,
             "compatiblePackages": [
                 {
@@ -301,7 +301,7 @@
         {
             "name": "Download speed boost",
             "description": "Увеличивает размер чанка загрузки до 1 МБ и максимальное число параллельных запросов до 12 в FileLoadOperation.updateParams (Lq25.r).",
-            "default": true,
+            "default": false,
             "category": null,
             "compatiblePackages": [
                 {
@@ -366,7 +366,7 @@
         },
         {
             "name": "Remove ads",
-            "description": "Отключает все источники рекламы: sponsored-сообщения, промо-загрузку, рекламу в ленте/поиске и видео-рекламу.",
+            "description": "Отключает загрузку промо-данных: getPromoData (Lco8.W) переписывается в return-void, спонсорские сообщения не запрашиваются.",
             "default": true,
             "category": null,
             "compatiblePackages": [
@@ -433,6 +433,72 @@
         {
             "name": "Ukrainian to Russian language",
             "description": "При выбранном украинском языке загружает русский словарь: localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale).",
+            "default": true,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "org.telegram.plus",
+                    "name": "Plus Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#2AA3E6",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "13.4.3.0",
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": null,
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Разрешение скроншотов и записи экрана",
+            "description": "Убирает флаг FLAG_SECURE (0x2000): скриншоты и запись экрана работают. Часть 1 — Window.addFlags/setFlags, Часть 2 — LayoutParams.flags, Часть 3 — or-int/lit16 0x2000.",
+            "default": true,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "org.telegram.plus",
+                    "name": "Plus Messenger",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#2AA3E6",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "13.4.3.0",
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": null,
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Удаление видеорекламы",
+            "description": "Комментирует вызовы VideoAds.load() и VideoAds.show() — видео-реклама не загружается и не показывается.",
             "default": true,
             "category": null,
             "compatiblePackages": [
