@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0-dev.9",
+  "version": "1.7.0",
   "patches": [
     {
       "name": "Bypass signature check",
@@ -37,8 +37,8 @@
       "options": []
     },
     {
-      "name": "Community themes",
-      "description": "Beta. Adds Community: Liquid Glass bar themes shared by other people. It talks to the southstar21 Patches server, but only after you open Community and agree. Your Instagram account is never used. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "name": "Community",
+      "description": "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -140,7 +140,7 @@
     },
     {
       "name": "Disable dynamic player color",
-      "description": "Keeps the full player's background one neutral color instead of changing with each song's album art, and the Up next sheet too if you like. Switch it on and pick the color (YouTube Music's default, black or dark grey) in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Keeps the full player's background one neutral color instead of changing with each song's album art, and the Up next sheet and the lyrics too if you like. Switch it on and pick the color (YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -241,6 +241,40 @@
       "options": []
     },
     {
+      "name": "Hide Home shelves",
+      "description": "Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.46.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads",
       "description": "Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings.",
       "default": true,
@@ -291,6 +325,40 @@
           "targets": [
             {
               "version": "457.0.0.55.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Library tweaks",
+      "description": "Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, offline too, and makes the Library open with the filter you last picked. Both can be switched off in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.46.51",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -381,77 +449,6 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Turns the bottom tab bar and the mini player above it into floating iOS 26 style Liquid Glass with live background blur and edge refraction. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.spotify.music",
-          "name": "Spotify",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1ED760",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.2.0.2053",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "blurRadius",
-          "title": "Blur radius",
-          "description": "Blur applied to content behind the bar, in dp.",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 4,
-          "values": {
-            "Clear": 2,
-            "Default": 4,
-            "Frosted": 12
-          }
-        },
-        {
-          "key": "refractionStrength",
-          "title": "Refraction strength",
-          "description": "How strongly the glass edge bends the content behind it, from 0 to 100.",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 100,
-          "values": {
-            "Off": 0,
-            "Subtle": 30,
-            "Medium": 60,
-            "Default": 100
-          }
-        },
-        {
-          "key": "southstar21Style",
-          "title": "southstar21 style",
-          "description": "Thicker glass, and a press swells the selection into a magnifying drop of glass that wobbles and stretches as you drag it.",
-          "required": true,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Liquid Glass navigation bar",
       "description": "Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Lightweight glass (the default, switchable to the full effect in the southstar21 Patches menu in the top bar) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
       "default": true,
       "category": null,
@@ -522,8 +519,76 @@
       ]
     },
     {
+      "name": "List cover size",
+      "description": "Makes the covers on the left of songs in playlists bigger, and in the other lists built the same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.46.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mascot",
+      "description": "Beta. Adds a little drawn friend to the tab bar. It follows your finger, naps when you stop, catches your likes and can be petted, thrown and tucked away. Off until you switch it on in the settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "457.0.0.55.73",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Notification tweaks",
-      "description": "Puts the repeat button in the playback notification where the like button was, and can leave the album art out of the notification and the lock screen. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Puts the repeat button in the playback notification where the like button was, and can leave the album art out of the notification and the lock screen, with a plain color in its place. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -557,7 +622,7 @@
     },
     {
       "name": "Player tweaks",
-      "description": "Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, no album art in the player and the mini player, bigger times under the seek bar, and the player staying open when you start a mix from it. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, a thicker seek bar with bigger or bold times under it, fading songs in and out, the player staying open when you start a mix from it, and seeking from the mini player. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
