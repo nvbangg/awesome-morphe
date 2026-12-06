@@ -1,10 +1,53 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "patches": [
     {
       "name": "BirdyTV settings and scripts",
       "description": "Adds a \"BirdyTV\" settings menu to YouTube TV.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube.tv",
+          "name": "YouTube for Android TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.32.300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.02.300",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "8.03.302",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Changes the package name so the patched app can be installed next to the original YouTube TV app (most Android TVs will not allow installing it with the default package name) and keeps it running when Google Play Services rejects the new package name. Sign in with an activation code (yt.be/activate).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -227,49 +270,6 @@
     {
       "name": "GmsCore support",
       "description": "Redirects the app's Google Play Services calls to GmsCore (MicroG-RE). Requires MicroG-RE to be installed. Without it, YouTube for Android TV crashes because Google Play Services rejects DroidGuard for the new package name.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.youtube.tv",
-          "name": "YouTube for Android TV",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF0033",
-          "signatures": [
-            "21199d112cece428c82cb0df221da24ff8674c7a982a83a17a970eec43305b4a"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.32.300",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "8.02.300",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            },
-            {
-              "version": "8.03.302",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Run without Google Play Services",
-      "description": "Changes the package name so the patched app installs next to the original one, and keeps it running when Google Play Services rejects the new package name. Sign in with an activation code (yt.be/activate).",
       "default": true,
       "category": null,
       "compatiblePackages": [

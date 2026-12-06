@@ -1,6 +1,6 @@
 {
   "NOTE": "Patch catalog for Zevro Morphe Patches. Keep entries synchronized with the patch bundle; the release workflow updates the version.",
-  "version": "1.5.3",
+  "version": "1.5.5",
   "patches": [
     {
       "name": "Linear lesson progress",
@@ -282,6 +282,61 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Instant lesson end buttons",
+      "description": "Shows the Continue button of the lesson end screens right away instead of waiting for each screen's animation, or lets you set the fade-in delay and duration.",
+      "category": null,
+      "default": true,
+      "compatiblePackages": [
+        {
+          "packageName": "com.duolingo",
+          "name": "Duolingo",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.98.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "showImmediately",
+          "title": "Show buttons immediately",
+          "description": "Shows the Continue button as soon as the screen appears, without waiting for any animation. Turn this off to set the fade-in delay and duration yourself.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "delayMs",
+          "title": "Fade-in delay (ms)",
+          "description": "Only used when \"Show buttons immediately\" is off. How long the buttons wait before they start to fade in. -1 keeps Duolingo's own delay.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        },
+        {
+          "key": "fadeMs",
+          "title": "Fade-in duration (ms)",
+          "description": "Only used when \"Show buttons immediately\" is off. How long the fade-in itself takes. -1 keeps Duolingo's own duration.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
+        }
+      ]
     }
   ]
 }

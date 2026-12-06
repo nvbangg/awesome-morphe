@@ -1,11 +1,52 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.1",
+  "version": "1.7.1",
   "patches": [
     {
       "name": "Allow install on Samsung phones",
       "description": "Removes duplicate permission declarations that block installing the patched app on Samsung phones (INSTALL_FAILED_DUPLICATE_PERMISSION). Enable this only if the install fails on a Samsung device; it is unnecessary on non-Samsung phones.",
       "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.oneconnect",
+          "name": "SmartThings",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C8CF5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.54.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.8.52.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Unconfirmed build — not verified to work. Try it and please report back."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix device discovery on Samsung phones",
+      "description": "Stops device discovery from crashing in the patched app on Samsung phones. The re-signed app is denied a Samsung AllShare framework field during discovery, which throws an uncaught error and kills the discovery thread so no devices are found. This skips the AllShare/DLNA bind (which can't work in a re-signed app regardless), letting OCF discovery and onboarding complete. Harmless on non-Samsung phones.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
