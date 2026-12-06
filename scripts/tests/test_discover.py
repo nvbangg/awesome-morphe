@@ -6,7 +6,7 @@ import pytest
 
 import discover
 from common.files import load_json, save_json
-from discovery import jman, morphe_archive, official
+from discovery import codeberg, gitlab, jman, morphe_archive, official
 
 
 class TestDiscover:
@@ -313,3 +313,53 @@ class TestDiscover:
         with pytest.raises(ValueError):
             discover.run()
         assert self.repos_path.read_bytes() == before
+
+
+@pytest.mark.parametrize("module", (gitlab, codeberg))
+def test_search_follows_next_on_short_pages(module) -> None:
+    if module is gitlab:
+        first_page = [{"web_url": "https://gitlab.com/group/subgroup/first"}]
+        last_page = [{"web_url": "https://gitlab.com/group/second"}]
+        expected = [project["web_url"] for project in first_page + last_page]
+        next_url = f"{module.SEARCH_URL}?pagination=keyset&id_after=123"
+    else:
+        first_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/first"}]}
+        last_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/second"}]}
+        expected = [repository["html_url"] for repository in first_page["data"] + last_page["data"]]
+        next_url = f"{module.SEARCH_URL}?page=2"
+    with patch.object(
+        module,
+        "request",
+        side_effect=[
+            httpx2.Response(200, json=first_page, headers={"Link": f'<{next_url}>; rel="next"'}),
+            httpx2.Response(200, json=last_page),
+        ],
+    ) as request:
+        assert module.discover() == (expected, None)
+    assert request.call_args_list[1].args == (next_url,)
+
+
+@pytest.mark.parametrize("module", (gitlab, codeberg))
+@pytest.mark.parametrize("failure", ("rate_limit", "json"))
+def test_search_discards_partial_results_on_later_page_failure(module, failure, http_error) -> None:
+    first_page = (
+        [{"web_url": "https://gitlab.com/owner/new"}]
+        if module is gitlab
+        else {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new"}]}
+    )
+    next_url = f"{module.SEARCH_URL}?page=2"
+    last_page = {
+        "rate_limit": http_error(next_url, 429),
+        "json": httpx2.Response(200, content=b"{broken"),
+    }[failure]
+    with patch.object(
+        module,
+        "request",
+        side_effect=[
+            httpx2.Response(200, json=first_page, headers={"Link": f'<{next_url}>; rel="next"'}),
+            last_page,
+        ],
+    ):
+        sources, error = module.discover()
+    assert sources == []
+    assert error

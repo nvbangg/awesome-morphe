@@ -219,6 +219,7 @@ Collects bundle sources from the providers below, combines them with manual conf
 - [Morphe Community Patches](https://morphe-patches.software)
 - [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry)
 - [Morphe Archive](https://github.com/rushiforai/morphe-archive)
+- GitLab and Codeberg repository search
 
 #### Custom Configuration
 
