@@ -168,3 +168,20 @@ def test_gitlab_token_is_only_attached_to_gitlab_api(url, authenticated, block_n
         http.request(url)
     headers = block_network.call_args.args[0].headers
     assert headers.get("PRIVATE-TOKEN") == ("test-token" if authenticated else None)
+
+
+@pytest.mark.parametrize(
+    "url,authenticated",
+    (
+        ("https://codeberg.org/api/v1/repos/search?q=morphe", True),
+        ("https://codeberg.org/owner/repo/raw/branch/main/file.json", False),
+        ("http://codeberg.org/api/v1/repos/search", False),
+        ("https://codeberg.org.evil.example/api/v1/repos/search", False),
+    ),
+)
+def test_codeberg_token_is_only_attached_to_https_api(url, authenticated, block_network) -> None:
+    with patch.dict(os.environ, {"CODEBERG_TOKEN": "test-token"}):
+        block_network.side_effect = None
+        http.request(url)
+    headers = block_network.call_args.args[0].headers
+    assert headers.get("Authorization") == ("token test-token" if authenticated else None)

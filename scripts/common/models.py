@@ -91,6 +91,22 @@ class JmanSource(TypedDict):
     url: NonEmptyString
 
 
+@with_config(strict=True)
+class GitLabSearchProject(TypedDict):
+    web_url: NonEmptyString
+
+
+@with_config(strict=True)
+class CodebergSearchRepository(TypedDict):
+    html_url: NonEmptyString
+
+
+@with_config(strict=True)
+class CodebergSearchResult(TypedDict):
+    ok: Literal[True]
+    data: list[CodebergSearchRepository]
+
+
 @with_config(strict=True, extra="allow")
 class RepositoryState(TypedDict, total=False):
     repo: str
@@ -165,6 +181,8 @@ SOURCES = TypeAdapter(dict[str, SourceConfig])
 PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
 JMAN_SOURCES = TypeAdapter(list[JmanSource])
+GITLAB_SEARCH_PROJECTS = TypeAdapter(list[GitLabSearchProject])
+CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)
 REPOSITORIES = TypeAdapter(dict[RepositoryId, RepositoryState])
 DISCOVERY = TypeAdapter(DiscoveryState)
 UPDATE_STATE = TypeAdapter(UpdateState)

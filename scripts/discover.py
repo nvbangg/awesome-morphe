@@ -8,12 +8,20 @@ from common.models import DISCOVERY, SOURCES
 from common.repositories import GIT_HOSTS
 from common.summary import append_step_summary, format_summary_section
 from discovery import (
+    codeberg,
+    gitlab,
     jman,
     morphe_archive,
     official,
 )
 
-PROVIDER_MODULES = {"official": official, "morphe-archive": morphe_archive, "jman": jman}
+PROVIDER_MODULES = {
+    "official": official,
+    "morphe-archive": morphe_archive,
+    "jman": jman,
+    "gitlab": gitlab,
+    "codeberg": codeberg,
+}
 
 
 def _run_providers(providers: dict[str, list[str]]) -> list[str]:

@@ -37,6 +37,12 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
         and (gitlab_token := os.environ.get("GITLAB_TOKEN"))
     ):
         result_headers["PRIVATE-TOKEN"] = gitlab_token
+    elif (
+        hostname == "codeberg.org"
+        and parsed_url.path.startswith("/api/v1/")
+        and (codeberg_token := os.environ.get("CODEBERG_TOKEN"))
+    ):
+        result_headers["Authorization"] = f"token {codeberg_token}"
 
     return result_headers
 
