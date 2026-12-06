@@ -1,7 +1,72 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.28.0",
+  "version": "1.35.0",
   "patches": [
+    {
+      "name": "12-Zodiac Star Sign spoofer",
+      "description": "Lets you switch Locket's native Star Sign caption card to any of the 12 Zodiac signs all year round (instead of being locked to the current calendar month). [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "zodiacOverrideSign",
+          "title": "Default Zodiac Star Sign",
+          "description": "Choose any of the 12 Zodiac signs (or Auto for today's date).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "auto",
+          "values": {
+            "Auto (Current Season)": "auto",
+            "Aries ♈": "aries",
+            "Taurus ♉": "taurus",
+            "Gemini ♊": "gemini",
+            "Cancer ♋": "cancer",
+            "Leo ♌": "leo",
+            "Virgo ♍": "virgo",
+            "Libra ♎": "libra",
+            "Scorpio ♏": "scorpio",
+            "Sagittarius ♐": "sagittarius",
+            "Capricorn ♑": "capricorn",
+            "Aquarius ♒": "aquarius",
+            "Pisces ♓": "pisces"
+          }
+        }
+      ]
+    },
     {
       "name": "120 refresh rate",
       "description": "Lifts the 60 Hz limit Maps puts on itself, on the app and on the map, so it can run at your screen's full refresh rate (such as 120 Hz). Uses more battery, most of all while navigating. Off by default: switch it on on the Customization screen.",
@@ -119,6 +184,70 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "35mm Half-Frame Diptych camera",
+      "description": "Adds an Olympus Pen F 35mm Half-Frame 2-shot split camera pipeline (17A | 18A) with Kodak sprockets, Classic Black & Minimal White frames, plus an interactive 2-photo Gallery Studio. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "halfFrameStyle",
+          "title": "Half-Frame film strip style",
+          "description": "Default border style for 35mm Half-Frame 2-in-1 diptychs.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "kodak_sprocket",
+          "values": {
+            "Kodak 35mm Sprocket (Default)": "kodak_sprocket",
+            "Classic Black Film": "classic_black",
+            "Minimal White Gallery": "minimal_white"
+          }
+        },
+        {
+          "key": "halfFrameSwapSides",
+          "title": "Swap Left & Right frames",
+          "description": "Places Shot #2 on the left half (17A) and Shot #1 on the right half (18A).",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "3D LUT (.cube) cinema color grading",
@@ -3232,6 +3361,177 @@
       "options": []
     },
     {
+      "name": "Biometric & PIN app lock",
+      "description": "Protects Netflix with Android BiometricPrompt / Device PIN authentication after leaving the app (100% non-root, API 28+). [Toggle in Settings: Live]",
+      "default": false,
+      "category": "Privacy & Network",
+      "compatiblePackages": [
+        {
+          "packageName": "com.netflix.mediaclient",
+          "name": "Netflix",
+          "description": "Stream TV shows, movies, and documentaries with Zaxor non-root playback, declutter, privacy, and customization enhancements.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E50914",
+          "signatures": [
+            "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+            "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.96.0 build 10 74962",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.96.0 build 7 74946",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74918",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74917",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74836",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74898",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74889",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74808",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 7 74878",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.92.0 build 9 74772",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74833",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74752",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.1 build 12 74736",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74793",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74712",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.89.0 build 14 74684",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.88.0 build 7 74729",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appLockTimeoutSec",
+          "title": "App Lock re-lock timeout",
+          "description": "Seconds in background before Netflix requires Biometric or Device PIN authentication.",
+          "required": true,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 60,
+          "values": {
+            "Immediate (0s)": 0,
+            "1 minute": 60,
+            "5 minutes": 300,
+            "15 minutes": 900
+          }
+        }
+      ]
+    },
+    {
       "name": "Biometric app lock",
       "description": "Opt-in fingerprint, face, and device PIN lock for Zalo app launch/resume and/or individual conversations with configurable grace timeout. Starts OFF in Zaxor Settings.",
       "default": true,
@@ -5517,6 +5817,47 @@
       "options": []
     },
     {
+      "name": "Celebrity Star badge (self)",
+      "description": "Displays Locket's verified Celebrity star badge next to your own moments in History (strictly local & self-only; defaults OFF in Settings). [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Gold & Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Change Photos picker package",
       "description": "Redirects Messenger's media-tray Google Photos shortcut to a custom patched Photos package name (e.g., app.morphe.android.apps.photos).",
       "default": false,
@@ -6213,6 +6554,72 @@
       "options": []
     },
     {
+      "name": "CineStill 800T Halation, Light Leak & RGB FX",
+      "description": "Applies authentic analog film optical effects to captured Locket snapshots: CineStill 800T crimson highlight Halation, warm Light Leaks, RGB Prism dispersion, or full pack. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "cinemaFxPreset",
+          "title": "Optical cinema film effect",
+          "description": "Default analog optical effect applied to camera captures.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "off",
+          "values": {
+            "Off (Default)": "off",
+            "CineStill 800T Red Halation": "halation_800t",
+            "Vintage Warm Light Leak": "light_leak_warm",
+            "RGB Prism Chromatic Edge": "rgb_prism",
+            "CineStill Full Pack (Halation + Leak)": "cinestill_pack"
+          }
+        },
+        {
+          "key": "cinemaFxIntensityPct",
+          "title": "Cinema FX intensity (%)",
+          "description": "Strength of Halation bloom, Light Leak warmth, or RGB prism separation (20–100%).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 70,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Cinema night filter, Extra-Dim & OLED Blackout",
       "description": "Adds Extra-Dim (below 1% brightness), warm blue-light night tint (Warm / Candle / Amber), and 1-tap OLED pure-black screen blackout to PlayerActivity. [Toggle in Settings: Live]",
       "default": false,
@@ -6832,6 +7239,60 @@
       "options": []
     },
     {
+      "name": "Confirm send guard",
+      "description": "Mark sensitive chats or work groups in Chat Info or Conversation long-press menu to require a 1-tap confirmation dialog before sending messages (with optional 60-second temporary unlock).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Contact notes",
+      "description": "Attach private offline notes (bank numbers, VIP details, reminders) to any contact or group via Chat Info and Conversation long-press menu, with a searchable Notes Vault in Zaxor Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Conversation glass menu",
       "description": "Applies the live Liquid Glass lens to the conversation long-press context menu when Liquid Glass is enabled.",
       "default": true,
@@ -7199,8 +7660,8 @@
     },
     {
       "name": "Custom app icon",
-      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Zaxor Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset.",
-      "default": false,
+      "description": "Adds 9 launcher icon presets (Original, Nature, Glitch, Pixel, AMOLED Black, Cyberpunk Neon, Gold VIP, Minimal White, Stealth Notes, and an optional Custom icon from your own images) switchable live in Zaxor Settings. The splash screen and Zalo notifications follow the selected icon.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -9355,6 +9816,66 @@
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Deep History cache, Birthday & client friend cap",
+      "description": "Expands offline History journal cache up to 60 months, unlocks Birthday frame/menu config, and raises client max_friends_count display cap. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "journalCachedMonths",
+          "title": "History journal cache depth (months)",
+          "description": "Months of History journal calendar kept cached locally (12–60 months).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 36,
+          "values": null
+        },
+        {
+          "key": "clientMaxFriendsCap",
+          "title": "Client max-friends cap",
+          "description": "Client-side max_friends_count display ceiling (20–100; server limits still apply).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 50,
           "values": null
         }
       ]
@@ -12755,6 +13276,33 @@
       "options": []
     },
     {
+      "name": "Fast notifications",
+      "description": "Accelerates Zalo push and message notifications on Non-Root Android: holds a rate-budgeted 8s partial WakeLock on FCM wakeup, clamps chat socket reconnect backoff to 15s max while online, adds an opt-in silent Keep-Alive foreground service with instant network-change reconnect, and provides 1-tap Doze exemption & Messages channel settings in Zaxor Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Faster camera shutter",
       "description": "Uses fast preview snapshots on Android 14+ (API 34+) instead of full-capture takePhoto. Trades HDR/low-light quality for shutter speed. [Toggle in Settings: Restart]",
       "default": true,
@@ -13935,6 +14483,57 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Ghost Friends detector & activity radar",
+      "description": "100% offline Friend Activity Radar identifying dormant Ghost friends (configurable 7–180 day threshold), Top Active posters & Night Owls, with 1080×1080 PNG summary card export. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "ghostInactiveDays",
+          "title": "Ghost inactivity threshold (days)",
+          "description": "Minimum days without a Moment before classifying a friend as a Ghost (7–180 days).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 30,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Ghost mode",
@@ -19457,8 +20056,191 @@
       "options": []
     },
     {
+      "name": "Horizontal swipe-to-seek gesture",
+      "description": "Drag horizontally anywhere on PlayerActivity to scrub forward or backward with a live timestamp delta HUD (MX Player style). [Toggle in Settings: Live]",
+      "default": false,
+      "category": "Playback & Controls",
+      "compatiblePackages": [
+        {
+          "packageName": "com.netflix.mediaclient",
+          "name": "Netflix",
+          "description": "Stream TV shows, movies, and documentaries with Zaxor non-root playback, declutter, privacy, and customization enhancements.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E50914",
+          "signatures": [
+            "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+            "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.96.0 build 10 74962",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.96.0 build 7 74946",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74918",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74917",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74836",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74898",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74889",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74808",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 7 74878",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.92.0 build 9 74772",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74833",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74752",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.1 build 12 74736",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74793",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74712",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.89.0 build 14 74684",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.88.0 build 7 74729",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Inbox filter chips",
       "description": "Adds a quick horizontal filter bar (All, Unread, Direct, Groups, Strangers, OA) at the top of the Messages tab, toggleable in Zaxor Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Inline message translator",
+      "description": "Adds a Translate action to the chat message long-press menu to translate messages into Vietnamese, English, Chinese, Japanese, Korean, French, German, or Thai in a clean popup.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -21423,6 +22205,89 @@
       "options": []
     },
     {
+      "name": "Live photo badges (Battery, Love Counter & Music)",
+      "description": "Burns glassmorphic live phone Battery %, Love/Anniversary day counter (D+), and Mini Music pills directly onto captured photos with an interactive Live Badges Studio. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "showBatteryBadge",
+          "title": "Imprint live Battery % badge",
+          "description": "Draws your phone's real-time battery % pill onto captured photos by default.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "showLoveCounterBadge",
+          "title": "Imprint Love / Anniversary day counter",
+          "description": "Draws an automatic D+xxx day counter pill configured in Live Badges Studio.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "showMiniMusicBadge",
+          "title": "Imprint Mini Music pill",
+          "description": "Draws a compact glass music pill synced with your Music Spoofer Studio track.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "badgeCornerPosition",
+          "title": "Live badge corner",
+          "description": "Caption-safe photo corner where dynamic badges stack cleanly.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "top_right",
+          "values": {
+            "Top Right (Default)": "top_right",
+            "Top Left": "top_left",
+            "Bottom Left": "bottom_left",
+            "Bottom Right": "bottom_right"
+          }
+        }
+      ]
+    },
+    {
       "name": "Local drafts vault",
       "description": "Privately archives captured & graded camera shots into a bounded local drafts vault so cancelling review never loses a great photo. [Toggle in Settings: Live, default OFF]",
       "default": true,
@@ -21593,6 +22458,178 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Local watch-time binge guard",
+      "description": "Shows a gentle 100% on-device break reminder after configurable continuous watch minutes (30–120m). [Toggle in Settings: Live]",
+      "default": false,
+      "category": "Appearance & Categories",
+      "compatiblePackages": [
+        {
+          "packageName": "com.netflix.mediaclient",
+          "name": "Netflix",
+          "description": "Stream TV shows, movies, and documentaries with Zaxor non-root playback, declutter, privacy, and customization enhancements.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E50914",
+          "signatures": [
+            "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+            "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.96.0 build 10 74962",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.96.0 build 7 74946",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74918",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74917",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74836",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74898",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74889",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74808",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 7 74878",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.92.0 build 9 74772",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74833",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74752",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.1 build 12 74736",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74793",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74712",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.89.0 build 14 74684",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.88.0 build 7 74729",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "watchGuardIntervalMinutes",
+          "title": "Watch-time reminder interval",
+          "description": "Continuous playback minutes before showing a gentle local break reminder.",
+          "required": true,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 60,
+          "values": {
+            "30 min": 30,
+            "45 min": 45,
+            "60 min": 60,
+            "90 min": 90,
+            "120 min": 120
+          }
+        }
+      ]
     },
     {
       "name": "Location provider toggle",
@@ -22224,6 +23261,71 @@
       "options": []
     },
     {
+      "name": "Mechanical camera shutter sounds",
+      "description": "Synthesizes realistic 44.1 kHz analog film shutter clicks (Leica M6, Nikon F3, Polaroid SX-70) with live Settings preview; honors Force-Silent Shutter & defaults OFF. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "shutterSoundProfile",
+          "title": "Mechanical shutter profile",
+          "description": "Film camera body acoustic model synthesized on capture.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "leica_m6",
+          "values": {
+            "Leica M6 (Cloth Focal-Plane)": "leica_m6",
+            "Nikon F3 (Titanium SLR Slap)": "nikon_f3",
+            "Polaroid SX-70 (Snap + Motor Whirr)": "polaroid_sx70",
+            "Muted (Off)": "off"
+          }
+        },
+        {
+          "key": "shutterSoundVolumePct",
+          "title": "Shutter sound volume (%)",
+          "description": "Playback volume for procedural shutter acoustics (10–100%).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 75,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Media panel can be closed",
       "description": "Navigation's media button stays above the media controls, so they can be closed again; the lowered sheet ends right below them and the row of media apps scrolls.",
       "default": true,
@@ -22329,6 +23431,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Message bookmarks",
+      "description": "Adds unlimited private local message bookmarking from the message long-press menu with a searchable Bookmarks Vault in Zaxor Settings and Chat Info (no 3-pin limit, never synced to cloud).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Message input lines",
@@ -23554,6 +24683,61 @@
       "options": []
     },
     {
+      "name": "Now Playing Music spoofer",
+      "description": "Spoofs Locket's native Now Playing caption card with any custom song title, artist, album art URL, and Spotify / Apple Music / YouTube Music badge (includes 8 one-tap hit presets in Settings Studio). [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "musicSpoofProvider",
+          "title": "Spoofed music platform",
+          "description": "Default streaming service badge shown in spoofed Now Playing music cards.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "spotify",
+          "values": {
+            "Spotify (Default)": "spotify",
+            "Apple Music": "apple_music",
+            "YouTube Music": "youtube_music"
+          }
+        }
+      ]
+    },
+    {
       "name": "Offer View once in every chat",
       "description": "Always offers the View once toggle inside the media gallery picker across all conversations including group chats. [Toggle in Settings: Live]",
       "default": true,
@@ -23590,6 +24774,33 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Offline chat exporter",
+      "description": "Adds Export chat history (styled offline HTML or plain TXT) to Chat Info and Conversation long-press menu, reading directly from Zalo's local database with zero cloud uploads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -24100,6 +25311,79 @@
       "options": []
     },
     {
+      "name": "Panic privacy blur & shake-to-lock shield",
+      "description": "Double-shake while Locket is open (0% background drain) to throw an instant FLAG_SECURE Obsidian Lock or interactive Decoy Calculator curtain over photos & chats; defaults OFF. [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "panicShieldStyle",
+          "title": "Panic curtain appearance",
+          "description": "Visual disguise displayed when Panic Privacy Shield activates.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "frosted_black",
+          "values": {
+            "Obsidian Frosted Lock (Default)": "frosted_black",
+            "Decoy Calculator (Hold '=' to unlock)": "decoy_calculator",
+            "Minimalist Dark Lock": "minimal_lock"
+          }
+        },
+        {
+          "key": "panicShakeTrigger",
+          "title": "Foreground double-shake trigger",
+          "description": "Listens to the accelerometer only while Locket is open to trigger on a double-shake.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "panicRequireBiometric",
+          "title": "Require biometric / PIN to unlock",
+          "description": "Prompts fingerprint, face unlock, or device PIN before dismissing the Panic Shield.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Parking spot saver & timer",
       "description": "Adds an offline parked-car pin saver with floor/bay notes, meter countdown badge in the Live GPS HUD, and one-tap walk-back directions (never uploaded or exported in backups).",
       "default": true,
@@ -24403,6 +25687,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Per-contact sounds",
+      "description": "Assign unique notification alert sounds per contact or VIP group via Chat Info, Conversation long-press menu, and Zaxor Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Per-friend notification mute",
@@ -25097,6 +26408,162 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Player screen touch lock",
+      "description": "Adds a 1-tap full-screen Touch Lock (Child Lock) to the in-player X0R Quick Toolbox that absorbs accidental taps and swipes until double-tapped to unlock. [Toggle in Settings: Live]",
+      "default": false,
+      "category": "Playback & Controls",
+      "compatiblePackages": [
+        {
+          "packageName": "com.netflix.mediaclient",
+          "name": "Netflix",
+          "description": "Stream TV shows, movies, and documentaries with Zaxor non-root playback, declutter, privacy, and customization enhancements.",
+          "apkFileType": "APKM",
+          "appIconColor": "#E50914",
+          "signatures": [
+            "86e17577ebe94bd64ff61590651863fb5a2d125f405fcbbf76ba0fe483a31d91",
+            "363863596ea99241eb71b1a985553aa604de3ea3c5f0c546742390e682164e6b"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.96.0 build 10 74962",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.96.0 build 7 74946",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74918",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74917",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.95.0 build 3 74836",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74898",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.94.0 build 2 74816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74889",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 8 74808",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.93.0 build 7 74878",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.92.0 build 9 74772",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74833",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.91.0 build 10 74752",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.1 build 12 74736",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74793",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.90.0 build 10 74712",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.89.0 build 14 74684",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "9.88.0 build 7 74729",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Pokémon GO auto-catcher stats",
@@ -26565,6 +28032,15 @@
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
+        },
+        {
+          "key": "hideGamesTab",
+          "title": "Hide Games tab",
+          "description": "Hide the Games tab from the bottom navigation bar when present.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
         }
       ]
     },
@@ -27759,6 +29235,33 @@
     {
       "name": "Save media",
       "description": "Adds Save to Gallery for profile avatar, profile cover, Story, Zalo Video, feed videos, and post videos and photos.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Save sticker/GIF",
+      "description": "Adds a Save Sticker / GIF action to the message long-press menu to export chat stickers and GIFs directly to Pictures/ZaloStickers.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -30191,6 +31694,33 @@
       "options": []
     },
     {
+      "name": "Smart auto-reply",
+      "description": "Opt-in Away / Driving auto-reply that responds to incoming direct message notifications via Android's official RemoteInput Quick Reply action with per-chat cooldown and loop protection.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Smart telemetry blocker",
       "description": "Drops UI, screen, ad, error, and performance analytics while keeping PlaybackSessionEvent intact so Play History and Top Fans leaderboard continue to work.",
       "default": true,
@@ -31486,6 +33016,33 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip photo EXIF",
+      "description": "Losslessly strips GPS coordinates, camera model, and timestamps from outgoing photos before upload while keeping orientation and pixel quality intact, toggleable in Zaxor Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -34118,6 +35675,33 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Voice note tools",
+      "description": "Adds Save voice note (.m4a/.aac) to the message long-press menu and configurable playback speed (1.0x / 1.25x / 1.5x / 2.0x) for chat voice messages in Zaxor Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": "Fast and reliable messaging, HD voice and video calls, file sharing, and social moments.",
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Volume zoom & self-timer",

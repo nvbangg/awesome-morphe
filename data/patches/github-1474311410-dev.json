@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0-dev.12",
+  "version": "1.5.0-dev.13",
   "patches": [
     {
       "name": "AMOLED black & custom backdrop theme",
@@ -45,7 +45,7 @@
         {
           "key": "backdropThemePreset",
           "title": "Default backdrop theme",
-          "description": "Fixed dark color surface used when AMOLED backdrop theme is turned ON (live switchable in Locket Patches Settings).",
+          "description": "Fixed dark color surface used when AMOLED backdrop theme is turned ON (live switchable in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "amoled_black",
@@ -104,7 +104,7 @@
     },
     {
       "name": "Always-on flash (hold icon)",
-      "description": "Hold the camera flash icon to latch continuous hardware LED torch on across live preview, photo capture, and video recording, with automatic pause on review/background and 1-tap off. [Toggle in Settings: Restart]",
+      "description": "Hold the camera flash icon to latch continuous hardware LED torch on the back camera or continuous full screen brightness boost on the front (selfie) camera, with automatic pause on review/background and 1-tap off. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -145,7 +145,7 @@
         {
           "key": "holdDelayMs",
           "title": "Flash icon hold delay (ms)",
-          "description": "How long to press and hold the camera flash icon to toggle continuous LED torch (200–1000 ms).",
+          "description": "How long to press and hold the camera flash icon to toggle continuous flash/brightness boost (200–1000 ms).",
           "required": false,
           "type": "kotlin.Int",
           "default": 350,
@@ -164,12 +164,21 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "frontBrightnessBoost",
+          "title": "Front-camera brightness boost",
+          "description": "Long-pressing the flash icon on the front (selfie) camera latches 100% screen brightness as a continuous fill-light until tapped off, flipped to the back camera, or leaving the viewfinder.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
     {
-      "name": "Anti-unsend (keep retracted messages)",
-      "description": "Keeps DM and Group Chat messages visible when the other person unsends them, with persistent 1-on-1 DM storage across restarts, configurable auto-delete interval, and optional [unsent] badge. [Toggle in Settings: Restart]",
+      "name": "Anti-unsend & keep deleted Lockets",
+      "description": "Keeps retracted DM & Group Chat messages and deleted History Locket moments visible (with an optional top-left Deleted badge on kept Lockets, leaving your own deletes unaffected), plus persistent 1-on-1 DM storage, configurable auto-delete interval, and optional [unsent] chat badge. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -207,6 +216,33 @@
         }
       ],
       "options": [
+        {
+          "key": "keepUnsentMessages",
+          "title": "Keep retracted chat messages",
+          "description": "Preserve 1-on-1 DM and Group Chat messages when the other person unsends them.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepDeletedLockets",
+          "title": "Keep deleted Lockets",
+          "description": "Keep cached History moments visible after friends delete them, while your own manual deletes still work normally.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "showDeletedLocketBadge",
+          "title": "Show Deleted badge on kept Lockets",
+          "description": "Displays a top-left 'Deleted' badge pill on preserved History moments that the sender deleted.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
           "key": "dmPersistenceMode",
           "title": "1-on-1 DM persistence mode",
@@ -290,7 +326,7 @@
         {
           "key": "defaultScope",
           "title": "Default lock scope",
-          "description": "Initial lock scope once App & chat biometric lock is turned on in Locket Patches settings.",
+          "description": "Initial lock scope once App & chat biometric lock is turned on in Akira Patches settings.",
           "required": true,
           "type": "kotlin.String",
           "default": "both",
@@ -515,47 +551,6 @@
       "options": []
     },
     {
-      "name": "Camera brightness boost",
-      "description": "Adds a 1-tap max screen brightness boost (selfie fill-light / QR helper) in Locket Patches Settings and the camera viewfinder drawer. [Toggle in Settings: Live, default OFF]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Camera grid overlay",
       "description": "Draws a live composition grid (Rule of Thirds, 4x4, Golden Ratio, or Crosshair) and a quick toggle button on the viewfinder without appearing in captured photos. [Toggle in Settings: Live, default OFF]",
       "default": true,
@@ -598,7 +593,7 @@
         {
           "key": "gridStyle",
           "title": "Default grid layout",
-          "description": "Composition guide style drawn over the live camera preview (can be changed live in Locket Patches settings).",
+          "description": "Composition guide style drawn over the live camera preview (can be changed live in Akira Patches settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "thirds",
@@ -808,7 +803,7 @@
     },
     {
       "name": "Custom font",
-      "description": "Replaces Locket's UI text with a system font chosen in Locket Patches Settings while preserving all vector icon fonts. [Toggle in Settings: Restart, default OFF]",
+      "description": "Replaces Locket's UI text with a system font chosen in Akira Patches Settings while preserving all vector icon fonts. [Toggle in Settings: Restart, default OFF]",
       "default": true,
       "category": "Appearance",
       "compatiblePackages": [
@@ -1014,7 +1009,7 @@
         {
           "key": "defaultTab",
           "title": "Default start tab",
-          "description": "Initial tab opened on a plain launcher cold start (can also be changed anytime in Locket Patches settings).",
+          "description": "Initial tab opened on a plain launcher cold start (can also be changed anytime in Akira Patches settings).",
           "required": true,
           "type": "kotlin.String",
           "default": "camera",
@@ -1151,7 +1146,7 @@
         {
           "key": "use24Hour",
           "title": "24-hour clock",
-          "description": "Format exact timestamps using 24-hour time (14:32) instead of 12-hour AM/PM (can be changed in Locket Patches settings).",
+          "description": "Format exact timestamps using 24-hour time (14:32) instead of 12-hour AM/PM (can be changed in Akira Patches settings).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
@@ -1211,7 +1206,7 @@
         {
           "key": "zoomStops",
           "title": "Default zoom tap stops",
-          "description": "Comma- or space-separated list of 2-8 zoom multipliers between 0.5x and 10x (also customizable in Locket Patches settings).",
+          "description": "Comma- or space-separated list of 2-8 zoom multipliers between 0.5x and 10x (also customizable in Akira Patches settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "0.5, 1, 2, 3",
@@ -1368,47 +1363,6 @@
       "description": "Includes from_memory: true in History reaction requests so reactions register on the server. [Patch-time only]",
       "default": true,
       "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "FlashList fast gallery",
-      "description": "Enables Locket's high-performance FlashList gallery grid recycler for smoother 120Hz scrolling in History. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -1903,8 +1857,8 @@
       "options": []
     },
     {
-      "name": "High refresh rate (120Hz)",
-      "description": "Locks Locket's display window to your screen's highest supported refresh rate (Max available, 120 Hz, 90 Hz, or System default) to prevent OEM 60Hz throttling. [Toggle in Settings: Live]",
+      "name": "High refresh rate & fast gallery",
+      "description": "Locks Locket's display window to your screen's highest supported refresh rate (Max available, 120 Hz, 90 Hz, or System default) to prevent OEM 60Hz throttling, and enables Locket's FlashList gallery grid recycler for smoother History scrolling. [Toggle in Settings: Live / Restart for FlashList]",
       "default": true,
       "category": "Appearance",
       "compatiblePackages": [
@@ -1945,7 +1899,7 @@
         {
           "key": "refreshMode",
           "title": "Default target refresh rate",
-          "description": "Preferred display refresh rate mode requested on MainActivity (live customizable in Locket Patches Settings).",
+          "description": "Preferred display refresh rate mode requested on MainActivity (live customizable in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "max",
@@ -1955,6 +1909,15 @@
             "90 Hz": "90",
             "System default": "system"
           }
+        },
+        {
+          "key": "flashListGallery",
+          "title": "FlashList fast gallery",
+          "description": "Enables Locket's high-performance FlashList gallery grid recycler for smoother 120Hz scrolling in History (applies on restart).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -2056,47 +2019,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "Keep deleted Lockets",
-      "description": "Keeps Moments that are already cached in History visible after friends delete them, while your own deletes continue working. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Keep holiday captions",
@@ -2263,47 +2185,6 @@
       "options": []
     },
     {
-      "name": "Locket Wrapped & activity analytics",
-      "description": "Adds an offline Locket Wrapped dashboard inside Locket Patches Settings (Top 10 Friends leaderboard, longest streak, photo/video ratio, peak hour) with 1-tap 1080x1080 Wrapped card export. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Widgets & System",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Long-press copy captions",
       "description": "Long-press any moment caption to copy it to your clipboard, and enables copying captions on Group Chat moments from the chat menu. [Toggle in Settings: Live]",
       "default": true,
@@ -2424,7 +2305,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "showMicQuickToggle",
+          "title": "Show viewfinder mic button",
+          "description": "Shows the quick microphone mute/unmute button inside the camera viewfinder drawer (also toggleable live under Master -> Viewfinder icons in Akira Patches Settings).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Minimalist home-screen widget",
@@ -2629,7 +2520,7 @@
         {
           "key": "photoNoCrop",
           "title": "No-Crop gallery photos",
-          "description": "Fits portrait and landscape gallery photos uncropped inside a 1:1 frame instead of center-cropping (live toggleable in Locket Patches Settings).",
+          "description": "Fits portrait and landscape gallery photos uncropped inside a 1:1 frame instead of center-cropping (live toggleable in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -2638,7 +2529,7 @@
         {
           "key": "frameStyle",
           "title": "Default No-Crop frame style",
-          "description": "Background frame style for uncropped gallery photos (switchable live in Locket Patches Settings).",
+          "description": "Background frame style for uncropped gallery photos (switchable live in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "blur_fit",
@@ -2653,7 +2544,7 @@
         {
           "key": "videoNoCropFit",
           "title": "No-Crop videos",
-          "description": "Fits portrait and landscape uploaded videos uncropped inside a 1:1 square instead of center-cropping (live toggleable in Locket Patches Settings).",
+          "description": "Fits portrait and landscape uploaded videos uncropped inside a 1:1 square instead of center-cropping (live toggleable in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -2704,7 +2595,7 @@
         {
           "key": "privacyMode",
           "title": "Default privacy masking mode",
-          "description": "Hide previews only on the lockscreen or always mask notifications even when unlocked (live customizable in Locket Patches Settings).",
+          "description": "Hide previews only on the lockscreen or always mask notifications even when unlocked (live customizable in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "lockscreen",
@@ -2716,7 +2607,7 @@
         {
           "key": "placeholderText",
           "title": "Default masked text",
-          "description": "Neutral text displayed in place of sender names and message content (live customizable in Locket Patches Settings).",
+          "description": "Neutral text displayed in place of sender names and message content (live customizable in Akira Patches Settings).",
           "required": false,
           "type": "kotlin.String",
           "default": "generic",
@@ -2891,7 +2782,7 @@
     },
     {
       "name": "Remote Config explorer",
-      "description": "Adds an in-app Firebase Remote Config browser & typed override editor inside Locket Patches Settings (live for native getters, restart for JS). [Toggle in Settings: Live]",
+      "description": "Adds an in-app Firebase Remote Config browser & typed override editor inside Akira Patches Settings (live for native getters, restart for JS). [Toggle in Settings: Live]",
       "default": true,
       "category": "Widgets & System",
       "compatiblePackages": [
@@ -3175,7 +3066,7 @@
     },
     {
       "name": "Settings menu",
-      "description": "Adds a Locket-styled 'Locket Patches' bottom sheet inside Locket's Support settings to toggle patches live or on restart, plus a master Pause all patches switch.",
+      "description": "Adds a Locket-styled 'Akira Patches' bottom sheet inside Locket's Support settings to toggle patches live or on restart, plus a master Pause all patches switch.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -3216,7 +3107,7 @@
         {
           "key": "defaultLogMode",
           "title": "Default diagnostic logging mode",
-          "description": "Initial logging level on first launch (can also be changed live anytime in Locket Patches settings).",
+          "description": "Initial logging level on first launch (can also be changed live anytime in Akira Patches settings).",
           "required": true,
           "type": "kotlin.String",
           "default": "standard",
@@ -3607,7 +3498,7 @@
     },
     {
       "name": "Unlock all caption overlays",
-      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7, plus appends your custom gradient caption presets (⭐ Custom) inside Locket's caption picker. [Toggle in Settings: Restart]",
+      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7, plus appends your custom gradient caption presets (⭐ Custom) and an Akira Patches shortcut inside Locket's Captions picker. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -3960,7 +3851,7 @@
     },
     {
       "name": "Weather & location overlay spoofer",
-      "description": "Spoof custom temperature, weather condition icons, day/night state, and custom city names inside Locket's live Weather & Location overlays via Locket Patches Settings. [Toggle in Settings: Live, default OFF]",
+      "description": "Spoof custom temperature, weather condition icons, day/night state, and custom city names inside Locket's live Weather & Location overlays via Akira Patches Settings or the in-app Captions picker shortcut. [Toggle in Settings: Live, default OFF]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [

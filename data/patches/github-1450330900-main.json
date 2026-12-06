@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Allow sideloading",
@@ -107,13 +107,6 @@
               "description": null
             },
             {
-              "version": "5.27.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -142,6 +135,74 @@
           "targets": [
             {
               "version": "4.71.2.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Discovery feed",
+      "description": "Adds a Discovery page to the side drawer that shows pixiv.net's recommended works, R-18 included (All / R-18 / Safe). Needs a one-time sign-in to pixiv.net on that page and R-18 turned on in your pixiv.net settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.pxv.android",
+          "name": "pixiv",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0096FA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.203.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Double-tap to bookmark",
+      "description": "Double-tap a picture on a work's page to like (bookmark) it, with a heart animation. A single tap still opens the full-screen viewer, just a moment later.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.pxv.android",
+          "name": "pixiv",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0096FA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.203.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -250,13 +311,6 @@
               "description": null
             },
             {
-              "version": "5.27.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -340,13 +394,6 @@
               "description": null
             },
             {
-              "version": "5.27.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -394,7 +441,7 @@
     },
     {
       "name": "Trip history",
-      "description": "Records how long each drive took and how far you drove. Shows it next to each place under Recent in \"Where to?\", and lists all drives under \"Trip history\" in the side menu.",
+      "description": "Records how long each drive took and how far you drove. Shows it next to each place under Recent in \"Where to?\", and lists all drives under \"Trip history\" in the side menu. With \"Stop the timer myself\" on, the drive's timer keeps running when Waze says you've arrived, and a button lets you stop it when you've actually finished.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -415,13 +462,6 @@
               "description": null
             },
             {
-              "version": "5.27.4.900",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -431,7 +471,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "manualStop",
+          "title": "Stop the timer myself",
+          "description": "Waze often decides you've arrived before you've really stopped, which cuts the drive's recorded time short. With this on, the timer keeps running past that point and a button appears so you can stop it when you've actually finished. With it off, arriving ends the drive as before.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     }
   ]
 }
