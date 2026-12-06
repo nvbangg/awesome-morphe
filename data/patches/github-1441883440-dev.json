@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0-dev.4",
+  "version": "1.7.0-dev.5",
   "patches": [
     {
       "name": "Add CLEO script support",
@@ -19,6 +19,33 @@
           "targets": [
             {
               "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Add CLEO script support",
+      "description": "CLEO Android ported to 2.11: runs .csa and .csi scripts from modloader/CLEO/, with the swipe-down CLEO menu. Adds the car spawner and cheats menu scripts.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -540,7 +567,7 @@
         {
           "key": "targetFps",
           "title": "Target frame rate",
-          "description": "The frame rate to hold; the overlay colours its numbers against it.",
+          "description": "The frame rate to hold.",
           "required": false,
           "type": "kotlin.Int",
           "default": 60,
@@ -654,7 +681,7 @@
     },
     {
       "name": "Speed up rendering",
-      "description": "Lets the render thread draw without holding the command queue's lock. Benchmark: 41.7 to 59 FPS average, 1% low 19.6 to 31-35 FPS.",
+      "description": "Lock-free render queue and no redundant eglMakeCurrent. Benchmark: 41.7 to 68.8 FPS average.",
       "default": true,
       "category": null,
       "compatiblePackages": [
