@@ -337,6 +337,8 @@ def test_search_follows_next_on_short_pages(module) -> None:
     ) as request:
         assert module.discover() == (expected, None)
     assert request.call_args_list[1].args == (next_url,)
+    if module is codeberg:
+        assert httpx2.URL(request.call_args_list[0].args[0]).params["private"] == "false"
 
 
 @pytest.mark.parametrize("module", (gitlab, codeberg))

@@ -14,6 +14,7 @@ PAGE_SIZE = 50
 def discover() -> tuple[list[str], str | None]:
     params = {
         "q": BUNDLE_SEARCH_KEYWORD,
+        "private": "false",
         "includeDesc": "true",
         "sort": "id",
         "order": "asc",

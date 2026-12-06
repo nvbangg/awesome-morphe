@@ -12,7 +12,7 @@ from common import http, images
 def block_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
     images.fetch_icon_color.cache_clear()
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
-    for name in ("GITHUB_TOKEN", "GITLAB_TOKEN"):
+    for name in ("GITHUB_TOKEN", "GITLAB_TOKEN", "CODEBERG_TOKEN"):
         monkeypatch.delenv(name, raising=False)
 
     def reject_request(*_args: object, **_kwargs: object) -> None:
