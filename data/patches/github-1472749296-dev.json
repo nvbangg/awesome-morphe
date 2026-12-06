@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0-dev.5",
+  "version": "1.3.0-dev.6",
   "patches": [
+    {
+      "name": "Bypass Play license check",
+      "description": "Neutralises the PairIP license check that shows the \"Get this app from Play\" dialog on installs that did not come from the Play Store.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.brainrot.android",
+          "name": "BrainPal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E0544A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "25.0.714",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "25.0.713",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Change installer source",
       "description": "Spoofs the installer source so the app appears to be installed from an app store.",
@@ -70,6 +104,33 @@
       "default": false,
       "category": null,
       "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Disable mobile feedback banner",
+      "description": "Hides the periodic mobile feedback banner that is shown above the editor.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "md.obsidian",
+          "name": "Obsidian",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7C3AED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.15.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     },
     {
@@ -252,6 +313,33 @@
       "options": []
     },
     {
+      "name": "Unlock Catalyst tier",
+      "description": "Reports a Catalyst VIP tier for the local account state so the Catalyst settings entry, insider/early-access toggle and upgrade prompts behave as licensed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "md.obsidian",
+          "name": "Obsidian",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7C3AED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.15.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium",
       "description": "Forces isPro(), isProAvailable(), and the main license check to return true.",
       "default": true,
@@ -322,6 +410,67 @@
           "targets": [
             {
               "version": "1.4.86",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
+      "description": "Forces SubscriptionState.isPlusUser() to return true, which unlocks every subscription gate in the app: the reel/shorts lock engine, the Pro-only settings and the paywall screens. All Pro logic reads this one value, so a single method patch covers the whole feature set.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.brainrot.android",
+          "name": "BrainPal",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#E0544A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "25.0.714",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "25.0.713",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock commercial license",
+      "description": "Skips the /subscription/business validation call and accepts any commercial license key entered in the account settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "md.obsidian",
+          "name": "Obsidian",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7C3AED",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.15.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

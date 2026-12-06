@@ -1,5 +1,5 @@
 {
-  "version": "v0.86.0",
+  "version": "v0.87.0",
   "appNames": {
     "com.zhiliaoapp.musically": "TikTok",
     "com.zhiliaoapp.musically.go": "TikTok Lite"
@@ -7,15 +7,15 @@
   "patches": [
     {
       "name": "AMOLED dark theme",
-      "description": "Makes TikTok's dark mode backgrounds pure black, or a dark color you pick in this patch's options. Black lets OLED screens switch those pixels off. Light mode doesn't change. The AMOLED dark mode switch in Hushfeed settings > App starts on, and turning it off brings TikTok's own dark grays back.",
+      "description": "Makes TikTok's dark mode backgrounds pure black, or a dark color you pick in this patch's options. Black lets OLED screens switch those pixels off. Light mode doesn't change. Turn it on with the AMOLED dark mode switch in Hushfeed settings > App. It starts off, so TikTok keeps its own dark grays until you do, and a phone that already had it on keeps it on.",
       "category": "Interface",
-      "use": false,
+      "use": true,
       "dependencies": [
         "Patch"
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -29,13 +29,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -70,14 +70,14 @@
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
-          "default": true,
+          "default": false,
           "values": null
         }
       ]
     },
     {
       "name": "Accent color",
-      "description": "Swaps the red of TikTok's main buttons and red text for blue, green, purple, orange, teal or a color code you type in this patch's options, or for the color of the phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save bookmark can take colors of their own. It's built in while patching, so only patching again without it undoes it.",
+      "description": "Swaps the red of TikTok's main buttons and red text for blue, green, purple, orange, teal or a color code you type in this patch's options, or for the color of the phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save bookmark can take colors of their own. The buttons and red text can switch between TikTok's red, the five colors and a color of your own later in Hushfeed settings > App, without patching again, and so can the follow plus, the unread dots, the like heart, the save bookmark and the text on Lynx pages.",
       "category": "Interface",
       "use": false,
       "dependencies": [
@@ -85,7 +85,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -99,13 +99,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -169,6 +169,51 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "inAppPicker",
+          "title": "Picker in Hushfeed settings",
+          "description": "Adds Accent color, Lynx text color, Like color and Save color to Hushfeed settings > App, so the buttons, the red text, the follow plus, the unread dots, the text on Lynx pages, the like heart and the save bookmark can take TikTok's red, one of the five colors or a color of your own without patching again. Turn this off if a 32-bit Morphe Manager runs out of memory: the colors above then stay.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "accent_pick",
+          "title": "Default: accent pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
+        },
+        {
+          "key": "lynx_text_pick",
+          "title": "Default: lynx text pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
+        },
+        {
+          "key": "like_pick",
+          "title": "Default: like pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
+        },
+        {
+          "key": "save_pick",
+          "title": "Default: save pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
         }
       ]
     },
@@ -183,7 +228,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -197,13 +242,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -213,6 +258,64 @@
         {
           "key": "tap_to_remove",
           "title": "Default: tap to remove",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "account_cleanup_range",
+          "title": "Default: account cleanup range",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Activity status log",
+      "description": "Keeps a log of when TikTok showed people in your inbox as active, on this phone only, so you can look back at it. TikTok only shows this for people who share their activity status with you. Starts off. Turn it on in Hushfeed settings > Inbox.",
+      "category": "Inbox",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.1.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.1.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "activity_log",
+          "title": "Default: activity log",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -233,7 +336,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -247,13 +350,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -732,7 +835,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -746,13 +849,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -790,7 +893,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -804,13 +907,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -839,7 +942,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -856,13 +959,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1146,7 +1249,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1160,13 +1263,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1195,7 +1298,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1209,13 +1312,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1253,7 +1356,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1267,13 +1370,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1328,7 +1431,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1342,13 +1445,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1367,7 +1470,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1381,13 +1484,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1659,7 +1762,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -1676,13 +1779,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1732,7 +1835,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -1749,13 +1852,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1805,7 +1908,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1819,13 +1922,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1872,7 +1975,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1886,13 +1989,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1921,7 +2024,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -1935,13 +2038,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -1970,7 +2073,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -1987,13 +2090,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2042,7 +2145,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -2059,13 +2162,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2114,7 +2217,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2128,13 +2231,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2153,7 +2256,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2167,13 +2270,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2192,7 +2295,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2206,13 +2309,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2242,7 +2345,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2256,13 +2359,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2588,17 +2691,18 @@
     },
     {
       "name": "Confirm feed interactions",
-      "description": "Asks for a second tap before Follow, a like, or a quick repost goes through, so a stray tap doesn't count. Starts off. Turn it on in Hushfeed settings > Feed screen.",
+      "description": "Asks for a second tap before Follow, a like, or a quick repost goes through, so a stray tap doesn't count. It can also count the likes and follows you send each day and hold one that comes too soon after the last. Starts off. Turn it on in Hushfeed settings > Feed screen.",
       "category": "Interaction",
       "use": true,
       "dependencies": [
         "Block author button",
+        "Follow diagnostics",
         "Patch",
         "Settings"
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2612,13 +2716,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2669,6 +2773,42 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "count_likes_follows",
+          "title": "Default: count likes follows",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "daily_like_limit",
+          "title": "Default: daily like limit",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "0",
+          "values": null
+        },
+        {
+          "key": "daily_follow_limit",
+          "title": "Default: daily follow limit",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "0",
+          "values": null
+        },
+        {
+          "key": "like_follow_wait",
+          "title": "Default: like follow wait",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "0",
+          "values": null
         }
       ]
     },
@@ -2683,7 +2823,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2697,13 +2837,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2855,6 +2995,15 @@
           "values": null
         },
         {
+          "key": "account_facts_hide_user_id",
+          "title": "Default: account facts hide user id",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "account_facts_hide_sec_uid",
           "title": "Default: account facts hide sec uid",
           "description": null,
@@ -2921,7 +3070,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2935,13 +3084,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -2969,7 +3118,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -2983,13 +3132,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3008,7 +3157,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3022,13 +3171,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3102,7 +3251,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3116,13 +3265,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3227,7 +3376,7 @@
     },
     {
       "name": "Device privacy guard",
-      "description": "Stops TikTok reading what you copied and gives it a blank advertising ID. Can also hide a VPN connection and root status with details about root tools, and give TikTok a new device identity. Each switch starts off in Hushfeed settings > Privacy. Changing Hide root needs a restart.",
+      "description": "Stops TikTok reading what you copied and gives it a blank advertising ID. Can also hide a VPN connection and root status with details about root tools, and give TikTok a new device identity. Each switch starts off in Hushfeed settings > Privacy. Changing Hide root needs a restart. TikTok can see a new device identity.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -3236,7 +3385,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3250,13 +3399,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3312,7 +3461,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -3329,13 +3478,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3429,7 +3578,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3443,13 +3592,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3467,7 +3616,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -3484,13 +3633,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3521,7 +3670,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Stops TikTok sending usage statistics and crash reports to TikTok and the tracking services it uses, so less of what you do in the app leaves your phone. Starts off. Turn it on in Hushfeed settings > Privacy.",
+      "description": "Stops TikTok sending usage statistics and crash reports to TikTok and the tracking services it uses, so less of what you do in the app leaves your phone. Starts off. Turn it on in Hushfeed settings > Privacy. TikTok can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -3530,7 +3679,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3544,13 +3693,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3579,7 +3728,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3593,13 +3742,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3628,7 +3777,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3642,13 +3791,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3678,7 +3827,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3692,13 +3841,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3772,7 +3921,7 @@
     },
     {
       "name": "Downloads",
-      "description": "Saves videos and photos without TikTok's watermark, even when the creator turned downloads off. You can also choose the folders and file names. On by default. Turn it off in Hushfeed settings > Downloads.",
+      "description": "Saves videos and photos without TikTok's watermark, even when the creator turned downloads off. You can also choose the folders and file names. In TikTok Lite, Lite's own save works on those videos too, and its copies come without the watermark. On by default. Turn it off in Hushfeed settings > Downloads.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -3781,7 +3930,10 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
+        ],
+        "com.zhiliaoapp.musically.go": [
+          "47.8.2"
         ]
       },
       "compatibility": [
@@ -3795,13 +3947,34 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
+              }
+            }
+          ]
+        },
+        {
+          "name": "TikTok Lite",
+          "packageName": "com.zhiliaoapp.musically.go",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "d7811ec4166fea6cc720ba66699dc84b584ac9e6986613a76d4e43d8cbe32b27"
+          ],
+          "targets": [
+            {
+              "version": "47.8.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 470802,
+                "ARMEABI_V7A": 470802,
+                "X86": 470802,
+                "X86_64": 470802
               }
             }
           ]
@@ -3851,6 +4024,15 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
+          "values": null
+        },
+        {
+          "key": "save_new_saved_stickers",
+          "title": "Default: save new saved stickers",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         },
         {
@@ -3938,7 +4120,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -3952,13 +4134,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -3977,9 +4159,9 @@
       ]
     },
     {
-      "name": "Enable voice comments",
-      "description": "Lets you turn on TikTok's voice comments, so you can record and post a spoken comment, for accounts that don't have them yet. It hasn't been tried on a real account, so it may not work. Starts off. Turn it on in Hushfeed settings > Comments.",
-      "category": "Comments",
+      "name": "Enable creator playlists",
+      "description": "Lets you turn on TikTok's own playlists, so you can group your videos into playlists on your profile, for accounts TikTok hasn't offered them to yet. TikTok's servers may still refuse to save one. Starts off. Turn it on in Hushfeed settings > App.",
+      "category": "Interaction",
       "use": true,
       "dependencies": [
         "Patch",
@@ -3987,7 +4169,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -4001,13 +4183,62 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "creator_playlists",
+          "title": "Default: creator playlists",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Enable voice comments",
+      "description": "Lets you turn on TikTok's voice comments, so you can record and post a spoken comment, for accounts that don't have them yet. Other people can play the ones you post. Starts off. Turn it on in Hushfeed settings > Comments.",
+      "category": "Comments",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.1.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.1.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -4036,7 +4267,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -4050,13 +4281,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -4084,7 +4315,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -4098,13 +4329,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -4123,7 +4354,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -4137,13 +4368,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -4162,7 +4393,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -4179,13 +4410,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -4784,7 +5015,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -4798,13 +5029,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5055,6 +5286,15 @@
           "values": null
         },
         {
+          "key": "search_bottom_tab",
+          "title": "Default: search bottom tab",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "start_page",
           "title": "Default: start page",
           "description": null,
@@ -5121,7 +5361,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5135,13 +5375,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5197,7 +5437,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5211,13 +5451,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5299,7 +5539,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5313,13 +5553,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5337,7 +5577,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5351,13 +5591,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5376,7 +5616,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5390,13 +5630,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5415,7 +5655,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5429,13 +5669,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5459,6 +5699,24 @@
           "type": "kotlin.Int",
           "default": 600,
           "values": null
+        },
+        {
+          "key": "foldable_split_view_panel_side",
+          "title": "Default: foldable split view panel side",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "tiktok",
+          "values": null
+        },
+        {
+          "key": "foldable_split_view_panel_width",
+          "title": "Default: foldable split view panel width",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": null
         }
       ]
     },
@@ -5472,7 +5730,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5486,13 +5744,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5511,7 +5769,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5525,13 +5783,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5551,7 +5809,7 @@
     },
     {
       "name": "Ghost mode",
-      "description": "Stops TikTok telling people you viewed their story or profile, or that you're typing. What TikTok already recorded stays. Each of the three has its own switch under it, and separate ones hide your online status, let you watch LIVEs unseen and keep your likes on the phone. Starts off. Turn it on in Hushfeed settings > Privacy.",
+      "description": "Stops TikTok telling people you viewed their story or profile, or that you're typing. What TikTok already recorded stays. Each of the three has its own switch under it, and separate ones hide your online status, let you watch LIVEs unseen, keep your likes on the phone and open shared links without saying who shared them. Starts off. Turn it on in Hushfeed settings > Privacy. TikTok can see all of these but keeping your likes on the phone.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -5560,7 +5818,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -5577,13 +5835,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5682,6 +5940,15 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "ghost_private_links",
+          "title": "Default: ghost private links",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
     },
@@ -5696,7 +5963,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5710,13 +5977,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5745,7 +6012,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5759,13 +6026,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5793,7 +6060,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5807,13 +6074,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5833,7 +6100,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5847,13 +6114,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5927,7 +6194,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5941,13 +6208,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -5976,7 +6243,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -5990,13 +6257,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6025,7 +6292,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6039,13 +6306,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6092,7 +6359,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6106,13 +6373,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6141,7 +6408,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6155,13 +6422,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6190,7 +6457,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6204,13 +6471,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6239,7 +6506,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6253,13 +6520,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6288,7 +6555,7 @@
     },
     {
       "name": "Hide inbox items",
-      "description": "Lets you hide Inbox rows you don't use, like message requests, TikTok Shop, the stories row and the On this day memory in it, plus call buttons and sticker suggestions in chats. Each has its own switch, and kinds of notification you pick, like LIVE or system notices, can stay out of the Inbox. Also offers search in loaded Activity notifications and TikTok's Main, Requests, Unread and Starred tabs on any account, a way to rebuild message search, room to pin more than 5 chats, the time under each chat message and a way to keep your place in a chat you scrolled up in. Starts off. Turn it on in Hushfeed settings > Inbox.",
+      "description": "Lets you hide Inbox rows you don't use, like message requests, TikTok Shop, the stories row and the On this day memory and Thoughts in it, plus call buttons and sticker suggestions in chats. Each has its own switch, and kinds of notification you pick, like LIVE or system notices, can stay out of the Inbox. The stories trays at the top of the Inbox and the Following feed can show only stories or only LIVEs, with smaller or larger circles, and the ring around an unseen story can take another color. Also offers search in loaded Activity notifications and TikTok's Main, Requests, Unread and Starred tabs on any account, a way to rebuild message search, room to pin more than 5 chats, the time under each chat message and a way to keep your place in a chat you scrolled up in. Starts off. Turn it on in Hushfeed settings > Inbox.",
       "category": "Inbox",
       "use": true,
       "dependencies": [
@@ -6297,7 +6564,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6311,13 +6578,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6370,6 +6637,42 @@
           "values": null
         },
         {
+          "key": "hide_inbox_thoughts",
+          "title": "Default: hide inbox thoughts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "story_tray_shows",
+          "title": "Default: story tray shows",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "all",
+          "values": null
+        },
+        {
+          "key": "story_circle_size",
+          "title": "Default: story circle size",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "tiktok",
+          "values": null
+        },
+        {
+          "key": "story_ring_color",
+          "title": "Default: story ring color",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "stock",
+          "values": null
+        },
+        {
           "key": "hide_inbox_new_followers",
           "title": "Default: hide inbox new followers",
           "description": null,
@@ -6390,6 +6693,15 @@
         {
           "key": "hide_inbox_archive",
           "title": "Default: hide inbox archive",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_inbox_contacts",
+          "title": "Default: hide inbox contacts",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -6598,7 +6910,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6612,13 +6924,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6647,7 +6959,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6661,13 +6973,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6768,7 +7080,7 @@
     },
     {
       "name": "Hide read receipts",
-      "description": "Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual. Starts off. Turn it on in Hushfeed settings > Inbox.",
+      "description": "Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual. Starts off. Turn it on in Hushfeed settings > Inbox. TikTok can see this one.",
       "category": "Inbox",
       "use": true,
       "dependencies": [
@@ -6777,7 +7089,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6791,13 +7103,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6817,7 +7129,7 @@
     },
     {
       "name": "Hide search suggestions",
-      "description": "Hides the searches TikTok suggests before you type, and can hide the search rewards banner. Your own search history stays. Starts off. Turn it on in Hushfeed settings > App.",
+      "description": "Hides the searches TikTok suggests before you type, and can hide the Popular LIVE list and the search rewards banner. Your own search history stays. Starts off. Turn it on in Hushfeed settings > App.",
       "category": "Search",
       "use": true,
       "dependencies": [
@@ -6826,7 +7138,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6840,13 +7152,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6865,6 +7177,15 @@
         {
           "key": "hide_search_suggestions",
           "title": "Default: hide search suggestions",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_search_popular_live",
+          "title": "Default: hide search popular live",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -6893,7 +7214,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6907,13 +7228,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -6933,7 +7254,7 @@
     },
     {
       "name": "Hide suggested accounts",
-      "description": "Hides TikTok's People you may like suggestions in the Inbox, on profiles, on the Friends tab and in the feed. It uses the same switch as Hide inbox items. Starts off. Turn it on in Hushfeed settings > Inbox.",
+      "description": "Hides TikTok's People you may like suggestions in the Inbox, on profiles, on the Friends tab and in the feed, and the Trending creators grid on an empty Following tab. It uses the same switch as Hide inbox items. Starts off. Turn it on in Hushfeed settings > Inbox.",
       "category": "Inbox",
       "use": true,
       "dependencies": [
@@ -6942,7 +7263,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -6956,13 +7277,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7000,7 +7321,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -7014,13 +7335,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7049,7 +7370,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -7063,13 +7384,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7088,7 +7409,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -7102,13 +7423,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7253,6 +7574,15 @@
         {
           "key": "hide_repost_chip",
           "title": "Default: hide repost chip",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_quick_comment_bar",
+          "title": "Default: hide quick comment bar",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -7415,6 +7745,15 @@
         {
           "key": "glass_refraction",
           "title": "Default: glass refraction",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "glass_edge_light",
+          "title": "Default: glass edge light",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -7758,7 +8097,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -7772,13 +8111,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7807,7 +8146,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -7824,13 +8163,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7880,7 +8219,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -7894,13 +8233,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -7965,7 +8304,7 @@
     },
     {
       "name": "Keep playing in the background",
-      "description": "Keeps the video playing when you leave TikTok or turn the screen off, with a notification to pause it. It can also start the video over when it ends. Handy for music and talks. If you only want it on some videos, a second switch adds TikTok's own row to the long-press menu. Starts off. Turn it on in Hushfeed settings > Playback, then restart TikTok.",
+      "description": "Keeps the video playing when you leave TikTok or turn the screen off, with a notification to pause it. It can also start the video over when it ends. Handy for music and talks. If you only want it on some videos, a second switch adds TikTok's own row to the long-press menu. TikTok Lite gets the main switch and a notification of Hushfeed's own. Starts off. Turn it on in Hushfeed settings > Playback, then restart TikTok.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -7974,7 +8313,10 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
+        ],
+        "com.zhiliaoapp.musically.go": [
+          "47.8.2"
         ]
       },
       "compatibility": [
@@ -7988,13 +8330,34 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
+              }
+            }
+          ]
+        },
+        {
+          "name": "TikTok Lite",
+          "packageName": "com.zhiliaoapp.musically.go",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "d7811ec4166fea6cc720ba66699dc84b584ac9e6986613a76d4e43d8cbe32b27"
+          ],
+          "targets": [
+            {
+              "version": "47.8.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 470802,
+                "ARMEABI_V7A": 470802,
+                "X86": 470802,
+                "X86_64": 470802
               }
             }
           ]
@@ -8041,7 +8404,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8055,13 +8418,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8089,7 +8452,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8103,13 +8466,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8128,7 +8491,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8142,13 +8505,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8186,7 +8549,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8200,13 +8563,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8235,7 +8598,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8249,13 +8612,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8284,7 +8647,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8298,13 +8661,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8333,7 +8696,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8347,13 +8710,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8382,7 +8745,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8396,13 +8759,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8440,7 +8803,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8454,13 +8817,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8801,6 +9164,24 @@
           "values": null
         },
         {
+          "key": "live_window_share",
+          "title": "Default: live window share",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "live_window_share_opens",
+          "title": "Default: live window share opens",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "menu",
+          "values": null
+        },
+        {
           "key": "live_button_size",
           "title": "Default: live button size",
           "description": null,
@@ -8858,7 +9239,7 @@
     },
     {
       "name": "Lift text length limits",
-      "description": "Lets you write longer comments, repost notes and bios than the app normally allows. TikTok can still refuse one that's too long. Starts off. Turn it on in Hushfeed settings > Comments.",
+      "description": "Lets you write longer comments, repost notes and bios than the app normally allows, and put more hashtags in a post's caption than its cap. TikTok can still refuse a text that's too long or a post with too many hashtags. Starts off. Turn it on in Hushfeed settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -8867,7 +9248,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8881,13 +9262,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8916,7 +9297,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8930,13 +9311,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -8973,7 +9354,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -8987,13 +9368,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9012,7 +9393,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9026,13 +9407,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9063,7 +9444,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9077,13 +9458,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9211,7 +9592,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9225,13 +9606,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9270,7 +9651,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9284,13 +9665,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9364,7 +9745,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9378,13 +9759,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9457,7 +9838,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -9474,13 +9855,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9521,7 +9902,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9535,13 +9916,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9606,7 +9987,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9620,13 +10001,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9668,6 +10049,15 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "swipe_in_app_alerts_away",
+          "title": "Default: swipe in app alerts away",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
     },
@@ -9682,7 +10072,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9696,13 +10086,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9731,7 +10121,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9745,13 +10135,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9780,7 +10170,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9794,13 +10184,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9810,6 +10200,24 @@
         {
           "key": "picture_in_picture",
           "title": "Default: picture in picture",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "picture_in_picture_menu",
+          "title": "Default: picture in picture menu",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "live_window_line",
+          "title": "Default: live window line",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -9829,7 +10237,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9843,13 +10251,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9878,7 +10286,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9892,13 +10300,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9927,7 +10335,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -9941,13 +10349,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -9994,7 +10402,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10008,13 +10416,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10121,6 +10529,15 @@
           "values": null
         },
         {
+          "key": "see_through_lock_prompt",
+          "title": "Default: see through lock prompt",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "remembered_speed_v2",
           "title": "Default: remembered speed v2",
           "description": null,
@@ -10142,7 +10559,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10156,13 +10573,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10191,7 +10608,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10205,13 +10622,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10231,7 +10648,7 @@
     },
     {
       "name": "Region spoof",
-      "description": "Makes TikTok's region and time zone match the country you set for SIM spoof. It changes every region check, sign-in included, and its store region switch is experimental, so it isn't picked for you. Starts off. Turn it on in Hushfeed settings > Region.",
+      "description": "Makes TikTok's region and time zone match the country you set for SIM spoof. It changes every region check, sign-in included, and its store region switch is experimental, so it isn't picked for you. Starts off. Turn it on in Hushfeed settings > Region. TikTok can see this one.",
       "category": "Settings",
       "use": false,
       "dependencies": [
@@ -10241,7 +10658,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10255,13 +10672,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10380,7 +10797,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10394,13 +10811,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10473,7 +10890,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10487,13 +10904,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10512,7 +10929,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10526,13 +10943,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10605,7 +11022,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10619,13 +11036,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10643,7 +11060,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10657,13 +11074,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10681,7 +11098,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10695,13 +11112,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10729,7 +11146,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10743,13 +11160,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10768,7 +11185,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10782,13 +11199,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10826,7 +11243,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10840,13 +11257,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10875,7 +11292,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10889,13 +11306,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10914,7 +11331,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10928,13 +11345,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -10972,7 +11389,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -10986,13 +11403,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11020,7 +11437,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -11034,13 +11451,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11050,7 +11467,7 @@
     },
     {
       "name": "SIM spoof",
-      "description": "Makes TikTok see the SIM country and carrier you choose. It may not change your region, since TikTok also goes by your internet connection and account. Starts off. Turn it on in Hushfeed settings > Region.",
+      "description": "Makes TikTok see the SIM country and carrier you choose. It may not change your region, since TikTok also goes by your internet connection and account. Starts off. Turn it on in Hushfeed settings > Region. TikTok can see this one.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -11059,7 +11476,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -11076,13 +11493,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11186,7 +11603,10 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
+        ],
+        "com.zhiliaoapp.musically.go": [
+          "47.8.2"
         ]
       },
       "compatibility": [
@@ -11200,13 +11620,34 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
+              }
+            }
+          ]
+        },
+        {
+          "name": "TikTok Lite",
+          "packageName": "com.zhiliaoapp.musically.go",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "d7811ec4166fea6cc720ba66699dc84b584ac9e6986613a76d4e43d8cbe32b27"
+          ],
+          "targets": [
+            {
+              "version": "47.8.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 470802,
+                "ARMEABI_V7A": 470802,
+                "X86": 470802,
+                "X86_64": 470802
               }
             }
           ]
@@ -11243,8 +11684,57 @@
       ]
     },
     {
+      "name": "Schedule posts",
+      "description": "Shows TikTok's own Schedule option on the post page for accounts TikTok hasn't offered it to, so you can pick a date and time for a post. TikTok's servers still decide whether a scheduled post goes up. Starts off. Turn it on in Hushfeed settings > App.",
+      "category": "Interaction",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.1.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.1.3",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "schedule_posts",
+          "title": "Default: schedule posts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Settings",
-      "description": "Adds the Hushfeed settings page to TikTok, at the top of Settings and privacy. Pressing and holding For You at the top of the feed opens it too. That's where you turn Hushfeed's features on and off, and pick any of TikTok's own Settings and privacy rows to hide. Works as soon as you patch it in, with no switch.",
+      "description": "Adds the Hushfeed settings page to TikTok, at the top of Settings and privacy. Pressing and holding For You at the top of the feed opens it too. In TikTok Lite, it's the first row in the menu at the top of your profile, and pressing and holding the app's icon offers Open Hushfeed settings. That page is where you turn Hushfeed's features on and off, and pick any of TikTok's own Settings and privacy rows to hide. Works as soon as you patch it in, with no switch.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -11252,7 +11742,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -11269,13 +11759,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11417,6 +11907,24 @@
           "values": null
         },
         {
+          "key": "animated_text_comments",
+          "title": "Default: animated text comments",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "animated_text_counts",
+          "title": "Default: animated text counts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "morphe_show_menu_icons",
           "title": "Default: morphe show menu icons",
           "description": null,
@@ -11528,7 +12036,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -11542,13 +12050,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11567,6 +12075,15 @@
         {
           "key": "hide_share_actions",
           "title": "Default: hide share actions",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_share_not_interested",
+          "title": "Default: hide share not interested",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -11657,7 +12174,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -11671,13 +12188,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11706,7 +12223,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -11723,13 +12240,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11782,6 +12299,24 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "region_code_letters",
+          "title": "Default: region code letters",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "two",
+          "values": null
+        },
+        {
+          "key": "region_code_keep_two",
+          "title": "Default: region code keep two",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
           "values": null
         },
         {
@@ -11842,7 +12377,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -11856,13 +12391,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11885,6 +12420,24 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "region_code_letters",
+          "title": "Default: region code letters",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "two",
+          "values": null
+        },
+        {
+          "key": "region_code_keep_two",
+          "title": "Default: region code keep two",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
           "values": null
         },
         {
@@ -11927,7 +12480,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -11941,13 +12494,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -11976,7 +12529,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -11990,13 +12543,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12025,7 +12578,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12039,13 +12592,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12116,6 +12669,15 @@
           "values": null
         },
         {
+          "key": "local_other_profile_button",
+          "title": "Default: local other profile button",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "local_profile_verified_badge",
           "title": "Default: local profile verified badge",
           "description": null,
@@ -12164,7 +12726,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12178,13 +12740,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12266,7 +12828,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12280,13 +12842,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12315,7 +12877,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12329,13 +12891,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12382,7 +12944,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12396,13 +12958,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12431,7 +12993,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12445,13 +13007,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12480,7 +13042,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12494,13 +13056,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12529,7 +13091,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12543,13 +13105,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12578,7 +13140,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12592,13 +13154,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12636,7 +13198,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12650,13 +13212,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12685,7 +13247,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12699,13 +13261,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12734,7 +13296,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12748,13 +13310,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12774,7 +13336,7 @@
     },
     {
       "name": "Stop recording watch history",
-      "description": "Stops TikTok adding the videos you watch to your Watch history. The catch: your views stop counting, and For You learns less about what you like. Starts off. Turn it on in Hushfeed settings > Privacy.",
+      "description": "Stops TikTok adding the videos you watch to your Watch history. The catch: your views stop counting, and For You learns less about what you like. Starts off. Turn it on in Hushfeed settings > Privacy. TikTok can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
@@ -12783,7 +13345,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12797,13 +13359,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12832,7 +13394,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12846,13 +13408,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12881,7 +13443,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12895,13 +13457,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12930,7 +13492,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12944,13 +13506,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -12970,7 +13532,7 @@
     },
     {
       "name": "Story controls",
-      "description": "Lets a story replay when it ends instead of moving on, and keeps a photo story on screen until you tap or swipe. Starts off. Turn it on in Hushfeed settings > Playback.",
+      "description": "Lets a story replay when it ends instead of moving on and keeps a photo story on screen until you tap or swipe. It can also show the like count under the like button on someone else's story. Starts off. Turn it on in Hushfeed settings > Playback.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -12979,7 +13541,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -12993,13 +13555,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13023,6 +13585,15 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "story_like_count",
+          "title": "Default: story like count",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
     },
@@ -13039,7 +13610,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13053,13 +13624,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13198,7 +13769,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13212,13 +13783,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13247,7 +13818,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13261,13 +13832,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13358,7 +13929,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ],
         "com.zhiliaoapp.musically.go": [
           "47.8.2"
@@ -13375,13 +13946,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13421,7 +13992,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13435,13 +14006,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13470,7 +14041,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13484,13 +14055,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13519,7 +14090,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13533,13 +14104,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13558,7 +14129,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13572,13 +14143,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13607,7 +14178,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13621,13 +14192,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]
@@ -13656,7 +14227,7 @@
       ],
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
-          "48.0.4"
+          "48.1.3"
         ]
       },
       "compatibility": [
@@ -13670,13 +14241,13 @@
           ],
           "targets": [
             {
-              "version": "48.0.4",
+              "version": "48.1.3",
               "experimental": false,
               "versionCodes": {
-                "ARM64_V8A": 2024800040,
-                "ARMEABI_V7A": 2024800040,
-                "X86": 2024800040,
-                "X86_64": 2024800040
+                "ARM64_V8A": 2024801030,
+                "ARMEABI_V7A": 2024801030,
+                "X86": 2024801030,
+                "X86_64": 2024801030
               }
             }
           ]

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "Always allow picture-in-picture",
@@ -35,6 +35,77 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Auto-skip intro & credits",
+      "description": "Skips intros, credits and recaps as soon as their skip button would appear, instead of waiting for a tap. Which kinds of markers are skipped can be chosen in the patch options. Episodes without markers are not affected, and the 'Watch from start' prompt is left alone.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "Skip intro",
+          "title": null,
+          "description": "Skip markers of the intro type.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "Skip credits",
+          "title": null,
+          "description": "Skip markers of the credits type.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "Skip recaps",
+          "title": null,
+          "description": "Skip markers of the recap type.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "Skip custom markers",
+          "title": null,
+          "description": "Skip markers of the custom type, whatever the publisher uses them for.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Disable Braze marketing",
@@ -209,6 +280,74 @@
     {
       "name": "Disable video ads",
       "description": "Stops the player from loading client side video ads (Google IMA pre-roll, mid-roll and post-roll), so ad requests are never sent. Ads that the streaming server stitches into the video stream itself cannot be removed by any on-device patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable nerd stats",
+      "description": "Shows the developer section that the app hides in the player settings. It adds a 'Nerd stats' switch that overlays live playback statistics, such as resolution, bitrate, codecs and dropped frames, on the video.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "More playback speeds",
+      "description": "Adds 2x and 3x to the playback speed selector in the player settings, which the app limits to 0.5x, 1x and 1.5x.",
       "default": true,
       "category": null,
       "compatiblePackages": [
