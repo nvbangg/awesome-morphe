@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Always allow picture-in-picture",
@@ -104,6 +104,100 @@
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "Block trackers in the app bundle",
+      "description": "Blocks the analytics and crash reporting services that run inside the app's JavaScript bundle by pointing their endpoints at a domain that never resolves. This covers Amplitude, Sentry and Mixpanel. The app can replace its bundle with one it downloads in the background, which would undo this, so those over-the-air updates are stopped as well by default. With that option off, the block is lost as soon as a new bundle is downloaded.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "Disable over-the-air updates",
+          "title": null,
+          "description": "Stops the app from loading a JavaScript bundle it downloaded itself, so the blocked endpoints stay blocked. The app then only uses the bundle that came with the installed version, so JavaScript side fixes from HIDIVE no longer arrive.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom seek interval",
+      "description": "Sets how far the skip forward and skip backward buttons jump in the player. The app normally takes these intervals from its server configuration and falls back to 30 seconds. This patch pins both buttons to the chosen interval, for video on demand and for live streams, including while casting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "Seek interval",
+          "title": "Seek interval",
+          "description": "How far the skip forward and skip backward buttons jump.",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 30,
+          "values": {
+            "5 seconds": 5,
+            "10 seconds": 10,
+            "15 seconds": 15,
+            "30 seconds": 30,
+            "60 seconds": 60
+          }
         }
       ]
     },
@@ -278,6 +372,40 @@
       "options": []
     },
     {
+      "name": "Disable rate app dialog",
+      "description": "Stops the Google Play review dialog from opening when the app's own 'rate this app' prompt is accepted. The prompt itself is drawn by the app's JavaScript and still appears; accepting it simply does nothing.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable video ads",
       "description": "Stops the player from loading client side video ads (Google IMA pre-roll, mid-roll and post-roll), so ad requests are never sent. Ads that the streaming server stitches into the video stream itself cannot be removed by any on-device patch.",
       "default": true,
@@ -348,6 +476,40 @@
     {
       "name": "More playback speeds",
       "description": "Adds 2x and 3x to the playback speed selector in the player settings, which the app limits to 0.5x, 1x and 1.5x.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.hidive.android",
+          "name": "HIDIVE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#5FE0FC",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove 'Watch from start' prompt",
+      "description": "Removes the 'Watch from start' button that the player shows when an episode is resumed, so playback simply continues from where it was left. The skip buttons for intros, credits and recaps are not affected.",
       "default": true,
       "category": null,
       "compatiblePackages": [
