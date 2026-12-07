@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.35.0",
+  "version": "1.35.1",
   "patches": [
     {
       "name": "AR Effects Slimmer",
@@ -29,58 +29,30 @@
       "options": []
     },
     {
-      "name": "Background Slimmer",
-      "description": "Disables background periodic jobs, home screen widgets, and companion services to reduce resource usage.",
-      "default": false,
+      "name": "Allow LAN Printer Connections",
+      "description": "Allows cleartext HTTP for LAN printers and trusts user certificates.",
+      "default": true,
       "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.twitter.android",
-          "name": "X",
+          "packageName": "com.nokoprint",
+          "name": "NokoPrint - WiFi, Bluetooth, USB",
           "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#000000",
+          "apkFileType": "APKS",
+          "appIconColor": "#0288D1",
           "signatures": null,
           "targets": [
             {
-              "version": "12.46.1-prod.01",
+              "version": "5.30.8",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.twitter.android v12.46.1-prod.01 (APKM) arm64-v8a 480-640dpi versionCode 312461001 (BUNDLE 28 S) from APKMirror"
+              "description": "Download com.nokoprint v5.30.8 (APKS bundle) from APKCube"
             }
           ]
         }
       ],
-      "options": [
-        {
-          "key": "disableWorkManager",
-          "title": "Disable WorkManager and Boot Receivers",
-          "description": "Disables background WorkManager periodic job services and reschedule receivers.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "disableWidgets",
-          "title": "Disable Home Screen Widgets",
-          "description": "Disables news and search widget receivers and Glance remote views service.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "disableCastNfc",
-          "title": "Disable Cast and NFC Companion Services",
-          "description": "Disables Google Cast reconnection service, media router receivers, and NFC profile tag APDU service.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Block Ads",
@@ -267,11 +239,11 @@
           "signatures": null,
           "targets": [
             {
-              "version": "12.46.1-prod.01",
+              "version": "12.48.1-prod.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.twitter.android v12.46.1-prod.01 (APKM) arm64-v8a 480-640dpi versionCode 312461001 (BUNDLE 28 S) from APKMirror"
+              "description": "Download com.twitter.android v12.48.1-prod.01 (APKM) arm64-v8a 480-640dpi versionCode 312481001 (BUNDLE 28 S) from APKMirror"
             }
           ]
         }
@@ -374,7 +346,7 @@
     },
     {
       "name": "Bypass Effects Region Restriction",
-      "description": "Fixes effects, transitions, and templates failing to load (ByteDance Shark WAF block) by spoofing device_platform to 'windows' and using a stable per-install device identifier in effect requests.",
+      "description": "Restores effects, transitions, and templates blocked by the region check.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -425,8 +397,8 @@
       "options": []
     },
     {
-      "name": "Bypass SUBE NFC antenna check",
-      "description": "Bypasses the com.nxp.mifare system feature check in SUBE so the app runs on devices whose ROM does not declare NXP Mifare support.",
+      "name": "Bypass NFC Antenna Check",
+      "description": "Bypasses the NXP Mifare feature check so the app runs without it.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -452,7 +424,7 @@
     },
     {
       "name": "Bypass Signature Check",
-      "description": "Spoofs the official APK signature (SHA-256) for tamper telemetry, drops the server-driven signature blacklist, silences the abnormal-source toast, and disables the Godzilla inject-detect gate so re-signed builds are not blocked.",
+      "description": "Passes CapCut's local signature checks so re-signed builds run.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -472,60 +444,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Bypass Unsafe Package Modal",
-      "description": "Stops the blocking security notice: the unsafe-package fallback opens the template portal instead, and any page that would render that notice is redirected to templates.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.lemon.lvoverseas",
-          "name": "CapCut",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "20.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Cut Firebase Entirely",
-      "description": "Rewrites the Firebase Installations API endpoint (firebaseinstallations.googleapis.com) to 0.0.0.0 in DEX bytecode across all classes, severing background FID registration and installation auth tokens. WARNING: Breaks push notifications (FCM) and cloud messaging.",
-      "default": false,
-      "dependencies": [
-        "Cut Firebase Manifest"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.sube.app",
-          "name": "SUBE",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#00A4E4",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "2.7.27",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.sube.app v2.7.27 (APKM) universal 120-640dpi versionCode 218 from APKMirror"
             }
           ]
         }
@@ -587,260 +505,8 @@
       "options": []
     },
     {
-      "name": "Disable Promo Announcements",
-      "description": "Stops the app from downloading and showing promotional banners.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.vythera.stride",
-          "name": "Stride",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#4CAF50",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.0.19-direct",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable Telemetry",
-      "description": "Disables analytics initialization and background usage check-ins.",
-      "default": true,
-      "dependencies": [
-        "Remove Firebase Tracking (Setup)"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.vythera.stride",
-          "name": "Stride",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#4CAF50",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.0.19-direct",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable Update Check",
-      "description": "Stops the app from checking GitHub for new releases.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.vythera.stride",
-          "name": "Stride",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#4CAF50",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.0.19-direct",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable Prime membership",
-      "description": "Enables app features locked behind the subscription paywall.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "jp.ne.ibis.ibispaintx.app",
-          "name": "IbisPaint X",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#0B649B",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "14.1.6",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download jp.ne.ibis.ibispaintx.app v14.1.6 (APKS bundle) from APKCube"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fix Google Maps",
-      "description": "Restores Google Maps rendering by spoofing the original package signature to Google Play Services.",
-      "default": true,
-      "dependencies": [
-        "Moovit Custom Maps API Key",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.tranzmate",
-          "name": "Moovit",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#1864E4",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "5.206.0.1816",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.tranzmate v5.206.0.1816 (APKM) arm64-v8a 160-640dpi versionCode 1816 (BUNDLE) from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "mapsApiKey",
-          "title": "Google Maps Platform API key",
-          "description": "Personal Google Maps Platform API key. Leave it empty to keep the built-in key, which may produce blank map tiles on re-signed builds.",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": null,
-          "values": null
-        },
-        {
-          "key": "forceGoogleMaps",
-          "title": "Force Google Maps engine",
-          "description": "Always use Google Maps instead of the region default map.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Hide Play Store Promo",
-      "description": "Hides the Play Store migration banner and stops its recurring reminder notification.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.vythera.stride",
-          "name": "Stride",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#4CAF50",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.0.19-direct",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locale Assets Slimmer",
-      "description": "Strips unselected CapCut asset locale bundles (assets/locales/*.json) from the APK. English is always preserved. For res/values-* string tables use the canonical universal Remove Extra Languages patch.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.lemon.lvoverseas",
-          "name": "CapCut",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "20.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "locales",
-          "title": "Locales to keep",
-          "description": "Comma-separated language codes to preserve (e.g. 'en, es, pt, fr, de'). Base fallback and English are always retained.",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "en",
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Native Bloat Slimmer",
-      "description": "Strips non-essential companion native libraries by zeroing bytes in-situ. Always zeroes AppLovin ad crash reporter. WARNING: Stripping speech recognition and synthesis engines (libspeech*.so) disables voice recognition, voiceover captions, and speech-to-text features.",
-      "default": false,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.lemon.lvoverseas",
-          "name": "CapCut",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#000000",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "20.3.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "trimSpeechEngines",
-          "title": "Trim Speech Engines (Breaks Voice Features)",
-          "description": "WARNING: Stripping speech recognition and synthesis engines (libspeechengine.so, libspeechepg.so, libspeechsdk.so) breaks voice effects, text-to-speech, and automatic captions.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": false,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Neutralize Play Billing",
-      "description": "Stubs Google Play Billing client calls and disables billing manifest components for graceful degradation on devices without GMS.",
+      "name": "Disable CapCut Billing",
+      "description": "Makes Play Billing unavailable so CapCut falls back cleanly without Google Play.",
       "default": false,
       "dependencies": [
         "CapCut Play Billing Manifest Purge"
@@ -867,6 +533,218 @@
       "options": []
     },
     {
+      "name": "Disable Firebase Entirely",
+      "description": "Cuts Firebase registration and messaging; breaks push notifications.",
+      "default": false,
+      "dependencies": [
+        "Cut Firebase Manifest"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sube.app",
+          "name": "SUBE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A4E4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.7.27",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.sube.app v2.7.27 (APKM) universal 120-640dpi versionCode 218 from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Other Store Billing",
+      "description": "Disables billing components for app stores you do not use.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nokoprint",
+          "name": "NokoPrint - WiFi, Bluetooth, USB",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0288D1",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.nokoprint v5.30.8 (APKS bundle) from APKCube"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Promo Announcements",
+      "description": "Stops the app from downloading and showing promotional banners.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.vythera.stride",
+          "name": "Stride",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.1-direct",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Telemetry",
+      "description": "Disables analytics initialization and background usage check-ins.",
+      "default": true,
+      "dependencies": [
+        "Remove Firebase Tracking (Setup)"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.vythera.stride",
+          "name": "Stride",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.1-direct",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Update Check",
+      "description": "Stops the app from checking GitHub for new releases.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.vythera.stride",
+          "name": "Stride",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.1-direct",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Features on Non-Xiaomi Phones",
+      "description": "Enables full features on Samsung, Pixel, and other non-Xiaomi phones.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mi.earphone",
+          "name": "Xiaomi Earbuds",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF6700",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.39.0i",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.mi.earphone v1.39.0i (XAPK bundle) from APKCube"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable Prime Membership",
+      "description": "Enables Prime features locked behind the subscription paywall.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.ne.ibis.ibispaintx.app",
+          "name": "IbisPaint X",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0B649B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "14.1.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download jp.ne.ibis.ibispaintx.app v14.1.6 (APKS bundle) from APKCube"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Play Store Promo",
+      "description": "Hides the Play Store migration banner and stops its recurring reminder notification.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.vythera.stride",
+          "name": "Stride",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.1-direct",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Offline License Validator",
       "description": "Lets license activation and background checks succeed offline without contacting the license server.",
       "default": true,
@@ -881,11 +759,11 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.0.19-direct",
+              "version": "1.1.1-direct",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
             }
           ]
         }
@@ -921,56 +799,58 @@
       "options": []
     },
     {
-      "name": "Printer-Compatible Connections",
-      "description": "Keeps HTTP cleartext for LAN printers and driver downloads and trusts user certificates. Less strict than stock; on by default because some printers need it, disable for maximum strictness.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.nokoprint",
-          "name": "NokoPrint - WiFi, Bluetooth, USB",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#0288D1",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "5.30.8",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.nokoprint v5.30.8 (APKS bundle) from APKCube"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Redirect API to v2 Boot",
-      "description": "Loads effects, feeds and templates where default endpoints are blocked by using official alternate endpoints.",
+      "name": "Reduce Background Activity",
+      "description": "Disables background periodic jobs, home screen widgets, and companion services to reduce resource usage.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.lemon.lvoverseas",
-          "name": "CapCut",
+          "packageName": "com.twitter.android",
+          "name": "X",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKM",
           "appIconColor": "#000000",
           "signatures": null,
           "targets": [
             {
-              "version": "20.3.0",
+              "version": "12.48.1-prod.01",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
+              "description": "Download com.twitter.android v12.48.1-prod.01 (APKM) arm64-v8a 480-640dpi versionCode 312481001 (BUNDLE 28 S) from APKMirror"
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "disableWorkManager",
+          "title": "Disable WorkManager and Boot Receivers",
+          "description": "Disables background WorkManager periodic job services and reschedule receivers.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableWidgets",
+          "title": "Disable Home Screen Widgets",
+          "description": "Disables news and search widget receivers and Glance remote views service.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableCastNfc",
+          "title": "Disable Cast and NFC Companion Services",
+          "description": "Disables Google Cast reconnection service, media router receivers, and NFC profile tag APDU service.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove Ads",
@@ -1051,30 +931,40 @@
       "options": []
     },
     {
-      "name": "Remove Extra Stores",
-      "description": "Disables payment components for other app stores you do not use.",
-      "default": true,
+      "name": "Remove Extra Language Assets",
+      "description": "Removes unselected CapCut asset locale bundles; English is always kept.",
+      "default": false,
       "dependencies": [],
       "compatiblePackages": [
         {
-          "packageName": "com.nokoprint",
-          "name": "NokoPrint - WiFi, Bluetooth, USB",
+          "packageName": "com.lemon.lvoverseas",
+          "name": "CapCut",
           "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": "#0288D1",
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
           "signatures": null,
           "targets": [
             {
-              "version": "5.30.8",
+              "version": "20.3.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.nokoprint v5.30.8 (APKS bundle) from APKCube"
+              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "locales",
+          "title": "Locales to keep",
+          "description": "Comma-separated language codes to preserve (e.g. 'en, es, pt, fr, de'). Base fallback and English are always retained.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "en",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove Firebase Tracking (Setup)",
@@ -1091,16 +981,52 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.0.19-direct",
+              "version": "1.1.1-direct",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
             }
           ]
         }
       ],
       "options": []
+    },
+    {
+      "name": "Remove Unused Native Libraries",
+      "description": "Zeroes unused companion native libraries; disabling speech engines breaks voice features.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemon.lvoverseas",
+          "name": "CapCut",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "trimSpeechEngines",
+          "title": "Trim Speech Engines (Breaks Voice Features)",
+          "description": "WARNING: Stripping speech recognition and synthesis engines (libspeechengine.so, libspeechepg.so, libspeechsdk.so) breaks voice effects, text-to-speech, and automatic captions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove Watermark",
@@ -1127,6 +1053,54 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Restore Google Maps",
+      "description": "Restores Google Maps rendering by spoofing the original package signature to Google Play Services.",
+      "default": true,
+      "dependencies": [
+        "Moovit Custom Maps API Key",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.206.0.1816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.206.0.1816 (APKM) arm64-v8a 160-640dpi versionCode 1816 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsApiKey",
+          "title": "Google Maps Platform API key",
+          "description": "Personal Google Maps Platform API key. Leave it empty to keep the built-in key, which may produce blank map tiles on re-signed builds.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "forceGoogleMaps",
+          "title": "Force Google Maps engine",
+          "description": "Always use Google Maps instead of the region default map.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Run on Rooted Devices",
@@ -1254,6 +1228,32 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Download com.mi.earphone v1.39.0i (XAPK bundle) from APKCube"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Unsafe-Package Warning",
+      "description": "Redirects the unsafe-package warning to the template portal instead of blocking the app.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemon.lvoverseas",
+          "name": "CapCut",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
             }
           ]
         }
@@ -1424,7 +1424,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Forces CapCut VIP gates to return true (SubscribeImpl, PayVipImpl, UserVipInfo, UserDetailInfo, VipUserServiceImpl, SubscribeCloudImpl) plus central account status flags (BusinessManager). Cloud-gated assets may still fail.",
+      "description": "Unlocks local VIP gates; cloud-gated assets may still fail.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -1541,11 +1541,11 @@
           "signatures": null,
           "targets": [
             {
-              "version": "1.0.19-direct",
+              "version": "1.1.1-direct",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Download com.vythera.stride v1.0.19-direct (APK) from GitHub Releases"
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
             }
           ]
         }
@@ -1605,32 +1605,6 @@
       "options": []
     },
     {
-      "name": "Unlock for Other Phones",
-      "description": "Enables full features on Samsung, Pixel, and other non-Xiaomi phones.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.mi.earphone",
-          "name": "Xiaomi Earbuds",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FF6700",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.39.0i",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Download com.mi.earphone v1.39.0i (XAPK bundle) from APKCube"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Update Without Account",
       "description": "Lets guests check and install earbud firmware updates.",
       "default": true,
@@ -1657,11 +1631,37 @@
       "options": []
     },
     {
+      "name": "Use Alternate API Endpoints",
+      "description": "Uses official alternate endpoints when the default effects, feed, or template hosts are blocked.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.lemon.lvoverseas",
+          "name": "CapCut",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20.3.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.lemon.lvoverseas v20.3.0 (APK) arm64-v8a nodpi versionCode 20300002 from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Use Places API (New)",
       "description": "Switches search autocomplete from Places API (Legacy) to Places API (New). Legacy Places is not available in new Cloud projects. Requires Places API (New) to be enabled for the API key.",
       "default": true,
       "dependencies": [
-        "Fix Google Maps"
+        "Restore Google Maps"
       ],
       "compatiblePackages": [
         {
