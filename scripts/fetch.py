@@ -208,17 +208,14 @@ def process_repo_branch(
             error_category=category,
         )
 
-    file_prefix = bundle_file_stem(source, repo, branch)
-    bundle_file = BUNDLES_DIR / f"{file_prefix}.json"
-    patches_file = PATCHES_DIR / f"{file_prefix}.json"
-    has_local_bundle = bundle_file.is_file()
+    bundle_file = BUNDLES_DIR / f"{bundle_file_stem(source, repo, branch)}.json"
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
     if not bundle_url:
         return failed("Metadata hash is unavailable", "metadata", True)
     bundle_content = None
     try:
         if get_repository_api(source) in ("github", "gitea"):
-            remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha if has_local_bundle else None)
+            remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha)
         else:
             remote_sha = get_remote_file_hash(bundle_url, source)
     except httpx2.HTTPStatusError as error:
@@ -237,7 +234,7 @@ def process_repo_branch(
             True,
         )
     try:
-        if bundle_content is None and (remote_sha != current_sha or not has_local_bundle):
+        if bundle_content is None and remote_sha != current_sha:
             bundle_content = request(bundle_url).content
     except httpx2.HTTPStatusError as error:
         return failed(
@@ -262,7 +259,7 @@ def process_repo_branch(
     except ValueError:
         return failed("Invalid `download_url`", "bundle", True)
 
-    if current_sha and remote_sha == current_sha and has_local_bundle and patches_file.is_file():
+    if remote_sha == current_sha:
         return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url)
 
     try:

@@ -242,7 +242,7 @@ Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false`
 ```mermaid
 flowchart TD
     Sources["data/discovery.json"] --> Manifest["Check main/dev manifests by URL"]
-    Manifest --> Changed{"Manifest changed or local JSON files missing?"}
+    Manifest --> Changed{"Manifest changed?"}
     Changed -->|Yes| Download["Download .mpp & read bundle name"]
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Readable JSON & version matches manifest?"}

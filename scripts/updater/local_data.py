@@ -155,8 +155,12 @@ def load_branch_data(
 ) -> tuple[dict | None, list[dict] | None, list[dict] | None, str | None]:
     reasons = []
     for file_stem in file_stems:
+        bundle_file = BUNDLES_DIR / f"{file_stem}.json"
+        if not bundle_file.is_file():
+            reasons.append("Missing `patches-bundle.json`")
+            continue
         try:
-            bundle = load_json(BUNDLES_DIR / f"{file_stem}.json")
+            bundle = load_json(bundle_file)
             BUNDLE_MANIFEST.validate_python(bundle)
         except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
             continue

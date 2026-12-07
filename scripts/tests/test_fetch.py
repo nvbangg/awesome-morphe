@@ -391,26 +391,6 @@ class TestBundleFetch:
         assert self.repos_path.read_bytes() == original_content
         self.github_metadata_request.assert_called_once_with(self.url("main", "patches-bundle.json"), "main-old")
 
-    @pytest.mark.parametrize("directory_name", ("bundles", "patches"))
-    def test_missing_json_refetches_even_with_unchanged_hash(self, directory_name) -> None:
-        self.fetch_hash.return_value = "main-old"
-        missing_directory = {"bundles": self.bundles_dir, "patches": self.patches_dir}[directory_name]
-        self.seed_target()
-        save_json(self.bundles_dir / "github~owner~alpha~main.json", self.bundle_data)
-        (missing_directory / "github~owner~alpha~main.json").unlink()
-        self.fetch_request.reset_mock()
-        self.github_metadata_request.reset_mock()
-        bundle_fetch.fetch_all_repos()
-        assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
-        assert self.fetch_request.call_count == (3 if directory_name == "bundles" else 2)
-        self.github_metadata_request.assert_called_once_with(
-            self.url("main", "patches-bundle.json"), None if directory_name == "bundles" else "main-old"
-        )
-        assert load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["main"] == "main-old"
-        self.fetch_request.reset_mock()
-        bundle_fetch.fetch_all_repos()
-        self.fetch_request.assert_called_once_with(self.bundle_data["download_url"], method="HEAD")
-
     def test_null_sha_refetches_despite_existing_local_files(self) -> None:
         self.seed_target()
         result = bundle_fetch.process_repo_branch("github", "owner/alpha", "main", None)

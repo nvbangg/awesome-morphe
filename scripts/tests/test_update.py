@@ -204,7 +204,8 @@ class TestBundleUpdate:
         assert bool(self.run_update()["bundles"]) is accepted
         self.fetch_repo.assert_not_called()
 
-    def test_invalid_canonical_alias_does_not_hide_another_valid_alias(self) -> None:
+    @pytest.mark.parametrize("missing_manifest", (False, True))
+    def test_unusable_canonical_alias_does_not_hide_another_valid_alias(self, missing_manifest) -> None:
         self.add_target()
         repos = load_json(self.repos_path)
         repos["github:1"]["repo"] = "Owner/Renamed"
@@ -212,11 +213,14 @@ class TestBundleUpdate:
         registry = load_json(self.discovery_path)
         registry["repositories"]["https://github.com/owner/renamed"] = {"id": "github:1", "main": "new"}
         save_json(self.discovery_path, registry)
-        save_json(
-            self.bundles_dir / "github~owner~renamed~main.json", {"download_url": "https://example.org/bundle.mpp"}
-        )
+        if not missing_manifest:
+            save_json(
+                self.bundles_dir / "github~owner~renamed~main.json", {"download_url": "https://example.org/bundle.mpp"}
+            )
         save_json(self.patches_dir / "github~owner~renamed~main.json", {"patches": []})
-        catalog = self.run_update()
+        with patch.object(bundle_update, "write_summary") as summary:
+            catalog = self.run_update()
+        assert not summary.call_args.args[0]
         assert len(catalog["bundles"]) == 1
         assert catalog["bundles"][0]["repo"] == "Owner/Renamed"
         assert catalog["bundles"][0]["patches"][0]["name"] == "Patch"
@@ -435,7 +439,11 @@ class TestBundleUpdate:
             bundle_path.write_bytes(metadata)
         else:
             save_json(bundle_path, metadata)
-        assert [bundle["repo"] for bundle in self.run_update()["bundles"]] == ["owner/beta"]
+        with patch.object(bundle_update, "write_summary") as summary:
+            catalog = self.run_update()
+        assert [bundle["repo"] for bundle in catalog["bundles"]] == ["owner/beta"]
+        if metadata is None:
+            assert any("Missing `patches-bundle.json`" in issue for issue in summary.call_args.args[0])
 
     @pytest.mark.parametrize("timestamp", (float("nan"), float("inf")))
     def test_nonfinite_bundle_timestamp_keeps_bundle_with_unknown_update_time(self, timestamp) -> None:
