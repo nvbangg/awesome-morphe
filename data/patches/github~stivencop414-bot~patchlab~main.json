@@ -1,7 +1,42 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.19.0",
+  "version": "0.21.0",
   "patches": [
+    {
+      "name": "AI DJ MediaSession bridge",
+      "description": "Adds a passive, toggleable MediaSession metadata, playback-state, and AudioFocus ducking bridge in PatchLab Music settings to prepare YouTube Music for Stage 2 AI DJ integration. Disabled by default in settings; makes zero network calls.",
+      "default": true,
+      "category": "Interaction",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0034",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.47.53",
+              "versionCodes": {
+                "ARM64_V8A": 94753240,
+                "ARMEABI_V7A": 94753240,
+                "X86_64": 94753240,
+                "X86": 94753240
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "AI assistant panel",
       "description": "Adds an integrated streaming AI Assistant chat panel with note/RAG context selection, explicit data-disclosure banner, editor insertion, and Markdown export.",
@@ -983,7 +1018,7 @@
     },
     {
       "name": "Change package name",
-      "description": "Installs patched YouTube Music side-by-side under a distinct package name, updating manifest permissions, content provider authorities, hardcoded FileProvider authorities, and the Primes lifecycle allowlist so activities close without crashes.",
+      "description": "Installs patched YouTube Music side-by-side under a distinct package name, updating manifest permissions, content provider authorities, hardcoded FileProvider authorities/fallbacks, and the Primes lifecycle allowlist. Signing in requires the \"GmsCore support\" patch and MicroG-RE.",
       "default": true,
       "category": "Misc",
       "compatiblePackages": [
@@ -1538,6 +1573,41 @@
       "options": []
     },
     {
+      "name": "Enable audio/video switch and exclusive audio",
+      "description": "Enables switching between Song (audio) and Music Video without Premium paywalls (including on free accounts where YouTube omits linked video counterparts), unlocks exclusive audio-only playback, and prevents audio-only restriction aborts.",
+      "default": true,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0034",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.47.53",
+              "versionCodes": {
+                "ARM64_V8A": 94753240,
+                "ARMEABI_V7A": 94753240,
+                "X86_64": 94753240,
+                "X86": 94753240
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Encrypted cloud backup",
       "description": "Encrypts vault backup archives using standard JCA AES-256-GCM with PBKDF2-HMAC-SHA256 (310,000 iterations) before export or upload.",
       "default": true,
@@ -1879,6 +1949,41 @@
     },
     {
       "name": "GmsCore support",
+      "description": "Lets YouTube Music use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services so non-root installs work and can sign in with a Google account. Required for standard/Shizuku installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest).",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0034",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.47.53",
+              "versionCodes": {
+                "ARM64_V8A": 94753240,
+                "ARMEABI_V7A": 94753240,
+                "X86_64": 94753240,
+                "X86": 94753240
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GmsCore support",
       "description": "Lets YouTube use MicroG-RE (GmsCore, package `app.revanced.android.gms`) instead of Google Play services, so you can sign in with a Google account. Required for non-root installs; MicroG-RE must be installed (https://github.com/MorpheApp/MicroG-RE/releases/latest). If it cannot be reached on launch, the app says so and opens that page. Works with or without \"Change package name\"; without it, the app keeps the original package name.",
       "default": true,
       "category": "Misc",
@@ -2088,7 +2193,7 @@
     },
     {
       "name": "Hide ads and promotional UI",
-      "description": "Client-side hiding of ad player UI overlays (AdDisclosureBannerView, AdProgressTextView, AdCountdownTextView) and promotional MusicMealbar upsell banners without altering DRM, authentication, or subscription verification.",
+      "description": "Blocks in-stream audio and video ads, ad triggers and break slots, ad overlays, fullscreen promotional interstitials, MusicMealbar upsells, and sponsored Litho components with runtime toggles in PatchLab Music Settings.",
       "default": true,
       "category": "Ads",
       "compatiblePackages": [
@@ -2809,7 +2914,7 @@
     },
     {
       "name": "Optimize network and QUIC",
-      "description": "Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks.",
+      "description": "Removes ad and telemetry domains (googleadservices.com, doubleclick.net, csi.gstatic.com) from Cronet QUIC preconnect hints, disables background NetworkQualityEstimator RTT polling, and adds a PatchLab toggle to disable QUIC on congested or UDP-throttled networks without affecting HTTP/2.",
       "default": true,
       "category": "Network",
       "compatiblePackages": [
@@ -2879,7 +2984,7 @@
     },
     {
       "name": "PatchLab Music settings",
-      "description": "Adds an in-app PatchLab Music settings menu inside YouTube Music Settings to control RAM/cache optimization, startup/battery tuning, privacy, network/QUIC, ad UI hiding, and audio patches.",
+      "description": "Adds an in-app PatchLab Music settings menu inside YouTube Music Settings to control RAM/cache optimization, startup/battery tuning, privacy, network/QUIC, ad UI hiding, audio, and AI DJ bridge.",
       "default": true,
       "category": "Misc",
       "compatiblePackages": [
@@ -3305,6 +3410,41 @@
       "options": []
     },
     {
+      "name": "Remove background playback restrictions",
+      "description": "Enables background audio playback when switching apps or turning off the screen, including for restricted and kids tracks, toggleable from PatchLab Music Settings.",
+      "default": true,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0034",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.47.53",
+              "versionCodes": {
+                "ARM64_V8A": 94753240,
+                "ARMEABI_V7A": 94753240,
+                "X86_64": 94753240,
+                "X86": 94753240
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "S3 storage sync",
       "description": "Adds S3-compatible object storage synchronization with secure Keystore credential storage.",
       "default": true,
@@ -3626,6 +3766,41 @@
                 "ARMEABI_V7A": 1561314026,
                 "X86_64": 1561314026,
                 "X86": 1561314026
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Stability and startup fixes",
+      "description": "Fixes ContentProvider null-map ConcurrentMap.putAll crashes on startup (critical with MicroG-RE) and prevents Litho layout state-update loop crashes.",
+      "default": true,
+      "category": "Misc",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0034",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.47.53",
+              "versionCodes": {
+                "ARM64_V8A": 94753240,
+                "ARMEABI_V7A": 94753240,
+                "X86_64": 94753240,
+                "X86": 94753240
               },
               "isExperimental": false,
               "minSdk": 32,
