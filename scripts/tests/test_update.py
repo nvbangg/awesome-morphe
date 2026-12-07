@@ -123,7 +123,7 @@ class TestBundleUpdate:
         self.save_repos(repos)
         discovery = load_json(self.discovery_path)
         url = str(repositories.build_repo_url(source, repo)).lower()
-        discovery["repositories"].setdefault(url, {"id": repository_id})[branch] = sha
+        discovery["repositories"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
         save_json(self.discovery_path, discovery)
         prefix = repositories.bundle_file_stem(source, repo, branch)
         save_json(
@@ -211,7 +211,10 @@ class TestBundleUpdate:
         repos["github:1"]["repo"] = "Owner/Renamed"
         self.save_repos(repos)
         registry = load_json(self.discovery_path)
-        registry["repositories"]["https://github.com/owner/renamed"] = {"id": "github:1", "main": "new"}
+        registry["repositories"]["https://github.com/owner/renamed"] = {
+            "id": "github:1",
+            "branchHashes": {"main": "new"},
+        }
         save_json(self.discovery_path, registry)
         if not missing_manifest:
             save_json(
@@ -417,7 +420,8 @@ class TestBundleUpdate:
         assert catalog["store"] == {"com.old.app": {"name": "Old app"}}
         assert catalog["compatibilities"] == []
         assert (
-            load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["main"] == "downloaded-sha"
+            load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["branchHashes"]["main"]
+            == "downloaded-sha"
         )
 
     def test_null_sha_prevents_reading_old_valid_patch_list(self) -> None:

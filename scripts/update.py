@@ -39,7 +39,9 @@ def prepare_bundle_sources(
             grouped.setdefault(entry["id"], []).append((url, entry))
     for repo_id, repo_metadata in repos_data.items():
         entries = grouped.get(repo_id, [])
-        if repo_id in disabled_ids or not any(entry.get(branch) for _, entry in entries for branch in DEFAULT_BRANCHES):
+        if repo_id in disabled_ids or not any(
+            entry.get("branchHashes", {}).get(branch) for _, entry in entries for branch in DEFAULT_BRANCHES
+        ):
             continue
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]

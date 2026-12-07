@@ -84,7 +84,7 @@ def run() -> None:
         if any(disabled and url.startswith(f"{owner_url}/") for owner_url, disabled in owner_rules.items()):
             config["enabled"] = False
         previous = registry["repositories"].get(url, {})
-        for field in ("id", "etag", "main", "dev"):
+        for field in ("id", "etag", "branchHashes"):
             if field in previous:
                 config[field] = previous[field]
     save_json(

@@ -125,8 +125,7 @@ class DiscoveredRepository(TypedDict, total=False):
     etag: str
     enabled: bool
     revancedStars: int
-    main: str | None
-    dev: str | None
+    branchHashes: dict[str, str | None]
 
 
 @with_config(strict=True)

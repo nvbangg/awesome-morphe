@@ -317,7 +317,7 @@ def save_branch_files(results: list[BranchFetchResult], registry: DiscoveryState
     if not pending:
         return
     for result in pending:
-        registry["repositories"][result.repo_url].update({result.branch: None})
+        registry["repositories"][result.repo_url].setdefault("branchHashes", {})[result.branch] = None
     save_json(DISCOVERY_JSON_PATH, DISCOVERY.validate_python(registry))
     for result in pending:
         save_json(BUNDLES_DIR / f"{result.target_name}.json", result.bundle_data)
@@ -449,7 +449,7 @@ def refresh_repo_metadata(
             if (
                 entry.get("enabled") is False
                 or repo_id in disabled_ids
-                or not any(entry.get(branch) for branch in DEFAULT_BRANCHES)
+                or not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
             ):
                 continue
             cached = existing.get(repo_id, {})
@@ -472,7 +472,7 @@ def refresh_repo_metadata(
             if details.get("error") or not details.get("id"):
                 warnings.append((url, details.get("error") or "Invalid repository data"))
                 if details.get("is_404") or details.get("is_451"):
-                    entry.update({branch: None for branch in DEFAULT_BRANCHES})
+                    entry.setdefault("branchHashes", {}).update({branch: None for branch in DEFAULT_BRANCHES})
                 continue
             repo_id = details["id"]
             entry["id"] = repo_id
@@ -509,9 +509,9 @@ def apply_branch_results(discovered: dict, results: list[BranchFetchResult]) -> 
     updated_count = 0
     for result in results:
         if result.status_changed:
-            entry = discovered[result.repo_url]
-            updated_count += result.new_sha is not None or entry.get(result.branch) is not None
-            entry[result.branch] = result.new_sha
+            branch_hashes = discovered[result.repo_url].setdefault("branchHashes", {})
+            updated_count += result.new_sha is not None or branch_hashes.get(result.branch) is not None
+            branch_hashes[result.branch] = result.new_sha
     return updated_count
 
 
@@ -525,12 +525,16 @@ def update_bundle_names(
     previous_preferred = {}
     for branch in DEFAULT_BRANCHES:
         for entry in previous_discovered.values():
-            if entry.get("id") and entry.get(branch):
+            if entry.get("id") and entry.get("branchHashes", {}).get(branch):
                 previous_preferred.setdefault(entry["id"], branch)
     grouped: dict[str, list[BranchFetchResult]] = {}
     for result in results:
         repo_id = discovered[result.repo_url].get("id")
-        if repo_id in repos_data and discovered[result.repo_url].get(result.branch) and not result.error_message:
+        if (
+            repo_id in repos_data
+            and discovered[result.repo_url].get("branchHashes", {}).get(result.branch)
+            and not result.error_message
+        ):
             grouped.setdefault(repo_id, []).append(result)
     for repo_id, targets in grouped.items():
         metadata = repos_data[repo_id]
@@ -617,7 +621,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         if source is None or repo is None:
             continue
         for branch in DEFAULT_BRANCHES:
-            tasks.append((source, repo, branch, entry.get(branch)))
+            tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
     print(f"Processing {len(tasks)} branch targets...")
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -638,7 +642,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         for entry in discovered.values()
         if entry.get("id") in repos_data
         and entry["id"] not in disabled_ids
-        and any(entry.get(branch) for branch in DEFAULT_BRANCHES)
+        and any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
     }
     image_errors, updated_images = refresh_bundle_images(repos_data, image_ids, initial_repos)
     updated_count += updated_images
@@ -653,7 +657,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         {
             result.repo_url
             for result in results
-            if discovered[result.repo_url].get(result.branch) and not result.error_message
+            if discovered[result.repo_url].get("branchHashes", {}).get(result.branch) and not result.error_message
         }
     )
     summary_sections = [f"## 📥 Fetch ({successful_repo_count}/{total_repo_count}):"]

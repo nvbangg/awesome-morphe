@@ -222,7 +222,7 @@ def process(
             if url_source is None or url_repo is None:
                 continue
             for branch in DEFAULT_BRANCHES:
-                if entry.get(branch):
+                if entry.get("branchHashes", {}).get(branch):
                     targets[branch].append(bundle_file_stem(url_source, url_repo, branch))
         main_names: dict[str, str] = {}
         dev_names: dict[str, str] = {}
