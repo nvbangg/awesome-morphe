@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0",
+  "version": "1.19.0",
   "patches": [
     {
       "name": "AMOLED Black",
@@ -144,7 +144,7 @@
     },
     {
       "name": "Board colors",
-      "description": "Choose the board's square colours: your own, or one of chess.com's colour themes, on every board of the app. In hyzor's Patches → Board colors.",
+      "description": "Choose the board's square colours: your own, or one of chess.com's colour themes, on every board of the app. Switch it off to use the app's own boards (More → Theme → Board). In hyzor's Patches → Board colors.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1095,7 +1095,7 @@
     },
     {
       "name": "Stockfish analysis",
-      "description": "Stockfish 19 on your phone, offline (arm64-v8a and x86_64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads Stockfish 19 (80 MB per engine) while it runs, so it needs internet.",
+      "description": "Stockfish 19 on your phone, offline (arm64-v8a, armeabi-v7a and x86_64): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads Stockfish 19 (80 MB per engine) while it runs, so it needs internet.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1122,13 +1122,14 @@
         {
           "key": "stockfishEngine",
           "title": "Engine build",
-          "description": "Which native ABIs get an engine. Every ABI follows whichever build of the app is installed; picking one leaves out the other's 80 MB download.",
+          "description": "Which native ABIs get an engine. Every ABI follows whichever build of the app is installed; picking one leaves out the other 80 MB downloads.",
           "required": true,
           "type": "kotlin.String",
           "default": "every",
           "values": {
             "Every native ABI in the app": "every",
-            "arm64-v8a (phones and tablets)": "arm64-v8a",
+            "arm64-v8a (64-bit ARM phones and tablets)": "arm64-v8a",
+            "armeabi-v7a (32-bit ARM phones and tablets)": "armeabi-v7a",
             "x86_64 (emulators, Windows Subsystem for Android)": "x86_64"
           }
         },
