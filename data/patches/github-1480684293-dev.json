@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.44.0",
+  "version": "1.46.0",
   "patches": [
     {
       "name": "1-tap driving profiles",
@@ -3182,7 +3182,7 @@
     },
     {
       "name": "Audio-only mode (Disable Canvas & video)",
-      "description": "Disables video decoder usage for Canvas loops, music video clips, and video podcasts to save battery and mobile data while keeping audio untouched (live toggleable).",
+      "description": "Natively disables Canvas RemoteConfig flags (preventing Canvas video downloads) and blocks video decoder usage for music videos & video podcasts to save battery and mobile data (live toggleable).",
       "default": false,
       "category": "Interface & Themes",
       "compatiblePackages": [
@@ -3469,7 +3469,7 @@
     },
     {
       "name": "Auto-reveal spoiler text",
-      "description": "Automatically reveals hidden spoiler text in posts and replies without requiring a tap. Starts off. Turn it on in Threads X0R settings > Posts.",
+      "description": "Automatically reveals both hidden spoiler text and blurred spoiler photos/videos in feeds, posts, and replies without requiring a tap (leaves your own drafts untouched). Starts off in Threads X0R settings > Posts.",
       "default": true,
       "category": "Posts",
       "compatiblePackages": [
@@ -5409,7 +5409,7 @@
     },
     {
       "name": "Block background-return feed refresh",
-      "description": "Keeps your place in your feed when you leave Threads and come back within ten minutes. Pulling down to refresh still loads new posts. Good if you hate losing the post you were reading. Starts off. Turn it on in HushThreads settings > Feed.",
+      "description": "Keeps your place in your feed when you leave Threads and come back within ten minutes. Pulling down to refresh still loads new posts. Good if you hate losing the post you were reading. Starts off. Turn it on in Threads X0R settings > Feed.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -10117,7 +10117,7 @@
     },
     {
       "name": "Custom app font & UI scale studio",
-      "description": "Switch between 6 built-in font styles or import a custom .ttf/.otf font via SAF (zero storage permissions), plus adjustable UI font scaling 85%–135% (opt-in).",
+      "description": "Hooks Spotify's Typeface.createFromAsset & Resources.getFont loaders plus Activity view trees to apply 6 built-in styles or SAF .ttf/.otf fonts (zero storage permissions) and 85%–135% UI font scale (opt-in).",
       "default": false,
       "category": "Interface & Themes",
       "compatiblePackages": [
@@ -10969,7 +10969,7 @@
     },
     {
       "name": "Custom font",
-      "description": "Shows Threads' text in a font file you pick, a .ttf or .otf. Icons keep their own font. Starts off. Turn it on and pick the file in HushThreads settings > Appearance, then restart Threads.",
+      "description": "Shows Threads' text in a font file you pick, a .ttf or .otf. Icons keep their own font. Starts off. Turn it on and pick the file in Threads X0R settings > Appearance, then restart Threads.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -13531,7 +13531,7 @@
     },
     {
       "name": "Disable HDR brightness boost",
-      "description": "Forces Threads windows to SDR color mode and clamps Android 14+ HDR headroom to 1.0x so bright HDR photos and videos stop blinding your eyes. Starts off in Threads X0R settings > Display.",
+      "description": "Forces Threads windows and media surfaces to SDR by intercepting Window.setColorMode, Window/SurfaceView.setDesiredHdrHeadroom, and SurfaceControl.Transaction HDR APIs (Android 14+) so bright HDR photos and videos stop blinding your eyes. Starts off in Threads X0R settings > Display.",
       "default": true,
       "category": "Display",
       "compatiblePackages": [
@@ -15277,7 +15277,7 @@
     },
     {
       "name": "Disable haptic feedback",
-      "description": "Silences haptic vibration feedback across Compose, Views, and long-press actions in Threads. Starts off in Threads X0R settings > Appearance.",
+      "description": "Silences both View.performHapticFeedback and Vibrator.vibrate pulses across Compose, Views, likes, reactions, and long-press actions in Threads. Starts off in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -15536,7 +15536,7 @@
     },
     {
       "name": "Disable screenshot detection",
-      "description": "Threads isn't told when you take a screenshot. It stops watching your photos for new screenshots. Good if you want to screenshot without Threads noticing. Starts off. Turn it on in HushThreads settings > Privacy.",
+      "description": "Threads isn't told when you take a screenshot. It stops watching your photos for new screenshots. Good if you want to screenshot without Threads noticing. Starts off. Turn it on in Threads X0R settings > Privacy.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -15711,7 +15711,7 @@
     },
     {
       "name": "Disable swipe to Search",
-      "description": "Stops a sideways swipe on your feed from sliding into Search. The Search button still opens Search. Threads only has the swipe on some accounts. Good if you keep landing in Search while you scroll. Starts off. Turn it on in HushThreads settings > Feed.",
+      "description": "Stops a sideways swipe on your feed from sliding into Search. The Search button still opens Search. Threads only has the swipe on some accounts. Good if you keep landing in Search while you scroll. Starts off. Turn it on in Threads X0R settings > Feed.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -15846,7 +15846,7 @@
     },
     {
       "name": "Disable video autoplay",
-      "description": "Videos in your feed wait for a tap instead of playing as you scroll. Good for a calmer feed and less data use. Starts off. Turn it on in HushThreads settings > Feed.",
+      "description": "Videos in your feed wait for a tap instead of playing as you scroll. Good for a calmer feed and less data use. Starts off. Turn it on in Threads X0R settings > Feed.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -18816,7 +18816,7 @@
     },
     {
       "name": "Floating tab bar",
-      "description": "Turns the tab bar at the bottom into a rounded, see-through bar that floats over your feed, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Turns the tab bar at the bottom into a rounded, see-through bar that floats over your feed, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -19228,7 +19228,7 @@
     },
     {
       "name": "Full size profile pictures",
-      "description": "Opens a profile picture full size when you tap it on a profile, so you can zoom in and save it, instead of Threads' small circle. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Opens a profile picture full size when you tap it on a profile, so you can zoom in and save it, instead of Threads' small circle. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -19290,6 +19290,60 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 27,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fullscreen Lyrics Comfort & Track Swipe",
+      "description": "Keeps the screen awake automatically on Fullscreen Lyrics and enables Spotify's native fullscreen lyrics track switching (live toggleable).",
+      "default": true,
+      "category": "Interface & Themes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": "Customize Spotify with Spotify X0R: Shuffle+, Audio Studio DSP, circular Sleep Timer, A-B Loop, Trash Bin, Home scroll restore & pull-to-refresh, Now Playing scroll lock, AMOLED & curated themes, Custom Font Studio, link sanitization, 3rd-party launcher widgets, and Android Auto host support (100% non-root).",
+          "apkFileType": "APK",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.6.2785",
+              "versionCodes": {
+                "ARM64_V8A": 149179431
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "9.2.4.2659",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": {
+                "ARM64_V8A": 148916300
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -19918,6 +19972,60 @@
       "options": []
     },
     {
+      "name": "Hide '+ Create' navbar button",
+      "description": "Hides the bottom navigation '+ Create' button and AI Create entry point via native RemoteConfig flags and preference repository hooks for a cleaner Home/Search/Library navigation bar (opt-in, restart-toggleable).",
+      "default": false,
+      "category": "Interface & Themes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": "Customize Spotify with Spotify X0R: Shuffle+, Audio Studio DSP, circular Sleep Timer, A-B Loop, Trash Bin, Home scroll restore & pull-to-refresh, Now Playing scroll lock, AMOLED & curated themes, Custom Font Studio, link sanitization, 3rd-party launcher widgets, and Android Auto host support (100% non-root).",
+          "apkFileType": "APK",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.6.2785",
+              "versionCodes": {
+                "ARM64_V8A": 149179431
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "9.2.4.2659",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": {
+                "ARM64_V8A": 148916300
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide AI sticker tools",
       "description": "Hides AI-generated sticker tabs and GenAI sticker suggestion rows in the sticker tray. [Toggle in Settings: Restart]",
       "default": true,
@@ -20295,6 +20403,60 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Concerts & Live Events cards",
+      "description": "Declutters concert carousels, event-day banners, and concert share-card nudges via native RemoteConfig flags for a pure music listening UI (opt-in, restart-toggleable).",
+      "default": false,
+      "category": "Interface & Themes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": "Customize Spotify with Spotify X0R: Shuffle+, Audio Studio DSP, circular Sleep Timer, A-B Loop, Trash Bin, Home scroll restore & pull-to-refresh, Now Playing scroll lock, AMOLED & curated themes, Custom Font Studio, link sanitization, 3rd-party launcher widgets, and Android Auto host support (100% non-root).",
+          "apkFileType": "APK",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.6.2785",
+              "versionCodes": {
+                "ARM64_V8A": 149179431
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "9.2.4.2659",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": {
+                "ARM64_V8A": 148916300
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -22175,7 +22337,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Removes sponsored posts from your feed and from under the posts you open before Threads shows them, so they leave no gap. On by default. Turn it off in HushThreads settings > Feed.",
+      "description": "Removes sponsored posts from your feed and from under the posts you open before Threads shows them, so they leave no gap. On by default. Turn it off in Threads X0R settings > Feed.",
       "default": true,
       "category": "Ads",
       "compatiblePackages": [
@@ -23551,7 +23713,7 @@
     },
     {
       "name": "Hide ghost post bubbles",
-      "description": "Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. The pictures and the ghost posts themselves stay. Good for a calmer look. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Takes the ghost post bubbles off profile pictures, on profiles and in the row at the top of your feed. The pictures and the ghost posts themselves stay. Good for a calmer look. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -23757,7 +23919,7 @@
     },
     {
       "name": "Hide interest prompts",
-      "description": "Takes away the \"Interested in this post?\" card under posts, and \"Is this relevant to your search?\" in search. Nothing is answered for you. On by default. Turn it off in HushThreads settings > Feed.",
+      "description": "Takes away the \"Interested in this post?\" card under posts, and \"Is this relevant to your search?\" in search. Nothing is answered for you. On by default. Turn it off in Threads X0R settings > Feed.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -24683,7 +24845,7 @@
     },
     {
       "name": "Hide post buttons",
-      "description": "Takes the like, reply, repost, share and save buttons off posts and replies, each on its own switch. A hidden button's count goes with it. Good if you keep tapping one by mistake. Every button starts out showing. Pick the ones to hide in HushThreads settings > Posts.",
+      "description": "Takes the like, reply, repost, share and save buttons off posts and replies, each on its own switch. A hidden button's count goes with it. Good if you keep tapping one by mistake. Every button starts out showing. Pick the ones to hide in Threads X0R settings > Posts.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -25415,7 +25577,7 @@
     },
     {
       "name": "Hide suggested users",
-      "description": "Removes the cards that suggest accounts to follow, in your feed and on profiles, the Follow suggestions row in Search and the suggested threads under a post you open. Normal posts and reposts stay, and so do a post's replies and the rest of a profile or Search. Good if you only want posts in your feed. On by default. Its three switches are in HushThreads settings > Feed.",
+      "description": "Removes the cards that suggest accounts to follow, in your feed and on profiles, the Follow suggestions row in Search and the suggested threads under a post you open. Normal posts and reposts stay, and so do a post's replies and the rest of a profile or Search. Good if you only want posts in your feed. On by default. Its three switches are in Threads X0R settings > Feed.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -25604,7 +25766,7 @@
     },
     {
       "name": "Hide the Activity badge",
-      "description": "Takes the red dot or number off the Activity (heart) tab, so new replies and likes don't show a badge every time you open Threads. Messages keep theirs. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Takes the red dot or number off the Activity (heart) tab, so new replies and likes don't show a badge every time you open Threads. Messages keep theirs. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -25634,7 +25796,7 @@
     },
     {
       "name": "Hide the Create group button",
-      "description": "Takes the Create group button off the share sheet, so picking two people or more only offers Send separately. You can still start a group from your messages. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Takes the Create group button off the share sheet, so picking two people or more only offers Send separately. You can still start a group from your messages. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -25664,7 +25826,7 @@
     },
     {
       "name": "Hide the Instagram button",
-      "description": "Takes the Instagram button off the top of profiles, yours and other people's. The other buttons stay. Good for a tidier profile. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Takes the Instagram button off the top of profiles, yours and other people's. The other buttons stay. Good for a tidier profile. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -30392,7 +30554,7 @@
     },
     {
       "name": "Max image quality",
-      "description": "Loads photos at the largest size Threads has, instead of one picked for your screen. Photos look sharper but use more data. Starts off. Turn it on in HushThreads settings > Feed.",
+      "description": "Loads photos at the largest size Threads has, instead of one picked for your screen. Photos look sharper but use more data. Starts off. Turn it on in Threads X0R settings > Feed.",
       "default": true,
       "category": "Feed",
       "compatiblePackages": [
@@ -32911,7 +33073,7 @@
     },
     {
       "name": "Open links in browser",
-      "description": "Opens links you tap in your regular browser instead of inside Threads, and skips Threads' link tracking. Threads, Instagram and other Meta pages still open in Threads. On by default. Turn it off in HushThreads settings > Privacy.",
+      "description": "Opens links you tap in your regular browser instead of inside Threads, and skips Threads' link tracking. Threads, Instagram and other Meta pages still open in Threads. On by default. Turn it off in Threads X0R settings > Privacy.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -33093,7 +33255,7 @@
     },
     {
       "name": "Orientation lock & car landscape mode",
-      "description": "Unlocks full landscape rotation on phones and car head units, with live Auto / Portrait / Landscape / Full-Sensor mode selector in Spotify X0R.",
+      "description": "Intercepts programmatic Activity.setRequestedOrientation(int) locks and manifest portrait locks so phones, tablets, and car head units respect Auto / Portrait / Landscape / Full-Sensor mode live.",
       "default": false,
       "category": "Car, Widgets & System",
       "compatiblePackages": [
@@ -33532,7 +33694,7 @@
     },
     {
       "name": "Per-app HTTP proxy",
-      "description": "Configures an app-scoped HTTP/HTTPS proxy (host, port, optional auth) strictly for Threads (honored by Meta's native Tigon stack and JVM ProxySelector). Credentials are never exported or logged. Starts off in Threads X0R settings > Security.",
+      "description": "Configures an app-scoped HTTP/HTTPS or SOCKS5 proxy (host, port, optional auth, and live TCP connection test) strictly for Threads (honored by Meta's native Tigon stack and JVM ProxySelector). Credentials are never exported or logged. Starts off in Threads X0R settings > Security.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -35288,7 +35450,7 @@
     },
     {
       "name": "Pure black dark mode",
-      "description": "Makes Threads' dark mode truly black instead of dark gray behind your feed and posts. It looks deeper and can save battery on OLED screens. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Makes Threads' dark mode truly black instead of dark gray behind your feed and posts. It looks deeper and can save battery on OLED screens. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -37965,7 +38127,7 @@
     },
     {
       "name": "Sanitize sharing links",
-      "description": "Removes tracking tags from links you copy or share from Threads, and turns short share links into the post's own link. The link still opens the same post. On by default. Turn it off in HushThreads settings > Privacy.",
+      "description": "Removes tracking tags from links you copy or share from Threads, and turns short share links into the post's own link. The link still opens the same post. On by default. Turn it off in Threads X0R settings > Privacy.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -38232,7 +38394,7 @@
     },
     {
       "name": "Save photos and videos",
-      "description": "Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Good for keeping posts you like. On by default. Turn it off in HushThreads settings > Downloads.",
+      "description": "Adds Save to a post's menu, below Copy link. It saves the photo or video to your gallery, every page of a carousel too, and on a text post it saves the video that post links or quotes. Good for keeping posts you like. On by default. Turn it off in Threads X0R settings > Downloads.",
       "default": true,
       "category": "Downloads",
       "compatiblePackages": [
@@ -40105,7 +40267,7 @@
     },
     {
       "name": "Show exact post times",
-      "description": "Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format. Good if you want to know exactly when something was posted. Starts off. Turn it on in HushThreads settings > Posts.",
+      "description": "Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format. Good if you want to know exactly when something was posted. Starts off. Turn it on in Threads X0R settings > Posts.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
@@ -41804,7 +41966,7 @@
     },
     {
       "name": "Spoof SIM region",
-      "description": "Threads sees a SIM and network from a country you pick, with one of that country's real carriers, instead of your own. Meta can still go by your connection and your account. Starts off. Turn it on in HushThreads settings > Privacy.",
+      "description": "Threads sees a SIM and network from a country you pick, with one of that country's real carriers, instead of your own. Meta can still go by your connection and your account. Starts off. Turn it on in Threads X0R settings > Privacy.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -43325,7 +43487,7 @@
     },
     {
       "name": "Threads X0R header logo",
-      "description": "Shows the HushThreads logo at the top of your feed instead of the Threads logo. It stays still while the feed refreshes, where Threads' logo spins. Starts off. Turn it on in HushThreads settings > Appearance.",
+      "description": "Shows the HushThreads logo at the top of your feed instead of the Threads logo. It stays still while the feed refreshes, where Threads' logo spins. Starts off. Turn it on in Threads X0R settings > Appearance.",
       "default": true,
       "category": "Interface",
       "compatiblePackages": [
