@@ -25,6 +25,7 @@ PACKAGE_EXAMPLE = "com.example.app"
 
 CONCURRENCY = 16
 BUNDLE_SEARCH_KEYWORD = "morphe"
+BUNDLE_SEARCH_TIMEOUT_SECONDS = 30
 PROJECT_USER_AGENT = "AwesomeMorphe/1.0 (+https://github.com/nvbangg/awesome-morphe)"
 
 UNAVAILABLE_HTTP_CODES = (404, 451)

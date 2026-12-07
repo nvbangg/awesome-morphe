@@ -2,7 +2,7 @@ import urllib.parse
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_KEYWORD
+from common.constants import BUNDLE_SEARCH_KEYWORD, BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import CODEBERG_SEARCH_RESULT
 from common.repositories import build_repo_url, parse_repo_url
@@ -25,7 +25,7 @@ def discover() -> tuple[list[str], str | None]:
     discovered = []
     try:
         while url:
-            response = request(url)
+            response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
             result = CODEBERG_SEARCH_RESULT.validate_python(response.json())
             for repository in result["data"]:
                 source, repo = parse_repo_url(repository["html_url"])

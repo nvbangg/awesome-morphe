@@ -2,7 +2,7 @@ import urllib.parse
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_KEYWORD
+from common.constants import BUNDLE_SEARCH_KEYWORD, BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import GITLAB_SEARCH_PROJECTS
 from common.repositories import build_repo_url, parse_repo_url
@@ -15,6 +15,7 @@ def discover() -> tuple[list[str], str | None]:
     params = {
         "search": BUNDLE_SEARCH_KEYWORD,
         "visibility": "public",
+        "simple": "true",
         "order_by": "id",
         "sort": "asc",
         "pagination": "keyset",
@@ -24,7 +25,7 @@ def discover() -> tuple[list[str], str | None]:
     discovered = []
     try:
         while url:
-            response = request(url)
+            response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
             projects = GITLAB_SEARCH_PROJECTS.validate_python(response.json())
             for project in projects:
                 source, repo = parse_repo_url(project["web_url"])

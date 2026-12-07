@@ -5,6 +5,7 @@ import httpx2
 import pytest
 
 import discover
+from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.files import load_json, save_json
 from discovery import codeberg, gitlab, jman, morphe_archive, official
 
@@ -339,8 +340,12 @@ def test_search_follows_next_on_short_pages(module) -> None:
     ) as request:
         assert module.discover() == (expected, None)
     assert request.call_args_list[1].args == (next_url,)
-    if module is codeberg:
-        assert httpx2.URL(request.call_args_list[0].args[0]).params["private"] == "false"
+    assert all(call.kwargs["timeout"] == BUNDLE_SEARCH_TIMEOUT_SECONDS for call in request.call_args_list)
+    params = httpx2.URL(request.call_args_list[0].args[0]).params
+    if module is gitlab:
+        assert params["simple"] == "true"
+    else:
+        assert params["private"] == "false"
 
 
 @pytest.mark.parametrize("module", (gitlab, codeberg))
