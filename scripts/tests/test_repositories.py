@@ -6,6 +6,14 @@ import pytest
 from common import repositories
 
 
+def test_cache_filename_keeps_url_components_inside_one_file() -> None:
+    stem = repositories.bundle_file_stem("gitlab", "group/../repo\\outside~name", "main")
+    assert "/" not in stem and "\\" not in stem
+    assert repositories.bundle_file_stem("gitlab", "group/repo~name", "main") != repositories.bundle_file_stem(
+        "gitlab", "group/repo/name", "main"
+    )
+
+
 class TestRepositoryMetadata:
     @pytest.fixture(autouse=True)
     def prepare(self, http_error) -> None:
