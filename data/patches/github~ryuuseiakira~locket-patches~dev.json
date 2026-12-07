@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0-dev.2",
+  "version": "1.6.0-dev.4",
   "patches": [
     {
       "name": "AMOLED black & custom backdrop theme",
@@ -991,6 +991,93 @@
           "values": {
             "Formatted text (.txt)": "txt",
             "Structured JSON (.json)": "json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cover screen & Z Flip layout",
+      "description": "Fixes clipped camera controls on Galaxy Z Flip Flex Window, Motorola Razr, and compact square cover screens with live fold/unfold reactivity, Split Studio & Compact Vertical presets, and FloatingNavBar auto-hide/compact modes. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "coverScreenMode",
+          "title": "Cover screen detection mode",
+          "description": "Controls when the cover screen layout activates (Auto triggers on square or short windows; unfold snaps back to stock live).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (Cover / compact screens)": "auto",
+            "Always on": "always",
+            "Off (Stock)": "off"
+          }
+        },
+        {
+          "key": "coverScreenLayout",
+          "title": "Cover screen layout preset",
+          "description": "Split Studio places the 1:1 viewfinder on the left and a vertical thumb rail on the right; Compact Vertical keeps a centered stacked layout.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "split",
+          "values": {
+            "Split Studio (Left viewfinder + right rail)": "split",
+            "Compact Vertical (Centered stack)": "vertical"
+          }
+        },
+        {
+          "key": "coverScreenNavBar",
+          "title": "Cover screen navigation bar",
+          "description": "Hides or shrinks the floating bottom navigation pill on cover screens to reclaim vertical viewfinder space.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "hidden",
+          "values": {
+            "Auto-hide (Swipe to navigate)": "hidden",
+            "Compact pill": "compact",
+            "Stock pill": "stock"
           }
         }
       ]
@@ -4598,7 +4685,7 @@
     },
     {
       "name": "Unlock all caption overlays",
-      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7, plus appends your custom gradient caption presets (⭐ Custom) and an Akira Patches shortcut inside Locket's Captions picker. [Toggle in Settings: Restart]",
+      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7, plus appends live-apply 2-stop & 3-stop custom gradient caption presets (⭐ Custom) and an Akira Patches shortcut inside Locket's Captions picker. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -4646,7 +4733,7 @@
         {
           "key": "customCaptionPresets",
           "title": "Enable custom caption presets",
-          "description": "Appends your custom gradient caption cards (⭐ Custom) inside Locket's in-app caption list alongside live Firebase overlays (manage cards in Tools -> Custom caption presets).",
+          "description": "Appends your custom 2-stop & 3-stop gradient caption cards (⭐ Custom) inside Locket's in-app caption list alongside live Firebase overlays (manage cards live in Tools -> Custom caption presets).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -4655,7 +4742,7 @@
         {
           "key": "customPresets",
           "title": "Custom gradient captions (optional)",
-          "description": "Semicolon-separated custom cards using 'emoji|Text|#fromHex|#toHex' (e.g. '🚀|To the moon|#0F2027|#2C5364;☕|Coffee break'). Leave blank to configure in-app.",
+          "description": "Semicolon-separated custom cards using 'emoji|Text|#fromHex|#toHex[|#midHex|#textColorHex]' (e.g. '🚀|To the moon|#0F2027|#2C5364;☕|Coffee break'). Leave blank to configure live in-app.",
           "required": false,
           "type": "kotlin.String",
           "default": "",
