@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.31.0-dev.1",
+  "version": "1.31.0-dev.2",
   "patches": [
     {
       "name": "8 Ball Pool Disable Ads",
@@ -4824,9 +4824,92 @@
       "options": []
     },
     {
+      "name": "VPhoneOS Fix dex checksum check (code 51)",
+      "description": "Clears the CRC-32 of every classes*.dex record in the anti-tamper table that each libuserkernel library pins. A zero CRC is the vendor's own \"do not check\" marker, so the engine stops rejecting an APK whose dex files were changed by the patcher. This is the remaining half of code 51 once the certificate check is bypassed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.yoyo.snake.rush",
+          "name": "VPhoneOS",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3858F8",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.3.2",
+              "versionCodes": {
+                "ARM64_V8A": 7187,
+                "ARMEABI_V7A": 7187,
+                "X86_64": 7187,
+                "X86": 7187
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.vphoneos.titan",
+          "name": "VPhoneOS (website version)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#3858F8",
+          "signatures": [
+            "62bb93769262e79f40cefb3c1b17a5eba3a7a6ea292676c524d7cf8833e5563a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 6956,
+                "ARMEABI_V7A": 6956,
+                "X86_64": 6956,
+                "X86": 6956
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "5.3.2",
+              "versionCodes": {
+                "ARM64_V8A": 7187,
+                "ARMEABI_V7A": 7187,
+                "X86_64": 7187,
+                "X86": 7187
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "VPhoneOS Force VIP user state for the engine",
       "description": "Marks the account object the app forwards to the native engine (login, VIP purchase, instance start, instance ready) as VIP, so the kernel-side account gate accepts the instance while the account identity stays unchanged.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
