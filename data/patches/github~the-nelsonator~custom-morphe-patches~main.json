@@ -1,7 +1,46 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
+    {
+      "name": "Clone Boost for Reddit",
+      "description": "Changes the package name so Boost can be installed alongside another copy. Unlike the generic \"Clone app\" patch, this also fixes settings links, the launcher icon picker, and Patcheddit's OAuth settings, which all hardcode the original package name. Do not use together with \"Clone app\".",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rubenmayayo.reddit",
+          "name": "Boost for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.14.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Package name to use for the cloned app. Each cloned install must use a unique package name.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.rubenmayayo.reddit.morphe",
+          "values": {
+            "Default": "com.rubenmayayo.reddit.morphe"
+          }
+        }
+      ]
+    },
     {
       "name": "Disable immersive video auto-zoom",
       "description": "Shows portrait videos in the full-screen viewer fitted to the screen instead of automatically zooming in and cropping the edges. Pinch to zoom is unaffected.",

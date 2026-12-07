@@ -1,5 +1,5 @@
 {
-    "version": "1.3.0-dev.76",
+    "version": "1.3.0-dev.79",
     "patches": [
         {
             "name": "Auto-skip",
@@ -31,7 +31,7 @@
                     "title": "Skip promos",
                     "description": "Skips Apple's promos for other titles that play before a show or movie.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -40,7 +40,7 @@
                     "title": "Skip recaps",
                     "description": "Skips the recap of earlier episodes.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -49,7 +49,7 @@
                     "title": "Skip intros",
                     "description": "Skips a show's opening titles.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -126,7 +126,7 @@
                     "title": "Skip intros",
                     "description": "Automatically presses Skip Intro.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -135,7 +135,533 @@
                     "title": "Skip recaps",
                     "description": "Automatically presses Skip Recap.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Auto-skip intro (experimental)",
+            "description": "Automatically presses Skip Intro. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.cbs.app",
+                    "name": "Paramount+",
+                    "description": "The phone app, not the Android TV app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064FF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "17.3.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "17.4.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 420001015,
+                                "ARMEABI_V7A": 420001015,
+                                "X86_64": 420001015,
+                                "X86": 420001015
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "17.5.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 420001043,
+                                "ARMEABI_V7A": 420001043,
+                                "X86_64": 420001043,
+                                "X86": 420001043
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "17.2.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 420000962,
+                                "ARMEABI_V7A": 420000962,
+                                "X86_64": 420000962,
+                                "X86": 420000962
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.cbs.ca",
+                    "name": "Paramount+",
+                    "description": "The international phone app, for accounts outside the US.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064FF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "17.5.0",
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Auto-skip intro and recap (experimental)",
+            "description": "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its own. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.disney.disneyplus",
+                    "name": "Disney+",
+                    "description": "The Disney+ phone app. The Android TV build of the same version crashes on a phone.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#113CCF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.20.0+rc3-2026.11.02",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "26.21.0+rc3-2026.11.17",
+                            "versionCodes": {
+                                "ARM64_V8A": 179487942,
+                                "ARMEABI_V7A": 179487942,
+                                "X86_64": 179487942,
+                                "X86": 179487942
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "26.22.0+rc3-2026.12.02",
+                            "versionCodes": {
+                                "ARM64_V8A": 179625039,
+                                "ARMEABI_V7A": 179625039,
+                                "X86_64": 179625039,
+                                "X86": 179625039
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "26.20.0+rc2-2026.10.28",
+                            "versionCodes": {
+                                "ARM64_V8A": 179321403,
+                                "ARMEABI_V7A": 179321403,
+                                "X86_64": 179321403,
+                                "X86": 179321403
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "skipIntros",
+                    "title": "Skip intros",
+                    "description": "Automatically presses Skip Intro.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "skipRecaps",
+                    "title": "Skip recaps",
+                    "description": "Automatically presses Skip Recap.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Auto-skip intro and recap (experimental)",
+            "description": "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its own. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.wbd.hbomax",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "7.14.0.530",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800025444,
+                                "ARMEABI_V7A": 1800025444,
+                                "X86_64": 1800025444,
+                                "X86": 1800025444
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.wbd.stream",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "skipIntros",
+                    "title": "Skip intros",
+                    "description": "Automatically presses Skip Intro.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "skipRecaps",
+                    "title": "Skip recaps",
+                    "description": "Automatically presses Skip Recap.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Auto-skip intro and recap (experimental)",
+            "description": "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its own. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.peacocktv.peacockandroid",
+                    "name": "Peacock",
+                    "description": "The Peacock phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#000000",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "7.11.11",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071111,
+                                "ARMEABI_V7A": 124071111,
+                                "X86_64": 124071111,
+                                "X86": 124071111
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.11.22",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071122,
+                                "ARMEABI_V7A": 124071122,
+                                "X86_64": 124071122,
+                                "X86": 124071122
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.11.25",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071125,
+                                "ARMEABI_V7A": 124071125,
+                                "X86_64": 124071125,
+                                "X86": 124071125
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.10.30",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "skipIntros",
+                    "title": "Skip intros",
+                    "description": "Automatically presses Skip Intro.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "skipRecaps",
+                    "title": "Skip recaps",
+                    "description": "Automatically presses Skip Recap.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Auto-skip intro and recap (experimental)",
+            "description": "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its own. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.amazon.avod.thirdpartyclient",
+                    "name": "Prime Video",
+                    "description": "The phone app, not the Android TV app.",
+                    "apkFileType": "APK",
+                    "appIconColor": "#1399FF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "3.0.481.1947",
+                            "versionCodes": {
+                                "ARM64_V8A": 481001947,
+                                "ARMEABI_V7A": 481001947,
+                                "X86_64": 481001947,
+                                "X86": 481001947
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.481.2447",
+                            "versionCodes": {
+                                "ARM64_V8A": 481002447,
+                                "ARMEABI_V7A": 481002447,
+                                "X86_64": 481002447,
+                                "X86": 481002447
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.481.2847",
+                            "versionCodes": {
+                                "ARM64_V8A": 481002847,
+                                "ARMEABI_V7A": 481002847,
+                                "X86_64": 481002847,
+                                "X86": 481002847
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.482.1447",
+                            "versionCodes": {
+                                "ARM64_V8A": 482001447,
+                                "ARMEABI_V7A": 482001447,
+                                "X86_64": 482001447,
+                                "X86": 482001447
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.482.2147",
+                            "versionCodes": {
+                                "ARM64_V8A": 482002147,
+                                "ARMEABI_V7A": 482002147,
+                                "X86_64": 482002147,
+                                "X86": 482002147
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.482.2447",
+                            "versionCodes": {
+                                "ARM64_V8A": 482002447,
+                                "ARMEABI_V7A": 482002447,
+                                "X86_64": 482002447,
+                                "X86": 482002447
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.483.1847",
+                            "versionCodes": {
+                                "ARM64_V8A": 483001847,
+                                "ARMEABI_V7A": 483001847,
+                                "X86_64": 483001847,
+                                "X86": 483001847
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.480.847",
+                            "versionCodes": {
+                                "ARM64_V8A": 480000847,
+                                "ARMEABI_V7A": 480000847,
+                                "X86_64": 480000847,
+                                "X86": 480000847
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.480.747",
+                            "versionCodes": {
+                                "ARM64_V8A": 480000747,
+                                "ARMEABI_V7A": 480000747,
+                                "X86_64": 480000747,
+                                "X86": 480000747
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.479.847",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.480.647",
+                            "versionCodes": {
+                                "ARM64_V8A": 480000647,
+                                "ARMEABI_V7A": 480000647,
+                                "X86_64": 480000647,
+                                "X86": 480000647
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.477.1447",
+                            "versionCodes": {
+                                "ARM64_V8A": 477001447,
+                                "ARMEABI_V7A": 477001447,
+                                "X86_64": 477001447,
+                                "X86": 477001447
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "skipIntros",
+                    "title": "Skip intros",
+                    "description": "Automatically presses Skip Intro.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "skipRecaps",
+                    "title": "Skip recaps",
+                    "description": "Automatically presses Skip Recap.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -991,7 +1517,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -1000,7 +1526,7 @@
                     "title": "Session recording",
                     "description": "Stops Quantum Metric, which records what you do in the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -1030,6 +1556,37 @@
                             },
                             "isExperimental": false,
                             "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Block analytics & tracking",
+            "description": "Stops LogRocket session replay, mParticle, AppsFlyer, New Relic, Adobe Analytics, and Firebase Analytics.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.brandingbrand.reactnative.and.bjs",
+                    "name": "BJ's Wholesale Club",
+                    "description": "The BJ's Wholesale Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#D2232A",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "15.15.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1615150002,
+                                "ARMEABI_V7A": 1615150002,
+                                "X86_64": 1615150002,
+                                "X86": 1615150002
+                            },
+                            "isExperimental": true,
+                            "minSdk": 26,
                             "description": null
                         }
                     ]
@@ -1120,7 +1677,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -1129,7 +1686,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Starts the app opted out of the sale and sharing of your data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -1241,7 +1798,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -1250,7 +1807,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Keeps the app opted out of the sale and sharing of your data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -1551,7 +2108,7 @@
                     "title": "Behavioral tracking",
                     "description": "Stops the app from reporting the deals you view and click, which feeds personalized ranking and your viewed-deal history. Does not delete history already saved.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -1854,7 +2411,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -1863,7 +2420,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Starts the app opted out of the sale and sharing of your data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -1935,7 +2492,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -1944,7 +2501,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Starts the app opted out of the sale and sharing of your data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -2427,7 +2984,7 @@
                     "title": "Behavioral tracking",
                     "description": "Stops the app from recording the deals you open, and drops the personalized recommendations built from them. Does not delete history already saved.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -2715,7 +3272,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -2724,7 +3281,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Starts the app opted out of the sale and sharing of your data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -2827,7 +3384,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -2836,7 +3393,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Starts the app opted out of the sale and sharing of your data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -3142,7 +3699,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, attribution, and audience-measurement services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -3151,7 +3708,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Rejects all optional cookies on the NPR web pages inside the app and hides the cookie banner.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -3556,7 +4113,7 @@
                     "title": "Blocking level",
                     "description": "Relaxed keeps the two Pluto TV services that save your place, so Continue Watching keeps working. Aggressive blocks them too, so Pluto TV does not remember where you stopped.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "relaxed",
                     "values": {
                         "Relaxed": "relaxed",
@@ -3876,6 +4433,37 @@
                             },
                             "isExperimental": false,
                             "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Block analytics & tracking",
+            "description": "Stops Quantum Metric session replay, Firebase Analytics, and Meta app events.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rfi.sams.android",
+                    "name": "Sam's Club",
+                    "description": "The Sam's Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0067A0",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.11.50",
+                            "versionCodes": {
+                                "ARM64_V8A": 26115048,
+                                "ARMEABI_V7A": 26115048,
+                                "X86_64": 26115048,
+                                "X86": 26115048
+                            },
+                            "isExperimental": true,
+                            "minSdk": 28,
                             "description": null
                         }
                     ]
@@ -4560,7 +5148,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -4569,7 +5157,7 @@
                     "title": "Location tracking",
                     "description": "Stops Radar, which sends your location to its servers every 30 seconds.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -4578,7 +5166,7 @@
                     "title": "Session recording",
                     "description": "Stops Quantum Metric, which records what you do in T-Life.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -4807,7 +5395,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -4816,7 +5404,7 @@
                     "title": "Session recording",
                     "description": "Stops Quantum Metric, which records what you do in the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -4919,7 +5507,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -4928,7 +5516,7 @@
                     "title": "Session recording",
                     "description": "Stops Quantum Metric, which records what you do in the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -5052,7 +5640,7 @@
                     "title": "Analytics and tracking services",
                     "description": "Stops the app's analytics, ad measurement, and marketing services.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -5061,7 +5649,7 @@
                     "title": "Opt out of data sale & sharing",
                     "description": "Keeps the app opted out of the sale of your data and the use of sensitive data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -5070,7 +5658,7 @@
                     "title": "Location tracking",
                     "description": "Stops the app from giving your location to mParticle, Hightouch, and MoEngage.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -5466,7 +6054,7 @@
                                 "X86": 94600100
                             },
                             "isExperimental": false,
-                            "minSdk": null,
+                            "minSdk": 29,
                             "description": null
                         }
                     ]
@@ -5836,7 +6424,7 @@
                     "title": "Add launcher icon",
                     "description": "Adds a separate \"Hidden Categories\" icon to your app drawer.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -5845,7 +6433,7 @@
                     "title": "Add categories shortcut",
                     "description": "Adds a \"Browse hidden categories\" shortcut to the Netflix icon's long-press menu.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -5854,7 +6442,7 @@
                     "title": "Add Surprise me shortcut",
                     "description": "Adds a \"Surprise me\" shortcut to the Netflix icon's long-press menu that opens a random category.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -5983,7 +6571,7 @@
                     "title": "App name",
                     "description": "The name shown under the app's icon.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "YT TV+",
                     "values": {
                         "YT TV+": "YT TV+",
@@ -6053,7 +6641,7 @@
                     "title": "Skip interval",
                     "description": "How many seconds the skip buttons and double-tap move, from 1 to 600.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "10",
                     "values": {
                         "5 seconds": "5",
@@ -6125,7 +6713,7 @@
                     "title": "Hide Markets",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -6134,7 +6722,7 @@
                     "title": "Hide My News",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -6143,7 +6731,7 @@
                     "title": "Hide Media",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -6196,7 +6784,7 @@
                     "title": "Hide Trending",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -6205,7 +6793,7 @@
                     "title": "Hide Games",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -6214,7 +6802,7 @@
                     "title": "Hide Notifications",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -6223,7 +6811,7 @@
                     "title": "Hide Search",
                     "description": "Removes this tab from the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -6946,6 +7534,37 @@
         },
         {
             "name": "Disable AI",
+            "description": "Turns off the Sparky AI assistant and the AI features on item and search pages.",
+            "default": false,
+            "category": "Interface",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rfi.sams.android",
+                    "name": "Sam's Club",
+                    "description": "The Sam's Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0067A0",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.11.50",
+                            "versionCodes": {
+                                "ARM64_V8A": 26115048,
+                                "ARMEABI_V7A": 26115048,
+                                "X86_64": 26115048,
+                                "X86": 26115048
+                            },
+                            "isExperimental": true,
+                            "minSdk": 28,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Disable AI",
             "description": "Turns off Ask Target, AI mode in search, and Target's other AI shopping tools.",
             "default": false,
             "category": "Interface",
@@ -7613,7 +8232,7 @@
                                 "X86": 94600100
                             },
                             "isExperimental": false,
-                            "minSdk": null,
+                            "minSdk": 29,
                             "description": null
                         }
                     ]
@@ -8053,7 +8672,7 @@
                                 "X86": 94600100
                             },
                             "isExperimental": false,
-                            "minSdk": null,
+                            "minSdk": 29,
                             "description": null
                         }
                     ]
@@ -10177,6 +10796,50 @@
                     ]
                 },
                 {
+                    "packageName": "com.rfi.sams.android",
+                    "name": "Sam's Club",
+                    "description": "The Sam's Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0067A0",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.11.50",
+                            "versionCodes": {
+                                "ARM64_V8A": 26115048,
+                                "ARMEABI_V7A": 26115048,
+                                "X86_64": 26115048,
+                                "X86": 26115048
+                            },
+                            "isExperimental": true,
+                            "minSdk": 28,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.brandingbrand.reactnative.and.bjs",
+                    "name": "BJ's Wholesale Club",
+                    "description": "The BJ's Wholesale Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#D2232A",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "15.15.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1615150002,
+                                "ARMEABI_V7A": 1615150002,
+                                "X86_64": 1615150002,
+                                "X86": 1615150002
+                            },
+                            "isExperimental": true,
+                            "minSdk": 26,
+                            "description": null
+                        }
+                    ]
+                },
+                {
                     "packageName": "com.justwatch.justwatch",
                     "name": "JustWatch",
                     "description": "The JustWatch streaming guide app for phones.",
@@ -11371,7 +12034,7 @@
                     "title": "Stop preview autoplay",
                     "description": "Stops the preview trailers that play by themselves on the browse screen.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -11380,7 +12043,7 @@
                     "title": "Stop next-episode autoplay",
                     "description": "Stops the next episode from starting on its own when one ends.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -12217,7 +12880,7 @@
                     "title": "Aggressive",
                     "description": "Also report every format as fully supported, not just its size and frame rate. Only for a device that under-reports codec support; more likely to break playback.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -12253,7 +12916,7 @@
                     "title": "Highest bitrate",
                     "description": "Keeps each title at its highest bitrate, whatever the measured connection speed.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -12262,7 +12925,7 @@
                     "title": "Ignore data saver",
                     "description": "Plays full quality even when the data saver setting is on, instead of limiting cellular streaming to 432p and Wi-Fi streaming to 576p.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -12341,7 +13004,7 @@
                     "title": "Highest bitrate",
                     "description": "Keeps each title at its highest bitrate, whatever the measured connection speed.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -12350,7 +13013,7 @@
                     "title": "Full HD on phones",
                     "description": "Plays the 1080p edition on a phone with Widevine L1, instead of HD.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -12359,7 +13022,7 @@
                     "title": "4K and HDR",
                     "description": "Plays the 4K edition, in HDR10 or Dolby Vision when the screen supports it. Needs Full HD on phones.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -12605,7 +13268,7 @@
                                 "X86": 94600100
                             },
                             "isExperimental": false,
-                            "minSdk": null,
+                            "minSdk": 29,
                             "description": null
                         }
                     ]
@@ -12679,7 +13342,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps AP News's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -12688,7 +13351,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.apnews",
                     "values": {
                         "Default": "app.mobilestream.apnews"
@@ -12731,7 +13394,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Beta Maniac's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -12740,7 +13403,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.betamaniac",
                     "values": {
                         "Default": "app.mobilestream.betamaniac"
@@ -12783,7 +13446,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Bumble's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -12792,7 +13455,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.bumble",
                     "values": {
                         "Default": "app.mobilestream.bumble"
@@ -12835,7 +13498,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Bumble For Friends's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -12844,7 +13507,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.bumblebff",
                     "values": {
                         "Default": "app.mobilestream.bumblebff"
@@ -12887,7 +13550,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Checkout 51's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -12896,7 +13559,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.checkout51",
                     "values": {
                         "Default": "app.mobilestream.checkout51"
@@ -12987,7 +13650,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps The Daily Wire's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -12996,7 +13659,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.dailywire",
                     "values": {
                         "Default": "app.mobilestream.dailywire"
@@ -13063,7 +13726,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps DrawNames's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13072,7 +13735,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.drawnames",
                     "values": {
                         "Default": "app.mobilestream.drawnames"
@@ -13151,7 +13814,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Flipp's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13160,7 +13823,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.flipp",
                     "values": {
                         "Default": "app.mobilestream.flipp"
@@ -13203,7 +13866,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps FreeDrama's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13212,7 +13875,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.freedrama",
                     "values": {
                         "Default": "app.mobilestream.freedrama"
@@ -13257,7 +13920,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps GoWish's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13266,7 +13929,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.gowish",
                     "values": {
                         "Default": "app.mobilestream.gowish"
@@ -13309,7 +13972,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Hinge's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13318,7 +13981,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.hinge",
                     "values": {
                         "Default": "app.mobilestream.hinge"
@@ -13421,7 +14084,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps JustWatch's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13430,7 +14093,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.justwatch",
                     "values": {
                         "Default": "app.mobilestream.justwatch"
@@ -13497,7 +14160,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Koupon's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13506,7 +14169,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.kouponai",
                     "values": {
                         "Default": "app.mobilestream.kouponai"
@@ -13549,7 +14212,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Medscape's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13558,7 +14221,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.medscape",
                     "values": {
                         "Default": "app.mobilestream.medscape"
@@ -13608,7 +14271,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps MLB's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13617,7 +14280,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.mlb",
                     "values": {
                         "Default": "app.mobilestream.mlb"
@@ -13674,7 +14337,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Moviebase's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13683,7 +14346,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.moviebase",
                     "values": {
                         "Default": "app.mobilestream.moviebase"
@@ -13786,7 +14449,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps NewsBreak's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13795,7 +14458,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.newsbreak",
                     "values": {
                         "Default": "app.mobilestream.newsbreak"
@@ -13838,7 +14501,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps NYT Cooking's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13847,7 +14510,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.nytcooking",
                     "values": {
                         "Default": "app.mobilestream.nytcooking"
@@ -13890,7 +14553,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps NYT Games's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13899,7 +14562,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.nytgames",
                     "values": {
                         "Default": "app.mobilestream.nytgames"
@@ -13966,7 +14629,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Slickdeals's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -13975,7 +14638,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.slickdeals",
                     "values": {
                         "Default": "app.mobilestream.slickdeals"
@@ -14068,7 +14731,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Substack's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -14077,7 +14740,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.substack",
                     "values": {
                         "Default": "app.mobilestream.substack"
@@ -14132,7 +14795,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps The Athletic's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -14141,7 +14804,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.theathletic",
                     "values": {
                         "Default": "app.mobilestream.theathletic"
@@ -14184,7 +14847,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps WebMD's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -14193,7 +14856,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.webmd",
                     "values": {
                         "Default": "app.mobilestream.webmd"
@@ -14260,7 +14923,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Yahoo Finance's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -14269,7 +14932,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.yahoofinance",
                     "values": {
                         "Default": "app.mobilestream.yahoofinance"
@@ -14324,7 +14987,7 @@
                     "title": "Clone app",
                     "description": "Installs the patched app beside the stock app. When off, the patched app keeps Yahoo News's package name, and the stock app has to be uninstalled first.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -14333,7 +14996,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under when Clone app is on.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.mobilestream.yahoonews",
                     "values": {
                         "Default": "app.mobilestream.yahoonews"
@@ -14397,7 +15060,7 @@
                     "title": "Package name",
                     "description": "Package name to install the patched app under.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.morphe.android.youtube.unplugged",
                     "values": {
                         "Default": "app.morphe.android.youtube.unplugged"
@@ -15442,7 +16105,7 @@
                     "title": "Names to hide",
                     "description": "The people, shows, podcasts, or channels to start with, separated by commas, for example: True Crime, Comedy Central. You can change it later in the app. Letter case and accents do not matter, and each name must match whole words.",
                     "required": false,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "",
                     "values": null
                 },
@@ -15451,7 +16114,7 @@
                     "title": "Also hide mentions",
                     "description": "Hides everything that mentions a name, such as an episode of another show that talks about the person. Without it, a person's own channels and shows are hidden, along with the episodes that list them as a host or guest. You can change it later in the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -18071,6 +18734,50 @@
                     ]
                 },
                 {
+                    "packageName": "com.rfi.sams.android",
+                    "name": "Sam's Club",
+                    "description": "The Sam's Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0067A0",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.11.50",
+                            "versionCodes": {
+                                "ARM64_V8A": 26115048,
+                                "ARMEABI_V7A": 26115048,
+                                "X86_64": 26115048,
+                                "X86": 26115048
+                            },
+                            "isExperimental": true,
+                            "minSdk": 28,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.brandingbrand.reactnative.and.bjs",
+                    "name": "BJ's Wholesale Club",
+                    "description": "The BJ's Wholesale Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#D2232A",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "15.15.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1615150002,
+                                "ARMEABI_V7A": 1615150002,
+                                "X86_64": 1615150002,
+                                "X86": 1615150002
+                            },
+                            "isExperimental": true,
+                            "minSdk": 26,
+                            "description": null
+                        }
+                    ]
+                },
+                {
                     "packageName": "com.apple.atve.androidtv.appletv",
                     "name": "Apple TV",
                     "description": "The phone app. The package name says androidtv, but this is the phone build.",
@@ -19034,7 +19741,7 @@
                                 "X86": 94600100
                             },
                             "isExperimental": false,
-                            "minSdk": null,
+                            "minSdk": 29,
                             "description": null
                         }
                     ]
@@ -19112,7 +19819,7 @@
                     "title": "Android ID and advertising ID",
                     "description": "Gives the app a random Android ID and a zeroed advertising ID. The DRM ID is left alone, so playback works.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -19121,7 +19828,7 @@
                     "title": "Carrier",
                     "description": "Hides your mobile carrier, or reports the name set in Carrier name. Carrier deals, such as League Pass with a phone plan, stop working.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -19130,7 +19837,7 @@
                     "title": "Carrier name",
                     "description": "The carrier name the app sees when Carrier is on. Pick one from the list or type any name. Blank hides the carrier.",
                     "required": false,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "",
                     "values": {
                         "Hidden (blank)": "",
@@ -19148,7 +19855,7 @@
                     "title": "Report Wi-Fi connection",
                     "description": "Shows mobile data as Wi-Fi, so Wi-Fi-only downloads and mobile quality limits do not apply. This can use a lot of data.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -19157,7 +19864,7 @@
                     "title": "VPN connection",
                     "description": "Hides an active VPN from the app's checks on the phone. The app's servers can still detect a VPN from your IP address.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -19166,7 +19873,7 @@
                     "title": "Nearby Wi-Fi networks",
                     "description": "Hides nearby Wi-Fi networks and the name of yours. Store detection, smart-home setup, and checkout fraud checks can be affected.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -19175,7 +19882,7 @@
                     "title": "Bluetooth scanning",
                     "description": "Stops scans for Bluetooth devices and beacons, and hides paired devices. In-store maps, kiosk check-in, smart-home setup, and accessory pairing stop working.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -19184,7 +19891,7 @@
                     "title": "Cell tower info",
                     "description": "Hides the cell towers your phone sees, which can place you within a few blocks.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -19193,7 +19900,7 @@
                     "title": "Background location",
                     "description": "Removes the app's access to your location while it is closed or in the background. Store-arrival features and pickup check-in can stop working. RetailMeNot has its own patch for this.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -19800,7 +20507,7 @@
                     "title": "Hide the rating card",
                     "description": "Hides the age rating and content advisories shown when a title starts.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -19809,7 +20516,7 @@
                     "title": "Hide product placement notices",
                     "description": "Hides the notice that a title contains paid product placement.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -19818,7 +20525,7 @@
                     "title": "Hide photosensitivity warnings",
                     "description": "Hides the photosensitivity and high-motion warnings.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -20128,7 +20835,7 @@
                     "title": "Text President Trump",
                     "description": "Hide the \"Text President Trump\" button.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20137,7 +20844,7 @@
                     "title": "Get in Touch",
                     "description": "Hide the \"Get in Touch\" button on the social feeds.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20190,7 +20897,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20199,7 +20906,7 @@
                     "title": "Promotions",
                     "description": "Removes the sign-in tip above the tab bar and the cards between stories that ask you to follow a topic, turn on notifications, or sign up for a newsletter.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20235,7 +20942,7 @@
                     "title": "Rating prompt",
                     "description": "Stops the \"Enjoying Apple TV?\" review prompt.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20271,7 +20978,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20280,7 +20987,7 @@
                     "title": "Surveys",
                     "description": "Stops the Qualtrics surveys and the rating prompt they can lead to.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20321,7 +21028,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20330,7 +21037,7 @@
                     "title": "Pop-ups",
                     "description": "Removes the sign-up sheet, the welcome walkthrough, the notification and Instant Offers prompts, the location notice, marketing messages, and the card that asks you to rate the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20366,7 +21073,7 @@
                     "title": "Rating prompt",
                     "description": "Stops the Google Play rating prompt.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20402,7 +21109,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20411,7 +21118,7 @@
                     "title": "Promo banners",
                     "description": "Removes C-SPAN's program promo banners above the player and on the Watch tab.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20500,7 +21207,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20509,7 +21216,7 @@
                     "title": "Promo banners",
                     "description": "Removes the DailyWire+ \"Now Streaming\" promo card and the docked banner that promote the app's own streaming content.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20562,7 +21269,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20571,7 +21278,7 @@
                     "title": "Pop-ups",
                     "description": "Removes the rating card and the first-launch walkthrough.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20643,7 +21350,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20652,7 +21359,7 @@
                     "title": "Pop-ups",
                     "description": "Removes the review requests, the daily spin-the-wheel pop-up, and the survey after opening a deal.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20661,7 +21368,7 @@
                     "title": "Text-alert prompt",
                     "description": "Removes the card that asks for your phone number to get deal alerts by text.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20670,7 +21377,7 @@
                     "title": "Sign-up marketing screen (experimental)",
                     "description": "Skips the email and text-alert opt-in screen shown right after you create an account. Experimental: it changes the app's startup routing, so check that the app still opens past sign-up before you rely on it.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -20711,7 +21418,7 @@
                     "title": "Update prompt",
                     "description": "Stops the sheet that asks you to update the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20720,7 +21427,7 @@
                     "title": "Marketing pop-ups",
                     "description": "Stops in-app marketing messages, but not push notifications or the paywall.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20773,7 +21480,7 @@
                     "title": "Rating prompt",
                     "description": "Stops the app's rating dialog and the Google Play rating prompt.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20838,7 +21545,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20847,7 +21554,7 @@
                     "title": "Pop-ups",
                     "description": "Removes the app tour, the sign-up-for-points pop-ups, the notification prompt, the surveys, the rating card, and the tips on deal pages.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20895,7 +21602,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20904,7 +21611,7 @@
                     "title": "Surveys and rating prompt",
                     "description": "Stops the Qualtrics surveys and the Play Store rating pop-up.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20945,7 +21652,7 @@
                     "title": "Rating prompt",
                     "description": "Stops the Google Play rating prompt.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20954,7 +21661,7 @@
                     "title": "Marketing pop-ups",
                     "description": "Hides the app's promotional pop-ups. The retailer re-link prompt still shows.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -20990,7 +21697,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -20999,7 +21706,7 @@
                     "title": "Surveys and rating prompt",
                     "description": "Stops the Iterate surveys and the prompt to rate the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21100,7 +21807,7 @@
                     "title": "Rating prompt",
                     "description": "Removes the \"How are we doing?\" pop-up and the Play Store rating request.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21160,7 +21867,7 @@
                     "title": "Rating prompt",
                     "description": "Stops the \"rate this app\" prompt after checkout.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21225,7 +21932,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21234,7 +21941,7 @@
                     "title": "Surveys",
                     "description": "Removes the in-app survey card.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21299,7 +22006,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21308,7 +22015,7 @@
                     "title": "Promotions",
                     "description": "Removes the Subscribe buttons and offers, the Subscription row in Settings, the Breakingviews promo banners, marketing pop-ups, and the newsletter sign-ups and notification prompts in articles and feeds. Hide paywall overlay removes the subscription paywall.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21344,7 +22051,7 @@
                     "title": "Rating prompt",
                     "description": "Stops the Play Store rating request.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21404,7 +22111,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21413,7 +22120,7 @@
                     "title": "Surveys and rating prompt",
                     "description": "Stops Medallia survey invitations and the \"rate the app\" dialog on the home screen.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21492,7 +22199,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21501,7 +22208,7 @@
                     "title": "Pop-ups",
                     "description": "Removes surveys, review and feedback requests, tooltips, nudges, and the holiday splash.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21563,7 +22270,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21572,7 +22279,7 @@
                     "title": "Marketing pop-ups",
                     "description": "Stops in-app marketing pop-ups and the subscribe banner on the home page, but not the paywall.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21613,7 +22320,7 @@
                     "title": "Update prompt",
                     "description": "Stops the bar that asks you to update the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21622,7 +22329,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet after a payment.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21631,7 +22338,7 @@
                     "title": "Donation pop-ups",
                     "description": "Stops the Support Us pop-up on the map and the donation banner on wildfire pages. Memberships and the Donate page are not affected.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21640,7 +22347,7 @@
                     "title": "Support menu",
                     "description": "Removes the Membership and Donate links from the side menu. Members keep the link to their membership.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21700,7 +22407,7 @@
                     "title": "Rating prompt",
                     "description": "Stops Google Play's rate-this-app sheet.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21709,7 +22416,7 @@
                     "title": "Marketing pop-ups",
                     "description": "Stops in-app marketing pop-ups, but not the paywall.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21718,7 +22425,7 @@
                     "title": "Welcome pop-up and tips",
                     "description": "Skips the welcome pop-up and the feature tips that follow it.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21727,7 +22434,7 @@
                     "title": "Subscription offers",
                     "description": "Hides the sale banner at the top of the sections and the Subscribe Now button on the profile.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -21736,7 +22443,7 @@
                     "title": "Cookie consent",
                     "description": "Answers the cookie pop-up with I Do Not Agree.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21801,7 +22508,7 @@
                     "title": "Pop-ups",
                     "description": "Removes the rating and feedback requests, announcements, tours, coach marks, and tooltips. Privacy and consent screens still show.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -21854,7 +22561,7 @@
                     "title": "Pop-ups",
                     "description": "Removes the rating request, the notification prompts, and the feature tooltips.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -24154,6 +24861,50 @@
                     ]
                 },
                 {
+                    "packageName": "com.rfi.sams.android",
+                    "name": "Sam's Club",
+                    "description": "The Sam's Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0067A0",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.11.50",
+                            "versionCodes": {
+                                "ARM64_V8A": 26115048,
+                                "ARMEABI_V7A": 26115048,
+                                "X86_64": 26115048,
+                                "X86": 26115048
+                            },
+                            "isExperimental": true,
+                            "minSdk": 28,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.brandingbrand.reactnative.and.bjs",
+                    "name": "BJ's Wholesale Club",
+                    "description": "The BJ's Wholesale Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#D2232A",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "15.15.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1615150002,
+                                "ARMEABI_V7A": 1615150002,
+                                "X86_64": 1615150002,
+                                "X86": 1615150002
+                            },
+                            "isExperimental": true,
+                            "minSdk": 26,
+                            "description": null
+                        }
+                    ]
+                },
+                {
                     "packageName": "org.consumerreports.ratings",
                     "name": "Consumer Reports",
                     "description": "The Consumer Reports product-reviews and ratings app. A React Native app, so its native code is in a separate part of the bundle: patch the Google Play copy with \"Use installed app\", or the full .apkm, not a single .apk.",
@@ -24828,7 +25579,7 @@
                     "title": "Truth Social",
                     "description": "Hide the Truth Social feed and Truth Social search.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24837,7 +25588,7 @@
                     "title": "X",
                     "description": "Hide the X feed.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24846,7 +25597,7 @@
                     "title": "Instagram",
                     "description": "Hide the Instagram feed.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24855,7 +25606,7 @@
                     "title": "Facebook",
                     "description": "Hide the Facebook feed.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24864,7 +25615,7 @@
                     "title": "LinkedIn",
                     "description": "Hide the LinkedIn feed.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24873,7 +25624,7 @@
                     "title": "TikTok",
                     "description": "Hide the TikTok feed.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24882,7 +25633,7 @@
                     "title": "YouTube",
                     "description": "Hide the YouTube feed. The Live tab's live streams and videos are hidden too, since they come from the same feed.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -24891,7 +25642,7 @@
                     "title": "Wire",
                     "description": "Hide the Wire feed of White House posts and linked articles.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -25234,6 +25985,37 @@
         },
         {
             "name": "Hide sponsored listings",
+            "description": "Removes sponsored products from Sam's Club's search results and category pages, and turns off sponsored carousels, banners, and video.",
+            "default": true,
+            "category": "Ads",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.rfi.sams.android",
+                    "name": "Sam's Club",
+                    "description": "The Sam's Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0067A0",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.11.50",
+                            "versionCodes": {
+                                "ARM64_V8A": 26115048,
+                                "ARMEABI_V7A": 26115048,
+                                "X86_64": 26115048,
+                                "X86": 26115048
+                            },
+                            "isExperimental": true,
+                            "minSdk": 28,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide sponsored listings",
             "description": "Asks Target's search for results without sponsored products.",
             "default": true,
             "category": "Ads",
@@ -25337,6 +26119,37 @@
                             },
                             "isExperimental": false,
                             "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide sponsored products",
+            "description": "Removes the sponsored products and banners from search, category, and product pages, and the partner offers after checkout.",
+            "default": true,
+            "category": "Ads",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.brandingbrand.reactnative.and.bjs",
+                    "name": "BJ's Wholesale Club",
+                    "description": "The BJ's Wholesale Club shopping app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#D2232A",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "15.15.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1615150002,
+                                "ARMEABI_V7A": 1615150002,
+                                "X86_64": 1615150002,
+                                "X86": 1615150002
+                            },
+                            "isExperimental": true,
+                            "minSdk": 26,
                             "description": null
                         }
                     ]
@@ -26006,6 +26819,83 @@
             "options": []
         },
         {
+            "name": "Hide upsells and prompts",
+            "description": "Hides the Zedge Plus pop-ups, button, and card, the rating prompt, and marketing messages. Choose them in the patch options. Does not unlock paid content.",
+            "default": true,
+            "category": "Interface",
+            "compatiblePackages": [
+                {
+                    "packageName": "net.zedge.android",
+                    "name": "Zedge Wallpapers & Ringtones",
+                    "description": "The Zedge wallpapers and ringtones app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#1BC0A4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.46.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 94600100,
+                                "ARMEABI_V7A": 94600100,
+                                "X86_64": 94600100,
+                                "X86": 94600100
+                            },
+                            "isExperimental": false,
+                            "minSdk": 29,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "paywalls",
+                    "title": "Zedge Plus pop-ups",
+                    "description": "The Zedge Plus paywall that opens on its own, such as after onboarding.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "plusButton",
+                    "title": "Zedge Plus button and card",
+                    "description": "The Zedge Plus button next to the credits counter, and the Zedge Plus card in My Zedge.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "rating",
+                    "title": "Rating prompt",
+                    "description": "Zedge's prompt that asks you to rate the app.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "marketing",
+                    "title": "Marketing messages",
+                    "description": "In-app marketing messages and CleverTap marketing notifications.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "promotions",
+                    "title": "Promotions",
+                    "description": "The sweepstakes and influencer promotions.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                }
+            ]
+        },
+        {
             "name": "Hide watched titles",
             "description": "Hides movies you marked as seen and shows you are caught up on from the Watchlist.",
             "default": false,
@@ -26582,7 +27472,7 @@
                     "title": "Library auth URL",
                     "description": "Your library's NYT redeem link, opened when you tap Renew. Blank by default, which keeps the reminder off; type your library's link to turn it on. The State of California's Library link is offered as an example of the format.",
                     "required": false,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "",
                     "values": {
                         "Off (blank)": "",
@@ -26626,7 +27516,7 @@
                     "title": "Library auth URL",
                     "description": "Your library's NYT redeem link, opened when you tap Renew. Blank by default, which keeps the reminder off; type your library's link to turn it on. The State of California's Library link is offered as an example of the format.",
                     "required": false,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "",
                     "values": {
                         "Off (blank)": "",
@@ -26720,7 +27610,7 @@
                     "title": "Library auth URL",
                     "description": "Your library's NYT redeem link, opened when you tap Renew. Blank by default, which keeps the reminder off; type your library's link to turn it on. The State of California's Library link is offered as an example of the format.",
                     "required": false,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "",
                     "values": {
                         "Off (blank)": "",
@@ -26728,6 +27618,85 @@
                     }
                 }
             ]
+        },
+        {
+            "name": "Load local subtitles",
+            "description": "Adds \"Load subtitle file\" to the player's captions menu, to play a title with an SRT or WebVTT file from the phone.",
+            "default": true,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.tubitv",
+                    "name": "Tubi",
+                    "description": "The Tubi app for phones.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#E9181C",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "10.44.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 1063,
+                                "ARMEABI_V7A": 1063,
+                                "X86_64": 1063,
+                                "X86": 1063
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.44.3",
+                            "versionCodes": {
+                                "ARM64_V8A": 1066,
+                                "ARMEABI_V7A": 1066,
+                                "X86_64": 1066,
+                                "X86": 1066
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.46.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1068,
+                                "ARMEABI_V7A": 1068,
+                                "X86_64": 1068,
+                                "X86": 1068
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.46.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 1070,
+                                "ARMEABI_V7A": 1070,
+                                "X86_64": 1070,
+                                "X86": 1070
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.48.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 1072,
+                                "ARMEABI_V7A": 1072,
+                                "X86_64": 1072,
+                                "X86": 1072
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
         },
         {
             "name": "Mask ads",
@@ -26759,7 +27728,7 @@
                     "title": "Show it in your language",
                     "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -26807,7 +27776,7 @@
                     "title": "Masking level",
                     "description": "Relaxed zeroes the advertising ID and keeps your real Android ID, so T-Mobile's sign-in fraud check still recognizes the device. Aggressive also randomizes the Android ID, which hides more but can make T-Mobile require identity verification (an ID upload) to sign in.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "relaxed",
                     "values": {
                         "Relaxed (keeps sign-in working)": "relaxed",
@@ -26858,7 +27827,7 @@
                     "title": "Also mute promos and PSAs",
                     "description": "Also mutes SiriusXM's own channel promos and public service announcements, which SiriusXM does not label as ads. A promo is recognized after the app has seen it once in the channel's schedule, so the first airing of a new one can still play.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -26920,7 +27889,7 @@
                     "title": "Show it in your language",
                     "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -26985,7 +27954,7 @@
                     "title": "Today position",
                     "description": "Where Today goes. Removed takes it out of Home until you patch the app again without this option.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "last",
                     "values": {
                         "Last page": "last",
@@ -27117,7 +28086,7 @@
                     "title": "Hold speed",
                     "description": "The playback speed while you hold your finger on the player.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "2",
                     "values": {
                         "1.25x": "1.25",
@@ -27253,7 +28222,7 @@
                     "title": "Remove Clips tab",
                     "description": "Removes the Clips (short videos) tab from the bottom bar.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -27262,7 +28231,7 @@
                     "title": "Remove Games tab",
                     "description": "Removes the Games tab from the bottom bar.",
                     "required": true,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -27967,6 +28936,157 @@
                                 "X86": 74836
                             },
                             "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Respect rotation lock (experimental)",
+            "description": "Stops the player from flipping upside down when you rotate the phone with auto-rotate off. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.wbd.hbomax",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "7.14.0.530",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800025444,
+                                "ARMEABI_V7A": 1800025444,
+                                "X86_64": 1800025444,
+                                "X86": 1800025444
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.wbd.stream",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Respect rotation lock (experimental)",
+            "description": "Stops the player from flipping upside down when you rotate the phone with auto-rotate off. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.peacocktv.peacockandroid",
+                    "name": "Peacock",
+                    "description": "The Peacock phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#000000",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "7.11.11",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071111,
+                                "ARMEABI_V7A": 124071111,
+                                "X86_64": 124071111,
+                                "X86": 124071111
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.11.22",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071122,
+                                "ARMEABI_V7A": 124071122,
+                                "X86_64": 124071122,
+                                "X86": 124071122
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.11.25",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071125,
+                                "ARMEABI_V7A": 124071125,
+                                "X86_64": 124071125,
+                                "X86": 124071125
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.10.30",
+                            "versionCodes": null,
+                            "isExperimental": false,
                             "minSdk": null,
                             "description": null
                         }
@@ -29275,7 +30395,7 @@
                     "title": "Proxy",
                     "description": "The proxy address, as socks5://host:port or http://host:port. A SOCKS5 proxy that needs a login is written socks5://user:password@host:port; the login is stored in the patched app.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "socks5://127.0.0.1:9050",
                     "values": {
                         "Orbot (Tor), SOCKS": "socks5://127.0.0.1:9050",
@@ -29409,7 +30529,7 @@
                     "title": "Playback speed",
                     "description": "The speed videos play at.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "1.5",
                     "values": {
                         "0.5x": "0.5",
@@ -29632,7 +30752,7 @@
                     "title": "Time format",
                     "description": "Shows times in 12-hour or 24-hour format, or as the device is set.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "device",
                     "values": {
                         "Device setting": "device",
@@ -29732,7 +30852,7 @@
                     "title": "Follow",
                     "description": "Follow buttons on stories and publishers, and a Following feed among the top tabs.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -29741,7 +30861,7 @@
                     "title": "Local tab",
                     "description": "The Local news tab. It shows only after you allow the app to use your location.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -29750,7 +30870,7 @@
                     "title": "Video tab",
                     "description": "A Video tab in the bottom bar.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -29759,7 +30879,7 @@
                     "title": "Continuous picture-in-picture",
                     "description": "A video in picture-in-picture keeps playing while you move around the app.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -29768,11 +30888,399 @@
                     "title": "Listen to articles",
                     "description": "Reads articles aloud with an AI voice. Cannot be used with Disable AI.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
             ]
+        },
+        {
+            "name": "Skip Are you still watching (experimental)",
+            "description": "Stops Disney+ from pausing to ask whether you are still watching. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.disney.disneyplus",
+                    "name": "Disney+",
+                    "description": "The Disney+ phone app. The Android TV build of the same version crashes on a phone.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#113CCF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.20.0+rc3-2026.11.02",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "26.21.0+rc3-2026.11.17",
+                            "versionCodes": {
+                                "ARM64_V8A": 179487942,
+                                "ARMEABI_V7A": 179487942,
+                                "X86_64": 179487942,
+                                "X86": 179487942
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "26.22.0+rc3-2026.12.02",
+                            "versionCodes": {
+                                "ARM64_V8A": 179625039,
+                                "ARMEABI_V7A": 179625039,
+                                "X86_64": 179625039,
+                                "X86": 179625039
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "26.20.0+rc2-2026.10.28",
+                            "versionCodes": {
+                                "ARM64_V8A": 179321403,
+                                "ARMEABI_V7A": 179321403,
+                                "X86_64": 179321403,
+                                "X86": 179321403
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Skip Are you still watching (experimental)",
+            "description": "Stops HBO Max from pausing to ask whether you are still watching. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.wbd.hbomax",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "7.14.0.530",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800025444,
+                                "ARMEABI_V7A": 1800025444,
+                                "X86_64": 1800025444,
+                                "X86": 1800025444
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.wbd.stream",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Skip Are you still watching (experimental)",
+            "description": "Stops Paramount+ from asking whether you are still watching. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.cbs.app",
+                    "name": "Paramount+",
+                    "description": "The phone app, not the Android TV app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064FF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "17.3.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "17.4.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 420001015,
+                                "ARMEABI_V7A": 420001015,
+                                "X86_64": 420001015,
+                                "X86": 420001015
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "17.5.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 420001043,
+                                "ARMEABI_V7A": 420001043,
+                                "X86_64": 420001043,
+                                "X86": 420001043
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "17.2.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 420000962,
+                                "ARMEABI_V7A": 420000962,
+                                "X86_64": 420000962,
+                                "X86": 420000962
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.cbs.ca",
+                    "name": "Paramount+",
+                    "description": "The international phone app, for accounts outside the US.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#0064FF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "17.5.0",
+                            "versionCodes": null,
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Skip Are you still watching (experimental)",
+            "description": "Stops Prime Video from pausing autoplay to ask whether you are still watching. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.amazon.avod.thirdpartyclient",
+                    "name": "Prime Video",
+                    "description": "The phone app, not the Android TV app.",
+                    "apkFileType": "APK",
+                    "appIconColor": "#1399FF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "3.0.481.1947",
+                            "versionCodes": {
+                                "ARM64_V8A": 481001947,
+                                "ARMEABI_V7A": 481001947,
+                                "X86_64": 481001947,
+                                "X86": 481001947
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.481.2447",
+                            "versionCodes": {
+                                "ARM64_V8A": 481002447,
+                                "ARMEABI_V7A": 481002447,
+                                "X86_64": 481002447,
+                                "X86": 481002447
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.481.2847",
+                            "versionCodes": {
+                                "ARM64_V8A": 481002847,
+                                "ARMEABI_V7A": 481002847,
+                                "X86_64": 481002847,
+                                "X86": 481002847
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.482.1447",
+                            "versionCodes": {
+                                "ARM64_V8A": 482001447,
+                                "ARMEABI_V7A": 482001447,
+                                "X86_64": 482001447,
+                                "X86": 482001447
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.482.2147",
+                            "versionCodes": {
+                                "ARM64_V8A": 482002147,
+                                "ARMEABI_V7A": 482002147,
+                                "X86_64": 482002147,
+                                "X86": 482002147
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.482.2447",
+                            "versionCodes": {
+                                "ARM64_V8A": 482002447,
+                                "ARMEABI_V7A": 482002447,
+                                "X86_64": 482002447,
+                                "X86": 482002447
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.483.1847",
+                            "versionCodes": {
+                                "ARM64_V8A": 483001847,
+                                "ARMEABI_V7A": 483001847,
+                                "X86_64": 483001847,
+                                "X86": 483001847
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.480.847",
+                            "versionCodes": {
+                                "ARM64_V8A": 480000847,
+                                "ARMEABI_V7A": 480000847,
+                                "X86_64": 480000847,
+                                "X86": 480000847
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.480.747",
+                            "versionCodes": {
+                                "ARM64_V8A": 480000747,
+                                "ARMEABI_V7A": 480000747,
+                                "X86_64": 480000747,
+                                "X86": 480000747
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.479.847",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.480.647",
+                            "versionCodes": {
+                                "ARM64_V8A": 480000647,
+                                "ARMEABI_V7A": 480000647,
+                                "X86_64": 480000647,
+                                "X86": 480000647
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "3.0.477.1447",
+                            "versionCodes": {
+                                "ARM64_V8A": 477001447,
+                                "ARMEABI_V7A": 477001447,
+                                "X86_64": 477001447,
+                                "X86": 477001447
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
         },
         {
             "name": "Skip ad personalization",
@@ -29890,7 +31398,7 @@
                     "title": "Mask live ad breaks",
                     "description": "Covers live ad breaks with a \"We'll be right back!\" screen and mutes them.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -29899,7 +31407,7 @@
                     "title": "Show it in your language",
                     "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -30268,7 +31776,7 @@
                     "title": "Mask in-video ads",
                     "description": "Covers the ads stitched into on-demand clips with a \"We'll be right back!\" screen and mutes them. These ads are inserted on CNN's servers, so they cannot be removed.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 }
@@ -30934,7 +32442,7 @@
                     "title": "Skip pre-roll promo",
                     "description": "Skips the MGM+ promo that plays before a title. Experimental.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -30982,7 +32490,7 @@
                     "title": "Mask live ad breaks",
                     "description": "Covers live gambling-ad breaks with a notice. Experimental.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -30991,7 +32499,7 @@
                     "title": "Show it in your language",
                     "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -31692,7 +33200,7 @@
                     "title": "Mask live ad breaks",
                     "description": "Covers live ad breaks with a \"We'll be right back!\" screen and mutes them.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
                     "values": null
                 },
@@ -31701,7 +33209,7 @@
                     "title": "Show it in your language",
                     "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -32391,7 +33899,7 @@
                     "title": "Mask live ad breaks",
                     "description": "Covers and mutes the ad breaks on live channels until the show returns. Experimental.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -32400,7 +33908,7 @@
                     "title": "Show it in your language",
                     "description": "Experimental. Shows the ad break cover in your device's language when it is Arabic, Chinese, French, German, Greek, Italian, Korean, Portuguese, Russian, Spanish, Tagalog, or Vietnamese. Other languages show English. The translations come from a translation service, so some may read awkwardly. Please submit corrections or rewrites through GitHub issues.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -32579,7 +34087,7 @@
                                 "X86": 94600100
                             },
                             "isExperimental": false,
-                            "minSdk": null,
+                            "minSdk": 29,
                             "description": null
                         }
                     ]
@@ -33554,7 +35062,7 @@
                     "title": "Starting quality",
                     "description": "The resolution recordings and on-demand videos start at. Choose 2160p only with the 4K Plus add-on: without it, videos start low as if the patch were off.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "1080",
                     "values": {
                         "2160p (4K)": "2160",
@@ -34218,7 +35726,7 @@
                     "title": "County limit",
                     "description": "Removes the 4-county limit on notifications. The server may still reject extra counties.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -34227,7 +35735,7 @@
                     "title": "Coordinate blur",
                     "description": "Shows exact incident coordinates instead of blurring them.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -34236,7 +35744,7 @@
                     "title": "Membership features",
                     "description": "Unlocks the buttons for member layers and tools. The data behind them may still be server-gated.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -34478,7 +35986,7 @@
                     "title": "Resolution",
                     "description": "The resolution to play. When a title does not have it, the closest lower one plays.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "2160",
                     "values": {
                         "480p": "480",
