@@ -1,10 +1,58 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Allow install on Samsung phones",
       "description": "Removes duplicate permission declarations that block installing the patched app on Samsung phones (INSTALL_FAILED_DUPLICATE_PERMISSION). Enable this only if the install fails on a Samsung device; it is unnecessary on non-Samsung phones.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.samsung.android.oneconnect",
+          "name": "SmartThings",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1C8CF5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.8.55.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.8.54.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.8.52.23",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Unconfirmed build — not verified to work. Try it and please report back."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Samsung telemetry (experimental)",
+      "description": "EXPERIMENTAL — opt-in. Stops the app's Samsung analytics and diagnostic telemetry from leaving the device: null-routes the Samsung Analytics (di.atlas.samsung.com) collector and no-ops the DiagMonAgent diagnostic writer. Events are no longer uploaded. Off by default; network-level blocking is more thorough. Please report whether the app still works.",
       "default": false,
       "category": null,
       "compatiblePackages": [

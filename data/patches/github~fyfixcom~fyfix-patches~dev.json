@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.31.0-dev.2",
+  "version": "1.31.0-dev.3",
   "patches": [
     {
       "name": "8 Ball Pool Disable Ads",
@@ -4825,7 +4825,7 @@
     },
     {
       "name": "VPhoneOS Fix dex checksum check (code 51)",
-      "description": "Clears the CRC-32 of every classes*.dex record in the anti-tamper table that each libuserkernel library pins. A zero CRC is the vendor's own \"do not check\" marker, so the engine stops rejecting an APK whose dex files were changed by the patcher. This is the remaining half of code 51 once the certificate check is bypassed.",
+      "description": "Zeros both the size and the CRC-32 of every classes*.dex record in the anti-tamper table each libuserkernel library pins, leaving the entry name intact. The patched APK is re-signed and its dex files are re-compiled, so none of those pinned numbers can still match; neutralising them removes the table as a reason for the engine to abort with code 51 (ENGINE_ERROR_VERIFY_FAIL).",
       "default": true,
       "category": null,
       "compatiblePackages": [

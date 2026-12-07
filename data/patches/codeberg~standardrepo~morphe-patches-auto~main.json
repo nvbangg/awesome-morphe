@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.529.0",
+  "version": "0.530.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1267,6 +1267,37 @@
       "options": []
     },
     {
+      "name": "RePairip license bypass",
+      "description": "No-ops LicenseClient.checkLicense and makes SignatureCheck.verifySignatureMatches accept the repacked certificate.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove Ads",
       "description": "Auto-generated: unlocks Air Horn Premium (ads off, purchase owned).",
       "default": true,
@@ -1453,8 +1484,132 @@
       "options": []
     },
     {
+      "name": "Restore application init",
+      "description": "Rebuilds FlitsmeisterApplication.onCreate startup that PairIP virtualisation left empty: Hilt configuration manager, Parse SDK, default Firebase app and Rive native runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Firebase init",
+      "description": "Skips FirebaseInitProvider.onCreate, whose virtualised BouncyCastle bootstrap throws when the PairIP VM is inert.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip androidx startup initialisers",
+      "description": "Skips androidx.startup.InitializationProvider.onCreate so virtualised library initialisers (Firebase, WorkManager) cannot abort process start.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip event validation race",
       "description": "Bypasses Insider AnalyticsEvent regex validation so events created before configure() do not crash.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Stub Crashlytics reporter",
+      "description": "Makes pf8.a() build an empty crash reporter instead of throwing when FirebaseApp is missing; b/c/d/e logging calls become no-ops.",
       "default": true,
       "category": null,
       "compatiblePackages": [

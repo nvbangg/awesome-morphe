@@ -1,37 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Allow patched app to start",
       "description": "Prevents Zalo from crashing on startup after patching (arm64 only).",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "26.11.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Block ads & tracking",
-      "description": "Removes ads from chats and feed, and stops analytics and crash reporting.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -91,8 +64,42 @@
       "options": []
     },
     {
+      "name": "Custom call ringtone",
+      "description": "Replaces Zalo's default incoming call ringtone with your system ringtone or the sound chosen in Android Settings > Apps > Zalo > Notifications > Calls (set to None to mute).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix notification sound reset",
-      "description": "Fixes an inverted sound check in Zalo that resets notification channel sound to None.",
+      "description": "Fixes Zalo resetting message notification sounds to None. Change the sound in Android Settings > Apps > Zalo > Notifications > Messages, or set to None to mute.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -245,6 +252,33 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads & tracking",
+      "description": "Removes ads from chats and feed, and completely stops background tracking, usage logging, and crash reports.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }

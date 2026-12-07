@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0-dev.4",
+  "version": "1.6.0-dev.7",
   "patches": [
     {
       "name": "AMOLED black & custom backdrop theme",
@@ -1718,7 +1718,7 @@
     },
     {
       "name": "Fix Weather & Location overlays",
-      "description": "Restores live Weather (MET Norway / wttr.in / Open-Meteo failover) and Location search (OpenStreetMap Photon / Nominatim) overlays broken by App Check on re-signed APKs. [Toggle in Settings: Live]",
+      "description": "Restores live Weather (Open-Meteo / MET Norway / wttr.in failover with instant cache) and Location search (OpenStreetMap Photon / Nominatim) overlays broken by App Check on re-signed APKs. [Toggle in Settings: Live]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -2973,7 +2973,7 @@
     },
     {
       "name": "Minimalist home-screen widget",
-      "description": "Turns Locket's home-screen widget into a clean minimalist photo frame by selectively hiding caption overlays, sender avatar, unread/streak badges, or decorative frames live. [Toggle in Settings: Live, default OFF]",
+      "description": "Turns Locket's home-screen widget into a clean minimalist photo frame (hide captions, avatar, badges, or frame) and adds 1-tap Widget Privacy Blur + a Quick Settings 'Locket Blur' tile. [Toggle in Settings: Live, default OFF]",
       "default": true,
       "category": "Widgets & System",
       "compatiblePackages": [
@@ -3053,6 +3053,28 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "privacyBlur",
+          "title": "Enable Widget Privacy Blur",
+          "description": "Blurs the live home-screen widget photo and hides captions/avatar (also toggleable via Quick Settings 'Locket Blur' tile).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "privacyBlurStrength",
+          "title": "Widget Privacy Blur strength (%)",
+          "description": "Frost intensity applied to the home-screen widget photo when Privacy Blur is active (20-100%).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 75,
+          "values": {
+            "Soft (40%)": 40,
+            "Strong (75% - Default)": 75,
+            "Maximum Frost (100%)": 100
+          }
         }
       ]
     },
@@ -3386,7 +3408,7 @@
     },
     {
       "name": "Now Playing Music spoofer",
-      "description": "Spoofs Locket's native Now Playing caption card with any custom song title, artist, album art URL, and Spotify / Apple Music / YouTube Music badge via Akira Patches Settings. [Toggle in Settings: Restart]",
+      "description": "Auto-detects live playing music from YouTube Music, ReVanced YT Music, Spotify, SoundCloud & Apple Music with HD cover art and 30s previews, or spoofs any custom song live with zero restart. [Toggle in Settings: Live]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -3432,9 +3454,18 @@
       ],
       "options": [
         {
+          "key": "autoSyncLiveMusic",
+          "title": "Auto-sync live playing music",
+          "description": "Reads the active song from YouTube Music, ReVanced YT Music, Spotify, SoundCloud & Apple Music via non-root MediaSession before falling back to custom tracks.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
           "key": "musicSpoofProvider",
           "title": "Spoofed music platform",
-          "description": "Default streaming service badge shown in spoofed Now Playing music cards.",
+          "description": "Default streaming service badge shown in custom spoofed Now Playing music cards.",
           "required": false,
           "type": "kotlin.String",
           "default": "spotify",
