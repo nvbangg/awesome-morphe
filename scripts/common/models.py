@@ -107,13 +107,9 @@ class CodebergSearchResult(TypedDict):
     data: list[CodebergSearchRepository]
 
 
-@with_config(strict=True, extra="allow")
+@with_config(strict=True)
 class RepositoryState(TypedDict, total=False):
     repo: str
-    enabled: bool
-    revancedStars: int
-    main: str | None
-    dev: str | None
     image: str | None
     name: str | None
     description: str
@@ -129,6 +125,8 @@ class DiscoveredRepository(TypedDict, total=False):
     etag: str
     enabled: bool
     revancedStars: int
+    main: str | None
+    dev: str | None
 
 
 @with_config(strict=True)

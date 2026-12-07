@@ -228,6 +228,8 @@ class TestDiscover:
             "https://github.com/aaa/custom": {
                 "id": "github:2",
                 "etag": 'W/"saved"',
+                "main": "saved-main",
+                "dev": None,
                 "enabled": False,
                 "revancedStars": 20,
             },
@@ -238,7 +240,7 @@ class TestDiscover:
         discover.run()
         repositories = load_json(self.repos_path)["repositories"]
         assert repositories == {
-            "https://github.com/aaa/custom": {"id": "github:2", "etag": 'W/"saved"'},
+            "https://github.com/aaa/custom": {"id": "github:2", "etag": 'W/"saved"', "main": "saved-main", "dev": None},
             "https://github.com/owner/saved": {"revancedStars": 8, "id": "github:1"},
             "https://gitlab.com/owner/new": {"enabled": False},
         }

@@ -29,23 +29,26 @@ HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 
 
 def prepare_bundle_sources(
-    repos_data: dict[str, RepositoryState], existing_bundles: dict
+    repos_data: dict[str, RepositoryState], existing_bundles: dict, discovered: dict
 ) -> tuple[dict[str, dict[str, Any]], int]:
     bundle_sources: dict[str, dict[str, Any]] = {}
-    total_repo_count = 0
+    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    grouped: dict[str, list[tuple[str, dict]]] = {}
+    for url, entry in discovered.items():
+        if entry.get("id") in repos_data:
+            grouped.setdefault(entry["id"], []).append((url, entry))
     for repo_id, repo_metadata in repos_data.items():
-        if repo_metadata.get("enabled") is False:
+        entries = grouped.get(repo_id, [])
+        if repo_id in disabled_ids or not any(entry.get(branch) for _, entry in entries for branch in DEFAULT_BRANCHES):
             continue
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]
-        if any(repo_metadata.get(branch) for branch in DEFAULT_BRANCHES):
-            total_repo_count += 1
         existing = existing_bundles.get(repo_id, {})
-        source_entry: dict[str, Any] = {"source": source, "repo": repo}
+        source_entry: dict[str, Any] = {"source": source, "repo": repo, "urls": entries}
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
                 source_entry[field] = existing[field]
-        source_entry["stars"] = repo_metadata.get("stars", 0) - repo_metadata.get("revancedStars", 0)
+        source_entry["stars"] = repo_metadata.get("stars", 0) - entries[-1][1].get("revancedStars", 0)
         source_entry["repoDescription"] = repo_metadata.get("description") or ""
         source_entry["avatarUrl"] = (
             build_raw_url(source, repo, "main", "patches-bundle.png")
@@ -57,7 +60,7 @@ def prepare_bundle_sources(
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
-    return bundle_sources, total_repo_count
+    return bundle_sources, len(bundle_sources)
 
 
 def build_catalog(
@@ -316,6 +319,7 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
 
 def run(daily: bool = False) -> None:
     repos_data = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
+    discovered = DISCOVERY.validate_python(load_json(DISCOVERY_JSON_PATH))["repositories"]
     update_state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
     existing_hashes = update_state["appHashes"]
     existing_history = update_state["history"]
@@ -323,7 +327,7 @@ def run(daily: bool = False) -> None:
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
     apps_dict = existing_bundles_data.get("store", {})
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
-    bundle_sources, total_repo_count = prepare_bundle_sources(repos_data, existing_bundles)
+    bundle_sources, total_repo_count = prepare_bundle_sources(repos_data, existing_bundles, discovered)
 
     patch_list_errors: list[str] = []
     local_hashes = local_data.process(
@@ -333,6 +337,7 @@ def run(daily: bool = False) -> None:
         existing_hashes,
         patch_list_errors,
         existing_bundles,
+        discovered,
     )
     successful_repo_count = len(local_hashes)
     if daily and refresh_bundle_colors(bundle_sources, repos_data):
@@ -348,7 +353,7 @@ def run(daily: bool = False) -> None:
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, daily
     )
     save_json(BUNDLES_JSON_PATH, catalog)
-    local_data.cleanup_orphan_files(repos_data)
+    local_data.cleanup_orphan_files(discovered)
     print(f"Update completed. Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps.")
     write_summary(patch_list_errors, incomplete_apps, successful_repo_count, total_repo_count)
     if daily:

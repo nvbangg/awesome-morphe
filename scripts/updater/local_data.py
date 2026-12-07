@@ -19,7 +19,7 @@ from common.constants import (
 )
 from common.files import load_json
 from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch, PatchVersion
-from common.repositories import build_raw_url, build_repo_url
+from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, download_repository_id, parse_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
@@ -145,31 +145,43 @@ def parse_patches_list(
 
 
 def load_branch_data(
-    file_prefix: str,
+    file_stems: list[str],
     branch: str,
-    has_sha: bool,
     discovered_names: dict[str, str],
+    repo_id: str,
+    known_urls: dict[str, str],
+    tracked_ids: set[str],
     main_patch_names: set[str] | None = None,
 ) -> tuple[dict | None, list[dict] | None, list[dict] | None, str | None]:
-    if not has_sha:
-        return None, None, None, None
-    bundle_file = BUNDLES_DIR / f"{file_prefix}-{branch}.json"
-    list_file = PATCHES_DIR / f"{file_prefix}-{branch}.json"
-    try:
-        bundle = load_json(bundle_file)
-        BUNDLE_MANIFEST.validate_python(bundle)
-    except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
-        return None, None, None, None
-    if not list_file.exists():
-        return None, None, None, "Missing `patches-list.json`"
-    try:
-        raw = load_json(list_file)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return None, None, None, "Invalid data"
-    patches, reason = parse_patches_list(raw, discovered_names, branch == "dev", main_patch_names)
-    if not patches:
-        return None, None, None, reason
-    return bundle, patches, raw["patches"], None
+    reasons = []
+    for file_stem in file_stems:
+        try:
+            bundle = load_json(BUNDLES_DIR / f"{file_stem}.json")
+            BUNDLE_MANIFEST.validate_python(bundle)
+        except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        list_file = PATCHES_DIR / f"{file_stem}.json"
+        if not list_file.is_file():
+            reasons.append("Missing `patches-list.json`")
+            continue
+        try:
+            raw = load_json(list_file)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            reasons.append("Invalid data")
+            continue
+        candidate_names: dict[str, str] = {}
+        patches, reason = parse_patches_list(raw, candidate_names, branch == "dev", main_patch_names)
+        if not patches:
+            if reason:
+                reasons.append(reason)
+            continue
+        download_id = download_repository_id(bundle["download_url"], known_urls)
+        if download_id != repo_id and download_id in tracked_ids:
+            reasons.append(f"Download belongs to another tracked repository ({download_id})")
+            continue
+        discovered_names.update(candidate_names)
+        return bundle, patches, raw["patches"], None
+    return None, None, None, "; ".join(dict.fromkeys(reasons)) or None
 
 
 def process(
@@ -179,10 +191,16 @@ def process(
     existing_hashes: dict,
     errors: list[str],
     existing_bundles: dict,
+    discovered: dict,
 ) -> dict[str, dict[str, str]]:
     keys_to_remove = []
     now_ms = int(time.time() * 1000)
     all_new_hashes: dict[str, dict[str, str]] = {}
+    known_urls = {url: entry["id"] for url, entry in discovered.items() if entry.get("id")}
+    tracked_ids = set(known_urls.values())
+    for repo_id, metadata in repos_data.items():
+        if repo_id in tracked_ids and (url := build_repo_url(repo_id.split(":", 1)[0], metadata.get("repo"))):
+            known_urls.setdefault(url.lower(), repo_id)
 
     print(f"\nParsing local patches and bundles for {len(bundle_sources)} sources...")
     for repo_id, source_entry in bundle_sources.items():
@@ -191,27 +209,25 @@ def process(
         repo_url = build_repo_url(source, repo)
         owner = repo.split("/", 1)[0]
         repo_metadata = repos_data[repo_id]
-        main_sha = repo_metadata.get("main")
-        dev_sha = repo_metadata.get("dev")
-        if not main_sha and not dev_sha:
-            keys_to_remove.append(repo_id)
-            continue
-        file_prefix = repo_id.replace(":", "-")
-        main_names = {}
-        dev_names = {}
+        canonical_url = str(repo_url).lower()
+        entries = sorted(source_entry.pop("urls"), key=lambda item: (item[0] != canonical_url, item[0]))
+
+        targets: dict[str, list[str]] = {branch: [] for branch in DEFAULT_BRANCHES}
+        for url, entry in entries:
+            url_source, url_repo = parse_repo_url(url)
+            if url_source is None or url_repo is None:
+                continue
+            for branch in DEFAULT_BRANCHES:
+                if entry.get(branch):
+                    targets[branch].append(bundle_file_stem(url_source, url_repo, branch))
+        main_names: dict[str, str] = {}
+        dev_names: dict[str, str] = {}
         main_bundle, main_patches, main_raw, main_reason = load_branch_data(
-            file_prefix,
-            "main",
-            bool(main_sha),
-            main_names,
+            targets["main"], "main", main_names, repo_id, known_urls, tracked_ids
         )
         main_patch_names = {patch["name"] for patch in main_patches or []}
         dev_bundle, dev_patches, dev_raw, dev_reason = load_branch_data(
-            file_prefix,
-            "dev",
-            bool(dev_sha),
-            dev_names,
-            main_patch_names,
+            targets["dev"], "dev", dev_names, repo_id, known_urls, tracked_ids, main_patch_names
         )
         branch_errors = [(branch, reason) for branch, reason in (("main", main_reason), ("dev", dev_reason)) if reason]
         if not (main_patches or dev_patches):
@@ -340,10 +356,12 @@ def process(
     return all_new_hashes
 
 
-def cleanup_orphan_files(repos_data: dict) -> None:
-    target_files = {
-        f"{repo_id.replace(':', '-')}-{branch}.json" for repo_id in repos_data for branch in DEFAULT_BRANCHES
-    }
+def cleanup_orphan_files(discovered: dict) -> None:
+    target_files = set()
+    for url in discovered:
+        source, repo = parse_repo_url(url)
+        if source is not None and repo is not None:
+            target_files.update(f"{bundle_file_stem(source, repo, branch)}.json" for branch in DEFAULT_BRANCHES)
     for directory in (BUNDLES_DIR, PATCHES_DIR):
         for filepath in directory.glob("*.json"):
             if filepath.name not in target_files:

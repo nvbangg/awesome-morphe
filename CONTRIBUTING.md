@@ -241,31 +241,33 @@ Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false`
 
 ```mermaid
 flowchart TD
-    Sources["data/discovery.json"] --> Metadata["Refresh repository metadata & check main/dev manifests"]
-    Metadata --> Source["Check download repository ID"]
-    Source --> Changed{"Manifest changed or local JSON files missing?"}
+    Sources["data/discovery.json"] --> Manifest["Check main/dev manifests by URL"]
+    Manifest --> Changed{"Manifest changed or local JSON files missing?"}
     Changed -->|Yes| Download["Download .mpp & read bundle name"]
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Readable JSON & version matches manifest?"}
     Valid -->|No| Parser["Generate patch lists with Kotlin parser"]
-    Valid -->|Yes| CheckImages["Check bundle images"]
+    Valid -->|Yes| Metadata["Refresh source repository metadata"]
     Changed -->|No| Verify["Check .mpp availability"]
-    Verify --> CheckImages
-    Parser --> CheckImages
-    CheckImages --> State["Save repository state to data/repos.json"]
+    Verify --> Metadata
+    Parser --> Metadata
+    Metadata --> CheckImages["Check bundle images by repository ID"]
+    CheckImages --> State["Save URL cache and repository metadata"]
 ```
 
-Every fetch checks `.mpp` availability and bundle image hashes. Disabled repositories are skipped; images are checked only for repositories with a usable branch.
+Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Disabled URLs and known disabled repository IDs are skipped.
 
-For GitHub, GitLab and Codeberg, branches whose download URLs point to a different tracked repository ID are excluded, including disabled repositories and those without valid bundles. Downloads from the same repository, untracked repositories, or other hosts are accepted.
+Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Metadata is requested only after bundle files are ready, retaining the existing GitHub refresh groups and ETags.
 
-Temporary repository lookup and `.mpp` request errors keep saved data; unavailable or rejected branches are excluded. Patch list request errors trigger the parser. Patch contents are validated during update.
+Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents and duplicate download sources are checked during update.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 
 ```mermaid
 flowchart TD
-    Local["Read repository metadata & local bundle data"] --> Branch{"Valid dev is newer or no valid main?"}
+    Local["Read URL cache, repository metadata and local data"] --> Validate["Validate patches and check download sources"]
+    Validate --> Select["Select valid aliases for each ID and branch"]
+    Select --> Branch{"Valid dev is newer or no valid main?"}
     Branch -->|Yes| Dev["Use dev"]
     Branch -->|No| Main["Use main"]
     Dev --> Prepare["Process selected patches & mark prereleases"]
@@ -286,7 +288,7 @@ Disabled repositories and bundles without valid branch data are skipped.
 
 Bundle names use `main`, then `dev`. Bundles without valid `main` data and dev-only patches are prereleases; apps are prerelease only if all their patches are.
 
-_History and bundle files use repository IDs to preserve data and prevent duplicate announcements when repositories are renamed or bundles return._
+_History and exported bundle data use repository IDs to preserve data and prevent duplicate announcements when repositories are renamed or bundles return._
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
 

@@ -1,5 +1,6 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+import re
 import urllib.parse
 from http import HTTPStatus
 
@@ -74,6 +75,26 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
 def build_repo_url(source: str | None, repo: str | None) -> str | None:
     host = get_repository_host(source)
     return f"https://{host}/{repo}" if host and repo else None
+
+
+def bundle_file_stem(source: str, repo: str, branch: str) -> str:
+    return "~".join(
+        urllib.parse.quote(part, safe="").replace("~", "%7E") for part in (source, *repo.lower().split("/"), branch)
+    )
+
+
+def download_repository_id(url: str, known_urls: dict[str, str]) -> str | None:
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
+    if GIT_HOSTS.get(parsed.hostname or "", {}).get("api") == "gitlab" and (
+        match := re.match(r"/(?:api/v4/projects|-/project)/(\d+)/", parsed.path)
+    ):
+        return f"{get_repository_namespace(parsed.hostname or '')}:{int(match[1])}"
+    source, repo = parse_repo_url(url)
+    repo_url = build_repo_url(source, repo)
+    return known_urls.get(repo_url.lower()) if repo_url else None
 
 
 def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | None:

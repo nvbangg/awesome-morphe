@@ -119,13 +119,13 @@ class TestBundleUpdate:
     ) -> Path:
         repos = load_json(self.repos_path)
         repository_id = repo_key(repo, source)
-        entry = repos.setdefault(repository_id, {"repo": repo})
-        entry[branch] = sha
+        repos.setdefault(repository_id, {"repo": repo})
         self.save_repos(repos)
         discovery = load_json(self.discovery_path)
-        discovery["repositories"][str(repositories.build_repo_url(source, repo)).lower()] = {"id": repository_id}
+        url = str(repositories.build_repo_url(source, repo)).lower()
+        discovery["repositories"].setdefault(url, {"id": repository_id})[branch] = sha
         save_json(self.discovery_path, discovery)
-        prefix = f"{repository_id.replace(':', '-')}-{branch}"
+        prefix = repositories.bundle_file_stem(source, repo, branch)
         save_json(
             self.bundles_dir / f"{prefix}.json",
             {
@@ -173,6 +173,68 @@ class TestBundleUpdate:
         assert data["bundles"][0]["id"] == "codeberg:1"
         assert data["bundles"][0]["source"] == "codeberg"
         assert "https://codeberg.org/owner/alpha" in json.dumps(load_json(self.changelog_path))
+        self.fetch_repo.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "download_url,known_id,accepted",
+        (
+            ("https://github.com/owner/alias/releases/bundle.mpp", "github:1", True),
+            ("https://github.com/owner/other/releases/bundle.mpp", "github:2", False),
+            ("https://github.com/owner/unknown/releases/bundle.mpp", None, True),
+            ("https://gitlab.com/api/v4/projects/2/packages/generic/bundle/1/bundle.mpp", "gitlab:2", False),
+        ),
+    )
+    def test_download_source_is_checked_without_repository_requests(self, download_url, known_id, accepted) -> None:
+        path = self.add_target()
+        manifest_path = self.bundles_dir / path.name
+        save_json(manifest_path, {**load_json(manifest_path), "download_url": download_url})
+        if known_id:
+            url = (
+                "https://github.com/owner/alias"
+                if known_id == "github:1"
+                else "https://gitlab.com/owner/other"
+                if known_id.startswith("gitlab:")
+                else "https://github.com/owner/other"
+            )
+            registry = load_json(self.discovery_path)
+            registry["repositories"][url] = {"id": known_id}
+            if known_id != "github:1":
+                registry["repositories"][url]["enabled"] = False
+            save_json(self.discovery_path, registry)
+        assert bool(self.run_update()["bundles"]) is accepted
+        self.fetch_repo.assert_not_called()
+
+    def test_invalid_canonical_alias_does_not_hide_another_valid_alias(self) -> None:
+        self.add_target()
+        repos = load_json(self.repos_path)
+        repos["github:1"]["repo"] = "Owner/Renamed"
+        self.save_repos(repos)
+        registry = load_json(self.discovery_path)
+        registry["repositories"]["https://github.com/owner/renamed"] = {"id": "github:1", "main": "new"}
+        save_json(self.discovery_path, registry)
+        save_json(
+            self.bundles_dir / "github~owner~renamed~main.json", {"download_url": "https://example.org/bundle.mpp"}
+        )
+        save_json(self.patches_dir / "github~owner~renamed~main.json", {"patches": []})
+        catalog = self.run_update()
+        assert len(catalog["bundles"]) == 1
+        assert catalog["bundles"][0]["repo"] == "Owner/Renamed"
+        assert catalog["bundles"][0]["patches"][0]["name"] == "Patch"
+
+    def test_download_identity_uses_discovery_before_stale_canonical_name(self) -> None:
+        path = self.add_target(repo="owner/renamed")
+        repos = load_json(self.repos_path)
+        repos["github:16"]["repo"] = "owner/alpha"
+        self.save_repos(repos)
+        registry = load_json(self.discovery_path)
+        registry["repositories"]["https://github.com/owner/alpha"] = {"id": "github:1", "enabled": False}
+        save_json(self.discovery_path, registry)
+        manifest_path = self.bundles_dir / path.name
+        save_json(
+            manifest_path,
+            {**load_json(manifest_path), "download_url": "https://github.com/owner/alpha/releases/bundle.mpp"},
+        )
+        assert self.run_update()["bundles"] == []
         self.fetch_repo.assert_not_called()
 
     def test_catalog_keeps_stored_app_and_bundle_colors_without_downloading_icons(self) -> None:
@@ -350,7 +412,9 @@ class TestBundleUpdate:
         assert catalog["bundles"] == []
         assert catalog["store"] == {"com.old.app": {"name": "Old app"}}
         assert catalog["compatibilities"] == []
-        assert load_json(self.repos_path)[repo_key("owner/alpha")]["main"] == "downloaded-sha"
+        assert (
+            load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["main"] == "downloaded-sha"
+        )
 
     def test_null_sha_prevents_reading_old_valid_patch_list(self) -> None:
         self.add_target(sha=None)
@@ -364,7 +428,7 @@ class TestBundleUpdate:
     def test_unusable_bundle_metadata_does_not_exclude_valid_bundle(self, metadata) -> None:
         self.add_target()
         self.add_target(repo="owner/beta")
-        bundle_path = self.bundles_dir / "github-1-main.json"
+        bundle_path = self.bundles_dir / "github~owner~alpha~main.json"
         if metadata is None:
             bundle_path.unlink()
         elif isinstance(metadata, bytes):
@@ -495,7 +559,7 @@ class TestBundleUpdate:
         assert renamed["repo"] == "owner/renamed"
         for field in ("firstSeen", "appFirstSeen", "appUpdates", "patches", "hotRank", "isOfficial"):
             assert renamed[field] == saved_bundle[field]
-        assert (self.patches_dir / "github-1-main.json").is_file()
+        assert (self.patches_dir / "github~owner~alpha~main.json").is_file()
 
     def test_hot_ranks_follow_official_and_activity_priority_without_gaps(self) -> None:
         now_ms = CURRENT_TIME_SECONDS * 1000
