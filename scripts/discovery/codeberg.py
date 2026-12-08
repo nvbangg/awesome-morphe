@@ -28,6 +28,8 @@ def discover() -> tuple[list[str], str | None]:
             response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
             result = CODEBERG_SEARCH_RESULT.validate_python(response.json())
             for repository in result["data"]:
+                if repository["fork"]:
+                    continue
                 source, repo = parse_repo_url(repository["html_url"])
                 if source != "codeberg" or not (repo_url := build_repo_url(source, repo)):
                     return [], "Invalid provider data"

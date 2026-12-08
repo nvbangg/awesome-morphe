@@ -352,16 +352,29 @@ class TestDiscover:
 
 
 @pytest.mark.parametrize("module", (gitlab, codeberg))
-def test_search_follows_next_on_short_pages(module) -> None:
+def test_search_skips_forks_and_follows_next_on_short_pages(module, monkeypatch) -> None:
     if module is gitlab:
-        first_page = [{"web_url": "https://gitlab.com/group/subgroup/first"}]
-        last_page = [{"web_url": "https://gitlab.com/group/second"}]
-        expected = [project["web_url"] for project in first_page + last_page]
+        monkeypatch.setenv("GITLAB_TOKEN", "test-token")
+        first_page = [
+            {"web_url": "https://gitlab.com/owner/fork", "forked_from_project": {"id": 1}},
+            {"web_url": "https://gitlab.com/owner/hidden-upstream", "mr_default_target_self": False},
+        ]
+        last_page = [
+            {"web_url": "https://gitlab.com/group/subgroup/first"},
+            {"web_url": "https://gitlab.com/group/second", "forked_from_project": None},
+        ]
+        expected = [project["web_url"] for project in last_page]
         next_url = f"{module.SEARCH_URL}?pagination=keyset&id_after=123"
     else:
-        first_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/first"}]}
-        last_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/second"}]}
-        expected = [repository["html_url"] for repository in first_page["data"] + last_page["data"]]
+        first_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/fork", "fork": True}]}
+        last_page = {
+            "ok": True,
+            "data": [
+                {"html_url": "https://codeberg.org/owner/first", "fork": False},
+                {"html_url": "https://codeberg.org/owner/mirror", "fork": False, "mirror": True},
+            ],
+        }
+        expected = [repository["html_url"] for repository in last_page["data"]]
         next_url = f"{module.SEARCH_URL}?page=2"
     with patch.object(
         module,
@@ -376,18 +389,20 @@ def test_search_follows_next_on_short_pages(module) -> None:
     assert all(call.kwargs["timeout"] == BUNDLE_SEARCH_TIMEOUT_SECONDS for call in request.call_args_list)
     params = httpx2.URL(request.call_args_list[0].args[0]).params
     if module is gitlab:
-        assert params["simple"] == "true"
+        assert "simple" not in params
     else:
         assert params["private"] == "false"
 
 
 @pytest.mark.parametrize("module", (gitlab, codeberg))
 @pytest.mark.parametrize("failure", ("rate_limit", "json"))
-def test_search_discards_partial_results_on_later_page_failure(module, failure, http_error) -> None:
+def test_search_discards_partial_results_on_later_page_failure(module, failure, http_error, monkeypatch) -> None:
+    if module is gitlab:
+        monkeypatch.setenv("GITLAB_TOKEN", "test-token")
     first_page = (
         [{"web_url": "https://gitlab.com/owner/new"}]
         if module is gitlab
-        else {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new"}]}
+        else {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new", "fork": False}]}
     )
     next_url = f"{module.SEARCH_URL}?page=2"
     last_page = {
@@ -405,3 +420,11 @@ def test_search_discards_partial_results_on_later_page_failure(module, failure, 
         sources, error = module.discover()
     assert sources == []
     assert error
+
+
+def test_gitlab_search_without_token_does_not_fetch_unidentifiable_forks() -> None:
+    with patch.object(gitlab, "request") as request:
+        sources, error = gitlab.discover()
+    assert sources == []
+    assert error
+    request.assert_not_called()
