@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 import main as sync
 from common.files import load_json, save_json
+from common.models import SourceObservations
 
 TODAY = "2026-12-01"
 PREVIOUS_DAY = "2026-11-30"
@@ -15,6 +16,7 @@ PREVIOUS_DAY = "2026-11-30"
 @pytest.fixture
 def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock, MagicMock]:
     tasks = MagicMock()
+    tasks.discover.return_value = ({"https://github.com/owner/found"}, {"codeberg.org"})
     client = MagicMock()
     clock = MagicMock()
     clock.now.return_value = datetime(2026, 12, 1, 9, tzinfo=UTC)
@@ -24,7 +26,11 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
     monkeypatch.setattr(sync.fetch, "STATE_PATH", sync.STATE_PATH)
     save_json(sync.STATE_PATH, {"lastDaily": TODAY, "nextRepoGroup": 0, "appHashes": {}, "history": {}})
     monkeypatch.setattr(sync.discover, "run", tasks.discover)
-    monkeypatch.setattr(sync.fetch, "fetch_all_repos", MagicMock())
+    monkeypatch.setattr(
+        sync.fetch,
+        "fetch_all_repos",
+        MagicMock(return_value=({"https://github.com/owner/download"}, {"https://github.com/owner/timeout"})),
+    )
     monkeypatch.setattr(sync.fetch, "run", tasks.fetch)
     monkeypatch.setattr(sync.update, "run", tasks.update)
     monkeypatch.setattr(sync.telegram, "run", tasks.telegram)
@@ -57,7 +63,18 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         state["lastDaily"] = last_daily
     save_json(sync.STATE_PATH, state)
     assert sync.main(arguments) == 0
-    assert tasks.mock_calls == [call.audit(), call.find_projects(), call.discover(), call.fetch(), call.update(daily)]
+    observations = SourceObservations(
+        {"https://github.com/owner/found", "https://github.com/owner/download"},
+        {"codeberg.org"},
+        {"https://github.com/owner/timeout"},
+    )
+    assert tasks.mock_calls == [
+        call.audit(),
+        call.find_projects(),
+        call.discover(),
+        call.fetch(),
+        call.update(daily, observations),
+    ]
     expected_mode = "daily" if daily else "normal"
     output = dict(line.split("=", 1) for line in (tmp_path / "output").read_text(encoding="utf-8").splitlines())
     assert output["mode"] == expected_mode
@@ -146,7 +163,7 @@ def test_group_is_saved_before_update_and_daily_marker_preserves_new_state(pipel
     new_hashes = {"github:1": {"app": "new-hash"}}
     new_history = {"github:1": {"app": ["New patch"]}}
 
-    def update(_daily):
+    def update(_daily, _observations):
         state = load_json(sync.STATE_PATH)
         assert state["nextRepoGroup"] == 1
         state.update(appHashes=new_hashes, history=new_history)
@@ -167,5 +184,5 @@ def test_local_sync_does_not_write_workflow_outputs(pipeline, monkeypatch, tmp_p
     tasks, _client = pipeline
     monkeypatch.delenv("GITHUB_OUTPUT")
     assert sync.main(["--normal"]) == 0
-    tasks.update.assert_called_once_with(False)
+    assert tasks.update.call_args.args[0] is False
     assert not (tmp_path / "output").exists()

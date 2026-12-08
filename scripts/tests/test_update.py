@@ -11,6 +11,7 @@ import update as bundle_update
 from common import repositories
 from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
+from common.models import SourceObservations
 from updater import gplay_scrape, local_data, whats_new
 
 CURRENT_TIME_SECONDS = 1_800_000_000
@@ -173,6 +174,27 @@ class TestBundleUpdate:
 
     def snapshot(self) -> dict[Path, bytes]:
         return {path: path.read_bytes() for path in self.state_paths}
+
+    def test_full_sync_maintenance_keeps_bundle_and_removes_only_orphan_cache(self) -> None:
+        self.add_target()
+        catalog = self.run_update()
+        registry = load_json(self.repos_path)
+        old_url = "https://github.com/owner/old-name"
+        registry["sources"][old_url] = {"id": repo_key("owner/alpha"), "branchHashes": {"main": None}}
+        registry["sources"]["https://github.com/owner/unused"] = {}
+        save_json(self.repos_path, registry)
+        orphan_bundle = self.bundles_dir / "github~owner~old-name~main.json"
+        orphan_patch_list = self.patches_dir / "github~owner~old-name~main.json"
+        save_json(orphan_bundle, {"download_url": "https://example.org/bundle.mpp"})
+        save_json(orphan_patch_list, {"patches": [{"name": "Old patch"}]})
+        with patch("time.time", return_value=CURRENT_TIME_SECONDS):
+            bundle_update.run(observations=SourceObservations(set(), set(), set()))
+        updated = load_json(self.repos_path)
+        assert old_url not in updated["sources"]
+        assert updated["sources"]["https://github.com/owner/unused"]["unusedSince"]
+        assert not orphan_bundle.exists()
+        assert not orphan_patch_list.exists()
+        assert load_json(self.public_path) == catalog
 
     def test_codeberg_catalog_and_changelog_keep_platform_identity(self) -> None:
         self.add_target(source="codeberg")

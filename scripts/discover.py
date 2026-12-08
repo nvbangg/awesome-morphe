@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
 from common.models import REPOSITORY_REGISTRY, RepositorySource
+from common.repositories import GIT_HOSTS, get_repository_host
 from common.summary import append_step_summary, format_summary_section
 from discovery import codeberg, github, gitlab, official
 
@@ -16,14 +17,17 @@ PROVIDER_MODULES = {
 }
 
 
-def _run_providers(sources: dict[str, RepositorySource]) -> list[str]:
+def _run_providers(sources: dict[str, RepositorySource]) -> tuple[list[str], set[str], set[str]]:
     warnings = []
+    observed_urls = set()
+    failed_hosts = set()
     with ThreadPoolExecutor(max_workers=len(PROVIDER_MODULES)) as executor:
         futures = {name: executor.submit(module.discover) for name, module in PROVIDER_MODULES.items()}
         for name, future in futures.items():
             discovered, error = future.result()
-            if discovered:
+            if discovered and error is None:
                 urls = {url.lower() for url in discovered}
+                observed_urls.update(urls)
                 added_count = len(urls - sources.keys())
                 for url in sorted(urls):
                     sources.setdefault(url, {})
@@ -32,14 +36,16 @@ def _run_providers(sources: dict[str, RepositorySource]) -> list[str]:
                 warning_message = f"[{name}]: {error or 'No sources found'}"
                 print(f"[warning] {warning_message}")
                 warnings.append(warning_message)
-    return warnings
+                host = get_repository_host(name)
+                failed_hosts.update({host} if host else GIT_HOSTS)
+    return warnings, observed_urls, failed_hosts
 
 
-def run() -> None:
+def run() -> tuple[set[str], set[str]]:
     registry = load_json(REPOS_JSON_PATH)
     REPOSITORY_REGISTRY.validate_python(registry)
     sources = registry["sources"]
-    warnings = _run_providers(sources)
+    warnings, observed_urls, failed_hosts = _run_providers(sources)
     print()
 
     summary_sections = ["## 🔎 Discovery:"]
@@ -58,3 +64,4 @@ def run() -> None:
     print(f"Discovery completed: {len(sources)} repositories.")
     if len(summary_sections) > 1:
         append_step_summary("\n\n".join(summary_sections))
+    return observed_urls, failed_hosts
