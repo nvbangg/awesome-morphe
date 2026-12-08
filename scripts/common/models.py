@@ -95,11 +95,14 @@ class JmanSource(TypedDict):
 @with_config(strict=True)
 class GitLabSearchProject(TypedDict):
     web_url: NonEmptyString
+    forked_from_project: NotRequired[dict | None]
+    mr_default_target_self: NotRequired[bool]
 
 
 @with_config(strict=True)
 class CodebergSearchRepository(TypedDict):
     html_url: NonEmptyString
+    fork: bool
 
 
 @with_config(strict=True)
