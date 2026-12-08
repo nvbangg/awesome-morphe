@@ -87,9 +87,22 @@ class OfficialCatalog(TypedDict):
 
 
 @with_config(strict=True)
-class JmanSource(TypedDict):
-    patches: NonEmptyString
-    disabled: NotRequired[bool]
+class GitHubSearchRepository(TypedDict):
+    html_url: NonEmptyString
+    fork: bool
+
+
+@with_config(strict=True)
+class GitHubSearchFile(TypedDict):
+    path: NonEmptyString
+    repository: GitHubSearchRepository
+
+
+@with_config(strict=True)
+class GitHubSearchResult(TypedDict):
+    total_count: int
+    incomplete_results: bool
+    items: list[GitHubSearchFile]
 
 
 @with_config(strict=True)
@@ -182,7 +195,7 @@ GIT_HOSTS = TypeAdapter(dict[Annotated[str, Field(pattern=r"^[a-z0-9]+(?:[.-][a-
 SOURCES = TypeAdapter(dict[str, SourceConfig])
 PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
-JMAN_SOURCES = TypeAdapter(dict[str, JmanSource])
+GITHUB_SEARCH_RESULT = TypeAdapter(GitHubSearchResult)
 GITLAB_SEARCH_PROJECTS = TypeAdapter(list[GitLabSearchProject])
 CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)
 REPOSITORY_REGISTRY = TypeAdapter(RepositoryRegistry)
