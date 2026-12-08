@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Bypass native signature check",
-      "description": "Disables the anti-tamper gate inside libisvideoengine.so that kills the app when the APK is re-signed.",
+      "description": "Stops the app from closing itself after it is modified.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -31,7 +31,7 @@
     },
     {
       "name": "Disable ad consent",
-      "description": "Skips the Google UMP consent wall: reports consent as not required (canRequestAds=true, privacy options NOT_REQUIRED) so the app goes straight to the web UI. The separate web Funding Choices CMP is not affected.",
+      "description": "Skips the ad consent prompt.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -58,7 +58,7 @@
     },
     {
       "name": "Disable ad consent prompt",
-      "description": "Skips the Google UMP consent wall: reports consent as already obtained and makes the form unavailable.",
+      "description": "Skips the ad consent prompt.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -85,7 +85,7 @@
     },
     {
       "name": "Disable ads",
-      "description": "Blocks banner, interstitial and app-open ad requests and rendering. Premium is server-verified in Firestore and is not touched; it only removes ads. The app's web layer may still show its own promos.",
+      "description": "Removes ads.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -193,7 +193,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Disables in-app analytics and Crashlytics collection. Remote Config, FCM, Installations and App Check keep working.",
+      "description": "Disables analytics and crash reporting.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -301,7 +301,7 @@
     },
     {
       "name": "Enable pro",
-      "description": "Unlocks pro features, removes ads and the export watermark, and hides the Enhance and AI Trim entries that cannot work without the cloud backend.",
+      "description": "Unlocks Pro features and removes ads and the export watermark.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -354,8 +354,35 @@
       "options": []
     },
     {
+      "name": "KnownnPatches backup",
+      "description": "Adds a KnownnPatches section to back up and restore favourites and recents.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.oktransportemadrid",
+          "name": "Madrid Transit Planner & Times",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Reduce telemetry",
-      "description": "Stops the ad SDK's native telemetry upload (GMA / DataTransport CCT POST) and nulls the install-referrer payload. Analytics running inside the remote web page (PostHog, GA4, Sentry) are out of scope and cannot be stopped from DEX.",
+      "description": "Reduces analytics and crash reporting.",
       "default": true,
       "category": null,
       "compatiblePackages": [

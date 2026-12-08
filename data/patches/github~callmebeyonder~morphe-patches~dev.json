@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.26.0",
+  "version": "1.28.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -150,6 +150,68 @@
             {
               "version": "3.1.0",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables the PairIP Play licence and installer check so a re-signed build launches instead of opening the Play Store listing or shutting itself down after 30 seconds. Required for every build of this app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.musclemind.calisthenicslabapp",
+          "name": "Calisthenics Lab",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF6B35",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.11.9",
+              "versionCodes": {
+                "ARM64_V8A": 2026110901,
+                "ARMEABI_V7A": 2026110901,
+                "X86_64": 2026110901,
+                "X86": 2026110901
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable PairIP license check",
+      "description": "Disables the PairIP Play licence and installer check so a re-signed build launches instead of opening the Play Store listing or shutting itself down after 30 seconds. Required for every build of this app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.palmatech.kettlebells_client",
+          "name": "KBMH+ - Kettlebell Workouts",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": "#B0F040",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 239,
+                "ARMEABI_V7A": 239,
+                "X86_64": 239,
+                "X86": 239
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -568,6 +630,37 @@
       "options": []
     },
     {
+      "name": "Unlock Calisthenics Lab Pro",
+      "description": "Unlocks Calisthenics Lab Pro by injecting an active `Pro` RevenueCat entitlement into the `CustomerInfo` map the `purchases_flutter` bridge already serialises for every Dart-side call. The real customer info, RevenueCat's native paywall UI and the account's server-side entitlement are left untouched. Requires the PairIP patch to launch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.musclemind.calisthenicslabapp",
+          "name": "Calisthenics Lab",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF6B35",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.11.9",
+              "versionCodes": {
+                "ARM64_V8A": 2026110901,
+                "ARMEABI_V7A": 2026110901,
+                "X86_64": 2026110901,
+                "X86": 2026110901
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Membership",
       "description": "Reports the top Zombies, Run! membership tier (Vip) and the top Marvel Move tier (Founder) to every tier check in the app, and grants the memberships content check unconditionally. Episodes, virtual races, supply-drop rarity, the upsell state and the pre-roll advert gate then behave as for a full member. The Play purchase flow is left untouched (purchases and restore still fail on a re-signed build) and the server keeps its own entitlement data.",
       "default": true,
@@ -908,6 +1001,37 @@
             {
               "version": "1.8.1",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks KBMH+ premium features that are gated on RevenueCat entitlements by injecting active entitlement entries into the `EntitlementInfos` and `CustomerInfo` maps the `purchases_flutter` bridge serialises for Dart, and by appending synthetic product ids to `activeSubscriptions`. The account's real server-side entitlement is left untouched. Requires the PairIP patch to launch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.palmatech.kettlebells_client",
+          "name": "KBMH+ - Kettlebell Workouts",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": "#B0F040",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 239,
+                "ARMEABI_V7A": 239,
+                "X86_64": 239,
+                "X86": 239
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

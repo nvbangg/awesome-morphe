@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.22.0",
+  "version": "1.23.0",
   "patches": [
     {
       "name": "AMOLED Dark Theme",
@@ -77,6 +77,32 @@
           "targets": [
             {
               "version": "5.28.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED Dark Theme",
+      "description": "Pure-black backgrounds in Strava's dark mode. Light mode is unchanged.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -176,6 +202,160 @@
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom accent color",
+      "description": "Replaces Strava's orange and its lighter and darker shades with a color of your choice, in light and dark theme, including the Compose screens.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "accentColor",
+          "title": "Accent color",
+          "description": "Hex color (#RRGGBB) that replaces Strava's orange. Lighter and darker shades are generated from it.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#2F7CF6",
+          "values": {
+            "Blue": "#2F7CF6",
+            "Purple": "#8E44EF",
+            "Teal": "#00A3A3",
+            "Green": "#2EAD4B",
+            "Yellow": "#FFC700",
+            "Pink": "#E8337A",
+            "Red": "#E53935"
+          }
+        },
+        {
+          "key": "recolorDrawables",
+          "title": "Recolor icons and badges",
+          "description": "Also recolor orange in vector icons, badges and map pins, including the Strava logo shown inside the app.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom app name",
+      "description": "Renames Strava on the home screen and in the app drawer.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Name shown in the launcher and app drawer.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Strava",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom map route color",
+      "description": "Changes the color of route and activity lines drawn on maps, independently of the accent color.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "routeColor",
+          "title": "Route color",
+          "description": "Hex color (#RRGGBB) of route and activity lines on maps. Lighter secondary lines are generated from it.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "#E53935",
+          "values": {
+            "Strava orange": "#FC5200",
+            "Blue": "#2F7CF6",
+            "Purple": "#8E44EF",
+            "Teal": "#00A3A3",
+            "Green": "#2EAD4B",
+            "Yellow": "#FFC700",
+            "Pink": "#E8337A",
+            "Red": "#E53935"
+          }
+        },
+        {
+          "key": "recordingColor",
+          "title": "Recording line color",
+          "description": "Hex color (#RRGGBB) of the live line while recording. Leave empty to keep Strava's blue.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": {
+            "Strava orange": "#FC5200",
+            "Blue": "#2F7CF6",
+            "Purple": "#8E44EF",
+            "Teal": "#00A3A3",
+            "Green": "#2EAD4B",
+            "Yellow": "#FFC700",
+            "Pink": "#E8337A",
+            "Red": "#E53935"
+          }
         }
       ]
     },
@@ -445,6 +625,34 @@
       "options": []
     },
     {
+      "name": "Disable All Telemetry",
+      "description": "Blocks Strava's own analytics (Snowplow to c.strava.com) and every third-party tracker: Braze, Embrace, Sentry, Facebook app events, Google Analytics, Iterable push tracking and Mapbox telemetry. Also empties the advertising ID. Push notifications, recording, maps and share links keep working.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable App Rating Prompt",
       "description": "Removes the Play In-App Review (\"rate this app\") prompt launched from MainActivity.onCreate, so the review dialog is never requested.",
       "default": false,
@@ -568,6 +776,60 @@
       "options": []
     },
     {
+      "name": "Extra settings screen",
+      "description": "Adds an \"Extra Settings\" row at the top of Strava's Settings with runtime switches for every hidden upsell group, celebration pop-ups, and a touch lock for the recording screen.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Extract native libraries",
+      "description": "Unpacks the ARM libraries to disk so Strava starts on x86_64 emulators with ARM translation. Not needed on a phone; it only costs storage there.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Location Detection on microG",
       "description": "Makes the one-shot current-location request ask for a high-accuracy fix within seconds instead of the hourly balanced-power default. On microG the default never returns a fix, so the setup wizard and \"use my location\" stay stuck on \"locating\". No effect on how often the app refreshes location in the background.",
       "default": true,
@@ -629,6 +891,32 @@
       "default": false,
       "dependencies": [],
       "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Force password login",
+      "description": "Shows the password field instead of the emailed one-time code at log-in. Only enable if your Strava account has a password: OTP-only accounts can no longer log in or sign up with it on.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
       "options": []
     },
     {
@@ -1628,6 +1916,32 @@
       "options": []
     },
     {
+      "name": "Remove upsells & promos",
+      "description": "Hides subscription banners, upgrade pop-ups and screens, sponsored and promo cards, the Performance Predictions banner and the Settings \"Subscriptions\" section. Each group can be turned back on from Extra Settings.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof Pixel model check (narrow)",
       "description": "In-APK utility methods checking Pixel model return true. Narrow-scoped to avoid lifecycle callbacks.",
       "default": false,
@@ -1699,6 +2013,32 @@
           "targets": [
             {
               "version": "5.28.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Strava subscriber features (training analysis, advanced stats, Runna-gated features) by spoofing a PAID subscription that expires in 2099.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1799,6 +2139,34 @@
       "options": []
     },
     {
+      "name": "Unlock SuperUser debug console",
+      "description": "Exports Strava's hidden SuperUser tools (feature switches, modular UI tools, network settings) so adb can open them. Debug only: any app on the phone could then launch it.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock all premium features",
       "description": "Unlocks every theme (gamification-level, Black and Neon themes) and all custom app icons without earning levels, pairing a device or signing up for Inbox Control.",
       "default": true,
@@ -1817,6 +2185,32 @@
           "targets": [
             {
               "version": "20.20.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock share designs",
+      "description": "Makes every sticker and share-image design in the activity share carousel selectable, including the subscriber-only ones.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FC5200",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "491.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

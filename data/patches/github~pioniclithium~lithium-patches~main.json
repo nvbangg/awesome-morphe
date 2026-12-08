@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "patches": [
     {
       "name": "PairIP Bypass",
-      "description": "Neutralises the PairIP Java licence gate (LicenseClient.checkLicense + LicenseContentProvider.onCreate) so a re-signed Météo-France 8.8.0 build passes the Play licence check.",
+      "description": "Removes PairIP protection from Météo-France 8.8.0.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -27,6 +27,38 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "PairIP Bytecode",
+      "description": "Bypasses the PairIP signature check, redirects the startup launcher to a no-op hook, and neutralises the VM runner.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "PairIP Extension Hook",
+      "description": "Injects the runtime hook for the redirected startup flow.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "PairIP Native Libraries",
+      "description": "Replaces libpairipcore.so with a no-op stub.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "PairIP Resources",
+      "description": "Removes the embedded PairIP VM bytecode asset (assets/DJLXwDh8CFXk5Mgh).",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
       "options": []
     },
     {
@@ -54,6 +86,14 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "Strip PairIP (bypass)",
+      "description": "Bypasses the PairIP signature and license checks, redirects StartupLauncher, and replaces libpairipcore.so.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
       "options": []
     }
   ]
