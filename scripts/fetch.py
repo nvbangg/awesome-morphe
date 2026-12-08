@@ -42,6 +42,7 @@ from common.models import (
     RepositoryRegistry,
 )
 from common.repositories import (
+    apply_source_config,
     build_raw_url,
     build_repo_url,
     bundle_file_stem,
@@ -66,7 +67,6 @@ FETCH_ERROR_SECTIONS = {
 }
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 REPO_GROUPS = 4
-DOWNLOAD_PROVIDER = "bundle-downloads"
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
@@ -622,17 +622,11 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     registry = load_json(REPOS_JSON_PATH)
     initial_sources = REPOSITORY_REGISTRY.validate_python(registry)["sources"]
     discovered = registry["sources"]
-    for url in registry["excludedRepos"]:
-        discovered.setdefault(url.lower(), {})["disabled"] = True
+    disabled_owners = apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
-    disabled_owners = {
-        url.lower().rstrip("/")
-        for url, config in SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)).items()
-        if config.get("disabled") is True and "/" not in urllib.parse.urlsplit(url).path.strip("/")
-    }
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
@@ -662,7 +656,6 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
             results.extend(batch)
             download_urls.update(add_download_repositories(registry, batch, disabled_owners))
             pending = sorted(download_urls - processed)
-    registry["providers"][DOWNLOAD_PROVIDER] = sorted(download_urls)
     verify_bundle_downloads(results, downloads)
     results.sort(key=lambda result: (result.repo_url, DEFAULT_BRANCHES.index(result.branch)))
     save_branch_files(results, registry)
