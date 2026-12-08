@@ -416,22 +416,31 @@ class TestBundleFetch:
         assert result.new_sha == "main-old"
         self.fetch_request.assert_not_called()
 
-    def test_gitlab_unchanged_metadata_still_skips_get(self) -> None:
-        self.fetch_hash.return_value = "main-old"
-        save_json(
-            self.bundles_dir / "gitlab~owner~alpha~main.json",
-            {**self.bundle_data, "download_url": "https://gitlab.com/owner/alpha/-/releases/v1/downloads/bundle.mpp"},
+    @pytest.mark.parametrize("has_hash_header", (True, False))
+    def test_gitlab_unchanged_manifest_uses_one_get_without_reading_local_data(self, has_hash_header) -> None:
+        manifest = {
+            **self.bundle_data,
+            "download_url": "https://gitlab.com/owner/alpha/-/releases/v1/downloads/bundle.mpp",
+        }
+        content = json.dumps(manifest).encode()
+        saved_hash = hashlib.sha256(content).hexdigest()
+        response = httpx2.Response(
+            200, content=content, headers={"x-gitlab-content-sha256": saved_hash} if has_hash_header else {}
         )
-        save_json(self.patches_dir / "gitlab~owner~alpha~main.json", self.patches_data)
-        result = bundle_fetch.process_repo_branch("gitlab", "owner/alpha", "main", "main-old")
-        assert result.new_sha == "main-old"
+        with (
+            patch.object(bundle_fetch, "request", return_value=response) as request,
+            patch.object(bundle_fetch, "load_json", side_effect=AssertionError("Manifest must come from GET")),
+        ):
+            result = bundle_fetch.process_repo_branch("gitlab", "owner/alpha", "main", saved_hash)
+        assert result.new_sha == saved_hash
         assert not result.status_changed
-        self.fetch_hash.assert_called_once_with(
+        assert result.bundle_data == manifest
+        assert result.verification_url == manifest["download_url"]
+        request.assert_called_once_with(
             build_raw_url("gitlab", "owner/alpha", "main", "patches-bundle.json"),
-            "gitlab",
         )
+        self.fetch_hash.assert_not_called()
         self.github_metadata_request.assert_not_called()
-        self.fetch_request.assert_not_called()
 
     @pytest.mark.parametrize(
         "stage,failure_kind",

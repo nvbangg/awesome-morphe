@@ -225,12 +225,13 @@ def process_repo_branch(
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
     if not bundle_url:
         return failed("Metadata hash is unavailable", "metadata", True)
-    bundle_content = None
     try:
         if get_repository_api(source) in ("github", "gitea"):
             remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha)
         else:
-            remote_sha = get_remote_file_hash(bundle_url, source)
+            response = request(bundle_url)
+            bundle_content = response.content
+            remote_sha = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
     except httpx2.HTTPStatusError as error:
         return failed(
             str(error),
@@ -240,23 +241,6 @@ def process_repo_branch(
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         return failed(str(error), "metadata")
 
-    if not remote_sha:
-        return failed(
-            "Metadata hash is unavailable",
-            "metadata",
-            True,
-        )
-    try:
-        if bundle_content is None and remote_sha != current_sha:
-            bundle_content = request(bundle_url).content
-    except httpx2.HTTPStatusError as error:
-        return failed(
-            str(error),
-            "metadata",
-            error.response.status_code in UNAVAILABLE_HTTP_CODES,
-        )
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
-        return failed(str(error), "metadata")
     try:
         bundle_data = (
             BUNDLE_MANIFEST.validate_json(bundle_content)
@@ -267,8 +251,7 @@ def process_repo_branch(
         return failed("Invalid data", "metadata", True)
     mpp_url = bundle_data["download_url"]
     try:
-        if urllib.parse.urlsplit(mpp_url).path.lower().endswith(".rvp"):
-            return failed("Download filename must end with `.mpp`", "bundle", True)
+        urllib.parse.urlsplit(mpp_url)
     except ValueError:
         return failed("Invalid `download_url`", "bundle", True)
 
