@@ -67,7 +67,14 @@ class TestDiscover:
         assert module.discover() == ([], "Invalid provider data")
         assert self.official_path.read_bytes() == snapshot
 
-    @pytest.mark.parametrize("module,data", ((official, {"bundles": {}}), (jman, [])))
+    @pytest.mark.parametrize(
+        "module,data",
+        (
+            (official, {"bundles": {}}),
+            (jman, []),
+            (jman, {"valid": {"patches": "https://github.com/owner/new"}, "invalid": {"patches": None}}),
+        ),
+    )
     def test_invalid_provider_structure_preserves_saved_sources(self, module, data) -> None:
         snapshot = self.official_path.read_bytes()
         with patch.object(
@@ -82,7 +89,7 @@ class TestDiscover:
         "module,data",
         (
             (official, {"bundles": []}),
-            (jman, {"data": {"source": []}}),
+            (jman, {}),
             (morphe_archive, "README without source links"),
         ),
     )
@@ -117,38 +124,23 @@ class TestDiscover:
             "https://codeberg.org/owner/patches",
         ]
 
-    @pytest.mark.parametrize(
-        "last_page",
-        (
-            {"data": {"source": [{"url": "https://gitlab.com/group/project"}]}},
-            {"errors": [{"message": "Query failed"}], "data": {"source": []}},
-            httpx2.ReadTimeout("timed out"),
-        ),
-    )
-    def test_jman_pagination_is_complete_or_keeps_saved_sources(self, last_page) -> None:
-        pages = [
-            httpx2.Response(
-                200,
-                json={
-                    "data": {
-                        "source": [{"url": "https://github.com/owner/new"}, {"url": "https://example.com/unrelated"}]
-                    }
-                },
-            ),
-            last_page if isinstance(last_page, Exception) else httpx2.Response(200, json=last_page),
-        ]
-        with patch.object(jman, "PAGE_SIZE", 2), patch.object(jman, "request", side_effect=pages) as request:
+    def test_jman_reads_patch_sources_and_skips_disabled_or_unsupported_repositories(self) -> None:
+        data = {
+            "github": {"patches": "https://github.com/owner/new.git", "disabled": False},
+            "gitlab": {"patches": "https://gitlab.com/group/subgroup/project"},
+            "codeberg": {"patches": "https://codeberg.org/owner/patches"},
+            "disabled": {"patches": "https://github.com/owner/disabled", "disabled": True},
+            "unsupported": {"patches": "https://example.com/unrelated"},
+        }
+        with patch.object(jman, "request", return_value=httpx2.Response(200, json=data)) as request:
             result, error = jman.discover()
-        assert [call.kwargs["json"]["variables"] for call in request.call_args_list] == [
-            {"limit": 2, "offset": 0},
-            {"limit": 2, "offset": 2},
+        request.assert_called_once_with(jman.SOURCES_URL)
+        assert error is None
+        assert result == [
+            "https://github.com/owner/new",
+            "https://gitlab.com/group/subgroup/project",
+            "https://codeberg.org/owner/patches",
         ]
-        if isinstance(last_page, Exception):
-            assert (result, error) == ([], "timed out")
-        elif "errors" in last_page:
-            assert (result, error) == ([], "Invalid provider data")
-        else:
-            assert (result, error) == (["https://github.com/owner/new", "https://gitlab.com/group/project"], None)
 
     def test_archive_extracts_and_deduplicates_source_links(self) -> None:
         content = (

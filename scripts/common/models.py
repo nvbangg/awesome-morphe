@@ -88,7 +88,8 @@ class OfficialCatalog(TypedDict):
 
 @with_config(strict=True)
 class JmanSource(TypedDict):
-    url: NonEmptyString
+    patches: NonEmptyString
+    disabled: NotRequired[bool]
 
 
 @with_config(strict=True)
@@ -179,7 +180,7 @@ GIT_HOSTS = TypeAdapter(dict[Annotated[str, Field(pattern=r"^[a-z0-9]+(?:[.-][a-
 SOURCES = TypeAdapter(dict[str, SourceConfig])
 PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
-JMAN_SOURCES = TypeAdapter(list[JmanSource])
+JMAN_SOURCES = TypeAdapter(dict[str, JmanSource])
 GITLAB_SEARCH_PROJECTS = TypeAdapter(list[GitLabSearchProject])
 CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)
 REPOSITORY_REGISTRY = TypeAdapter(RepositoryRegistry)
