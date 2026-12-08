@@ -168,6 +168,7 @@ class TestBundleFetch:
         save_json(
             self.repos_path,
             {
+                "excludedRepos": [],
                 "providers": {},
                 "repositories": self.initial_repos,
                 "sources": {
@@ -793,6 +794,7 @@ class TestBundleFetch:
         save_json(
             self.repos_path,
             {
+                "excludedRepos": [],
                 "providers": {},
                 "sources": {url: {"id": "github:1", "revancedStars": 5}},
                 "repositories": self.initial_repos,
@@ -862,7 +864,7 @@ class TestBundleFetch:
                 assert call(self.url(branch, "patches-list.json")) not in self.fetch_request.call_args_list
             assert self.fetch_request.call_args_list.count(call(download_url)) == 1
 
-    @pytest.mark.parametrize("failure", (404, 503, "disabled", "cycle"))
+    @pytest.mark.parametrize("failure", (404, 503, "disabled", "excluded", "cycle"))
     def test_download_targets_without_ready_files_do_not_request_metadata(self, failure) -> None:
         target_url = "https://github.com/blocked/target"
         download_url = f"{target_url}/releases/download/latest/bundle.mpp"
@@ -872,7 +874,11 @@ class TestBundleFetch:
         ).encode()
         self.responses[download_url] = self.mpp_bytes
         if failure == "disabled":
-            save_json(self.custom_path, {"https://github.com/blocked": {"enabled": False}})
+            save_json(self.custom_path, {"https://github.com/blocked": {"disabled": True}})
+        elif failure == "excluded":
+            registry = load_json(self.repos_path)
+            registry["excludedRepos"] = [target_url]
+            save_json(self.repos_path, registry)
         elif failure == "cycle":
             self.responses[manifest_url] = json.dumps(self.bundle_data).encode()
         else:
@@ -884,10 +890,10 @@ class TestBundleFetch:
         assert call(download_url) not in self.fetch_request.call_args_list
         target = load_json(self.repos_path)["sources"][target_url]
         assert "id" not in target
-        if failure == "disabled":
-            assert target["enabled"] is False
+        if failure in ("disabled", "excluded"):
+            assert target["disabled"] is True
         assert sum(call.args[0] == manifest_url for call in self.github_metadata_request.call_args_list) == (
-            0 if failure == "disabled" else 2
+            0 if failure in ("disabled", "excluded") else 2
         )
 
     @pytest.mark.parametrize(
@@ -947,14 +953,15 @@ class TestBundleFetch:
             bundle_fetch.fetch_all_repos()
         assert metadata.call_count == int(usable)
 
-    def test_disabled_id_skips_all_known_aliases_before_bundle_requests(self) -> None:
+    def test_excluded_repository_skips_source_and_known_aliases_before_bundle_requests(self) -> None:
         save_json(
             self.repos_path,
             {
+                "excludedRepos": ["https://github.com/OWNER/ALPHA"],
                 "providers": {},
                 "repositories": self.initial_repos,
                 "sources": {
-                    "https://github.com/owner/alpha": {"id": "github:1", "enabled": False},
+                    "https://github.com/owner/alpha": {"id": "github:1"},
                     "https://github.com/owner/alias": {"id": "github:1"},
                 },
             },
@@ -964,6 +971,9 @@ class TestBundleFetch:
         metadata.assert_not_called()
         self.fetch_request.assert_not_called()
         self.image_hash.assert_not_called()
+        registry = load_json(self.repos_path)
+        assert registry["excludedRepos"] == ["https://github.com/OWNER/ALPHA"]
+        assert registry["sources"]["https://github.com/owner/alpha"]["disabled"] is True
 
 
 class TestRepositoryMetadataRefresh:
@@ -1048,7 +1058,7 @@ class TestRepositoryMetadataRefresh:
         new_url = "https://github.com/owner/new"
         existing = {"github:1": {"repo": "owner/old"}}
         discovered = {
-            old_url: {"id": "github:1", "enabled": False, "branchHashes": {"main": "saved"}},
+            old_url: {"id": "github:1", "disabled": True, "branchHashes": {"main": "saved"}},
             new_url: {"branchHashes": {"main": "saved"}},
         }
         with patch.object(
@@ -1066,10 +1076,10 @@ class TestRepositoryMetadataRefresh:
 def test_run_rotates_groups_and_preserves_other_state(monkeypatch, tmp_path) -> None:
     state_path = tmp_path / "state.json"
     state = {
+        "history": {},
+        "appHashes": {"github:1": {"app": "hash"}},
         "lastDaily": "2026-12-01",
         "nextRepoGroup": 2,
-        "appHashes": {"github:1": {"app": "hash"}},
-        "history": {},
     }
     save_json(state_path, state)
     monkeypatch.setattr(bundle_fetch, "STATE_PATH", state_path)
@@ -1078,6 +1088,7 @@ def test_run_rotates_groups_and_preserves_other_state(monkeypatch, tmp_path) -> 
         for next_group in (3, 0, 1, 2):
             bundle_fetch.run()
             assert load_json(state_path) == {**state, "nextRepoGroup": next_group}
+            assert list(load_json(state_path)) == list(state)
         assert fetch.call_args_list == [call(2), call(3), call(0), call(1)]
 
 
@@ -1129,7 +1140,7 @@ def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
             f"https://{host}/owner/invalid": {},
             f"https://{host}/owner/disabled": {
                 "id": f"{source}:7",
-                "enabled": False,
+                "disabled": True,
                 "branchHashes": {"main": "saved"},
             },
         }

@@ -42,25 +42,26 @@ def _run_providers(providers: dict[str, list[str]]) -> list[str]:
 
 
 def run() -> None:
-    registry = REPOSITORY_REGISTRY.validate_python(
-        load_json(REPOS_JSON_PATH, {"providers": {}, "sources": {}, "repositories": {}})
-    )
+    registry = load_json(REPOS_JSON_PATH)
+    REPOSITORY_REGISTRY.validate_python(registry)
     custom = SOURCES.validate_python(load_json(CUSTOM_JSON_PATH))
     warnings = _run_providers(registry["providers"])
     print()
     sources = {url.lower(): {} for urls in registry["providers"].values() for url in urls}
+    excluded_repos = {url.lower() for url in registry["excludedRepos"]}
+    sources.update({url: {} for url in excluded_repos})
     owner_rules = {}
     for url, config in custom.items():
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
         if owner_base.removeprefix("https://") in GIT_HOSTS and owner:
-            owner_rules[owner_url] = config.get("enabled") is False
+            owner_rules[owner_url] = config.get("disabled") is True
             continue
         sources[url] = {
             field: value
             for field, value in config.items()
-            if field == "revancedStars" or (field == "enabled" and value is False)
+            if field == "revancedStars" or (field == "disabled" and value is True)
         }
     if not sources:
         message = "No usable provider files found; discovery stopped"
@@ -83,16 +84,16 @@ def run() -> None:
         raise ValueError(message)
 
     for url, config in sources.items():
-        if any(disabled and url.startswith(f"{owner_url}/") for owner_url, disabled in owner_rules.items()):
-            config["enabled"] = False
+        if url in excluded_repos or any(
+            disabled and url.startswith(f"{owner_url}/") for owner_url, disabled in owner_rules.items()
+        ):
+            config["disabled"] = True
         previous = registry["sources"].get(url, {})
         for field in ("id", "etag", "branchHashes"):
             if field in previous:
                 config[field] = previous[field]
-    save_json(
-        REPOS_JSON_PATH,
-        REPOSITORY_REGISTRY.validate_python({**registry, "sources": dict(sorted(sources.items()))}),
-    )
+    registry["sources"] = dict(sorted(sources.items()))
+    save_json(REPOS_JSON_PATH, registry)
     print(f"Discovery completed: {len(sources)} repositories.")
     if len(summary_sections) > 1:
         append_step_summary("\n\n".join(summary_sections))

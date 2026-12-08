@@ -26,6 +26,7 @@ class TestDiscover:
             self.repos_path,
             {
                 "sources": self.saved_sources,
+                "excludedRepos": [],
                 "providers": {name: list(self.saved_sources) for name in discover.PROVIDER_MODULES},
                 "repositories": {},
             },
@@ -226,21 +227,21 @@ class TestDiscover:
         save_json(
             self.custom_path,
             {
-                "https://github.com/owner/saved": {"enabled": False, "note": "Private", "revancedStars": 5},
+                "https://github.com/owner/saved": {"disabled": True, "note": "Private", "revancedStars": 5},
                 "https://github.com/OWNER/SAVED": {"revancedStars": 8, "request": "Private"},
-                "https://gitlab.com/owner/new": {"enabled": False},
+                "https://gitlab.com/owner/new": {"disabled": True},
                 "https://github.com/aaa/custom": {},
             },
         )
         before = self.custom_path.read_bytes()
         registry = load_json(self.repos_path)
         registry["sources"] = {
-            "https://github.com/owner/saved": {"id": "github:1", "enabled": False, "revancedStars": 99},
+            "https://github.com/owner/saved": {"id": "github:1", "disabled": True, "revancedStars": 99},
             "https://github.com/aaa/custom": {
                 "id": "github:2",
                 "etag": 'W/"saved"',
                 "branchHashes": {"main": "saved-main", "dev": None},
-                "enabled": False,
+                "disabled": True,
                 "revancedStars": 20,
             },
             "https://github.com/owner/stale": {"id": "github:3", "etag": '"removed"'},
@@ -256,7 +257,7 @@ class TestDiscover:
                 "branchHashes": {"main": "saved-main", "dev": None},
             },
             "https://github.com/owner/saved": {"revancedStars": 8, "id": "github:1"},
-            "https://gitlab.com/owner/new": {"enabled": False},
+            "https://gitlab.com/owner/new": {"disabled": True},
         }
         assert list(repositories) == [
             "https://github.com/aaa/custom",
@@ -264,6 +265,31 @@ class TestDiscover:
             "https://gitlab.com/owner/new",
         ]
         assert self.custom_path.read_bytes() == before
+
+    def test_excluded_repositories_preserve_identity_and_can_be_restored(self) -> None:
+        saved_url = "https://github.com/owner/saved"
+        unlisted_url = "https://gitlab.com/owner/unlisted"
+        registry = load_json(self.repos_path)
+        registry["excludedRepos"] = [saved_url.upper(), unlisted_url]
+        registry["sources"][saved_url] = {"id": "github:1", "branchHashes": {"main": "saved"}}
+        registry["sources"][unlisted_url] = {"id": "gitlab:2", "etag": '"saved"'}
+        save_json(self.repos_path, registry)
+        save_json(self.custom_path, {saved_url: {"disabled": False}})
+        with patch.object(discover, "_run_providers", return_value=[]):
+            discover.run()
+            saved = load_json(self.repos_path)
+            assert list(saved) == list(registry)
+            assert saved["excludedRepos"] == registry["excludedRepos"]
+            assert saved["sources"] == {
+                saved_url: {"id": "github:1", "branchHashes": {"main": "saved"}, "disabled": True},
+                unlisted_url: {"id": "gitlab:2", "etag": '"saved"', "disabled": True},
+            }
+            saved["excludedRepos"] = []
+            save_json(self.repos_path, saved)
+            discover.run()
+        assert load_json(self.repos_path)["sources"] == {
+            saved_url: {"id": "github:1", "branchHashes": {"main": "saved"}}
+        }
 
     @pytest.mark.parametrize("unblock", ("remove", "override"))
     @pytest.mark.parametrize("source", ("github", "gitlab", "codeberg"))
@@ -273,11 +299,12 @@ class TestDiscover:
         owner_base = f"https://{host}/owner"
         other_source = "gitlab" if source == "github" else "github"
         custom = {
-            owner_url: {"enabled": False, "note": "Private"},
-            f"{owner_base}/manual": {"enabled": True, "revancedStars": 5},
-            f"https://{host}/other/disabled": {"enabled": False},
+            owner_url: {"disabled": True, "note": "Private"},
+            f"{owner_base}/manual": {"disabled": False, "revancedStars": 5},
+            f"https://{host}/other/disabled": {"disabled": True},
         }
         registry = {
+            "excludedRepos": [],
             "providers": {
                 "official": [
                     f"{owner_base}/saved",
@@ -298,14 +325,14 @@ class TestDiscover:
             discover.run()
             repositories = load_json(self.repos_path)["sources"]
             assert repositories == {
-                f"{owner_base}/saved": {"enabled": False, "id": f"{source}:1", "etag": 'W/"saved"'},
-                f"{owner_base}/new": {"enabled": False},
-                f"{owner_base}/manual": {"enabled": False, "revancedStars": 5},
+                f"{owner_base}/saved": {"disabled": True, "id": f"{source}:1", "etag": 'W/"saved"'},
+                f"{owner_base}/new": {"disabled": True},
+                f"{owner_base}/manual": {"disabled": True, "revancedStars": 5},
                 f"https://{host}/owner-extra/repo": {},
                 f"https://{other_source}.com/owner/repo": {},
-                "https://gitlab.com/owner/subgroup/nested/repo": {"enabled": False} if source == "gitlab" else {},
+                "https://gitlab.com/owner/subgroup/nested/repo": {"disabled": True} if source == "gitlab" else {},
                 "https://gitlab.com/other/owner/repo": {},
-                f"https://{host}/other/disabled": {"enabled": False},
+                f"https://{host}/other/disabled": {"disabled": True},
             }
             assert self.custom_path.read_bytes() == before
             if unblock == "remove":
@@ -320,11 +347,11 @@ class TestDiscover:
         assert repositories[f"{owner_base}/new"] == {}
         assert repositories[f"{owner_base}/manual"] == {"revancedStars": 5}
         assert repositories["https://gitlab.com/owner/subgroup/nested/repo"] == {}
-        assert repositories[f"https://{host}/other/disabled"]["enabled"] is False
+        assert repositories[f"https://{host}/other/disabled"]["disabled"] is True
         assert self.custom_path.read_bytes() == before
 
     def test_empty_sources_stop_without_replacing_saved_discovery(self) -> None:
-        save_json(self.repos_path, {"providers": {}, "sources": {}, "repositories": {}})
+        save_json(self.repos_path, {"excludedRepos": [], "providers": {}, "sources": {}, "repositories": {}})
         before = self.repos_path.read_bytes()
         self.open_url.side_effect = httpx2.ConnectError("offline")
         with pytest.raises(ValueError):

@@ -141,6 +141,8 @@ def test_missing_state_stops_before_running_tasks(pipeline) -> None:
 
 def test_group_is_saved_before_update_and_daily_marker_preserves_new_state(pipeline) -> None:
     tasks, _client = pipeline
+    state = dict(reversed(load_json(sync.STATE_PATH).items()))
+    save_json(sync.STATE_PATH, state)
     new_hashes = {"github:1": {"app": "new-hash"}}
     new_history = {"github:1": {"app": ["New patch"]}}
 
@@ -158,6 +160,7 @@ def test_group_is_saved_before_update_and_daily_marker_preserves_new_state(pipel
         "appHashes": new_hashes,
         "history": new_history,
     }
+    assert list(load_json(sync.STATE_PATH)) == list(state)
 
 
 def test_local_sync_does_not_write_workflow_outputs(pipeline, monkeypatch, tmp_path) -> None:

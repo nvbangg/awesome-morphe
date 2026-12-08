@@ -47,10 +47,10 @@ def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
     ]
     output_path = tmp_path / "projects.json"
     saved = {
-        "readmeRepos": ["https://github.com/owner/zebra", "https://github.com/owner/alpha"],
-        "readmeLinks": ["https://example.com/second", "https://example.com/first"],
         "newRepos": ["https://github.com/owner/saved-project"],
         "excludedRepos": ["https://github.com/owner/last", "https://github.com/owner/first"],
+        "readmeRepos": ["https://github.com/owner/zebra", "https://github.com/owner/alpha"],
+        "readmeLinks": ["https://example.com/second", "https://example.com/first"],
     }
     save_json(output_path, saved)
     with (
@@ -69,6 +69,7 @@ def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
         first_result = output_path.read_bytes()
         find_projects.verify_and_export_repos(candidates)
     assert load_json(output_path) == {**saved, "newRepos": ["https://github.com/owner/valid"]}
+    assert list(load_json(output_path)) == list(saved)
     assert output_path.read_bytes() == first_result
     assert "https://github.com/owner/valid" in report
     assert "https://github.com/owner/rejected" not in report

@@ -55,7 +55,7 @@ class GitHost(TypedDict):
 
 @with_config(strict=True, extra="allow")
 class SourceConfig(TypedDict, total=False):
-    enabled: bool
+    disabled: bool
     revancedStars: int
 
 
@@ -123,13 +123,14 @@ class RepositoryState(TypedDict, total=False):
 class RepositorySource(TypedDict, total=False):
     id: RepositoryId
     etag: str
-    enabled: bool
+    disabled: bool
     revancedStars: int
     branchHashes: dict[str, str | None]
 
 
 @with_config(strict=True)
 class RepositoryRegistry(TypedDict):
+    excludedRepos: list[NonEmptyString]
     providers: dict[str, list[NonEmptyString]]
     sources: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource]
     repositories: dict[RepositoryId, RepositoryState]

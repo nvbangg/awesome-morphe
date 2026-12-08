@@ -224,16 +224,16 @@ Collects bundle sources from the providers below, combines them with manual conf
 
 #### Custom Configuration
 
-Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false` to exclude them.
+Add sources to [`data/custom.json`](./data/custom.json), or set `disabled: true` to disable a repository or owner.
 
 ```json
 {
 	"https://github.com/owner/repo-to-add": {},
 	"https://gitlab.com/owner/repo-to-exclude": {
-		"enabled": false
+		"disabled": true
 	},
 	"https://gitlab.com/disabled-owner": {
-		"enabled": false
+		"disabled": true
 	}
 }
 ```
@@ -261,7 +261,7 @@ flowchart TD
 
 Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Recognizable download repository URLs must match the source, ignoring case, even if they share an ID. URLs without a recognizable repository name, including numeric GitLab project URLs and external hosts, remain allowed. Disabled URLs and known disabled repository IDs are skipped.
 
-`data/repos.json` stores provider lists in `providers`, URL configuration and manifest hashes in `sources`, and repository metadata and bundle names by ID in `repositories`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
+`data/repos.json` stores manual exclusions in `excludedRepos`, provider lists in `providers`, URL configuration and manifest hashes in `sources`, and repository metadata and bundle names by ID in `repositories`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
 
 Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `sources`.
 

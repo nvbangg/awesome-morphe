@@ -64,12 +64,12 @@ class TestBundleUpdate:
             save_json(path, {})
         save_json(
             self.state_path,
-            {"lastDaily": "2026-01-01", "nextRepoGroup": 1, "appHashes": {}, "history": {}},
+            {"history": {}, "appHashes": {}, "lastDaily": "2026-01-01", "nextRepoGroup": 1},
         )
         save_json(self.changelog_path, [])
         save_json(
             self.repos_path,
-            {"providers": {}, "sources": {}, "repositories": {}},
+            {"repositories": {}, "sources": {}, "providers": {}, "excludedRepos": []},
         )
         self.patch_context.enter_context(
             patch.multiple(
@@ -160,6 +160,9 @@ class TestBundleUpdate:
             bundle_update.run(mode == "daily")
         state = load_json(self.state_path)
         registry = load_json(self.repos_path)
+        assert list(registry) == list(previous_registry)
+        assert list(state) == list(previous_state)
+        assert registry["excludedRepos"] == previous_registry["excludedRepos"]
         assert registry["sources"] == previous_registry["sources"]
         assert registry["providers"] == previous_registry["providers"]
         assert state["lastDaily"] == previous_state["lastDaily"]
@@ -175,6 +178,16 @@ class TestBundleUpdate:
         assert data["bundles"][0]["id"] == "codeberg:1"
         assert data["bundles"][0]["source"] == "codeberg"
         assert "https://codeberg.org/owner/alpha" in json.dumps(load_json(self.changelog_path))
+        self.fetch_repo.assert_not_called()
+
+    def test_excluded_identity_cannot_be_published_through_another_alias(self) -> None:
+        self.add_target()
+        registry = load_json(self.repos_path)
+        excluded_url = "https://github.com/owner/old-name"
+        registry["excludedRepos"] = [excluded_url]
+        registry["sources"][excluded_url] = {"id": repo_key("owner/alpha"), "disabled": True}
+        save_json(self.repos_path, registry)
+        assert self.run_update()["bundles"] == []
         self.fetch_repo.assert_not_called()
 
     @pytest.mark.parametrize("missing_manifest", (False, True))

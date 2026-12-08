@@ -318,7 +318,7 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
         return
     for result in pending:
         registry["sources"][result.repo_url].setdefault("branchHashes", {})[result.branch] = None
-    save_json(REPOS_JSON_PATH, REPOSITORY_REGISTRY.validate_python(registry))
+    save_json(REPOS_JSON_PATH, registry)
     for result in pending:
         save_json(BUNDLES_DIR / f"{result.target_name}.json", result.bundle_data)
         assert result.mpp_content is not None
@@ -449,7 +449,7 @@ def add_download_repositories(
     for url in sorted(urls):
         entry = registry["sources"].setdefault(url, {})
         if any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners):
-            entry["enabled"] = False
+            entry["disabled"] = True
     return urls
 
 
@@ -462,13 +462,13 @@ def refresh_repo_metadata(
         if existing.get(entry.get("id"), {}).get("repo")
     }
     warnings = []
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         futures = {}
         for url, entry in discovered.items():
             repo_id = entry.get("id")
             if (
-                entry.get("enabled") is False
+                entry.get("disabled") is True
                 or repo_id in disabled_ids
                 or not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
             ):
@@ -619,17 +619,19 @@ def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str], initial_rep
 def fetch_all_repos(repo_group: int | None = None) -> None:
     if repo_group is not None:
         repo_group %= REPO_GROUPS
-    initial_registry = load_json(REPOS_JSON_PATH)
-    registry = REPOSITORY_REGISTRY.validate_python(initial_registry)
+    registry = load_json(REPOS_JSON_PATH)
+    initial_sources = REPOSITORY_REGISTRY.validate_python(registry)["sources"]
     discovered = registry["sources"]
+    for url in registry["excludedRepos"]:
+        discovered.setdefault(url.lower(), {})["disabled"] = True
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     disabled_owners = {
         url.lower().rstrip("/")
         for url, config in SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)).items()
-        if config.get("enabled") is False and "/" not in urllib.parse.urlsplit(url).path.strip("/")
+        if config.get("disabled") is True and "/" not in urllib.parse.urlsplit(url).path.strip("/")
     }
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
@@ -646,7 +648,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
             for url in pending:
                 processed.add(url)
                 entry = discovered[url]
-                if entry.get("enabled") is False or entry.get("id") in disabled_ids:
+                if entry.get("disabled") is True or entry.get("id") in disabled_ids:
                     continue
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
@@ -669,8 +671,8 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
-    update_bundle_names(discovered, initial_registry["sources"], repos_data, results, downloads)
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    update_bundle_names(discovered, initial_sources, repos_data, results, downloads)
+    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     image_ids = {
         entry["id"]
         for entry in discovered.values()
@@ -681,7 +683,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     image_errors, updated_images = refresh_bundle_images(repos_data, image_ids, initial_repos)
     updated_count += updated_images
     registry["repositories"] = dict(sorted(repos_data.items()))
-    save_json(REPOS_JSON_PATH, REPOSITORY_REGISTRY.validate_python(registry))
+    save_json(REPOS_JSON_PATH, registry)
     errors = collect_fetch_errors(results)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
@@ -710,8 +712,9 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
 
 
 def run() -> None:
-    state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
+    state = load_json(STATE_PATH)
+    UPDATE_STATE.validate_python(state)
     repo_group = state.get("nextRepoGroup", 0)
     fetch_all_repos(repo_group)
     state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
-    save_json(STATE_PATH, UPDATE_STATE.validate_python(state))
+    save_json(STATE_PATH, state)

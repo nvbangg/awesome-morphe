@@ -31,7 +31,7 @@ def prepare_bundle_sources(
     repos_data: dict[str, RepositoryState], existing_bundles: dict, discovered: dict
 ) -> tuple[dict[str, dict[str, Any]], int]:
     bundle_sources: dict[str, dict[str, Any]] = {}
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     grouped: dict[str, list[tuple[str, dict]]] = {}
     for url, entry in discovered.items():
         if entry.get("id") in repos_data:
@@ -319,10 +319,12 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
 
 
 def run(daily: bool = False) -> None:
-    registry = REPOSITORY_REGISTRY.validate_python(load_json(REPOS_JSON_PATH))
+    registry = load_json(REPOS_JSON_PATH)
+    REPOSITORY_REGISTRY.validate_python(registry)
     repos_data = registry["repositories"]
     discovered = registry["sources"]
-    update_state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
+    update_state = load_json(STATE_PATH)
+    UPDATE_STATE.validate_python(update_state)
     existing_hashes = update_state["appHashes"]
     existing_history = update_state["history"]
     existing_bundles_data = load_json(BUNDLES_JSON_PATH)
