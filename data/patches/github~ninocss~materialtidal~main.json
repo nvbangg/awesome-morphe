@@ -1,7 +1,100 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when release.yml runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "patches": [
+    {
+      "name": "Dynamic smart caching",
+      "description": "Introduces memory-aware Stale-While-Revalidate (SWR) caching for Dynamic Pages, Playlists, Collection, and Search, instant root tab preservation, unified cover-palette caching, Coil image cache tuning, and persistent lyrics disk caching with automatic mutation invalidation.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "cacheProfile",
+          "title": "Cache profile",
+          "description": "Controls RAM & disk cache limits and TTL aggressiveness dynamically scaled to your device memory class (also adjustable live in Settings → MaterialTidal).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "balanced",
+          "values": {
+            "Conservative (Low RAM footprint)": "conservative",
+            "Balanced (Recommended)": "balanced",
+            "Aggressive (Maximum speed)": "aggressive"
+          }
+        },
+        {
+          "key": "cachePagesAndPlaylists",
+          "title": "Pages, Playlists & Search cache (SWR)",
+          "description": "Caches Dynamic Pages, Playlists, Collection lists, and Search results with background refresh and instant mutation invalidation.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "cacheTabPreservation",
+          "title": "Keep root tabs alive",
+          "description": "Preserves Home, Search/Explore, and Collection fragments across tab switches for zero-delay navigation and retained scroll state.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "cacheCoverPalettes",
+          "title": "Instant cover palette cache",
+          "description": "Caches cover-derived adaptive Material You palettes in RAM & disk so revisited playlists, albums, and artists apply colors on frame 1.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "cacheImageTuning",
+          "title": "Coil image cache tuning",
+          "description": "Skips redundant HTTP header revalidation for immutable artwork URLs and tunes decoder parallelism.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "cacheLyricsDisk",
+          "title": "Persistent lyrics disk cache",
+          "description": "Persists fetched syllable-synced karaoke lyrics on disk across app restarts.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "In-app patch settings",
       "description": "Adds a 'MaterialTidal' menu inside TIDAL's main Settings screen so you can toggle and customize installed MaterialTidal patches live without re-patching, with quick controls, organized sub-pages, and per-page or full reset.",
@@ -17,6 +110,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -44,6 +144,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -116,6 +223,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.220.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -179,6 +293,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -247,6 +368,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -324,6 +452,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -442,6 +577,75 @@
       ]
     },
     {
+      "name": "M3 homescreen widgets",
+      "description": "Upgrades TIDAL's homescreen widgets to Material 3 Expressive with rounded pills, cover art, dynamic Monet colors, Play/Pause/Next/Prev/Favorite controls, and adds scalable Cover Art and Split-Pill widgets.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "widgetColorStyle",
+          "title": "Widget color style",
+          "description": "Controls how homescreen widgets blend cover artwork colors with Material You Monet tones (also adjustable live in Settings → MaterialTidal).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": {
+            "Cover + Monet (Recommended)": 0,
+            "System Monet": 1,
+            "Vibrant Monet": 2
+          }
+        },
+        {
+          "key": "widgetCornerStyle",
+          "title": "Widget corner geometry",
+          "description": "Chooses between full stadium pills / 28dp squircles or 20dp rounded corners.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": {
+            "Expressive Pill (Recommended)": 0,
+            "Rounded (20dp)": 1
+          }
+        },
+        {
+          "key": "widgetShowFavorite",
+          "title": "Show Favorite heart button",
+          "description": "Displays the Favorite toggle button on wide and expanded homescreen widgets.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "M3 navbar & mini-player",
       "description": "Replaces TIDAL's bottom bar and mini-player with a floating M3 split-pill navigation dock, detached Search button, and separate floating mini-player card with swipe gestures and progressive backdrop blur.",
       "default": true,
@@ -456,6 +660,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -525,6 +736,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.220.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -592,6 +810,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.220.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -649,6 +874,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -730,6 +962,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
@@ -815,6 +1054,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.220.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -878,6 +1124,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.220.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -928,6 +1181,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2.220.1",
               "versionCodes": null,
               "isExperimental": false,
@@ -968,6 +1228,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "2.220.1",
               "versionCodes": null,
