@@ -196,8 +196,9 @@ scripts/
 ├── telegram.py             # Send Telegram notification
 ├── common/                 # Shared utilities and data schemas
 ├── discovery/              # Bundle source providers
-│   ├── jman.py             # Fetch Jman sources
-│   ├── morphe_archive.py   # Fetch Morphe Archive sources
+│   ├── github.py           # Search GitHub bundle manifests
+│   ├── gitlab.py           # Search GitLab repositories
+│   ├── codeberg.py         # Search Codeberg repositories
 │   └── official.py         # Fetch official Morphe sources
 ├── updater/                # Catalog, app metadata and changelog processing
 │   ├── gplay_scrape.py     # Sync Google Play and official app metadata
@@ -216,9 +217,7 @@ Finds repository URLs through the providers below and adds new URLs to `sources`
 #### Discovered Sources
 
 - [Morphe Community Patches](https://morphe-patches.software)
-- [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry)
-- [Morphe Archive](https://github.com/rushiforai/morphe-archive)
-- GitLab and Codeberg repository search
+- Searches on [GitHub](https://github.com/search?q=path%3A%2F%5Epatches-bundle%5C.json%24%2F&type=code), [GitLab](https://gitlab.com/explore/projects?name=morphe) and [Codeberg](https://codeberg.org/explore/repos?q=morphe).
 
 #### Custom Configuration
 

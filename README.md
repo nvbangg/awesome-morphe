@@ -154,6 +154,6 @@ Maintained with ❤️ by **[@nvbangg](https://github.com/nvbangg)**
 
 ### 🙏 Credits
 
-- Patch data is automatically aggregated from [nvbangg's custom sources](data/custom.json), [Morphe Community Patches](https://morphe-patches.software), [Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry), [Morphe Archive](https://github.com/rushiforai/morphe-archive), and repository searches on [GitLab](https://gitlab.com) and [Codeberg](https://codeberg.org).
+- Patch data is automatically aggregated from [nvbangg's custom sources](data/custom.json), [Morphe Community Patches](https://morphe-patches.software) and searches on [GitHub](https://github.com/search?q=path%3A%2F%5Epatches-bundle%5C.json%24%2F&type=code), [GitLab](https://gitlab.com/explore/projects?name=morphe) and [Codeberg](https://codeberg.org/explore/repos?q=morphe).
 - Website design is inspired by [Morphe Community Patches](https://morphe-patches.software).
 - Bundle parser is adapted from [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry) to fit this project and Morphe.

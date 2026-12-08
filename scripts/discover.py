@@ -6,18 +6,11 @@ from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
 from common.models import REPOSITORY_REGISTRY, RepositorySource
 from common.summary import append_step_summary, format_summary_section
-from discovery import (
-    codeberg,
-    gitlab,
-    jman,
-    morphe_archive,
-    official,
-)
+from discovery import codeberg, github, gitlab, official
 
 PROVIDER_MODULES = {
     "official": official,
-    "morphe-archive": morphe_archive,
-    "jman": jman,
+    "github": github,
     "gitlab": gitlab,
     "codeberg": codeberg,
 }

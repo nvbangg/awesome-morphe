@@ -7,12 +7,13 @@ import pytest
 import discover
 from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.files import load_json, save_json
-from discovery import codeberg, gitlab, jman, morphe_archive, official
+from discovery import codeberg, github, gitlab, official
 
 
 class TestDiscover:
     @pytest.fixture(autouse=True)
-    def prepare(self, tmp_path: Path, patch_context, block_network, http_error) -> None:
+    def prepare(self, tmp_path: Path, patch_context, block_network, http_error, monkeypatch) -> None:
+        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
         self.patch_context = patch_context
         self.http_error = http_error
         self.root = tmp_path
@@ -38,7 +39,7 @@ class TestDiscover:
 
     @pytest.mark.parametrize(
         "module,failure_kind",
-        ((official, "http"), (jman, "network"), (morphe_archive, "timeout")),
+        ((official, "http"), (github, "network"), (codeberg, "timeout")),
     )
     def test_provider_failure_preserves_saved_sources(self, module, failure_kind) -> None:
         snapshot = self.official_path.read_bytes()
@@ -52,7 +53,7 @@ class TestDiscover:
         assert module.discover() == ([], str(error))
         assert self.official_path.read_bytes() == snapshot
 
-    @pytest.mark.parametrize("module", (official, jman))
+    @pytest.mark.parametrize("module", (official, github))
     def test_unreadable_json_preserves_saved_sources(self, module) -> None:
         snapshot = self.official_path.read_bytes()
         self.open_url.side_effect = None
@@ -64,8 +65,7 @@ class TestDiscover:
         "module,data",
         (
             (official, {"bundles": {}}),
-            (jman, []),
-            (jman, {"valid": {"patches": "https://github.com/owner/new"}, "invalid": {"patches": None}}),
+            (github, {"total_count": 1, "incomplete_results": False, "items": [{}]}),
         ),
     )
     def test_invalid_provider_structure_preserves_saved_sources(self, module, data) -> None:
@@ -82,8 +82,7 @@ class TestDiscover:
         "module,data",
         (
             (official, {"bundles": []}),
-            (jman, {}),
-            (morphe_archive, "README without source links"),
+            (github, {"total_count": 0, "incomplete_results": False, "items": []}),
         ),
     )
     def test_empty_results_preserve_saved_sources_and_official_snapshot(self, module, data) -> None:
@@ -91,9 +90,7 @@ class TestDiscover:
         with patch.object(
             module,
             "request",
-            return_value=(
-                httpx2.Response(200, text=data) if module is morphe_archive else httpx2.Response(200, json=data)
-            ),
+            return_value=httpx2.Response(200, json=data),
         ):
             assert module.discover() == ([], None)
         assert self.official_path.read_bytes() == snapshot
@@ -116,46 +113,6 @@ class TestDiscover:
             "https://gitlab.com/group/project",
             "https://codeberg.org/owner/patches",
         ]
-
-    def test_jman_reads_patch_sources_and_skips_disabled_or_unsupported_repositories(self) -> None:
-        data = {
-            "github": {"patches": "https://github.com/owner/new.git", "disabled": False},
-            "gitlab": {"patches": "https://gitlab.com/group/subgroup/project"},
-            "codeberg": {"patches": "https://codeberg.org/owner/patches"},
-            "disabled": {"patches": "https://github.com/owner/disabled", "disabled": True},
-            "unsupported": {"patches": "https://example.com/unrelated"},
-        }
-        with patch.object(jman, "request", return_value=httpx2.Response(200, json=data)) as request:
-            result, error = jman.discover()
-        request.assert_called_once_with(jman.SOURCES_URL)
-        assert error is None
-        assert result == [
-            "https://github.com/owner/new",
-            "https://gitlab.com/group/subgroup/project",
-            "https://codeberg.org/owner/patches",
-        ]
-
-    def test_archive_extracts_and_deduplicates_source_links(self) -> None:
-        content = (
-            "[GitHub](https://morphe.software/add-source?github=owner/new)\n"
-            "[Duplicate](https://morphe.software/add-source?github=owner/new)\n"
-            "[Case variant](https://morphe.software/add-source?github=owner/New)\n"
-            "[GitLab](https://morphe.software/add-source?gitlab=group/project)"
-        )
-        with (
-            patch.object(discover, "PROVIDER_MODULES", {"morphe-archive": morphe_archive}),
-            patch.object(morphe_archive, "request", return_value=httpx2.Response(200, text=content)) as request,
-        ):
-            discover.run()
-            saved_repos = self.repos_path.read_bytes()
-            request.return_value = httpx2.Response(200, text="\n".join(reversed(content.splitlines())))
-            discover.run()
-        assert load_json(self.repos_path)["sources"] == {
-            **self.saved_sources,
-            "https://github.com/owner/new": {},
-            "https://gitlab.com/group/project": {},
-        }
-        assert self.repos_path.read_bytes() == saved_repos
 
     def test_provider_outage_keeps_saved_repositories(
         self,
@@ -230,8 +187,7 @@ class TestDiscover:
         snapshot = self.repos_path.read_bytes()
         with (
             patch.object(official, "request", side_effect=RuntimeError("Unexpected failure")),
-            patch.object(jman, "request", return_value=httpx2.Response(200, json={})),
-            patch.object(morphe_archive, "request", return_value=httpx2.Response(200, text="")),
+            patch.object(discover, "PROVIDER_MODULES", {"official": official}),
             pytest.raises(RuntimeError, match="Unexpected failure"),
         ):
             discover.run()
@@ -245,9 +201,27 @@ class TestDiscover:
         assert self.repos_path.read_bytes() == before
 
 
-@pytest.mark.parametrize("module", (gitlab, codeberg))
+@pytest.mark.parametrize("module", (github, gitlab, codeberg))
 def test_search_skips_forks_and_follows_next_on_short_pages(module, monkeypatch) -> None:
-    if module is gitlab:
+    if module is github:
+        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+        repository = {"html_url": "https://github.com/owner/first", "fork": False}
+        first_page = {
+            "total_count": 4,
+            "incomplete_results": False,
+            "items": [
+                {"path": "patches-bundle.json", "repository": {**repository, "fork": True}},
+                {"path": "dropped-patches-bundle.json", "repository": repository},
+                {"path": "nested/patches-bundle.json", "repository": repository},
+            ],
+        }
+        last_page = {
+            **first_page,
+            "items": [{"path": "patches-bundle.json", "repository": repository}],
+        }
+        expected = [repository["html_url"]]
+        next_url = f"{module.SEARCH_URL}?page=2"
+    elif module is gitlab:
         monkeypatch.setenv("GITLAB_TOKEN", "test-token")
         first_page = [
             {"web_url": "https://gitlab.com/owner/fork", "forked_from_project": {"id": 1}},
@@ -282,22 +256,34 @@ def test_search_skips_forks_and_follows_next_on_short_pages(module, monkeypatch)
     assert request.call_args_list[1].args == (next_url,)
     assert all(call.kwargs["timeout"] == BUNDLE_SEARCH_TIMEOUT_SECONDS for call in request.call_args_list)
     params = httpx2.URL(request.call_args_list[0].args[0]).params
-    if module is gitlab:
+    if module is github:
+        assert params["q"] == "filename:patches-bundle.json path:/"
+    elif module is gitlab:
         assert "simple" not in params
     else:
         assert params["private"] == "false"
 
 
-@pytest.mark.parametrize("module", (gitlab, codeberg))
+@pytest.mark.parametrize("module", (github, gitlab, codeberg))
 @pytest.mark.parametrize("failure", ("rate_limit", "json"))
 def test_search_discards_partial_results_on_later_page_failure(module, failure, http_error, monkeypatch) -> None:
-    if module is gitlab:
+    if module is github:
+        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+        first_page = {
+            "total_count": 2,
+            "incomplete_results": False,
+            "items": [
+                {
+                    "path": "patches-bundle.json",
+                    "repository": {"html_url": "https://github.com/owner/new", "fork": False},
+                },
+            ],
+        }
+    elif module is gitlab:
         monkeypatch.setenv("GITLAB_TOKEN", "test-token")
-    first_page = (
-        [{"web_url": "https://gitlab.com/owner/new"}]
-        if module is gitlab
-        else {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new", "fork": False}]}
-    )
+        first_page = [{"web_url": "https://gitlab.com/owner/new"}]
+    else:
+        first_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new", "fork": False}]}
     next_url = f"{module.SEARCH_URL}?page=2"
     last_page = {
         "rate_limit": http_error(next_url, 429),
@@ -316,9 +302,26 @@ def test_search_discards_partial_results_on_later_page_failure(module, failure, 
     assert error
 
 
-def test_gitlab_search_without_token_does_not_fetch_unidentifiable_forks() -> None:
-    with patch.object(gitlab, "request") as request:
-        sources, error = gitlab.discover()
+@pytest.mark.parametrize("module", (github, gitlab))
+def test_search_without_required_token_does_not_request(module) -> None:
+    with patch.object(module, "request") as request:
+        sources, error = module.discover()
     assert sources == []
     assert error
     request.assert_not_called()
+
+
+@pytest.mark.parametrize("total_count,incomplete", ((1, True), (1001, False)))
+def test_github_search_rejects_incomplete_or_truncated_results(total_count, incomplete, monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    with patch.object(
+        github,
+        "request",
+        return_value=httpx2.Response(
+            200,
+            json={"total_count": total_count, "incomplete_results": incomplete, "items": []},
+        ),
+    ):
+        sources, error = github.discover()
+    assert sources == []
+    assert error
