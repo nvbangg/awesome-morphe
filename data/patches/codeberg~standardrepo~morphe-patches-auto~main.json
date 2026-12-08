@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.530.0",
+  "version": "0.532.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -1486,6 +1486,37 @@
     {
       "name": "Restore application init",
       "description": "Rebuilds FlitsmeisterApplication.onCreate startup that PairIP virtualisation left empty: Hilt configuration manager, Parse SDK, default Firebase app and Rive native runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "nl.flitsmeister",
+          "name": "Flitsmeister",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#5C0115",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "15.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 1295,
+                "ARMEABI_V7A": 1295,
+                "X86_64": 1295,
+                "X86": 1295
+              },
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Restore native MapLibre library",
+      "description": "Replaces the PairIP-instrumented libmaplibre.so (unresolved PLT stubs into libpairipcore) with a clean arm64 ELF, fixing the immediate crash right after launch.",
       "default": true,
       "category": null,
       "compatiblePackages": [
