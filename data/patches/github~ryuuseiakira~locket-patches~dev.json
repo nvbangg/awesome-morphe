@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0-dev.7",
+  "version": "1.6.0-dev.8",
   "patches": [
     {
       "name": "AMOLED black & custom backdrop theme",
@@ -73,54 +73,6 @@
       "description": "Unlocks Account Data Export in Privacy settings and 1-tap Copy Profile Link in the Invite sheet. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Always show camera zoom button",
-      "description": "Shows Locket's camera zoom button on every Android device, even without an ultra-wide lens (pairs with Extended zoom tap stops). [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Camera & Media",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -1602,6 +1554,15 @@
             "0.5x · 1x · 2x · 3x · 5x": "0.5, 1, 2, 3, 5",
             "1x · 2x · 3x (No ultrawide)": "1, 2, 3"
           }
+        },
+        {
+          "key": "alwaysShowZoomButton",
+          "title": "Always show camera zoom button",
+          "description": "Shows Locket's camera zoom button on every Android device, even without an ultra-wide lens.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -1717,8 +1678,8 @@
       ]
     },
     {
-      "name": "Fix Weather & Location overlays",
-      "description": "Restores live Weather (Open-Meteo / MET Norway / wttr.in failover with instant cache) and Location search (OpenStreetMap Photon / Nominatim) overlays broken by App Check on re-signed APKs. [Toggle in Settings: Live]",
+      "name": "Fix & spoof Weather & Location overlays",
+      "description": "Restores live Weather (Open-Meteo / MET Norway / wttr.in failover) and Location search (OpenStreetMap Photon / Nominatim) overlays broken by App Check, and adds live Weather & Location spoofing (custom temperature, condition icons, day/night, and city names). [Toggle in Settings: Live]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -1762,11 +1723,66 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "spoofWeatherEnabled",
+          "title": "Default spoof Weather enabled",
+          "description": "Initial state of Weather overlay spoofing when the spoofer toggle is ON.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "spoofWeatherTempC",
+          "title": "Default spoofed temperature (°C)",
+          "description": "Initial Celsius temperature (-30..50) shown on spoofed Weather stickers.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 22,
+          "values": null
+        },
+        {
+          "key": "spoofWeatherCondition",
+          "title": "Default spoofed weather condition",
+          "description": "Initial weather condition icon shown on spoofed Weather stickers.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "clear",
+          "values": {
+            "Clear Sky": "clear",
+            "Partly Cloudy": "partly_cloudy",
+            "Cloudy": "cloudy",
+            "Rain": "rain",
+            "Heavy Rain": "heavy_rain",
+            "Thunderstorm": "thunderstorm",
+            "Snow": "snow",
+            "Fog": "fog"
+          }
+        },
+        {
+          "key": "spoofWeatherDaylight",
+          "title": "Default daytime weather icon",
+          "description": "ON shows daytime sun icons; OFF shows nighttime moon icons.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "spoofLocationEnabled",
+          "title": "Default spoof Location enabled",
+          "description": "Initial state of custom Location search spoofing when the spoofer toggle is ON.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Fix reactions in History",
-      "description": "Includes from_memory: true in History reaction requests so reactions register on the server. [Patch-time only]",
+      "description": "Includes from_memory: true in History reaction requests so reactions register on the server, and keeps emoji rain reaction animations visible even when Android system animations are disabled. [Patch-time only]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -1810,7 +1826,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "keepReactionAnimations",
+          "title": "Keep reaction animations",
+          "description": "Keeps emoji rain visible even when Android system animations are disabled.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Force camera roll home preview",
@@ -2196,8 +2222,8 @@
       ]
     },
     {
-      "name": "Hide History friend suggestions",
-      "description": "Removes injected friend-suggestion cards from the History feed and dismisses nagging QR & username discovery tooltips. [Toggle in Settings: Restart, default OFF]",
+      "name": "Hide UI clutter & prompts",
+      "description": "Hides Gold subscription/referral upsells, Rollcall promotional banners on Home & Profile, and History friend-suggestion cards & discovery tooltips (all 3 remain independently toggleable in Settings). [Toggle in Settings: Restart]",
       "default": true,
       "category": "Appearance",
       "compatiblePackages": [
@@ -2241,151 +2267,35 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "Hide Locket in Recents",
-      "description": "Blanks Locket's thumbnail in Android's Recent Apps switcher on Android 13+ without requiring biometric lock and without breaking in-app screenshots. [Toggle in Settings: Live, default OFF]",
-      "default": true,
-      "category": "Feed & Privacy",
-      "compatiblePackages": [
+      "options": [
         {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide Rollcall banners",
-      "description": "Hides intrusive Rollcall promotional banners on the Home camera and Profile screens without breaking friends' Rollcall posts. [Toggle in Settings: Restart, default OFF]",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
+          "key": "hideUpgradePrompts",
+          "title": "Hide upgrade & invite prompts",
+          "description": "Hides Gold subscription banners, feature discovery popups, settings upsells, and rewarded referral prompts.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide upgrade and invite prompts",
-      "description": "Hides Gold subscription banners, feature discovery popups, settings upsells, and rewarded referral prompts. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
+          "key": "hideRollcallBanners",
+          "title": "Hide Rollcall promotional banners",
+          "description": "Hides intrusive Rollcall promotional banners on the Home camera and Profile screens without breaking friends' Rollcall posts.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
+          "key": "hideHistoryFriendCard",
+          "title": "Hide History friend-suggestion cards & tooltips",
+          "description": "Removes injected friend-suggestion cards from the History feed and dismisses nagging QR & username discovery tooltips.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
-      ],
-      "options": []
+      ]
     },
     {
       "name": "High refresh rate & fast gallery",
@@ -2569,7 +2479,7 @@
     },
     {
       "name": "History speed & cache boost",
-      "description": "Speeds up History scrolling with 24x parallel CDN downloads (OkHttp), 768 MiB Glide photo disk cache, 90-day History cache, faster pagination, 7-day friend cache, deeper offline journal archive, and App Check refresh stall suppression. [Toggle in Settings: Restart]",
+      "description": "Speeds up History & Gallery loading with 128/24 parallel CDN downloads (OkHttp), 768 MiB Glide photo disk cache, 5000-moment / 90-day History archive, larger gallery & friend batch sizes, deeper offline journal archive, and zero-stall App Check fast-fail on re-signed builds. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -2624,102 +2534,6 @@
           "values": null
         }
       ]
-    },
-    {
-      "name": "Keep holiday captions",
-      "description": "Keeps holiday and other dated Remote Config captions available year-round outside their date and daily hour windows. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Keep screen awake",
-      "description": "Prevents the screen from dimming or sleeping while Locket is open (ideal for framing shots, self-timers, or reading History). [Toggle in Settings: Live, default OFF]",
-      "default": true,
-      "category": "Widgets & System",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Local friend feed mute",
@@ -3159,54 +2973,6 @@
       "description": "Unlocks Locket's Monthly Rewind video recap generator and Journal banner every day of the month instead of only during the brief end-of-month window. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Music caption",
-      "description": "Brings back the iOS-gated Now Playing music caption card in the Android caption picker. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Captions",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4667,6 +4433,92 @@
       "options": []
     },
     {
+      "name": "Unlock Groups, Rollcall & Birthday",
+      "description": "Unlocks Groups Chat & creation (configurable member cap), Rollcall & Rollcall Notifications V2, Privacy Choices setting, upload failure alerts, raised client friend cap, and Birthday frames/profile menu. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "groupsUserLimitCap",
+          "title": "Group member cap",
+          "description": "Client-side maximum member limit allowed when creating or managing Groups (10-100).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 30,
+          "values": {
+            "15 members": 15,
+            "30 members (Default)": 30,
+            "50 members": 50,
+            "100 members": 100
+          }
+        },
+        {
+          "key": "clientMaxFriendsCap",
+          "title": "Client friend cap",
+          "description": "Client-side maximum friend cap checked in UI flows (20-100; server limits still apply).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": {
+            "20 friends (Stock)": 20,
+            "50 friends (Default)": 50,
+            "75 friends": 75,
+            "100 friends": 100
+          }
+        },
+        {
+          "key": "unlockBirthdayConfig",
+          "title": "Unlock Birthday frames & profile menu",
+          "description": "Enables Locket's Birthday profile menu entry and birthday frame overlay when available.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Unlock QR code & scanner",
       "description": "Enables Locket's hidden 3D gyroscope QR profile card and in-app camera QR friend scanner. [Toggle in Settings: Restart]",
       "default": true,
@@ -4716,7 +4568,7 @@
     },
     {
       "name": "Unlock all caption overlays",
-      "description": "Unlocks Music, Weather, Location, Review, Streak, and all time-locked decorative camera overlays 24/7, plus appends live-apply 2-stop & 3-stop custom gradient caption presets (⭐ Custom) and an Akira Patches shortcut inside Locket's Captions picker. [Toggle in Settings: Restart]",
+      "description": "Unlocks Now Playing Music, Weather, Location, Review, Streak, and seasonal/holiday decorative camera overlays 24/7, plus appends live-apply 2-stop & 3-stop custom gradient caption presets (⭐ Custom) and an Akira Patches shortcut inside Locket's Captions picker. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Captions",
       "compatiblePackages": [
@@ -4761,6 +4613,24 @@
         }
       ],
       "options": [
+        {
+          "key": "unlockMusicCaption",
+          "title": "Unlock Now Playing Music caption",
+          "description": "Brings back the iOS-gated Now Playing music caption card in the Android caption picker.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepHolidayCaptions",
+          "title": "Keep holiday & seasonal captions year-round",
+          "description": "Keeps holiday and dated Remote Config captions available year-round outside their seasonal date and daily hour windows.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
           "key": "customCaptionPresets",
           "title": "Enable custom caption presets",
@@ -5178,109 +5048,6 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Weather & location overlay spoofer",
-      "description": "Spoof custom temperature, weather condition icons, day/night state, and custom city names inside Locket's live Weather & Location overlays via Akira Patches Settings or the in-app Captions picker shortcut. [Toggle in Settings: Live, default OFF]",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "spoofWeatherEnabled",
-          "title": "Default spoof Weather enabled",
-          "description": "Initial state of Weather overlay spoofing when feature is toggled ON.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "spoofWeatherTempC",
-          "title": "Default spoofed temperature (°C)",
-          "description": "Initial Celsius temperature (-30..50) shown on spoofed Weather stickers.",
-          "required": false,
-          "type": "kotlin.Int",
-          "default": 22,
-          "values": null
-        },
-        {
-          "key": "spoofWeatherCondition",
-          "title": "Default spoofed weather condition",
-          "description": "Initial weather condition icon shown on spoofed Weather stickers.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "clear",
-          "values": {
-            "Clear Sky": "clear",
-            "Partly Cloudy": "partly_cloudy",
-            "Cloudy": "cloudy",
-            "Rain": "rain",
-            "Heavy Rain": "heavy_rain",
-            "Thunderstorm": "thunderstorm",
-            "Snow": "snow",
-            "Fog": "fog"
-          }
-        },
-        {
-          "key": "spoofWeatherDaylight",
-          "title": "Default daytime weather icon",
-          "description": "ON shows daytime sun icons; OFF shows nighttime moon icons.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "spoofLocationEnabled",
-          "title": "Default spoof Location enabled",
-          "description": "Initial state of custom Location search spoofing when feature is toggled ON.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
           "values": null
         }
       ]

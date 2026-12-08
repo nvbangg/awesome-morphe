@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.13.0-experimental.14",
+  "version": "2.13.0-experimental.15",
   "patches": [
     {
       "name": "Allow Screenshots",
@@ -990,6 +990,159 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Brave Privacy Permissions",
+      "description": "Removes the advertising, tracking and unused hardware permissions Brave does not need.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave Private Web Browser, VPN",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF4500",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.100.62",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": "Download Bravemonoarm64.apk (arm64) or BraveMonoarm.apk (arm32) v1.100.62 from github.com/brave/brave-browser/releases; Universal builds unsupported"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripAdvertisingAttribution",
+          "title": "Strip advertising attribution",
+          "description": "Removes ACCESS_ADSERVICES_ATTRIBUTION (Android Privacy Sandbox attribution reporting).",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripPromotedNotifications",
+          "title": "Strip promoted notifications",
+          "description": "Removes POST_PROMOTED_NOTIFICATIONS (Android 16 promoted ongoing notifications). Standard download and web push notifications remain active.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripXrHardware",
+          "title": "Strip XR and AR hardware tracking",
+          "description": "Removes HAND_TRACKING and SCENE_UNDERSTANDING_FINE permissions used only by unused XR/AR components.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripPartnerExtras",
+          "title": "Strip partner extras",
+          "description": "Removes com.chrome.permission.DEVICE_EXTRAS (unused Chrome OEM customization permission).",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripAiCoreBinding",
+          "title": "Strip AICore on-device AI binding",
+          "description": "WARNING: Breaks on-device AI features that bind to Google AICore.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripLocation",
+          "title": "Strip location",
+          "description": "WARNING: Breaks website geolocation requests (maps, local search, and location-aware sites).",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBluetooth",
+          "title": "Strip Bluetooth",
+          "description": "WARNING: Breaks Web Bluetooth API, BLE FIDO2/passkey security keys, and Bluetooth headset audio routing in WebRTC calls.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripCamera",
+          "title": "Strip camera",
+          "description": "WARNING: Breaks QR code scanning, WebRTC video calls, and website camera access.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripMicrophone",
+          "title": "Strip microphone",
+          "description": "WARNING: Breaks voice search, WebRTC voice/video calls, and website microphone access.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBiometric",
+          "title": "Strip biometric authentication",
+          "description": "WARNING: Breaks biometric Incognito tab lock, saved password unlock, and biometric WebAuthn/passkey prompts.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripPackageVisibility",
+          "title": "Strip installed package visibility",
+          "description": "WARNING: Breaks opening links in external apps, discovering third-party password managers, and external intent routing.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripStorage",
+          "title": "Strip legacy storage access",
+          "description": "WARNING: Breaks saving downloads and uploading local files on Android 12 and lower.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripInstallPackages",
+          "title": "Strip direct APK installation",
+          "description": "WARNING: Prevents Brave from launching the Android package installer directly when opening a downloaded APK.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripPeripheralInput",
+          "title": "Strip HID and keyboard capture",
+          "description": "WARNING: Breaks WebHID peripheral access (external hardware controllers or security keys) and fullscreen Keyboard Lock API.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Bypass Mandatory Login",
@@ -5166,6 +5319,33 @@
           "key": "stripBilling",
           "title": "Strip In-App Billing Permission",
           "description": "Remove Google Play in-app billing permission (com.android.vending.BILLING). WARNING: Breaks coin purchases and in-app transactions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripLocation",
+          "title": "Strip Location Permissions",
+          "description": "Remove ACCESS_FINE_LOCATION (precise) and ACCESS_COARSE_LOCATION (coarse) location permissions used for feed and ads personalization. Location-based features (nearby content, local services) stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripContacts",
+          "title": "Strip Contacts Permission",
+          "description": "Remove READ_CONTACTS permission, blocking contact access used for friend sync. Contact-based friend suggestions stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripLocalNetwork",
+          "title": "Strip Local Network Permission",
+          "description": "Remove ACCESS_LOCAL_NETWORK permission. WARNING: Breaks casting, local discovery devices, and LAN features on Android 16+.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,

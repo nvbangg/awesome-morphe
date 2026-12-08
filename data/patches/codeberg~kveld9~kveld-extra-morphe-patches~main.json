@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.35.1",
+  "version": "1.36.0",
   "patches": [
     {
       "name": "AR Effects Slimmer",
@@ -84,7 +84,7 @@
     },
     {
       "name": "Block Crash & Diagnostics",
-      "description": "Neutralizes crash-dump uploaders, Lacrima detector broadcasts, debug diagnostics, carrier preload trackers, and lead-ads entrypoints.",
+      "description": "Neutralizes crash reporting, process exit-reason diagnostics, crash-loop receivers, debug diagnostics, carrier preload trackers, and lead-ads entrypoints.",
       "default": false,
       "dependencies": [
         "Instagram Crash & Diagnostics Manifest Purge"
@@ -719,6 +719,32 @@
       "options": []
     },
     {
+      "name": "Hide App Rating Prompt",
+      "description": "Hides the in-app rating dialog prompt.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.instagram.android v456.0.0.53.78 (APKM) arm64-v8a 480-640dpi versionCode 386214574 from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Play Store Promo",
       "description": "Hides the Play Store migration banner and stops its recurring reminder notification.",
       "default": true,
@@ -986,6 +1012,32 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Rate Us Prompts",
+      "description": "Suppresses the in-app rating prompt and its store redirect.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.206.0.1816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.206.0.1816 (APKM) arm64-v8a 160-640dpi versionCode 1816 (BUNDLE) from APKMirror"
             }
           ]
         }
@@ -1369,6 +1421,717 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Strip Optional Permissions",
+      "description": "Removes optional Moovit permissions you select, disabling the matching feature when stripped.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.tranzmate",
+          "name": "Moovit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1864E4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.206.0.1816",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.tranzmate v5.206.0.1816 (APKM) arm64-v8a 160-640dpi versionCode 1816 (BUNDLE) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripLocation",
+          "title": "Location access",
+          "description": "WARNING: Removes location permissions; nearby stops, live navigation, offline map positioning and location search stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripCamera",
+          "title": "Camera",
+          "description": "WARNING: Removes the camera permission; photo capture and photo attachments stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripStorage",
+          "title": "Legacy storage",
+          "description": "WARNING: Removes legacy storage permissions; file import/export and offline map storage may fail on older Android versions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripAccounts",
+          "title": "Account access",
+          "description": "WARNING: Removes account permissions; Google account sign-in and account sync may stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNearby",
+          "title": "Nearby devices",
+          "description": "WARNING: Removes Bluetooth and NFC permissions; ticket validation, beacon detection and NFC ticketing stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNotifications",
+          "title": "Notifications",
+          "description": "WARNING: Removes the notification permission; service alerts and push notifications stop being displayed.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripOverlay",
+          "title": "Screen overlay",
+          "description": "WARNING: Removes overlay access; floating widgets and draw-over-other-apps behavior stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripActivityRecognition",
+          "title": "Activity recognition",
+          "description": "WARNING: Removes activity recognition; walking and step detection may stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBilling",
+          "title": "Play billing",
+          "description": "WARNING: Removes Play billing; ticket purchases and subscriptions stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Optional Permissions",
+      "description": "Removes optional SD Maid SE permissions you select, disabling the matching feature when stripped.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "eu.darken.sdmse",
+          "name": "SD Maid SE",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.2.3-rc0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download eu.darken.sdmse v2.2.3-rc0 (APK) FOSS-RELEASE versionCode 20203000"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripNotifications",
+          "title": "Notifications",
+          "description": "WARNING: Removes the notification permission; scheduled-cleaning results and low-storage warnings stop being displayed.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripUsageStats",
+          "title": "Usage statistics",
+          "description": "WARNING: Removes the usage-access declaration; app usage filters and usage-based analysis stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripSecureSettings",
+          "title": "Secure settings writes",
+          "description": "WARNING: Removes the secure-settings permission; automation actions that change system settings through Shizuku or ADB stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripShizuku",
+          "title": "Shizuku access",
+          "description": "WARNING: Removes the Shizuku permission; privileged operations that run through Shizuku stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripPorter",
+          "title": "Porter integration",
+          "description": "WARNING: Removes the Porter permission; the Porter-based setup integration stops working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripDeletePackages",
+          "title": "App removal",
+          "description": "WARNING: Removes the package-deletion request permission; uninstalling apps from App Control stops working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Optional Permissions",
+      "description": "Removes optional Stride permissions you select, disabling the floating island overlay or wallpaper setting when stripped.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.vythera.stride",
+          "name": "Stride",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.1.1-direct",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.vythera.stride v1.1.1-direct (APK) from GitHub Releases"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripOverlay",
+          "title": "Screen overlay access",
+          "description": "WARNING: Removes android.permission.SYSTEM_ALERT_WINDOW, breaking the floating island overlay and any draw-over-other-apps behavior.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripWallpaper",
+          "title": "Set wallpaper",
+          "description": "WARNING: Removes android.permission.SET_WALLPAPER, breaking setting the home-screen wallpaper from the liquid glass widget customizer.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Optional Permissions",
+      "description": "Removes optional SUBE permissions you select, disabling the matching feature when stripped.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.sube.app",
+          "name": "SUBE",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#00A4E4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.7.27",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.sube.app v2.7.27 (APKM) universal 120-640dpi versionCode 218 from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripCamera",
+          "title": "Camera",
+          "description": "WARNING: Removes the camera permission; QR and barcode scanning (DNI QR reading, code scanning) stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripLocation",
+          "title": "Location access",
+          "description": "WARNING: Removes location permissions; the branch map and nearby-location search stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNotifications",
+          "title": "Notifications",
+          "description": "WARNING: Removes the notification permission; trip status and service notifications stop being displayed.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBiometrics",
+          "title": "Biometric unlock",
+          "description": "WARNING: Removes biometric permissions; fingerprint or face unlock may stop working.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Optional Permissions",
+      "description": "Removes optional Xiaomi Earbuds permissions you select, disabling the related capability when stripped.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.mi.earphone",
+          "name": "Xiaomi Earbuds",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF6700",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.39.0i",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.mi.earphone v1.39.0i (XAPK bundle) from APKCube"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripAccounts",
+          "title": "Account access",
+          "description": "WARNING: Removes android.permission.AUTHENTICATE_ACCOUNTS, android.permission.GET_ACCOUNTS, android.permission.MANAGE_ACCOUNTS, and android.permission.USE_CREDENTIALS, breaking Xiaomi account sign-in and account-bound cloud features.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripExternalStorage",
+          "title": "External storage",
+          "description": "WARNING: Removes android.permission.READ_EXTERNAL_STORAGE and android.permission.WRITE_EXTERNAL_STORAGE, breaking importing or exporting firmware, logs and recordings to shared storage.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNotifications",
+          "title": "Notifications",
+          "description": "WARNING: Removes android.permission.POST_NOTIFICATIONS, disabling connection and account notifications.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripOverlay",
+          "title": "Screen overlay access",
+          "description": "WARNING: Removes android.permission.SYSTEM_ALERT_WINDOW, breaking floating overlay features such as voice translation.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripSecureSettings",
+          "title": "Secure settings",
+          "description": "WARNING: Removes android.permission.WRITE_SECURE_SETTINGS, which may break system settings adjustments if the permission was granted through ADB.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Unused Permissions",
+      "description": "Removes unnecessary and user-selected permissions from Instagram.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E1306C",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "456.0.0.53.78",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.instagram.android v456.0.0.53.78 (APKM) arm64-v8a 480-640dpi versionCode 386214574 from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripCaptureDetection",
+          "title": "Strip Screen Capture Detection",
+          "description": "Removes screenshot and screen-recording detection permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripOemSignals",
+          "title": "Strip OEM Launcher & Attribution Signals",
+          "description": "Removes third-party OEM launcher badge, smart-capture, and lock-screen affordance permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripLocation",
+          "title": "Strip Location Access",
+          "description": "Removes precise location access permission.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripContacts",
+          "title": "Strip Contacts & Profile Access",
+          "description": "Removes permissions used to read your device contacts and local user profile.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripPhoneState",
+          "title": "Strip Phone State & Call Logs",
+          "description": "Removes carrier, phone number, and legacy call-log verification permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripCamera",
+          "title": "Strip Camera",
+          "description": "WARNING: Removes camera access. Breaks taking photos or videos, Stories and Reels camera capture, video calls, and QR code scanning.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripMicrophone",
+          "title": "Strip Microphone",
+          "description": "WARNING: Removes microphone access. Breaks voice messages, audio recording in Stories and Reels, and voice or video calls.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripMediaAccess",
+          "title": "Strip Media & Storage Access",
+          "description": "WARNING: Removes storage and media library permissions. Breaks picking photos or videos from your gallery, saving media, and reading photo locations.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNotifications",
+          "title": "Strip Notifications",
+          "description": "WARNING: Removes notification permission. Breaks push notifications, direct message alerts, and incoming call alerts on Android 13 and newer.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripAccounts",
+          "title": "Strip Accounts & Credentials",
+          "description": "WARNING: Removes system account and credential permissions. May break Google account discovery, saved passkey prompts, and system sign-in integration.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNearbyDevices",
+          "title": "Strip Nearby Devices, Bluetooth & NFC",
+          "description": "WARNING: Removes Bluetooth, local Wi-Fi, local network, and NFC permissions. Breaks Bluetooth headset audio in calls, smart-glasses pairing, and NFC security key verification.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripCalendar",
+          "title": "Strip Calendar Write",
+          "description": "WARNING: Removes calendar write access. Breaks adding event or scheduled live reminders to your calendar.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBiometric",
+          "title": "Strip Biometric Authentication",
+          "description": "WARNING: Removes fingerprint and biometric permissions. Breaks biometric lock, payment confirmation, and encrypted backup unlock prompts.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripCallsAndScreenSharing",
+          "title": "Strip Calls & Screen Sharing",
+          "description": "WARNING: Removes direct calling, full-screen call alert, and screen-sharing permissions. Breaks direct calls from business profiles, full-screen call rings, and sharing your screen.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBilling",
+          "title": "Strip Play Billing",
+          "description": "WARNING: Removes Google Play Billing permission. Breaks in-app purchases, creator subscriptions, and verified badges.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Unused Permissions",
+      "description": "Removes vendor device-management and ad permission declarations the app never uses.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nokoprint",
+          "name": "NokoPrint - WiFi, Bluetooth, USB",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0288D1",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.8",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.nokoprint v5.30.8 (APKS bundle) from APKCube"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripVendorSignals",
+          "title": "Vendor permission signals",
+          "description": "Removes Huawei/Honor device-management, fold-screen, UDID and ad-service permission declarations that only matter on those devices.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripNotifications",
+          "title": "Notification permission",
+          "description": "WARNING: Removes android.permission.POST_NOTIFICATIONS, so print-job and foreground-service notifications stop being displayed on Android 13+.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripLocation",
+          "title": "Location permission",
+          "description": "WARNING: Removes android.permission.ACCESS_FINE_LOCATION, which Wi-Fi printer discovery may require on Android versions that gate network-name access behind location.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Strip Unused Permissions",
+      "description": "Removes optional, tracking-adjacent, and user-selected permissions from AndroidManifest.xml.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "12.48.1-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Download com.twitter.android v12.48.1-prod.01 (APKM) arm64-v8a 480-640dpi versionCode 312481001 (BUNDLE 28 S) from APKMirror"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stripCaptureDetection",
+          "title": "Strip Screen Capture Detection",
+          "description": "Removes DETECT_SCREEN_CAPTURE permission so X cannot register screenshot detection callbacks.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripOemAttribution",
+          "title": "Strip OEM Launcher Badge Permissions",
+          "description": "Removes Oppo and Samsung launcher badge read and write permissions.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripLocation",
+          "title": "Strip Coarse Location",
+          "description": "Removes ACCESS_COARSE_LOCATION permission from AndroidManifest.xml.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripPhoneState",
+          "title": "Strip Phone State",
+          "description": "Removes READ_PHONE_STATE permission from AndroidManifest.xml.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripCameraMic",
+          "title": "Strip Camera & Microphone",
+          "description": "WARNING: Removes camera, microphone, and camera/microphone foreground service permissions. Breaks taking photos or videos, recording voice posts, Spaces/audio calls, and live broadcasts.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripMediaAccess",
+          "title": "Strip Media & Storage Access",
+          "description": "WARNING: Removes external storage and media read permissions. Breaks attaching, picking, or saving photos and videos from device storage.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripCalendar",
+          "title": "Strip Calendar Access",
+          "description": "WARNING: Removes calendar read and write permissions. Breaks adding Spaces or event reminders to the system calendar.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripNotifications",
+          "title": "Strip Notifications",
+          "description": "WARNING: Removes standard and promoted notification permissions. Breaks all push notifications and promoted notification updates from X.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBiometric",
+          "title": "Strip Biometric Authentication",
+          "description": "WARNING: Removes biometric and fingerprint permissions. Breaks biometric app lock and fingerprint or passkey authentication prompts.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripOverlayAndScreen",
+          "title": "Strip Overlay & Lock-Screen Prompts",
+          "description": "WARNING: Removes overlay, lock-screen display, full-screen intent, and media projection foreground service permissions. Breaks floating overlays, incoming call/Space lock-screen or full-screen prompts, and screen sharing.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "stripBluetooth",
+          "title": "Strip Legacy Bluetooth",
+          "description": "WARNING: Removes legacy BLUETOOTH permission. Breaks Bluetooth headset audio routing during Spaces and calls on Android 11 and older.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Suppress Paywalls",
