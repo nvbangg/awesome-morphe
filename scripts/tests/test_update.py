@@ -126,10 +126,11 @@ class TestBundleUpdate:
         discovery["repositories"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
         save_json(self.discovery_path, discovery)
         prefix = repositories.bundle_file_stem(source, repo, branch)
+        release_path = "-/releases" if repositories.get_repository_api(source) == "gitlab" else "releases"
         save_json(
             self.bundles_dir / f"{prefix}.json",
             {
-                "download_url": f"{repositories.build_repo_url(source, repo)}/releases/bundle.mpp",
+                "download_url": f"{repositories.build_repo_url(source, repo)}/{release_path}/bundle.mpp",
                 "created_at": timestamp,
                 "version": "1.0.0",
             },
@@ -180,8 +181,10 @@ class TestBundleUpdate:
         (
             ("https://github.com/owner/alias/releases/bundle.mpp", "github:1", True),
             ("https://github.com/owner/other/releases/bundle.mpp", "github:2", False),
-            ("https://github.com/owner/unknown/releases/bundle.mpp", None, True),
+            ("https://github.com/owner/unknown/releases/bundle.mpp", None, False),
+            ("https://example.org/bundle.mpp", None, True),
             ("https://gitlab.com/api/v4/projects/2/packages/generic/bundle/1/bundle.mpp", "gitlab:2", False),
+            ("https://gitlab.com/api/v4/projects/99/packages/generic/bundle/1/bundle.mpp", None, False),
         ),
     )
     def test_download_source_is_checked_without_repository_requests(self, download_url, known_id, accepted) -> None:

@@ -220,6 +220,7 @@ Collects bundle sources from the providers below, combines them with manual conf
 - [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry)
 - [Morphe Archive](https://github.com/rushiforai/morphe-archive)
 - GitLab and Codeberg repository search
+- Repository URLs referenced by bundle downloads
 
 #### Custom Configuration
 
@@ -247,7 +248,7 @@ flowchart TD
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Readable JSON & version matches manifest?"}
     Valid -->|No| Parser["Generate patch lists with Kotlin parser"]
-    Valid -->|Yes| Metadata["Refresh source repository metadata"]
+    Valid -->|Yes| Metadata["Refresh source and download repository metadata"]
     Changed -->|No| Verify["Check .mpp availability"]
     Verify --> Metadata
     Parser --> Metadata
@@ -257,7 +258,9 @@ flowchart TD
 
 Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Disabled URLs and known disabled repository IDs are skipped.
 
-Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Metadata is requested only after bundle files are ready, retaining the existing GitHub refresh groups and ETags.
+Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Source metadata is requested after bundle files are ready, retaining the existing GitHub refresh groups and ETags.
+
+Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `repositories`.
 
 Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents and duplicate download sources are checked during update.
 

@@ -94,7 +94,7 @@ def download_repository_id(url: str, known_urls: dict[str, str]) -> str | None:
         return f"{get_repository_namespace(parsed.hostname or '')}:{int(match[1])}"
     source, repo = parse_repo_url(url)
     repo_url = build_repo_url(source, repo)
-    return known_urls.get(repo_url.lower()) if repo_url else None
+    return known_urls[repo_url.lower()] if repo_url else None
 
 
 def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | None:

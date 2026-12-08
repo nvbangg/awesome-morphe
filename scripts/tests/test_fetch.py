@@ -803,6 +803,36 @@ class TestBundleFetch:
         assert load_json(self.repos_path)["github:1"]["name"] == "Alpha new"
         assert load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["id"] == "github:1"
 
+    @pytest.mark.parametrize("unchanged", (False, True))
+    def test_download_alias_is_resolved_once_outside_metadata_group(self, unchanged) -> None:
+        target_url = "https://github.com/owner/renamed"
+        download_url = f"{target_url}/releases/download/latest/bundle.mpp"
+        manifest = {**self.bundle_data, "download_url": download_url}
+        self.responses[download_url] = self.mpp_bytes
+        for branch in DEFAULT_BRANCHES:
+            self.responses[self.url(branch, "patches-bundle.json")] = json.dumps(manifest).encode()
+            if unchanged:
+                save_json(self.bundles_dir / f"github~owner~alpha~{branch}.json", manifest)
+                save_json(self.patches_dir / f"github~owner~alpha~{branch}.json", self.patches_data)
+        self.fetch_hash.side_effect = lambda url, _source: next(
+            f"{branch}-{'old' if unchanged else 'new'}" for branch in DEFAULT_BRANCHES if f"/{branch}/" in url
+        )
+        with (
+            patch.object(bundle_fetch, "DEFAULT_BRANCHES", DEFAULT_BRANCHES),
+            patch.object(
+                bundle_fetch, "fetch_repo_details", return_value={"id": "github:1", "full_name": "Owner/Renamed"}
+            ) as lookup,
+        ):
+            bundle_fetch.fetch_all_repos(0)
+            lookup.assert_called_once_with(target_url)
+            registry = load_json(self.discovery_path)
+            assert registry["providers"][bundle_fetch.DOWNLOAD_PROVIDER] == [target_url]
+            assert registry["repositories"][target_url] == {"id": "github:1"}
+            assert load_json(self.repos_path)["github:1"]["repo"] == "Owner/Renamed"
+            lookup.reset_mock()
+            bundle_fetch.refresh_repo_metadata(registry["repositories"], load_json(self.repos_path), 0)
+            lookup.assert_not_called()
+
     @pytest.mark.parametrize("usable", (True, False))
     def test_repository_metadata_is_requested_only_after_bundle_files_are_ready(self, usable) -> None:
         if not usable:
@@ -836,6 +866,22 @@ class TestBundleFetch:
 
 
 class TestRepositoryMetadataRefresh:
+    def test_unresolved_download_target_retries_without_local_bundle_files(self) -> None:
+        url = "https://github.com/owner/downloaded"
+        discovered = {url: {}}
+        with patch.object(
+            bundle_fetch,
+            "fetch_repo_details",
+            side_effect=[{"error": "timed out"}, {"id": "github:1", "full_name": "Owner/Downloaded"}],
+        ) as lookup:
+            cached, warnings = bundle_fetch.refresh_repo_metadata(discovered, {}, 0, {url})
+            assert warnings and "id" not in discovered[url]
+            actual, warnings = bundle_fetch.refresh_repo_metadata(discovered, cached, 0, {url})
+        assert lookup.call_count == 2
+        assert discovered[url]["id"] == "github:1"
+        assert actual["github:1"]["repo"] == "Owner/Downloaded"
+        assert not warnings
+
     def test_conditional_metadata_reuses_cache_and_detects_reused_url(self, block_network, monkeypatch) -> None:
         monkeypatch.setenv("GITHUB_TOKEN", "test-token")
         url = "https://github.com/owner/repo"

@@ -59,6 +59,7 @@ FETCH_ERROR_SECTIONS = {
 }
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 REPO_GROUPS = 3
+DOWNLOAD_PROVIDER = "bundle-downloads"
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
@@ -197,6 +198,8 @@ def process_repo_branch(
     current_sha: str | None,
     bundle_downloads: BundleDownloads | None = None,
 ) -> BranchFetchResult:
+    bundle_data: BundleManifest | None = None
+
     def failed(message: str, category: str, unavailable: bool = False) -> BranchFetchResult:
         return BranchFetchResult(
             source,
@@ -206,6 +209,7 @@ def process_repo_branch(
             status_changed=unavailable,
             error_message=message,
             error_category=category,
+            bundle_data=bundle_data,
         )
 
     bundle_file = BUNDLES_DIR / f"{bundle_file_stem(source, repo, branch)}.json"
@@ -260,7 +264,7 @@ def process_repo_branch(
         return failed("Invalid `download_url`", "bundle", True)
 
     if remote_sha == current_sha:
-        return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url)
+        return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url, bundle_data=bundle_data)
 
     try:
         mpp_content = (bundle_downloads or BundleDownloads()).download(mpp_url)
@@ -432,9 +436,31 @@ def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list
     return errors
 
 
+def add_download_repositories(registry: DiscoveryState, results: list[BranchFetchResult]) -> set[str]:
+    urls = set()
+    for result in results:
+        bundle_data = result.bundle_data
+        if bundle_data is None and result.new_sha:
+            bundle_data = load_json(BUNDLES_DIR / f"{result.target_name}.json")
+        if not bundle_data:
+            continue
+        source, repo = parse_repo_url(bundle_data["download_url"])
+        url = build_repo_url(source, repo)
+        if url and url.lower() != result.repo_url:
+            urls.add(url.lower())
+    registry["providers"][DOWNLOAD_PROVIDER] = sorted(urls)
+    pending = set()
+    for url in sorted(urls):
+        entry = registry["repositories"].setdefault(url, {})
+        if not entry.get("id"):
+            pending.add(url)
+    return pending
+
+
 def refresh_repo_metadata(
-    discovered: dict, existing: dict, repo_group: int | None = None
+    discovered: dict, existing: dict, repo_group: int | None = None, additional_urls: set[str] | None = None
 ) -> tuple[dict, list[tuple[str, str]]]:
+    additional_urls = additional_urls or set()
     repositories = {
         entry["id"]: dict(existing[entry["id"]])
         for entry in discovered.values()
@@ -449,12 +475,16 @@ def refresh_repo_metadata(
             if (
                 entry.get("enabled") is False
                 or repo_id in disabled_ids
-                or not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
+                or (
+                    url not in additional_urls
+                    and not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
+                )
             ):
                 continue
             cached = existing.get(repo_id, {})
             if (
                 repo_group is not None
+                and url not in additional_urls
                 and cached.get("repo")
                 and repo_id.startswith("github:")
                 and int(repo_id.split(":", 1)[1]) % REPO_GROUPS != repo_group
@@ -632,9 +662,10 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
+    additional_urls = add_download_repositories(registry, results)
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"Refreshing GitHub metadata: {scope}.")
-    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
+    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, additional_urls)
     update_bundle_names(discovered, initial_discovery["repositories"], repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
     image_ids = {

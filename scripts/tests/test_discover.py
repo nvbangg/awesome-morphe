@@ -173,9 +173,16 @@ class TestDiscover:
     def test_provider_outage_keeps_saved_repositories(
         self,
     ) -> None:
+        download_url = "https://github.com/owner/downloaded"
+        registry = load_json(self.repos_path)
+        registry["providers"]["bundle-downloads"] = [download_url]
+        registry["repositories"][download_url] = {"id": "github:9"}
+        save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
         discover.run()
-        assert load_json(self.repos_path)["repositories"] == self.saved_sources
+        saved = load_json(self.repos_path)
+        assert saved["repositories"] == {**self.saved_sources, download_url: {"id": "github:9"}}
+        assert saved["providers"]["bundle-downloads"] == [download_url]
 
     def test_snapshot_and_provider_write_failures_propagate(self) -> None:
         snapshot = self.official_path.read_bytes()
