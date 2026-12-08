@@ -22,6 +22,7 @@ import httpx2
 from common.constants import (
     BUNDLES_DIR,
     CONCURRENCY,
+    CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
     DISCOVERY_JSON_PATH,
     PATCHES_DIR,
@@ -33,7 +34,15 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import extract_accent_color, fetch_icon_color, fetch_icon_colors, normalize_image_url
-from common.models import BUNDLE_MANIFEST, DISCOVERY, REPOSITORIES, UPDATE_STATE, BundleManifest, DiscoveryState
+from common.models import (
+    BUNDLE_MANIFEST,
+    DISCOVERY,
+    REPOSITORIES,
+    SOURCES,
+    UPDATE_STATE,
+    BundleManifest,
+    DiscoveryState,
+)
 from common.repositories import (
     build_raw_url,
     build_repo_url,
@@ -58,7 +67,7 @@ FETCH_ERROR_SECTIONS = {
     "image": "Bundle image",
 }
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
-REPO_GROUPS = 3
+REPO_GROUPS = 4
 DOWNLOAD_PROVIDER = "bundle-downloads"
 
 
@@ -436,7 +445,9 @@ def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list
     return errors
 
 
-def add_download_repositories(registry: DiscoveryState, results: list[BranchFetchResult]) -> set[str]:
+def add_download_repositories(
+    registry: DiscoveryState, results: list[BranchFetchResult], disabled_owners: set[str]
+) -> set[str]:
     urls = set()
     for result in results:
         bundle_data = result.bundle_data
@@ -448,19 +459,16 @@ def add_download_repositories(registry: DiscoveryState, results: list[BranchFetc
         url = build_repo_url(source, repo)
         if url and url.lower() != result.repo_url:
             urls.add(url.lower())
-    registry["providers"][DOWNLOAD_PROVIDER] = sorted(urls)
-    pending = set()
     for url in sorted(urls):
         entry = registry["repositories"].setdefault(url, {})
-        if not entry.get("id"):
-            pending.add(url)
-    return pending
+        if any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners):
+            entry["enabled"] = False
+    return urls
 
 
 def refresh_repo_metadata(
-    discovered: dict, existing: dict, repo_group: int | None = None, additional_urls: set[str] | None = None
+    discovered: dict, existing: dict, repo_group: int | None = None
 ) -> tuple[dict, list[tuple[str, str]]]:
-    additional_urls = additional_urls or set()
     repositories = {
         entry["id"]: dict(existing[entry["id"]])
         for entry in discovered.values()
@@ -475,20 +483,11 @@ def refresh_repo_metadata(
             if (
                 entry.get("enabled") is False
                 or repo_id in disabled_ids
-                or (
-                    url not in additional_urls
-                    and not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
-                )
+                or not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
             ):
                 continue
             cached = existing.get(repo_id, {})
-            if (
-                repo_group is not None
-                and url not in additional_urls
-                and cached.get("repo")
-                and repo_id.startswith("github:")
-                and int(repo_id.split(":", 1)[1]) % REPO_GROUPS != repo_group
-            ):
+            if repo_group is not None and repo_id and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
                 continue
             etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
             futures[url] = (
@@ -640,32 +639,49 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    disabled_owners = {
+        url.lower().rstrip("/")
+        for url, config in SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)).items()
+        if config.get("enabled") is False and "/" not in urllib.parse.urlsplit(url).path.strip("/")
+    }
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
-    tasks = []
-    for url, entry in discovered.items():
-        if entry.get("enabled") is False or entry.get("id") in disabled_ids:
-            continue
-        source, repo = parse_repo_url(url)
-        if source is None or repo is None:
-            continue
-        for branch in DEFAULT_BRANCHES:
-            tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
-    print(f"Processing {len(tasks)} branch targets...")
+    pending = list(discovered)
+    processed = set()
+    download_urls = set()
+    results = []
+    total_target_count = 0
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
-        results = [future.result() for future in as_completed(futures)]
+        while pending:
+            tasks = []
+            for url in pending:
+                processed.add(url)
+                entry = discovered[url]
+                if entry.get("enabled") is False or entry.get("id") in disabled_ids:
+                    continue
+                source, repo = parse_repo_url(url)
+                if source is None or repo is None:
+                    continue
+                for branch in DEFAULT_BRANCHES:
+                    tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
+            print(f"Processing {len(tasks)} branch targets...")
+            total_target_count += len(tasks)
+            futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
+            batch = [future.result() for future in as_completed(futures)]
+            results.extend(batch)
+            download_urls.update(add_download_repositories(registry, batch, disabled_owners))
+            pending = sorted(download_urls - processed)
+    registry["providers"][DOWNLOAD_PROVIDER] = sorted(download_urls)
     verify_bundle_downloads(results, downloads)
     results.sort(key=lambda result: (result.repo_url, DEFAULT_BRANCHES.index(result.branch)))
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
-    additional_urls = add_download_repositories(registry, results)
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
-    print(f"Refreshing GitHub metadata: {scope}.")
-    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, additional_urls)
+    print(f"Refreshing repository metadata: {scope}.")
+    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
     update_bundle_names(discovered, initial_discovery["repositories"], repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
     image_ids = {
@@ -683,7 +699,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     errors = collect_fetch_errors(results)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
-    total_repo_count = len(tasks) // len(DEFAULT_BRANCHES)
+    total_repo_count = total_target_count // len(DEFAULT_BRANCHES)
     successful_repo_count = len(
         {
             result.repo_url

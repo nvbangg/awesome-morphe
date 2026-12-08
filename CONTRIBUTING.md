@@ -258,7 +258,7 @@ flowchart TD
 
 Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Disabled URLs and known disabled repository IDs are skipped.
 
-Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Source metadata is requested after bundle files are ready, retaining the existing GitHub refresh groups and ETags.
+Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
 
 Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `repositories`.
 
