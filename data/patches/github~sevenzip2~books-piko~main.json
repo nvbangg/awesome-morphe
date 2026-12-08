@@ -1,5 +1,5 @@
 {
-    "version": "0.1.15",
+    "version": "0.1.18",
     "patches": [
         {
             "name": "Attributed copy fallback",
@@ -19,12 +19,12 @@
                     ],
                     "targets": [
                         {
-                            "version": "2026.10.30.1 (398661)",
+                            "version": "2026.11.13.0 (401521)",
                             "versionCodes": {
-                                "ARM64_V8A": 398661,
-                                "ARMEABI_V7A": 398661,
-                                "X86_64": 398661,
-                                "X86": 398661
+                                "ARM64_V8A": 401521,
+                                "ARMEABI_V7A": 401521,
+                                "X86_64": 401521,
+                                "X86": 401521
                             },
                             "isExperimental": false,
                             "minSdk": 32,
@@ -60,12 +60,12 @@
                     ],
                     "targets": [
                         {
-                            "version": "2026.10.30.1 (398661)",
+                            "version": "2026.11.13.0 (401521)",
                             "versionCodes": {
-                                "ARM64_V8A": 398661,
-                                "ARMEABI_V7A": 398661,
-                                "X86_64": 398661,
-                                "X86": 398661
+                                "ARM64_V8A": 401521,
+                                "ARMEABI_V7A": 401521,
+                                "X86_64": 401521,
+                                "X86": 401521
                             },
                             "isExperimental": false,
                             "minSdk": 32,
@@ -87,7 +87,7 @@
                     "title": "Font settings launcher shortcut",
                     "description": "Also adds a \"Books 글꼴\" launcher icon. The font settings are always available in Play Books under Settings > Ebook reading > Custom font.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 },
@@ -96,7 +96,7 @@
                     "title": "Bundled font file",
                     "description": "Optional path to a TTF/OTF file to embed in the APK. It is used until a font is picked on the device.",
                     "required": false,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": null,
                     "values": null
                 }
@@ -120,12 +120,12 @@
                     ],
                     "targets": [
                         {
-                            "version": "2026.10.30.1 (398661)",
+                            "version": "2026.11.13.0 (401521)",
                             "versionCodes": {
-                                "ARM64_V8A": 398661,
-                                "ARMEABI_V7A": 398661,
-                                "X86_64": 398661,
-                                "X86": 398661
+                                "ARM64_V8A": 401521,
+                                "ARMEABI_V7A": 401521,
+                                "X86_64": 401521,
+                                "X86": 401521
                             },
                             "isExperimental": false,
                             "minSdk": 32,
@@ -161,12 +161,12 @@
                     ],
                     "targets": [
                         {
-                            "version": "2026.10.30.1 (398661)",
+                            "version": "2026.11.13.0 (401521)",
                             "versionCodes": {
-                                "ARM64_V8A": 398661,
-                                "ARMEABI_V7A": 398661,
-                                "X86_64": 398661,
-                                "X86": 398661
+                                "ARM64_V8A": 401521,
+                                "ARMEABI_V7A": 401521,
+                                "X86_64": 401521,
+                                "X86": 401521
                             },
                             "isExperimental": false,
                             "minSdk": 32,
@@ -188,7 +188,7 @@
                     "title": "GmsCore vendor group ID",
                     "description": "Prefix of the GmsCore build to use. The GmsCore package is <vendor>.android.gms and its account type is <vendor>.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "app.revanced",
                     "values": {
                         "ReVanced GmsCore": "app.revanced"
@@ -199,8 +199,17 @@
                     "title": "Spoofed package signature",
                     "description": "SHA-1 certificate digest GmsCore reports to Google for OAuth.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "38918a453d07199354f8b19af05ec6562ced5788",
+                    "values": null
+                },
+                {
+                    "key": "microgReCompatibility",
+                    "title": "MicroG RE compatibility",
+                    "description": "Turn on when using MicroG RE 7.4 or later. MicroG RE issues tokens for Play services instead of Play Books when the spoofed signature is Google's shared key, which breaks library sync and shelves. The signature is written in upper case, which MicroG RE does not recognize as Play services but still sends as the same key. Leave off for ReVanced GmsCore. After installing, restart MicroG RE (or the phone): it keeps the old signature until then.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": false,
                     "values": null
                 }
             ]
