@@ -24,7 +24,6 @@ from common.constants import (
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
-    DISCOVERY_JSON_PATH,
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SCRIPTS_DIR,
@@ -36,12 +35,11 @@ from common.http import request
 from common.images import extract_accent_color, fetch_icon_color, fetch_icon_colors, normalize_image_url
 from common.models import (
     BUNDLE_MANIFEST,
-    DISCOVERY,
-    REPOSITORIES,
+    REPOSITORY_REGISTRY,
     SOURCES,
     UPDATE_STATE,
     BundleManifest,
-    DiscoveryState,
+    RepositoryRegistry,
 )
 from common.repositories import (
     build_raw_url,
@@ -314,13 +312,13 @@ def process_repo_branch(
     )
 
 
-def save_branch_files(results: list[BranchFetchResult], registry: DiscoveryState) -> None:
+def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegistry) -> None:
     pending = [result for result in results if result.mpp_content is not None]
     if not pending:
         return
     for result in pending:
-        registry["repositories"][result.repo_url].setdefault("branchHashes", {})[result.branch] = None
-    save_json(DISCOVERY_JSON_PATH, DISCOVERY.validate_python(registry))
+        registry["sources"][result.repo_url].setdefault("branchHashes", {})[result.branch] = None
+    save_json(REPOS_JSON_PATH, REPOSITORY_REGISTRY.validate_python(registry))
     for result in pending:
         save_json(BUNDLES_DIR / f"{result.target_name}.json", result.bundle_data)
         assert result.mpp_content is not None
@@ -435,7 +433,7 @@ def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list
 
 
 def add_download_repositories(
-    registry: DiscoveryState, results: list[BranchFetchResult], disabled_owners: set[str]
+    registry: RepositoryRegistry, results: list[BranchFetchResult], disabled_owners: set[str]
 ) -> set[str]:
     urls = set()
     for result in results:
@@ -449,7 +447,7 @@ def add_download_repositories(
         if url and url.lower() != result.repo_url:
             urls.add(url.lower())
     for url in sorted(urls):
-        entry = registry["repositories"].setdefault(url, {})
+        entry = registry["sources"].setdefault(url, {})
         if any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners):
             entry["enabled"] = False
     return urls
@@ -621,12 +619,12 @@ def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str], initial_rep
 def fetch_all_repos(repo_group: int | None = None) -> None:
     if repo_group is not None:
         repo_group %= REPO_GROUPS
-    initial_discovery = load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}})
-    registry = DISCOVERY.validate_python(initial_discovery)
-    discovered = registry["repositories"]
+    initial_registry = load_json(REPOS_JSON_PATH)
+    registry = REPOSITORY_REGISTRY.validate_python(initial_registry)
+    discovered = registry["sources"]
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
-    initial_repos = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
+    initial_repos = registry["repositories"]
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
     disabled_owners = {
         url.lower().rstrip("/")
@@ -671,7 +669,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
-    update_bundle_names(discovered, initial_discovery["repositories"], repos_data, results, downloads)
+    update_bundle_names(discovered, initial_registry["sources"], repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
     image_ids = {
         entry["id"]
@@ -682,9 +680,8 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     }
     image_errors, updated_images = refresh_bundle_images(repos_data, image_ids, initial_repos)
     updated_count += updated_images
-    if repos_data != initial_repos:
-        save_json(REPOS_JSON_PATH, REPOSITORIES.validate_python(dict(sorted(repos_data.items()))))
-    save_json(DISCOVERY_JSON_PATH, DISCOVERY.validate_python(registry))
+    registry["repositories"] = dict(sorted(repos_data.items()))
+    save_json(REPOS_JSON_PATH, REPOSITORY_REGISTRY.validate_python(registry))
     errors = collect_fetch_errors(results)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))

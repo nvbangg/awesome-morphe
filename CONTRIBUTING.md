@@ -211,7 +211,7 @@ scripts/
 
 ### Discover bundle sources ([discover.py](./scripts/discover.py))
 
-Collects bundle sources from the providers below, combines them with manual configuration, and saves the list to [`data/discovery.json`](./data/discovery.json). If a provider is unavailable or returns no sources, its saved list is kept.
+Collects bundle sources from the providers below, combines them with manual configuration, and saves the list to `sources` in [`data/repos.json`](./data/repos.json). If a provider is unavailable or returns no sources, its saved list is kept.
 
 #### Discovered Sources
 
@@ -242,7 +242,7 @@ Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false`
 
 ```mermaid
 flowchart TD
-    Sources["data/discovery.json"] --> Manifest["Check main/dev manifests by URL"]
+    Sources["data/repos.json: sources"] --> Manifest["Check main/dev manifests by URL"]
     Manifest --> Source{"Download repo matches or cannot be identified?"}
     Source -->|Yes| Changed{"Manifest changed?"}
     Source -->|No| Reject["Exclude branch & queue download repository"]
@@ -261,9 +261,9 @@ flowchart TD
 
 Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Recognizable download repository URLs must match the source, ignoring case, even if they share an ID. URLs without a recognizable repository name, including numeric GitLab project URLs and external hosts, remain allowed. Disabled URLs and known disabled repository IDs are skipped.
 
-Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
+`data/repos.json` stores provider lists in `providers`, URL configuration and manifest hashes in `sources`, and repository metadata and bundle names by ID in `repositories`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
 
-Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `repositories`.
+Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `sources`.
 
 Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents are checked during update.
 

@@ -53,8 +53,6 @@ class TestBundleUpdate:
         self.public_path = self.root / "catalog.json"
         self.state_path = self.root / "state.json"
         self.official_path = self.root / "official.json"
-        self.discovery_path = self.root / "discovery.json"
-        save_json(self.discovery_path, {"providers": {}, "repositories": {}})
         self.changelog_path = self.root / "whats-new.json"
         self.markdown_path = self.root / "whats-new.md"
         self.state_paths = [
@@ -71,7 +69,7 @@ class TestBundleUpdate:
         save_json(self.changelog_path, [])
         save_json(
             self.repos_path,
-            {},
+            {"providers": {}, "sources": {}, "repositories": {}},
         )
         self.patch_context.enter_context(
             patch.multiple(
@@ -90,7 +88,6 @@ class TestBundleUpdate:
                 BUNDLES_JSON_PATH=self.public_path,
                 STATE_PATH=self.state_path,
                 OFFICIAL_BUNDLES_PATH=self.official_path,
-                DISCOVERY_JSON_PATH=self.discovery_path,
             )
         )
         self.patch_context.enter_context(
@@ -117,14 +114,12 @@ class TestBundleUpdate:
         patches: list | None = None,
         sha: str | None = "downloaded-sha",
     ) -> Path:
-        repos = load_json(self.repos_path)
+        registry = load_json(self.repos_path)
         repository_id = repo_key(repo, source)
-        repos.setdefault(repository_id, {"repo": repo})
-        self.save_repos(repos)
-        discovery = load_json(self.discovery_path)
+        registry["repositories"].setdefault(repository_id, {"repo": repo})
         url = str(repositories.build_repo_url(source, repo)).lower()
-        discovery["repositories"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
-        save_json(self.discovery_path, discovery)
+        registry["sources"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
+        save_json(self.repos_path, registry)
         prefix = repositories.bundle_file_stem(source, repo, branch)
         release_path = "-/releases" if repositories.get_repository_api(source) == "gitlab" else "releases"
         save_json(
@@ -149,7 +144,9 @@ class TestBundleUpdate:
         }
 
     def save_repos(self, repositories: dict) -> None:
-        save_json(self.repos_path, repositories)
+        registry = load_json(self.repos_path)
+        registry["repositories"] = repositories
+        save_json(self.repos_path, registry)
 
     def save_history(self, history: dict) -> None:
         state = load_json(self.state_path)
@@ -158,9 +155,13 @@ class TestBundleUpdate:
 
     def run_update(self, mode: str = "default") -> dict:
         previous_state = load_json(self.state_path)
+        previous_registry = load_json(self.repos_path)
         with patch("time.time", return_value=CURRENT_TIME_SECONDS):
             bundle_update.run(mode == "daily")
         state = load_json(self.state_path)
+        registry = load_json(self.repos_path)
+        assert registry["sources"] == previous_registry["sources"]
+        assert registry["providers"] == previous_registry["providers"]
         assert state["lastDaily"] == previous_state["lastDaily"]
         assert state["nextRepoGroup"] == previous_state["nextRepoGroup"]
         return load_json(self.public_path)
@@ -179,15 +180,15 @@ class TestBundleUpdate:
     @pytest.mark.parametrize("missing_manifest", (False, True))
     def test_unusable_canonical_alias_does_not_hide_another_valid_alias(self, missing_manifest) -> None:
         self.add_target()
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos["github:1"]["repo"] = "Owner/Renamed"
         self.save_repos(repos)
-        registry = load_json(self.discovery_path)
-        registry["repositories"]["https://github.com/owner/renamed"] = {
+        registry = load_json(self.repos_path)
+        registry["sources"]["https://github.com/owner/renamed"] = {
             "id": "github:1",
             "branchHashes": {"main": "new"},
         }
-        save_json(self.discovery_path, registry)
+        save_json(self.repos_path, registry)
         if not missing_manifest:
             save_json(
                 self.bundles_dir / "github~owner~renamed~main.json", {"download_url": "https://example.org/bundle.mpp"}
@@ -202,7 +203,7 @@ class TestBundleUpdate:
 
     def test_catalog_keeps_stored_app_and_bundle_colors_without_downloading_icons(self) -> None:
         self.add_target()
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")]["accentColor"] = "#dc3c28"
         self.save_repos(repos)
         app = {"name": "Saved app", "iconUrl": "https://example.org/saved.png", "accentColor": "#518cfc"}
@@ -215,7 +216,7 @@ class TestBundleUpdate:
     def test_only_daily_refreshes_avatar_colors_and_retries_missing_bundle_colors(self, mode) -> None:
         self.add_target()
         self.add_target(repo="owner/beta")
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")].update(image="image-hash", avatarUrl="https://example.org/owner.png")
         repos[repo_key("owner/beta")].update(avatarUrl="https://example.org/saved.png", accentColor="#518cfc")
         self.save_repos(repos)
@@ -233,9 +234,9 @@ class TestBundleUpdate:
         expected_urls = [icon_url, "https://example.org/saved.png"] if mode == "daily" else []
         assert requested == expected_urls
         assert catalog["bundles"][0].get("accentColor") == expected
-        assert load_json(self.repos_path)[repo_key("owner/alpha")].get("accentColor") == expected
+        assert load_json(self.repos_path)["repositories"][repo_key("owner/alpha")].get("accentColor") == expected
         assert catalog["bundles"][1].get("accentColor") == (None if mode == "daily" else "#518cfc")
-        assert load_json(self.repos_path)[repo_key("owner/beta")].get("accentColor") == (
+        assert load_json(self.repos_path)["repositories"][repo_key("owner/beta")].get("accentColor") == (
             None if mode == "daily" else "#518cfc"
         )
         with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
@@ -376,7 +377,7 @@ class TestBundleUpdate:
         assert catalog["store"] == {"com.old.app": {"name": "Old app"}}
         assert catalog["compatibilities"] == []
         assert (
-            load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["branchHashes"]["main"]
+            load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branchHashes"]["main"]
             == "downloaded-sha"
         )
 
@@ -519,7 +520,7 @@ class TestBundleUpdate:
         save_json(self.official_path, {"bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}]})
         original = self.run_update()
         saved_bundle = original["bundles"][0]
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")]["repo"] = "owner/renamed"
         self.save_repos(repos)
         renamed = self.run_update()["bundles"][0]
@@ -543,7 +544,7 @@ class TestBundleUpdate:
         for repo, timestamp, _stars in targets:
             self.add_target(repo=repo, timestamp=timestamp)
         self.add_target(repo="owner/invalid", patches=[])
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         for repo, _timestamp, stars in targets:
             repos[repo_key(repo)]["stars"] = stars
         self.save_repos(repos)
@@ -576,13 +577,13 @@ class TestBundleUpdate:
     def test_official_aliases_prefer_current_name_then_best_rank(self, has_current_name) -> None:
         self.add_target()
         self.add_target(repo="owner/beta")
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")]["repo"] = "owner/renamed"
         self.save_repos(repos)
-        discovery = load_json(self.discovery_path)
-        discovery["repositories"]["https://github.com/owner/older"] = {"id": repo_key("owner/alpha")}
-        discovery["repositories"]["https://github.com/owner/renamed"] = {"id": repo_key("owner/alpha")}
-        save_json(self.discovery_path, discovery)
+        registry = load_json(self.repos_path)
+        registry["sources"]["https://github.com/owner/older"] = {"id": repo_key("owner/alpha")}
+        registry["sources"]["https://github.com/owner/renamed"] = {"id": repo_key("owner/alpha")}
+        save_json(self.repos_path, registry)
         official = [
             {"source": "github", "repo": "owner/alpha", "hotRank": 8},
             {"source": "github", "repo": "owner/older", "hotRank": 2},
@@ -753,7 +754,7 @@ class TestBundleUpdate:
         )
         orphan_file = self.patches_dir / "orphan.json"
         save_json(orphan_file, {})
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")]["repo"] = "owner/renamed"
         self.save_repos(repos)
         snapshot = self.snapshot()
@@ -786,7 +787,7 @@ class TestBundleUpdate:
     def test_official_status_and_metadata_do_not_leak_across_hosts(self) -> None:
         self.add_target()
         self.add_target(source="gitlab")
-        repos = load_json(self.repos_path)
+        repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")].update({"stars": 100, "description": "GitHub", "isArchived": True})
         repos[repo_key("owner/alpha", "gitlab")].update({"stars": 5, "description": "GitLab"})
         self.save_repos(repos)

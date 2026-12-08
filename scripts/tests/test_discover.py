@@ -25,15 +25,16 @@ class TestDiscover:
         save_json(
             self.repos_path,
             {
-                "repositories": self.saved_sources,
+                "sources": self.saved_sources,
                 "providers": {name: list(self.saved_sources) for name in discover.PROVIDER_MODULES},
+                "repositories": {},
             },
         )
         for patcher in (
             patch.multiple(
                 discover,
                 CUSTOM_JSON_PATH=self.custom_path,
-                DISCOVERY_JSON_PATH=self.repos_path,
+                REPOS_JSON_PATH=self.repos_path,
             ),
             patch.object(official, "OFFICIAL_BUNDLES_PATH", self.official_path),
         ):
@@ -176,13 +177,15 @@ class TestDiscover:
         download_url = "https://github.com/owner/downloaded"
         registry = load_json(self.repos_path)
         registry["providers"]["bundle-downloads"] = [download_url]
-        registry["repositories"][download_url] = {"id": "github:9"}
+        registry["sources"][download_url] = {"id": "github:9"}
+        registry["repositories"] = {"github:9": {"repo": "owner/downloaded", "stars": 7}}
         save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
         discover.run()
         saved = load_json(self.repos_path)
-        assert saved["repositories"] == {**self.saved_sources, download_url: {"id": "github:9"}}
+        assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
         assert saved["providers"]["bundle-downloads"] == [download_url]
+        assert saved["repositories"] == registry["repositories"]
 
     def test_snapshot_and_provider_write_failures_propagate(self) -> None:
         snapshot = self.official_path.read_bytes()
@@ -231,7 +234,7 @@ class TestDiscover:
         )
         before = self.custom_path.read_bytes()
         registry = load_json(self.repos_path)
-        registry["repositories"] = {
+        registry["sources"] = {
             "https://github.com/owner/saved": {"id": "github:1", "enabled": False, "revancedStars": 99},
             "https://github.com/aaa/custom": {
                 "id": "github:2",
@@ -245,7 +248,7 @@ class TestDiscover:
         save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
         discover.run()
-        repositories = load_json(self.repos_path)["repositories"]
+        repositories = load_json(self.repos_path)["sources"]
         assert repositories == {
             "https://github.com/aaa/custom": {
                 "id": "github:2",
@@ -285,14 +288,15 @@ class TestDiscover:
                     "https://gitlab.com/other/owner/repo",
                 ]
             },
-            "repositories": {f"{owner_base}/saved": {"id": f"{source}:1", "etag": 'W/"saved"'}},
+            "sources": {f"{owner_base}/saved": {"id": f"{source}:1", "etag": 'W/"saved"'}},
+            "repositories": {},
         }
         save_json(self.repos_path, registry)
         save_json(self.custom_path, custom)
         before = self.custom_path.read_bytes()
         with patch.object(discover, "_run_providers", return_value=[]):
             discover.run()
-            repositories = load_json(self.repos_path)["repositories"]
+            repositories = load_json(self.repos_path)["sources"]
             assert repositories == {
                 f"{owner_base}/saved": {"enabled": False, "id": f"{source}:1", "etag": 'W/"saved"'},
                 f"{owner_base}/new": {"enabled": False},
@@ -311,7 +315,7 @@ class TestDiscover:
             save_json(self.custom_path, custom)
             before = self.custom_path.read_bytes()
             discover.run()
-        repositories = load_json(self.repos_path)["repositories"]
+        repositories = load_json(self.repos_path)["sources"]
         assert repositories[f"{owner_base}/saved"] == {"id": f"{source}:1", "etag": 'W/"saved"'}
         assert repositories[f"{owner_base}/new"] == {}
         assert repositories[f"{owner_base}/manual"] == {"revancedStars": 5}
@@ -320,7 +324,7 @@ class TestDiscover:
         assert self.custom_path.read_bytes() == before
 
     def test_empty_sources_stop_without_replacing_saved_discovery(self) -> None:
-        save_json(self.repos_path, {"providers": {}, "repositories": {}})
+        save_json(self.repos_path, {"providers": {}, "sources": {}, "repositories": {}})
         before = self.repos_path.read_bytes()
         self.open_url.side_effect = httpx2.ConnectError("offline")
         with pytest.raises(ValueError):
