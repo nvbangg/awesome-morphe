@@ -2,6 +2,7 @@ import os
 import time
 import urllib.parse
 from http import HTTPStatus
+from math import ceil
 from threading import Lock
 from typing import Any
 
@@ -10,14 +11,16 @@ import httpx2
 from common.constants import DEAD_LINK_HTTP_CODES, PROJECT_USER_AGENT
 
 GITLAB_REQUESTS_PER_MINUTE = 90  # GitLab Free API limit: 100 requests per minute.
-GITLAB_RATE_LIMIT_WINDOW_SECONDS = 60
-GITLAB_MAX_RETRIES = 2
+GITHUB_SEARCH_REQUESTS_PER_MINUTE = 9
+RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_MAX_RETRIES = 2
+RATE_LIMIT_BACKOFF_FACTOR = 2
 
 HTTP_CLIENT = httpx2.Client(follow_redirects=True)
 
 
-class _GitLabRateLimiter:
-    def __init__(self, interval: float = GITLAB_RATE_LIMIT_WINDOW_SECONDS / GITLAB_REQUESTS_PER_MINUTE) -> None:
+class _RateLimiter:
+    def __init__(self, interval: float) -> None:
         self.interval = interval
         self.lock = Lock()
         self.next_request = 0.0
@@ -37,7 +40,8 @@ class _GitLabRateLimiter:
             self.next_request = max(self.next_request, time.monotonic() + seconds)
 
 
-GITLAB_RATE_LIMITER = _GitLabRateLimiter()
+GITLAB_RATE_LIMITER = _RateLimiter(RATE_LIMIT_WINDOW_SECONDS / GITLAB_REQUESTS_PER_MINUTE)
+GITHUB_SEARCH_RATE_LIMITER = _RateLimiter(RATE_LIMIT_WINDOW_SECONDS / GITHUB_SEARCH_REQUESTS_PER_MINUTE)
 
 
 def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
@@ -84,21 +88,49 @@ def request(
     method: str = "GET",
     **kwargs: Any,
 ) -> httpx2.Response:
-    is_gitlab = urllib.parse.urlsplit(url).hostname == "gitlab.com"
-    for attempt in range(GITLAB_MAX_RETRIES + 1):
-        if is_gitlab:
-            GITLAB_RATE_LIMITER.wait()
+    parsed_url = urllib.parse.urlsplit(url)
+    is_gitlab = parsed_url.hostname == "gitlab.com"
+    is_github_search = parsed_url.hostname == "api.github.com" and parsed_url.path.startswith("/search/")
+    limiter = GITLAB_RATE_LIMITER if is_gitlab else GITHUB_SEARCH_RATE_LIMITER if is_github_search else None
+    for attempt in range(RATE_LIMIT_MAX_RETRIES + 1):
+        if limiter is not None:
+            limiter.wait()
         response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
-        if not is_gitlab or response.status_code != HTTPStatus.TOO_MANY_REQUESTS:
+        rate_limited = response.status_code == HTTPStatus.TOO_MANY_REQUESTS or (
+            is_github_search
+            and response.status_code == HTTPStatus.FORBIDDEN
+            and (
+                response.headers.get("x-ratelimit-remaining") == "0"
+                or "retry-after" in response.headers
+                or "rate limit" in response.text.lower()
+            )
+        )
+        if limiter is None or not rate_limited:
             break
         retry_after = response.headers.get("Retry-After", "")
-        delay = int(retry_after) if retry_after.isdecimal() else GITLAB_RATE_LIMIT_WINDOW_SECONDS
-        GITLAB_RATE_LIMITER.defer(delay)
-        if attempt == GITLAB_MAX_RETRIES or method.upper() not in ("GET", "HEAD"):
+        reset = response.headers.get("x-ratelimit-reset", "")
+        if retry_after.isdecimal():
+            delay = int(retry_after)
+        else:
+            delay = RATE_LIMIT_WINDOW_SECONDS * (RATE_LIMIT_BACKOFF_FACTOR**attempt if is_github_search else 1)
+        if is_github_search and response.headers.get("x-ratelimit-remaining") == "0" and reset.isdecimal():
+            delay = max(delay if retry_after.isdecimal() else 0, ceil(int(reset) - time.time()))
+        limiter.defer(delay)
+        if attempt == RATE_LIMIT_MAX_RETRIES or method.upper() not in ("GET", "HEAD"):
             break
+        if is_github_search:
+            print(f"[warning] GitHub search rate limited; retrying after {ceil(delay)} seconds")
     if not response.is_success:
+        message = f"HTTP Error {response.status_code}: {response.reason_phrase}"
+        if is_github_search:
+            try:
+                details = response.json()
+            except ValueError:
+                details = {}
+            if isinstance(details, dict) and details.get("message"):
+                message += f": {details['message']}"
         raise httpx2.HTTPStatusError(
-            f"HTTP Error {response.status_code}: {response.reason_phrase}",
+            message,
             request=response.request,
             response=response,
         )

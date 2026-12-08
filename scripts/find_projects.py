@@ -1,7 +1,6 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import re
-import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -35,7 +34,6 @@ PUSHED_WITHIN_DAYS = 30
 
 PAGE_SIZE = 100
 MAX_PAGES = 10
-PAGE_DELAY_SECONDS = 1
 
 
 def build_date_filters() -> list[str]:
@@ -145,7 +143,6 @@ def search_repos() -> list[dict]:
                 break
 
             page += 1
-            time.sleep(PAGE_DELAY_SECONDS)
 
     return list(unique_repos.values())
 
