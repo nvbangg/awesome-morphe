@@ -211,20 +211,20 @@ scripts/
 
 ### Discover bundle sources ([discover.py](./scripts/discover.py))
 
-Collects bundle sources from the providers below, combines them with manual configuration, and saves the list to `sources` in [`data/repos.json`](./data/repos.json). If a provider is unavailable or returns no sources, its saved list is kept.
+Finds repository URLs through the providers below and adds new URLs to `sources` in [`data/repos.json`](./data/repos.json). Existing entries and their cache are kept even when providers stop listing them. Provider failures are reported without removing sources.
 
 #### Discovered Sources
 
-- Custom sources in [`data/custom.json`](./data/custom.json)
 - [Morphe Community Patches](https://morphe-patches.software)
 - [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry)
 - [Morphe Archive](https://github.com/rushiforai/morphe-archive)
 - GitLab and Codeberg repository search
-- Repository URLs referenced by bundle downloads
 
 #### Custom Configuration
 
 Add sources to [`data/custom.json`](./data/custom.json), or set `disabled: true` to disable a repository or owner.
+
+Fetch and Update apply this configuration and `excludedRepos` independently of Discover. Removing a rule clears its cached settings without removing the source or its fetch cache.
 
 ```json
 {
@@ -261,9 +261,9 @@ flowchart TD
 
 Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Recognizable download repository URLs must match the source, ignoring case, even if they share an ID. URLs without a recognizable repository name, including numeric GitLab project URLs and external hosts, remain allowed. Disabled URLs and known disabled repository IDs are skipped.
 
-`data/repos.json` stores manual exclusions in `excludedRepos`, provider lists in `providers`, URL configuration and manifest hashes in `sources`, and repository metadata and bundle names by ID in `repositories`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
+`data/repos.json` stores repository metadata and bundle names by ID in `repositories`, accumulated URLs and their fetch cache in `sources`, and manual exclusions in `excludedRepos`. Unavailable or invalid bundles stay in `sources`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
 
-Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `sources`.
+Repository URLs found in download links are added to `sources` and queued in the same fetch.
 
 Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents are checked during update.
 

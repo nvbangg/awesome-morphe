@@ -16,27 +16,20 @@ class TestDiscover:
         self.patch_context = patch_context
         self.http_error = http_error
         self.root = tmp_path
-        self.custom_path = self.root / "custom.json"
         self.repos_path = self.root / "repos.json"
         self.official_path = self.root / "official-bundles.json"
         self.saved_sources = {"https://github.com/owner/saved": {}}
         save_json(self.official_path, {"bundles": [], "store": {"saved": {}}})
-        save_json(self.custom_path, {})
         save_json(
             self.repos_path,
             {
                 "sources": self.saved_sources,
                 "excludedRepos": [],
-                "providers": {name: list(self.saved_sources) for name in discover.PROVIDER_MODULES},
                 "repositories": {},
             },
         )
         for patcher in (
-            patch.multiple(
-                discover,
-                CUSTOM_JSON_PATH=self.custom_path,
-                REPOS_JSON_PATH=self.repos_path,
-            ),
+            patch.object(discover, "REPOS_JSON_PATH", self.repos_path),
             patch.object(official, "OFFICIAL_BUNDLES_PATH", self.official_path),
         ):
             self.patch_context.enter_context(patcher)
@@ -157,11 +150,11 @@ class TestDiscover:
             saved_repos = self.repos_path.read_bytes()
             request.return_value = httpx2.Response(200, text="\n".join(reversed(content.splitlines())))
             discover.run()
-        assert load_json(self.repos_path)["providers"]["morphe-archive"] == [
-            "https://github.com/owner/New",
-            "https://github.com/owner/new",
-            "https://gitlab.com/group/project",
-        ]
+        assert load_json(self.repos_path)["sources"] == {
+            **self.saved_sources,
+            "https://github.com/owner/new": {},
+            "https://gitlab.com/group/project": {},
+        }
         assert self.repos_path.read_bytes() == saved_repos
 
     def test_provider_outage_keeps_saved_repositories(
@@ -169,7 +162,6 @@ class TestDiscover:
     ) -> None:
         download_url = "https://github.com/owner/downloaded"
         registry = load_json(self.repos_path)
-        registry["providers"]["bundle-downloads"] = [download_url]
         registry["sources"][download_url] = {"id": "github:9"}
         registry["repositories"] = {"github:9": {"repo": "owner/downloaded", "stars": 7}}
         save_json(self.repos_path, registry)
@@ -177,10 +169,40 @@ class TestDiscover:
         discover.run()
         saved = load_json(self.repos_path)
         assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
-        assert saved["providers"]["bundle-downloads"] == [download_url]
         assert saved["repositories"] == registry["repositories"]
 
-    def test_snapshot_and_provider_write_failures_propagate(self) -> None:
+    def test_changed_provider_results_only_add_urls_and_preserve_existing_entries(self) -> None:
+        url = "https://github.com/owner/saved"
+        entry = {
+            "id": "github:1",
+            "etag": '"saved"',
+            "branchHashes": {"main": "saved", "dev": None},
+            "disabled": True,
+            "revancedStars": 5,
+        }
+        registry = load_json(self.repos_path)
+        registry["sources"][url] = entry
+        save_json(self.repos_path, registry)
+        with (
+            patch.object(discover, "PROVIDER_MODULES", {"official": official}),
+            patch.object(
+                official,
+                "discover",
+                side_effect=[
+                    ([url.upper(), "https://github.com/owner/first"], None),
+                    (["https://github.com/owner/second"], None),
+                ],
+            ),
+        ):
+            discover.run()
+            discover.run()
+        assert load_json(self.repos_path)["sources"] == {
+            url: entry,
+            "https://github.com/owner/first": {},
+            "https://github.com/owner/second": {},
+        }
+
+    def test_snapshot_and_registry_write_failures_propagate(self) -> None:
         snapshot = self.official_path.read_bytes()
         sources = self.repos_path.read_bytes()
         with (
@@ -215,139 +237,11 @@ class TestDiscover:
             discover.run()
         assert self.repos_path.read_bytes() == snapshot
 
-    def test_custom_config_is_filtered_and_later_case_variant_wins(self) -> None:
-        save_json(
-            self.custom_path,
-            {
-                "https://github.com/owner/saved": {"disabled": True, "note": "Private", "revancedStars": 5},
-                "https://github.com/OWNER/SAVED": {"revancedStars": 8, "request": "Private"},
-                "https://gitlab.com/owner/new": {"disabled": True},
-                "https://github.com/aaa/custom": {},
-            },
-        )
-        before = self.custom_path.read_bytes()
-        registry = load_json(self.repos_path)
-        registry["sources"] = {
-            "https://github.com/owner/saved": {"id": "github:1", "disabled": True, "revancedStars": 99},
-            "https://github.com/aaa/custom": {
-                "id": "github:2",
-                "etag": 'W/"saved"',
-                "branchHashes": {"main": "saved-main", "dev": None},
-                "disabled": True,
-                "revancedStars": 20,
-            },
-            "https://github.com/owner/stale": {"id": "github:3", "etag": '"removed"'},
-        }
-        save_json(self.repos_path, registry)
-        self.open_url.side_effect = httpx2.ConnectError("offline")
-        discover.run()
-        repositories = load_json(self.repos_path)["sources"]
-        assert repositories == {
-            "https://github.com/aaa/custom": {
-                "id": "github:2",
-                "etag": 'W/"saved"',
-                "branchHashes": {"main": "saved-main", "dev": None},
-            },
-            "https://github.com/owner/saved": {"revancedStars": 8, "id": "github:1"},
-            "https://gitlab.com/owner/new": {"disabled": True},
-        }
-        assert list(repositories) == [
-            "https://github.com/aaa/custom",
-            "https://github.com/owner/saved",
-            "https://gitlab.com/owner/new",
-        ]
-        assert self.custom_path.read_bytes() == before
-
-    def test_excluded_repositories_preserve_identity_and_can_be_restored(self) -> None:
-        saved_url = "https://github.com/owner/saved"
-        unlisted_url = "https://gitlab.com/owner/unlisted"
-        registry = load_json(self.repos_path)
-        registry["excludedRepos"] = [saved_url.upper(), unlisted_url]
-        registry["sources"][saved_url] = {"id": "github:1", "branchHashes": {"main": "saved"}}
-        registry["sources"][unlisted_url] = {"id": "gitlab:2", "etag": '"saved"'}
-        save_json(self.repos_path, registry)
-        save_json(self.custom_path, {saved_url: {"disabled": False}})
-        with patch.object(discover, "_run_providers", return_value=[]):
-            discover.run()
-            saved = load_json(self.repos_path)
-            assert list(saved) == list(registry)
-            assert saved["excludedRepos"] == registry["excludedRepos"]
-            assert saved["sources"] == {
-                saved_url: {"id": "github:1", "branchHashes": {"main": "saved"}, "disabled": True},
-                unlisted_url: {"id": "gitlab:2", "etag": '"saved"', "disabled": True},
-            }
-            saved["excludedRepos"] = []
-            save_json(self.repos_path, saved)
-            discover.run()
-        assert load_json(self.repos_path)["sources"] == {
-            saved_url: {"id": "github:1", "branchHashes": {"main": "saved"}}
-        }
-
-    @pytest.mark.parametrize("unblock", ("remove", "override"))
-    @pytest.mark.parametrize("source", ("github", "gitlab", "codeberg"))
-    def test_owner_rule_disables_exact_owner_and_can_be_cleared(self, unblock, source) -> None:
-        host = "codeberg.org" if source == "codeberg" else f"{source}.com"
-        owner_url = f"https://{host}/OWNER/"
-        owner_base = f"https://{host}/owner"
-        other_source = "gitlab" if source == "github" else "github"
-        custom = {
-            owner_url: {"disabled": True, "note": "Private"},
-            f"{owner_base}/manual": {"disabled": False, "revancedStars": 5},
-            f"https://{host}/other/disabled": {"disabled": True},
-        }
-        registry = {
-            "excludedRepos": [],
-            "providers": {
-                "official": [
-                    f"{owner_base}/saved",
-                    f"{owner_base}/new",
-                    f"https://{host}/owner-extra/repo",
-                    f"https://{other_source}.com/owner/repo",
-                    "https://gitlab.com/owner/subgroup/nested/repo",
-                    "https://gitlab.com/other/owner/repo",
-                ]
-            },
-            "sources": {f"{owner_base}/saved": {"id": f"{source}:1", "etag": 'W/"saved"'}},
-            "repositories": {},
-        }
-        save_json(self.repos_path, registry)
-        save_json(self.custom_path, custom)
-        before = self.custom_path.read_bytes()
-        with patch.object(discover, "_run_providers", return_value=[]):
-            discover.run()
-            repositories = load_json(self.repos_path)["sources"]
-            assert repositories == {
-                f"{owner_base}/saved": {"disabled": True, "id": f"{source}:1", "etag": 'W/"saved"'},
-                f"{owner_base}/new": {"disabled": True},
-                f"{owner_base}/manual": {"disabled": True, "revancedStars": 5},
-                f"https://{host}/owner-extra/repo": {},
-                f"https://{other_source}.com/owner/repo": {},
-                "https://gitlab.com/owner/subgroup/nested/repo": {"disabled": True} if source == "gitlab" else {},
-                "https://gitlab.com/other/owner/repo": {},
-                f"https://{host}/other/disabled": {"disabled": True},
-            }
-            assert self.custom_path.read_bytes() == before
-            if unblock == "remove":
-                custom.pop(owner_url)
-            else:
-                custom[owner_base] = {}
-            save_json(self.custom_path, custom)
-            before = self.custom_path.read_bytes()
-            discover.run()
-        repositories = load_json(self.repos_path)["sources"]
-        assert repositories[f"{owner_base}/saved"] == {"id": f"{source}:1", "etag": 'W/"saved"'}
-        assert repositories[f"{owner_base}/new"] == {}
-        assert repositories[f"{owner_base}/manual"] == {"revancedStars": 5}
-        assert repositories["https://gitlab.com/owner/subgroup/nested/repo"] == {}
-        assert repositories[f"https://{host}/other/disabled"]["disabled"] is True
-        assert self.custom_path.read_bytes() == before
-
-    def test_empty_sources_stop_without_replacing_saved_discovery(self) -> None:
-        save_json(self.repos_path, {"excludedRepos": [], "providers": {}, "sources": {}, "repositories": {}})
+    def test_empty_sources_do_not_stop_discovery(self) -> None:
+        save_json(self.repos_path, {"excludedRepos": [], "sources": {}, "repositories": {}})
         before = self.repos_path.read_bytes()
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        with pytest.raises(ValueError):
-            discover.run()
+        discover.run()
         assert self.repos_path.read_bytes() == before
 
 

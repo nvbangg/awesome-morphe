@@ -4,6 +4,88 @@ import httpx2
 import pytest
 
 from common import repositories
+from common.models import SOURCES, RepositoryRegistry, RepositorySource
+
+
+def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
+    saved = "https://github.com/owner/saved"
+    cache: RepositorySource = {"id": "github:1", "etag": '"saved"', "branchHashes": {"main": "hash", "dev": None}}
+    registry: RepositoryRegistry = {
+        "repositories": {},
+        "sources": {
+            saved: {**cache, "disabled": True, "revancedStars": 99},
+            "https://github.com/owner/old": {"id": "github:2", "disabled": True, "revancedStars": 20},
+        },
+        "excludedRepos": [],
+    }
+    custom = SOURCES.validate_python(
+        {
+            saved: {"disabled": True, "revancedStars": 5, "note": "Private"},
+            saved.upper(): {"revancedStars": 8, "request": "Private"},
+            "https://gitlab.com/owner/new": {"disabled": True},
+        }
+    )
+    repositories.apply_source_config(registry, custom)
+    assert registry["sources"] == {
+        saved: {**cache, "revancedStars": 8},
+        "https://github.com/owner/old": {"id": "github:2"},
+        "https://gitlab.com/owner/new": {"disabled": True},
+    }
+
+
+def test_excluded_repositories_preserve_identity_and_can_be_restored() -> None:
+    url = "https://github.com/owner/saved"
+    cache: RepositorySource = {"id": "github:1", "branchHashes": {"main": "hash"}}
+    registry: RepositoryRegistry = {"repositories": {}, "sources": {url: cache.copy()}, "excludedRepos": [url.upper()]}
+    repositories.apply_source_config(registry, {url: {"disabled": False}})
+    assert registry["sources"][url] == {**cache, "disabled": True}
+    registry["excludedRepos"] = []
+    repositories.apply_source_config(registry, {})
+    assert registry["sources"][url] == cache
+
+
+@pytest.mark.parametrize("unblock", ("remove", "override"))
+@pytest.mark.parametrize("source", ("github", "gitlab", "codeberg"))
+def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock, source) -> None:
+    host = "codeberg.org" if source == "codeberg" else f"{source}.com"
+    owner_url = f"https://{host}/OWNER/"
+    owner_base = f"https://{host}/owner"
+    custom = SOURCES.validate_python(
+        {
+            owner_url: {"disabled": True},
+            f"{owner_base}/manual": {"disabled": False, "revancedStars": 5},
+            f"https://{host}/other/disabled": {"disabled": True},
+        }
+    )
+    cache: RepositorySource = {"id": f"{source}:1", "etag": '"saved"'}
+    registry: RepositoryRegistry = {
+        "repositories": {},
+        "sources": {
+            f"{owner_base}/saved": cache.copy(),
+            f"https://{host}/owner-extra/repo": {},
+            "https://gitlab.com/owner/subgroup/nested/repo": {},
+            "https://gitlab.com/other/owner/repo": {},
+        },
+        "excludedRepos": [],
+    }
+    disabled_owners = repositories.apply_source_config(registry, custom)
+    assert disabled_owners == {owner_base}
+    assert registry["sources"][f"{owner_base}/saved"] == {**cache, "disabled": True}
+    assert registry["sources"][f"{owner_base}/manual"] == {"disabled": True, "revancedStars": 5}
+    assert registry["sources"][f"https://{host}/owner-extra/repo"] == {}
+    assert registry["sources"]["https://gitlab.com/other/owner/repo"] == {}
+    assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == (
+        {"disabled": True} if source == "gitlab" else {}
+    )
+    if unblock == "remove":
+        custom.pop(owner_url)
+    else:
+        custom[owner_base] = {}
+    assert repositories.apply_source_config(registry, custom) == set()
+    assert registry["sources"][f"{owner_base}/saved"] == cache
+    assert registry["sources"][f"{owner_base}/manual"] == {"revancedStars": 5}
+    assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == {}
+    assert registry["sources"][f"https://{host}/other/disabled"]["disabled"] is True
 
 
 def test_cache_filename_keeps_url_components_inside_one_file() -> None:

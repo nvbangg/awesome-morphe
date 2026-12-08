@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from common.constants import (
+    CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
@@ -16,8 +17,8 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
-from common.models import REPOSITORY_REGISTRY, UPDATE_STATE, RepositoryState
-from common.repositories import build_raw_url, build_repo_url, build_source_links
+from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState
+from common.repositories import apply_source_config, build_raw_url, build_repo_url, build_source_links
 from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
 
@@ -321,6 +322,7 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
 def run(daily: bool = False) -> None:
     registry = load_json(REPOS_JSON_PATH)
     REPOSITORY_REGISTRY.validate_python(registry)
+    apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
     repos_data = registry["repositories"]
     discovered = registry["sources"]
     update_state = load_json(STATE_PATH)

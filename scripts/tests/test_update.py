@@ -50,6 +50,8 @@ class TestBundleUpdate:
         self.bundles_dir = self.root / "bundles"
         self.patches_dir = self.root / "patches"
         self.repos_path = self.root / "repos.json"
+        self.custom_path = self.root / "custom.json"
+        save_json(self.custom_path, {})
         self.public_path = self.root / "catalog.json"
         self.state_path = self.root / "state.json"
         self.official_path = self.root / "official.json"
@@ -69,7 +71,7 @@ class TestBundleUpdate:
         save_json(self.changelog_path, [])
         save_json(
             self.repos_path,
-            {"repositories": {}, "sources": {}, "providers": {}, "excludedRepos": []},
+            {"repositories": {}, "sources": {}, "excludedRepos": []},
         )
         self.patch_context.enter_context(
             patch.multiple(
@@ -85,6 +87,7 @@ class TestBundleUpdate:
             patch.multiple(
                 bundle_update,
                 REPOS_JSON_PATH=self.repos_path,
+                CUSTOM_JSON_PATH=self.custom_path,
                 BUNDLES_JSON_PATH=self.public_path,
                 STATE_PATH=self.state_path,
                 OFFICIAL_BUNDLES_PATH=self.official_path,
@@ -164,7 +167,6 @@ class TestBundleUpdate:
         assert list(state) == list(previous_state)
         assert registry["excludedRepos"] == previous_registry["excludedRepos"]
         assert registry["sources"] == previous_registry["sources"]
-        assert registry["providers"] == previous_registry["providers"]
         assert state["lastDaily"] == previous_state["lastDaily"]
         assert state["nextRepoGroup"] == previous_state["nextRepoGroup"]
         return load_json(self.public_path)
@@ -185,9 +187,17 @@ class TestBundleUpdate:
         registry = load_json(self.repos_path)
         excluded_url = "https://github.com/owner/old-name"
         registry["excludedRepos"] = [excluded_url]
-        registry["sources"][excluded_url] = {"id": repo_key("owner/alpha"), "disabled": True}
+        registry["sources"][excluded_url] = {"id": repo_key("owner/alpha")}
         save_json(self.repos_path, registry)
         assert self.run_update()["bundles"] == []
+        self.fetch_repo.assert_not_called()
+
+    def test_custom_disable_and_unblock_apply_without_discovery(self) -> None:
+        self.add_target()
+        save_json(self.custom_path, {"https://github.com/owner/alpha": {"disabled": True}})
+        assert self.run_update()["bundles"] == []
+        save_json(self.custom_path, {})
+        assert len(self.run_update()["bundles"]) == 1
         self.fetch_repo.assert_not_called()
 
     @pytest.mark.parametrize("missing_manifest", (False, True))

@@ -169,7 +169,6 @@ class TestBundleFetch:
             self.repos_path,
             {
                 "excludedRepos": [],
-                "providers": {},
                 "repositories": self.initial_repos,
                 "sources": {
                     "https://github.com/owner/alpha": {
@@ -795,11 +794,11 @@ class TestBundleFetch:
             self.repos_path,
             {
                 "excludedRepos": [],
-                "providers": {},
                 "sources": {url: {"id": "github:1", "revancedStars": 5}},
                 "repositories": self.initial_repos,
             },
         )
+        save_json(self.custom_path, {url: {"revancedStars": 5}})
         with (
             patch.object(bundle_fetch, "REPO_GROUPS", 2),
             patch.object(bundle_fetch, "fetch_repo_details", side_effect=AssertionError("Metadata not scheduled")),
@@ -819,6 +818,16 @@ class TestBundleFetch:
         )
         assert load_json(self.repos_path)["repositories"]["github:1"]["name"] == "Alpha new"
         assert load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["id"] == "github:1"
+
+    def test_custom_repository_is_fetched_without_discovery(self) -> None:
+        registry = load_json(self.repos_path)
+        registry["sources"] = {}
+        save_json(self.repos_path, registry)
+        save_json(self.custom_path, {"https://github.com/owner/alpha": {}})
+        bundle_fetch.fetch_all_repos()
+        entry = load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]
+        assert entry["id"] == "github:1"
+        assert entry["branchHashes"]["main"] == "main-new"
 
     @pytest.mark.parametrize("unchanged", (False, True))
     def test_renamed_download_source_is_rejected_and_target_is_fetched_in_same_run(self, unchanged) -> None:
@@ -847,7 +856,6 @@ class TestBundleFetch:
             bundle_fetch.fetch_all_repos(1)
             lookup.assert_called_once_with(target_url)
             registry = load_json(self.repos_path)
-            assert registry["providers"][bundle_fetch.DOWNLOAD_PROVIDER] == [target_url]
             assert registry["sources"]["https://github.com/owner/alpha"]["branchHashes"] == {
                 branch: None for branch in DEFAULT_BRANCHES
             }
@@ -953,12 +961,15 @@ class TestBundleFetch:
             bundle_fetch.fetch_all_repos()
         assert metadata.call_count == int(usable)
 
-    def test_excluded_repository_skips_source_and_known_aliases_before_bundle_requests(self) -> None:
+    @pytest.mark.parametrize("rule", ("excluded", "custom"))
+    def test_disabled_repository_skips_source_and_known_aliases_before_bundle_requests(self, rule) -> None:
+        excluded = ["https://github.com/OWNER/ALPHA"] if rule == "excluded" else []
+        if rule == "custom":
+            save_json(self.custom_path, {"https://github.com/OWNER/ALPHA": {"disabled": True}})
         save_json(
             self.repos_path,
             {
-                "excludedRepos": ["https://github.com/OWNER/ALPHA"],
-                "providers": {},
+                "excludedRepos": excluded,
                 "repositories": self.initial_repos,
                 "sources": {
                     "https://github.com/owner/alpha": {"id": "github:1"},
@@ -972,7 +983,7 @@ class TestBundleFetch:
         self.fetch_request.assert_not_called()
         self.image_hash.assert_not_called()
         registry = load_json(self.repos_path)
-        assert registry["excludedRepos"] == ["https://github.com/OWNER/ALPHA"]
+        assert registry["excludedRepos"] == excluded
         assert registry["sources"]["https://github.com/owner/alpha"]["disabled"] is True
 
 

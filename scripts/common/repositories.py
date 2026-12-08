@@ -9,9 +9,40 @@ from pydantic import ValidationError
 from common.constants import GIT_HOSTS_PATH, REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
 from common.http import request
 from common.models import GIT_HOSTS as HOST_CONFIG
-from common.models import GITEA_REPOSITORY, GITHUB_REPOSITORY, GITLAB_REPOSITORY
+from common.models import GITEA_REPOSITORY, GITHUB_REPOSITORY, GITLAB_REPOSITORY, RepositoryRegistry, SourceConfig
 
 GIT_HOSTS = HOST_CONFIG.validate_json(GIT_HOSTS_PATH.read_bytes())
+
+
+def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceConfig]) -> set[str]:
+    sources = registry["sources"]
+    excluded_repos = {url.lower() for url in registry["excludedRepos"]}
+    source_configs = {}
+    owner_rules = {}
+    for url, config in custom.items():
+        url = url.lower()
+        owner_url = url.rstrip("/")
+        owner_base, _, owner = owner_url.rpartition("/")
+        if owner_base.removeprefix("https://") in GIT_HOSTS and owner:
+            owner_rules[owner_url] = config.get("disabled") is True
+        else:
+            source_configs[url] = config
+    disabled_owners = {url for url, disabled in owner_rules.items() if disabled}
+    for url in sorted(excluded_repos | source_configs.keys()):
+        sources.setdefault(url, {})
+    for url, entry in sources.items():
+        entry.pop("disabled", None)
+        entry.pop("revancedStars", None)
+        config = source_configs.get(url, {})
+        if "revancedStars" in config:
+            entry["revancedStars"] = config["revancedStars"]
+        if (
+            config.get("disabled") is True
+            or url in excluded_repos
+            or any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners)
+        ):
+            entry["disabled"] = True
+    return disabled_owners
 
 
 def get_repository_host(source: str | None) -> str | None:

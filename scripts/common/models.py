@@ -135,7 +135,6 @@ class RepositorySource(TypedDict, total=False):
 @with_config(strict=True)
 class RepositoryRegistry(TypedDict):
     excludedRepos: list[NonEmptyString]
-    providers: dict[str, list[NonEmptyString]]
     sources: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource]
     repositories: dict[RepositoryId, RepositoryState]
 
