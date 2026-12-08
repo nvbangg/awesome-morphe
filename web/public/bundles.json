@@ -41129,7 +41129,7 @@
       "releasesUrl": "https://github.com/SysAdminDoc/HushFeed/releases",
       "changelogUrl": "https://raw.githubusercontent.com/SysAdminDoc/HushFeed/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 501,
+      "stars": 502,
       "hotRank": 7,
       "firstSeen": 1788756329601,
       "updatedAt": 1796538361000,
@@ -57193,7 +57193,7 @@
       "releasesUrl": "https://github.com/pixincreate/morpheus/releases",
       "changelogUrl": "https://raw.githubusercontent.com/pixincreate/morpheus/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 3,
+      "stars": 4,
       "hotRank": 448,
       "firstSeen": 1790408742229,
       "updatedAt": 1794720366000,
@@ -60959,7 +60959,7 @@
       "releasesUrl": "https://github.com/SysAdminDoc/HushGram/releases",
       "changelogUrl": "https://raw.githubusercontent.com/SysAdminDoc/HushGram/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 588,
+      "stars": 591,
       "hotRank": 5,
       "firstSeen": 1790834345886,
       "updatedAt": 1796568318000,
@@ -63132,7 +63132,7 @@
       "releasesUrl": "https://github.com/ryykitty/twitch-patched/releases",
       "changelogUrl": "https://raw.githubusercontent.com/ryykitty/twitch-patched/dev/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 33,
+      "stars": 32,
       "hotRank": 79,
       "firstSeen": 1791119638352,
       "updatedAt": 1796131966000,
@@ -72647,24 +72647,24 @@
       "repoUrl": "https://github.com/Forsigh/waze-patches",
       "name": "Forsigh Waze",
       "repoDescription": "Morphe patches for Waze",
-      "version": "0.30.75-dev.25",
+      "version": "0.30.74.1",
       "source": "github",
       "repo": "Forsigh/waze-patches",
       "deepLink": "https://morphe.software/add-source?github=Forsigh/waze-patches",
       "avatarUrl": "https://avatars.githubusercontent.com/u/35919784?v=4&s=128",
       "accentColor": "#186f3c",
       "releasesUrl": "https://github.com/Forsigh/waze-patches/releases",
-      "changelogUrl": "https://raw.githubusercontent.com/Forsigh/waze-patches/dev/CHANGELOG.md",
+      "changelogUrl": "https://raw.githubusercontent.com/Forsigh/waze-patches/main/CHANGELOG.md",
       "isOfficial": true,
       "stars": 21,
       "hotRank": 102,
       "firstSeen": 1791708940585,
-      "updatedAt": 1796759472000,
+      "updatedAt": 1796599241000,
       "appFirstSeen": {
         "com.waze": 1791708938464
       },
       "appUpdates": {
-        "com.waze": 1796759472000
+        "com.waze": 1796599241000
       },
       "patches": [
         {
@@ -72676,13 +72676,14 @@
         },
         {
           "name": "Alert distances",
-          "description": "How early alerts sound, plus a speed-bump switch and per-alert distances. On 5.29 they can be changed inside Waze (Settings > Mod settings > Alert distances); the nearest alert gets the banner, except a priority type (police by default), so early alerts do not block each other, and the banner names the other alert; new reports arrive sooner (checked every 30 s instead of 2 min). The options here are the starting values. On 5.28 the options are applied as they are; Standard changes nothing.",
+          "description": "How early alerts sound, plus a speed-bump switch and per-alert distances. Pick a level; Standard changes nothing.",
           "firstSeen": 1792171597077,
+          "default": false,
           "options": [
             {
               "key": "level",
               "title": "Alert distance level",
-              "description": "Starting level, changeable inside Waze on 5.29. Moderate warns about 1.5x earlier, Heavier about 2.5x. Standard keeps Waze's own numbers."
+              "description": "Moderate warns about 1.5x earlier, Heavier about 2.5x. Standard writes Waze's own numbers back, i.e. changes nothing."
             },
             {
               "key": "bumps",
@@ -72738,11 +72739,6 @@
               "key": "cameras",
               "title": "Speed cameras - all types",
               "description": "0 = keep the preset. In most countries Waze uses this one distance for every camera type; set it if camera alerts do not move."
-            },
-            {
-              "key": "zones",
-              "title": "Enforcement zones",
-              "description": "5.29 only. 0 = keep the preset. Where Waze announces a zone instead of a camera (France and similar countries), how far ahead the zone is announced. Waze's own is about 600 m."
             }
           ],
           "compatiblePackagesKey": 1628
@@ -72763,10 +72759,22 @@
         },
         {
           "name": "Any audio app as a Waze audio partner",
-          "description": "Lets you add any music app to Waze's audio player from inside Waze: an \"Add app\" tile in the player opens a list of the media apps on your phone. The app only needs a media browser service, like Android Auto.",
+          "description": "Adds a music app of your choice to Waze's audio player, even though it does not ship Waze's SDK. It only needs a media browser service, like Android Auto. Default: BitChord.",
           "firstSeen": 1795024951133,
           "default": false,
-          "compatiblePackagesKey": 1629
+          "options": [
+            {
+              "key": "audioApp",
+              "title": "Audio app package name",
+              "description": "Package of the app Waze should offer. It must expose a media browser service, the same one Android Auto uses (BitChord, myspoti and other media clients do)."
+            },
+            {
+              "key": "audioAppName",
+              "title": "Audio app name",
+              "description": "Name Waze shows for that app."
+            }
+          ],
+          "compatiblePackagesKey": 1628
         },
         {
           "name": "Auto zoom",
@@ -72834,7 +72842,7 @@
           "description": "Shows car alerts as notifications.",
           "firstSeen": 1796515358457,
           "default": false,
-          "compatiblePackagesKey": 1630
+          "compatiblePackagesKey": 1629
         },
         {
           "name": "Car map zoom",
@@ -72911,13 +72919,6 @@
               "description": "Shows what the toll costs on each route. Stock: hidden."
             }
           ],
-          "compatiblePackagesKey": 1628
-        },
-        {
-          "name": "Forsigh Waze Settings",
-          "description": "Adds a Forsigh Waze Settings row under Waze's own settings list, with switches for the patch behaviours that can be changed without re-patching.",
-          "firstSeen": 1796753177448,
-          "isPreRelease": true,
           "compatiblePackagesKey": 1628
         },
         {
@@ -73004,7 +73005,7 @@
           "description": "Keeps alerts on the map only, without the car alert card.",
           "firstSeen": 1796504573316,
           "default": false,
-          "compatiblePackagesKey": 1629
+          "compatiblePackagesKey": 1630
         },
         {
           "name": "No usage stats",
@@ -73090,13 +73091,6 @@
           "compatiblePackagesKey": 1628
         },
         {
-          "name": "Speed cameras",
-          "description": "Radarbot's fixed cameras, about a kilometre ahead, as a card on the phone and as an Android Auto alert: type, your speed against the limit, position precision and distance. Country databases are fetched at runtime and refreshed weekly; the switch and the units live in Forsigh Patches.",
-          "firstSeen": 1796753177448,
-          "isPreRelease": true,
-          "compatiblePackagesKey": 1629
-        },
-        {
           "name": "Speed limits",
           "description": "Sign always shown, limit-drop warnings, reporting and sign style.",
           "firstSeen": 1792794056004,
@@ -73152,6 +73146,7 @@
           "name": "Theme",
           "description": "Picks the map theme for day and night.",
           "firstSeen": 1792022256530,
+          "default": false,
           "options": [
             {
               "key": "dayTheme",
@@ -95221,7 +95216,7 @@
       "releasesUrl": "https://github.com/Hexclyde/bitchord-morphe-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/Hexclyde/bitchord-morphe-patches/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 43,
+      "stars": 45,
       "hotRank": 101,
       "firstSeen": 1793223676192,
       "updatedAt": 1793255184000,
@@ -121518,7 +121513,7 @@
       "releasesUrl": "https://github.com/ravhirizaldi/navhi-morphe-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/ravhirizaldi/navhi-morphe-patches/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 3,
+      "stars": 4,
       "hotRank": 455,
       "firstSeen": 1793962674141,
       "updatedAt": 1793896442000,
@@ -122445,7 +122440,7 @@
       "releasesUrl": "https://github.com/jmwerk/carbridge-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/jmwerk/carbridge-patches/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 66,
+      "stars": 67,
       "hotRank": 56,
       "firstSeen": 1794019862361,
       "updatedAt": 1794074642000,
@@ -162189,7 +162184,7 @@
       "releasesUrl": "https://github.com/BIRDY141/Birdy-Patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/BIRDY141/Birdy-Patches/main/CHANGELOG.md",
       "isOfficial": true,
-      "stars": 49,
+      "stars": 50,
       "hotRank": 30,
       "firstSeen": 1795694539294,
       "updatedAt": 1796746133000,
@@ -205111,7 +205106,7 @@
       "releasesUrl": "https://github.com/darkfakinaway69/byd-app-morphe-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/darkfakinaway69/byd-app-morphe-patches/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 778,
+      "hotRank": 779,
       "firstSeen": 1796709812728,
       "updatedAt": 1796747079000,
       "appFirstSeen": {
@@ -205306,23 +205301,23 @@
       "repoUrl": "https://github.com/mjyoke1111/gphotos-ultimate",
       "name": "GPhotos Ultimate",
       "repoDescription": "Stock-first Morphe patch bundle for Google Photos — unlimited unmetered Pixel backup, Full-Speed Background Network with scheduler, Backup Health & SQLite Ledger, Comfort & Cleanup, Flag Snapshots, AMOLED & MicroG-RE support. GPL-3.0.",
-      "version": "0.10.0-dev.1",
+      "version": "1.0.0",
       "source": "github",
       "repo": "mjyoke1111/gphotos-ultimate",
       "deepLink": "https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate",
       "avatarUrl": "https://raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/main/patches-bundle.png",
       "accentColor": "#495771",
       "releasesUrl": "https://github.com/mjyoke1111/gphotos-ultimate/releases",
-      "changelogUrl": "https://raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/dev/CHANGELOG.md",
+      "changelogUrl": "https://raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 783,
+      "hotRank": 776,
       "firstSeen": 1796709812728,
-      "updatedAt": 1796658357000,
+      "updatedAt": 1796761647000,
       "appFirstSeen": {
         "com.google.android.apps.photos": 1796709810202
       },
       "appUpdates": {
-        "com.google.android.apps.photos": 1796658357000
+        "com.google.android.apps.photos": 1796761647000
       },
       "patches": [
         {
@@ -205363,7 +205358,7 @@
         },
         {
           "name": "Morphe Core",
-          "description": "The Morphe core engine: adds an in-app Morphe Settings panel with flag manager, toolkit, backup & storage controls (DCIM folder management, Upload photos only toggle, timeline folder customization), Pixel feature & backup spoofing (Pixel XL / Pixel 5 profiles), and media engine & AI fixes (model download bypass, font loading, memory carousel). Required for standard Morphe builds.",
+          "description": "The GPhotos Ultimate core engine: adds an in-app Material 3 Morphe Settings panel with Pixel feature & unlimited backup spoofing (Pixel XL / Pixel 5 / Original Device profiles), DCIM & per-folder backup controls, timeline folder filtering, opt-in Full-Speed Background Network engine with time-window scheduler, Backup Health & Pipeline Ledger, Comfort & Cleanup declutter filters, Flag Manager with Snapshots & Diff, native Toolkit, and media engine & AI fixes. Stock-first: every extra ships OFF until toggled.",
           "firstSeen": 1796709810202,
           "compatiblePackagesKey": 3175
         }
@@ -205383,7 +205378,7 @@
       "releasesUrl": "https://github.com/nibih/morphe-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/nibih/morphe-patches/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 782,
+      "hotRank": 783,
       "firstSeen": 1796709812728,
       "updatedAt": 1796691558000,
       "appFirstSeen": {
@@ -205488,7 +205483,7 @@
       "releasesUrl": "https://github.com/PionicLithium/lithium-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/PionicLithium/lithium-patches/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 777,
+      "hotRank": 778,
       "firstSeen": 1796709812728,
       "updatedAt": 1796750463000,
       "appFirstSeen": {
@@ -205647,7 +205642,7 @@
       "releasesUrl": "https://github.com/segfawlt/morphe-patches-zalo/releases",
       "changelogUrl": "https://raw.githubusercontent.com/segfawlt/morphe-patches-zalo/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 781,
+      "hotRank": 782,
       "firstSeen": 1796709812728,
       "updatedAt": 1796692620000,
       "appFirstSeen": {
@@ -205765,7 +205760,7 @@
       "releasesUrl": "https://github.com/SimpleDevPerson/oto-patches/releases",
       "changelogUrl": "https://raw.githubusercontent.com/SimpleDevPerson/oto-patches/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 776,
+      "hotRank": 777,
       "firstSeen": 1796709812728,
       "updatedAt": 1796760461000,
       "appFirstSeen": {
@@ -206094,7 +206089,7 @@
       "releasesUrl": "https://github.com/drwolfen/morphe-patches-auto/releases",
       "changelogUrl": "https://raw.githubusercontent.com/drwolfen/morphe-patches-auto/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 779,
+      "hotRank": 780,
       "firstSeen": 1796720609788,
       "updatedAt": 1796729577000,
       "appFirstSeen": {
@@ -206598,7 +206593,7 @@
       "releasesUrl": "https://github.com/nityanantan23/nity-mods/releases",
       "changelogUrl": "https://raw.githubusercontent.com/nityanantan23/nity-mods/main/CHANGELOG.md",
       "stars": 0,
-      "hotRank": 780,
+      "hotRank": 781,
       "firstSeen": 1796720609788,
       "updatedAt": 1796711459144,
       "appFirstSeen": {
@@ -207682,7 +207677,8 @@
       "source": "gitlab",
       "repo": "XiONDiGiTaL/blazeftl-morphe-patches",
       "deepLink": "https://morphe.software/add-source?gitlab=XiONDiGiTaL/blazeftl-morphe-patches",
-      "avatarUrl": "https://gitlab.com/uploads/-/system/user/avatar/2504770/avatar.png?v=1796275357&width=128",
+      "avatarUrl": "https://gitlab.com/uploads/-/system/user/avatar/2504770/avatar.png?v=1796751807&width=128",
+      "accentColor": "#193b55",
       "releasesUrl": "https://gitlab.com/XiONDiGiTaL/blazeftl-morphe-patches/-/releases",
       "changelogUrl": "https://gitlab.com/api/v4/projects/XiONDiGiTaL%2Fblazeftl-morphe-patches/repository/files/CHANGELOG.md/raw?ref=main",
       "stars": 0,
@@ -229301,7 +229297,7 @@
         "packageName": "com.waze",
         "targets": [
           {
-            "version": "5.29.0.0"
+            "version": "5.28.4.900"
           }
         ]
       }
@@ -229311,7 +229307,7 @@
         "packageName": "com.waze",
         "targets": [
           {
-            "version": "5.28.4.900"
+            "version": "5.29.0.0"
           }
         ]
       }
@@ -256483,7 +256479,7 @@
       "description": "The home for your memories. Relive, share, and organize your photos.",
       "installs": 15011491533,
       "category": "Photography",
-      "updatedAt": 1796760031000,
+      "updatedAt": 1796761647000,
       "firstSeen": 1783382403000
     },
     "com.google.android.apps.recorder": {
@@ -264554,7 +264550,7 @@
       "description": "Avoid delays. Get real-time GPS navigation, safety alerts and live traffic.",
       "installs": 692217320,
       "category": "Maps & Navigation",
-      "updatedAt": 1796759472000,
+      "updatedAt": 1796599241000,
       "firstSeen": 1789866714229
     },
     "io.yuka.android": {
