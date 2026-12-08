@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import urllib.parse
 from http import HTTPStatus
@@ -15,6 +16,7 @@ GITHUB_SEARCH_REQUESTS_PER_MINUTE = 9
 RATE_LIMIT_WINDOW_SECONDS = 60
 RATE_LIMIT_MAX_RETRIES = 2
 RATE_LIMIT_BACKOFF_FACTOR = 2
+GITHUB_RETRY_DELAY_PATTERN = re.compile(r"\btry again in (\d+(?:\.\d+)?)s\b", re.IGNORECASE)
 
 HTTP_CLIENT = httpx2.Client(follow_redirects=True)
 
@@ -109,12 +111,19 @@ def request(
             break
         retry_after = response.headers.get("Retry-After", "")
         reset = response.headers.get("x-ratelimit-reset", "")
-        if retry_after.isdecimal():
-            delay = int(retry_after)
+        if is_github_search:
+            try:
+                delay = ceil(float(retry_after))
+            except (ValueError, OverflowError):
+                delay = 0
+            if match := GITHUB_RETRY_DELAY_PATTERN.search(response.text):
+                delay = max(delay, ceil(float(match.group(1))))
+            if response.headers.get("x-ratelimit-remaining") == "0" and reset.isdecimal():
+                delay = max(delay, ceil(int(reset) - time.time()))
+            if delay <= 0:
+                delay = RATE_LIMIT_WINDOW_SECONDS * RATE_LIMIT_BACKOFF_FACTOR**attempt
         else:
-            delay = RATE_LIMIT_WINDOW_SECONDS * (RATE_LIMIT_BACKOFF_FACTOR**attempt if is_github_search else 1)
-        if is_github_search and response.headers.get("x-ratelimit-remaining") == "0" and reset.isdecimal():
-            delay = max(delay if retry_after.isdecimal() else 0, ceil(int(reset) - time.time()))
+            delay = int(retry_after) if retry_after.isdecimal() else RATE_LIMIT_WINDOW_SECONDS
         limiter.defer(delay)
         if attempt == RATE_LIMIT_MAX_RETRIES or method.upper() not in ("GET", "HEAD"):
             break

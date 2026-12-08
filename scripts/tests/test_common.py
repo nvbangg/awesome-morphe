@@ -112,6 +112,25 @@ def test_github_repository_and_code_search_share_pacing_without_delaying_metadat
     "status,headers,message,expected_delay",
     (
         (429, {"Retry-After": "11"}, "Too many requests", 11),
+        (
+            429,
+            {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1001"},
+            "try again in 10.321875087s",
+            11,
+        ),
+        (429, {"Retry-After": "10.321875087"}, "Too many requests", 11),
+        (
+            429,
+            {"Retry-After": "5", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1015"},
+            "try again in 10.321875087s",
+            15,
+        ),
+        (
+            429,
+            {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "999"},
+            "Too many requests",
+            60,
+        ),
         (403, {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1015"}, "API rate limit exceeded", 15),
         (
             403,
