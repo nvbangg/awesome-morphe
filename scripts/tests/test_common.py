@@ -11,6 +11,73 @@ from PIL import Image
 from common import files, http, images, repositories
 
 
+@pytest.fixture
+def gitlab_clock(monkeypatch):
+    elapsed = [0.0]
+
+    def advance(seconds):
+        elapsed[0] += seconds
+
+    monkeypatch.setattr(http.time, "monotonic", lambda: elapsed[0])
+    monkeypatch.setattr(http.time, "sleep", advance)
+    monkeypatch.setattr(http, "GITLAB_RATE_LIMITER", http._GitLabRateLimiter())
+    return elapsed
+
+
+def test_gitlab_requests_share_pacing_without_delaying_other_hosts(block_network, gitlab_clock) -> None:
+    sent = []
+
+    def respond(request):
+        sent.append((request.url.host, gitlab_clock[0]))
+        return httpx2.Response(200)
+
+    block_network.side_effect = respond
+    http.request("https://gitlab.com/api/v4/projects?search=morphe")
+    http.request("https://api.github.com/repos/owner/repo")
+    http.request("https://gitlab.com/api/v4/projects/123/repository/files/image.png/raw", method="HEAD")
+    assert sent == [
+        ("gitlab.com", 0),
+        ("api.github.com", 0),
+        ("gitlab.com", http.GITLAB_RATE_LIMITER.interval),
+    ]
+
+
+def test_gitlab_429_cooldown_is_shared_across_requests(block_network, gitlab_clock) -> None:
+    block_network.side_effect = [
+        httpx2.Response(429, headers={"Retry-After": "5"}),
+        httpx2.Response(200),
+        httpx2.Response(200),
+        httpx2.Response(200),
+    ]
+    http.request("https://gitlab.com/api/v4/projects/123")
+    assert gitlab_clock[0] == 5
+    http.request("https://api.github.com/repos/owner/repo")
+    assert gitlab_clock[0] == 5
+    http.request("https://gitlab.com/api/v4/projects/456")
+    assert gitlab_clock[0] == 5 + http.GITLAB_RATE_LIMITER.interval
+
+
+@pytest.mark.parametrize(
+    "url,status,retry_after,expected_calls,expected_delay",
+    (
+        ("https://gitlab.com/api/v4/projects/123", 429, "4", 3, 8),
+        ("https://gitlab.com/api/v4/projects/123", 429, "invalid", 3, 120),
+        ("https://gitlab.com/api/v4/projects/123", 503, "4", 1, 0),
+        ("https://api.github.com/repos/owner/repo", 429, "4", 1, 0),
+    ),
+)
+def test_rate_limit_retries_are_bounded_and_only_apply_to_gitlab_429(
+    url, status, retry_after, expected_calls, expected_delay, block_network, gitlab_clock
+) -> None:
+    block_network.side_effect = None
+    block_network.return_value = httpx2.Response(status, headers={"Retry-After": retry_after})
+    with pytest.raises(httpx2.HTTPStatusError) as error:
+        http.request(url)
+    assert error.value.response.status_code == status
+    assert block_network.call_count == expected_calls
+    assert gitlab_clock[0] == expected_delay
+
+
 @pytest.mark.parametrize(
     "pixel,expected", (((220, 60, 40, 255), "#dc3c28"), ((220, 60, 40, 0), None), ((90, 90, 90, 255), None))
 )

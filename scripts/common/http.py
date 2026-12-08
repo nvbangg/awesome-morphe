@@ -1,12 +1,43 @@
 import os
+import time
 import urllib.parse
+from http import HTTPStatus
+from threading import Lock
 from typing import Any
 
 import httpx2
 
 from common.constants import DEAD_LINK_HTTP_CODES, PROJECT_USER_AGENT
 
+GITLAB_REQUESTS_PER_MINUTE = 90  # GitLab Free API limit: 100 requests per minute.
+GITLAB_RATE_LIMIT_WINDOW_SECONDS = 60
+GITLAB_MAX_RETRIES = 2
+
 HTTP_CLIENT = httpx2.Client(follow_redirects=True)
+
+
+class _GitLabRateLimiter:
+    def __init__(self, interval: float = GITLAB_RATE_LIMIT_WINDOW_SECONDS / GITLAB_REQUESTS_PER_MINUTE) -> None:
+        self.interval = interval
+        self.lock = Lock()
+        self.next_request = 0.0
+
+    def wait(self) -> None:
+        while True:
+            with self.lock:
+                now = time.monotonic()
+                delay = self.next_request - now
+                if delay <= 0:
+                    self.next_request = now + self.interval
+                    return
+            time.sleep(delay)
+
+    def defer(self, seconds: float) -> None:
+        with self.lock:
+            self.next_request = max(self.next_request, time.monotonic() + seconds)
+
+
+GITLAB_RATE_LIMITER = _GitLabRateLimiter()
 
 
 def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
@@ -53,7 +84,18 @@ def request(
     method: str = "GET",
     **kwargs: Any,
 ) -> httpx2.Response:
-    response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
+    is_gitlab = urllib.parse.urlsplit(url).hostname == "gitlab.com"
+    for attempt in range(GITLAB_MAX_RETRIES + 1):
+        if is_gitlab:
+            GITLAB_RATE_LIMITER.wait()
+        response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
+        if not is_gitlab or response.status_code != HTTPStatus.TOO_MANY_REQUESTS:
+            break
+        retry_after = response.headers.get("Retry-After", "")
+        delay = int(retry_after) if retry_after.isdecimal() else GITLAB_RATE_LIMIT_WINDOW_SECONDS
+        GITLAB_RATE_LIMITER.defer(delay)
+        if attempt == GITLAB_MAX_RETRIES or method.upper() not in ("GET", "HEAD"):
+            break
     if not response.is_success:
         raise httpx2.HTTPStatusError(
             f"HTTP Error {response.status_code}: {response.reason_phrase}",
