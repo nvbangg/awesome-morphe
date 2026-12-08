@@ -1,7 +1,38 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Clone Google Phone and enable call recording (248 test)",
+      "description": "Build a separate Google Phone clone with the manual Record button and clone crash fixes. Direct call audio still requires system permission.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.dialer",
+          "name": "Google Phone",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1A73E8",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "248.0.1022333004",
+              "versionCodes": {
+                "ARM64_V8A": 20264708,
+                "ARMEABI_V7A": 20264708,
+                "X86_64": 20264708,
+                "X86": 20264708
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Clone patch verified in Morphe Desktop. Direct call recording failed on the tested POCO."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Enable call recording",
       "description": "Enable the existing manual recording availability gate. Requires a working privileged call-audio backend.",
@@ -27,13 +58,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "APK bytecode validated; physical-device recording still requires testing."
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
