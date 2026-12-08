@@ -3,6 +3,7 @@
 import html
 import json
 import time
+from datetime import UTC, datetime
 from typing import Any
 
 from common.constants import (
@@ -17,8 +18,8 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
-from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState
-from common.repositories import apply_source_config, build_raw_url, build_repo_url, build_source_links
+from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState, SourceObservations
+from common.repositories import apply_source_config, build_raw_url, build_repo_url, build_source_links, maintain_sources
 from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
 
@@ -26,6 +27,13 @@ BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
 
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
+SOURCE_MAINTENANCE_SECTIONS = {
+    "removed_aliases": "Removed aliases",
+    "removed_metadata": "Removed repository metadata",
+    "marked_unused": "Newly unused sources",
+    "cleared_unused": "Restored sources",
+    "unreferenced_exclusions": "Unreferenced exclusions",
+}
 
 
 def prepare_bundle_sources(
@@ -319,10 +327,11 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
     return changed
 
 
-def run(daily: bool = False) -> None:
+def run(daily: bool = False, observations: SourceObservations | None = None) -> None:
     registry = load_json(REPOS_JSON_PATH)
     REPOSITORY_REGISTRY.validate_python(registry)
-    apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
+    custom = SOURCES.validate_python(load_json(CUSTOM_JSON_PATH))
+    apply_source_config(registry, custom)
     repos_data = registry["repositories"]
     discovered = registry["sources"]
     update_state = load_json(STATE_PATH)
@@ -358,6 +367,21 @@ def run(daily: bool = False) -> None:
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
     )
     save_json(BUNDLES_JSON_PATH, catalog)
+    if observations is not None:
+        changes = maintain_sources(
+            registry, custom, observations, catalog["bundles"], datetime.now(UTC).date().isoformat()
+        )
+        if any(urls for key, urls in changes.items() if key != "unreferenced_exclusions"):
+            save_json(REPOS_JSON_PATH, registry)
+        sections = [
+            format_summary_section(
+                SOURCE_MAINTENANCE_SECTIONS[key], "\n".join(f"- {url}" for url in sorted(urls)), len(urls)
+            )
+            for key, urls in changes.items()
+            if urls
+        ]
+        if sections:
+            append_step_summary("## Source maintenance:\n\n" + "\n\n".join(sections))
     local_data.cleanup_orphan_files(discovered)
     print(f"Update completed. Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps.")
     write_summary(patch_list_errors, incomplete_apps, successful_repo_count, total_repo_count)

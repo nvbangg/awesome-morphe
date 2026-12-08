@@ -123,7 +123,9 @@ class TestDiscover:
         registry["repositories"] = {"github:9": {"repo": "owner/downloaded", "stars": 7}}
         save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        discover.run()
+        observed, failed_hosts = discover.run()
+        assert observed == set()
+        assert failed_hosts == set(discover.GIT_HOSTS)
         saved = load_json(self.repos_path)
         assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
         assert saved["repositories"] == registry["repositories"]
@@ -199,6 +201,16 @@ class TestDiscover:
         self.open_url.side_effect = httpx2.ConnectError("offline")
         discover.run()
         assert self.repos_path.read_bytes() == before
+
+    def test_search_failure_only_protects_its_host(self) -> None:
+        with (
+            patch.object(discover, "PROVIDER_MODULES", {"github": github, "gitlab": gitlab}),
+            patch.object(github, "discover", return_value=([], "Rate limited")),
+            patch.object(gitlab, "discover", return_value=(["https://gitlab.com/owner/found"], None)),
+        ):
+            observed, failed_hosts = discover.run()
+        assert observed == {"https://gitlab.com/owner/found"}
+        assert failed_hosts == {"github.com"}
 
 
 @pytest.mark.parametrize("module", (github, gitlab, codeberg))

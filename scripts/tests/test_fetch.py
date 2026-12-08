@@ -470,7 +470,8 @@ class TestBundleFetch:
         else:
             self.responses[urls[stage]] = failure
         old_contents = self.seed_target()
-        bundle_fetch.fetch_all_repos()
+        _observed, uncertain = bundle_fetch.fetch_all_repos()
+        assert uncertain == {"https://github.com/owner/alpha"}
         assert load_json(self.repos_path)["repositories"] == self.initial_repos
         for path, content in old_contents.items():
             assert path.read_bytes() == content
@@ -581,7 +582,8 @@ class TestBundleFetch:
             url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.bundle_data["download_url"]
             self.responses[url] = self.http_error(url, code)
         old_contents = self.seed_target()
-        bundle_fetch.fetch_all_repos()
+        _observed, uncertain = bundle_fetch.fetch_all_repos()
+        assert uncertain == set()
         assert load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branchHashes"]["main"] is None
         for path, content in old_contents.items():
             assert path.read_bytes() == content
@@ -853,7 +855,9 @@ class TestBundleFetch:
                 bundle_fetch, "fetch_repo_details", return_value={"id": "github:1", "full_name": "Owner/Renamed"}
             ) as lookup,
         ):
-            bundle_fetch.fetch_all_repos(1)
+            observed, uncertain = bundle_fetch.fetch_all_repos(1)
+            assert observed == {target_url}
+            assert uncertain == set()
             lookup.assert_called_once_with(target_url)
             registry = load_json(self.repos_path)
             assert registry["sources"]["https://github.com/owner/alpha"]["branchHashes"] == {

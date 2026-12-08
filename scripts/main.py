@@ -16,7 +16,7 @@ import update
 from common import http
 from common.constants import ROOT_DIR, SCRIPTS_DIR, STATE_PATH, WHATS_NEW_PATH
 from common.files import load_json, save_json
-from common.models import UPDATE_STATE
+from common.models import UPDATE_STATE, SourceObservations
 from common.summary import append_step_summary
 
 
@@ -89,9 +89,9 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     audit_readme.run()
     find_projects.run()
 
-    discover.run()
-    fetch.run()
-    update.run(daily)
+    observed_urls, failed_hosts = discover.run()
+    download_urls, uncertain_urls = fetch.run()
+    update.run(daily, SourceObservations(observed_urls | download_urls, failed_hosts, uncertain_urls))
 
     if daily:
         state = load_json(STATE_PATH)

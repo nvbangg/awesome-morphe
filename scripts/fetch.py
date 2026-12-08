@@ -616,7 +616,7 @@ def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str], initial_rep
     return image_errors, updated_count
 
 
-def fetch_all_repos(repo_group: int | None = None) -> None:
+def fetch_all_repos(repo_group: int | None = None) -> tuple[set[str], set[str]]:
     if repo_group is not None:
         repo_group %= REPO_GROUPS
     registry = load_json(REPOS_JSON_PATH)
@@ -633,6 +633,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     pending = list(discovered)
     processed = set()
     download_urls = set()
+    uncertain_urls = set()
     results = []
     total_target_count = 0
     downloads = BundleDownloads()
@@ -646,6 +647,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                     continue
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
+                    uncertain_urls.add(url)
                     continue
                 for branch in DEFAULT_BRANCHES:
                     tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
@@ -702,12 +704,15 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         )
     append_step_summary("\n\n".join(summary_sections))
     print(f"Fetch completed. Updated {updated_count} targets.")
+    uncertain_urls.update(result.repo_url for result in results if result.error_message and not result.status_changed)
+    return download_urls, uncertain_urls
 
 
-def run() -> None:
+def run() -> tuple[set[str], set[str]]:
     state = load_json(STATE_PATH)
     UPDATE_STATE.validate_python(state)
     repo_group = state.get("nextRepoGroup", 0)
-    fetch_all_repos(repo_group)
+    observations = fetch_all_repos(repo_group)
     state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
     save_json(STATE_PATH, state)
+    return observations
