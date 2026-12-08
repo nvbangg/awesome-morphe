@@ -22,6 +22,7 @@ import httpx2
 from common.constants import (
     BUNDLES_DIR,
     CONCURRENCY,
+    CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
     DISCOVERY_JSON_PATH,
     PATCHES_DIR,
@@ -33,7 +34,15 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import extract_accent_color, fetch_icon_color, fetch_icon_colors, normalize_image_url
-from common.models import BUNDLE_MANIFEST, DISCOVERY, REPOSITORIES, UPDATE_STATE, BundleManifest, DiscoveryState
+from common.models import (
+    BUNDLE_MANIFEST,
+    DISCOVERY,
+    REPOSITORIES,
+    SOURCES,
+    UPDATE_STATE,
+    BundleManifest,
+    DiscoveryState,
+)
 from common.repositories import (
     build_raw_url,
     build_repo_url,
@@ -58,7 +67,8 @@ FETCH_ERROR_SECTIONS = {
     "image": "Bundle image",
 }
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
-REPO_GROUPS = 3
+REPO_GROUPS = 4
+DOWNLOAD_PROVIDER = "bundle-downloads"
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
@@ -197,6 +207,8 @@ def process_repo_branch(
     current_sha: str | None,
     bundle_downloads: BundleDownloads | None = None,
 ) -> BranchFetchResult:
+    bundle_data: BundleManifest | None = None
+
     def failed(message: str, category: str, unavailable: bool = False) -> BranchFetchResult:
         return BranchFetchResult(
             source,
@@ -206,18 +218,20 @@ def process_repo_branch(
             status_changed=unavailable,
             error_message=message,
             error_category=category,
+            bundle_data=bundle_data,
         )
 
     bundle_file = BUNDLES_DIR / f"{bundle_file_stem(source, repo, branch)}.json"
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
     if not bundle_url:
         return failed("Metadata hash is unavailable", "metadata", True)
-    bundle_content = None
     try:
         if get_repository_api(source) in ("github", "gitea"):
             remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha)
         else:
-            remote_sha = get_remote_file_hash(bundle_url, source)
+            response = request(bundle_url)
+            bundle_content = response.content
+            remote_sha = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
     except httpx2.HTTPStatusError as error:
         return failed(
             str(error),
@@ -227,23 +241,6 @@ def process_repo_branch(
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         return failed(str(error), "metadata")
 
-    if not remote_sha:
-        return failed(
-            "Metadata hash is unavailable",
-            "metadata",
-            True,
-        )
-    try:
-        if bundle_content is None and remote_sha != current_sha:
-            bundle_content = request(bundle_url).content
-    except httpx2.HTTPStatusError as error:
-        return failed(
-            str(error),
-            "metadata",
-            error.response.status_code in UNAVAILABLE_HTTP_CODES,
-        )
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
-        return failed(str(error), "metadata")
     try:
         bundle_data = (
             BUNDLE_MANIFEST.validate_json(bundle_content)
@@ -254,13 +251,18 @@ def process_repo_branch(
         return failed("Invalid data", "metadata", True)
     mpp_url = bundle_data["download_url"]
     try:
-        if urllib.parse.urlsplit(mpp_url).path.lower().endswith(".rvp"):
-            return failed("Download filename must end with `.mpp`", "bundle", True)
+        urllib.parse.urlsplit(mpp_url)
     except ValueError:
         return failed("Invalid `download_url`", "bundle", True)
 
+    download_source, download_repo = parse_repo_url(mpp_url)
+    if download_repo is not None and (download_source != source or download_repo.lower() != repo.lower()):
+        return failed(
+            f"Download belongs to another repository ({build_repo_url(download_source, download_repo)})", "bundle", True
+        )
+
     if remote_sha == current_sha:
-        return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url)
+        return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url, bundle_data=bundle_data)
 
     try:
         mpp_content = (bundle_downloads or BundleDownloads()).download(mpp_url)
@@ -432,6 +434,27 @@ def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list
     return errors
 
 
+def add_download_repositories(
+    registry: DiscoveryState, results: list[BranchFetchResult], disabled_owners: set[str]
+) -> set[str]:
+    urls = set()
+    for result in results:
+        bundle_data = result.bundle_data
+        if bundle_data is None and result.new_sha:
+            bundle_data = load_json(BUNDLES_DIR / f"{result.target_name}.json")
+        if not bundle_data:
+            continue
+        source, repo = parse_repo_url(bundle_data["download_url"])
+        url = build_repo_url(source, repo)
+        if url and url.lower() != result.repo_url:
+            urls.add(url.lower())
+    for url in sorted(urls):
+        entry = registry["repositories"].setdefault(url, {})
+        if any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners):
+            entry["enabled"] = False
+    return urls
+
+
 def refresh_repo_metadata(
     discovered: dict, existing: dict, repo_group: int | None = None
 ) -> tuple[dict, list[tuple[str, str]]]:
@@ -453,12 +476,7 @@ def refresh_repo_metadata(
             ):
                 continue
             cached = existing.get(repo_id, {})
-            if (
-                repo_group is not None
-                and cached.get("repo")
-                and repo_id.startswith("github:")
-                and int(repo_id.split(":", 1)[1]) % REPO_GROUPS != repo_group
-            ):
+            if repo_group is not None and repo_id and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
                 continue
             etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
             futures[url] = (
@@ -610,30 +628,48 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    disabled_owners = {
+        url.lower().rstrip("/")
+        for url, config in SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)).items()
+        if config.get("enabled") is False and "/" not in urllib.parse.urlsplit(url).path.strip("/")
+    }
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
-    tasks = []
-    for url, entry in discovered.items():
-        if entry.get("enabled") is False or entry.get("id") in disabled_ids:
-            continue
-        source, repo = parse_repo_url(url)
-        if source is None or repo is None:
-            continue
-        for branch in DEFAULT_BRANCHES:
-            tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
-    print(f"Processing {len(tasks)} branch targets...")
+    pending = list(discovered)
+    processed = set()
+    download_urls = set()
+    results = []
+    total_target_count = 0
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
-        results = [future.result() for future in as_completed(futures)]
+        while pending:
+            tasks = []
+            for url in pending:
+                processed.add(url)
+                entry = discovered[url]
+                if entry.get("enabled") is False or entry.get("id") in disabled_ids:
+                    continue
+                source, repo = parse_repo_url(url)
+                if source is None or repo is None:
+                    continue
+                for branch in DEFAULT_BRANCHES:
+                    tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
+            print(f"Processing {len(tasks)} branch targets...")
+            total_target_count += len(tasks)
+            futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
+            batch = [future.result() for future in as_completed(futures)]
+            results.extend(batch)
+            download_urls.update(add_download_repositories(registry, batch, disabled_owners))
+            pending = sorted(download_urls - processed)
+    registry["providers"][DOWNLOAD_PROVIDER] = sorted(download_urls)
     verify_bundle_downloads(results, downloads)
     results.sort(key=lambda result: (result.repo_url, DEFAULT_BRANCHES.index(result.branch)))
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
-    print(f"Refreshing GitHub metadata: {scope}.")
+    print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
     update_bundle_names(discovered, initial_discovery["repositories"], repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
@@ -652,7 +688,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     errors = collect_fetch_errors(results)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
-    total_repo_count = len(tasks) // len(DEFAULT_BRANCHES)
+    total_repo_count = total_target_count // len(DEFAULT_BRANCHES)
     successful_repo_count = len(
         {
             result.repo_url

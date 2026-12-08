@@ -339,7 +339,6 @@ def run(daily: bool = False) -> None:
         existing_hashes,
         patch_list_errors,
         existing_bundles,
-        discovered,
     )
     successful_repo_count = len(local_hashes)
     if daily and refresh_bundle_colors(bundle_sources, repos_data):
