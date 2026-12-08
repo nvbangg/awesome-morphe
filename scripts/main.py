@@ -96,7 +96,7 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     if daily:
         state = load_json(STATE_PATH)
         state["lastDaily"] = today
-        save_json(STATE_PATH, UPDATE_STATE.validate_python(state))
+        save_json(STATE_PATH, state)
     if output_path := os.environ.get("GITHUB_OUTPUT"):
         commit_message = f"Sync ({today})" if daily else "Sync"
         with Path(output_path).open("a", encoding="utf-8") as file:

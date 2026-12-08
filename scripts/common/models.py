@@ -55,7 +55,7 @@ class GitHost(TypedDict):
 
 @with_config(strict=True, extra="allow")
 class SourceConfig(TypedDict, total=False):
-    enabled: bool
+    disabled: bool
     revancedStars: int
 
 
@@ -120,18 +120,20 @@ class RepositoryState(TypedDict, total=False):
 
 
 @with_config(strict=True)
-class DiscoveredRepository(TypedDict, total=False):
+class RepositorySource(TypedDict, total=False):
     id: RepositoryId
     etag: str
-    enabled: bool
+    disabled: bool
     revancedStars: int
     branchHashes: dict[str, str | None]
 
 
 @with_config(strict=True)
-class DiscoveryState(TypedDict):
+class RepositoryRegistry(TypedDict):
+    excludedRepos: list[NonEmptyString]
     providers: dict[str, list[NonEmptyString]]
-    repositories: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], DiscoveredRepository]
+    sources: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource]
+    repositories: dict[RepositoryId, RepositoryState]
 
 
 @with_config(strict=True)
@@ -180,8 +182,7 @@ OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
 JMAN_SOURCES = TypeAdapter(list[JmanSource])
 GITLAB_SEARCH_PROJECTS = TypeAdapter(list[GitLabSearchProject])
 CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)
-REPOSITORIES = TypeAdapter(dict[RepositoryId, RepositoryState])
-DISCOVERY = TypeAdapter(DiscoveryState)
+REPOSITORY_REGISTRY = TypeAdapter(RepositoryRegistry)
 UPDATE_STATE = TypeAdapter(UpdateState)
 GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITEA_REPOSITORY = TypeAdapter(GiteaRepository)

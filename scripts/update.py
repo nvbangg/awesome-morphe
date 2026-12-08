@@ -7,7 +7,6 @@ from typing import Any
 
 from common.constants import (
     DEFAULT_BRANCHES,
-    DISCOVERY_JSON_PATH,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
@@ -17,7 +16,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
-from common.models import DISCOVERY, REPOSITORIES, UPDATE_STATE, RepositoryState
+from common.models import REPOSITORY_REGISTRY, UPDATE_STATE, RepositoryState
 from common.repositories import build_raw_url, build_repo_url, build_source_links
 from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
@@ -32,7 +31,7 @@ def prepare_bundle_sources(
     repos_data: dict[str, RepositoryState], existing_bundles: dict, discovered: dict
 ) -> tuple[dict[str, dict[str, Any]], int]:
     bundle_sources: dict[str, dict[str, Any]] = {}
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("enabled") is False and entry.get("id")}
+    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     grouped: dict[str, list[tuple[str, dict]]] = {}
     for url, entry in discovered.items():
         if entry.get("id") in repos_data:
@@ -71,6 +70,7 @@ def build_catalog(
     existing_bundles: dict,
     official_data: dict,
     repos_data: dict[str, RepositoryState],
+    discovered: dict,
     daily: bool,
 ) -> tuple[dict, dict, list[tuple[bool, str]]]:
     official_ranks = {
@@ -79,7 +79,6 @@ def build_catalog(
         if (repo := bundle.get("repo")) and (repo_url := build_repo_url(bundle.get("source"), repo))
     }
     official_ranks["https://github.com/morpheapp/morphe-patches"] = -1
-    discovered = DISCOVERY.validate_python(load_json(DISCOVERY_JSON_PATH))["repositories"]
     official_repositories = {}
     official_priorities = {}
     for url, rank in official_ranks.items():
@@ -320,9 +319,12 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
 
 
 def run(daily: bool = False) -> None:
-    repos_data = REPOSITORIES.validate_python(load_json(REPOS_JSON_PATH))
-    discovered = DISCOVERY.validate_python(load_json(DISCOVERY_JSON_PATH))["repositories"]
-    update_state = UPDATE_STATE.validate_python(load_json(STATE_PATH))
+    registry = load_json(REPOS_JSON_PATH)
+    REPOSITORY_REGISTRY.validate_python(registry)
+    repos_data = registry["repositories"]
+    discovered = registry["sources"]
+    update_state = load_json(STATE_PATH)
+    UPDATE_STATE.validate_python(update_state)
     existing_hashes = update_state["appHashes"]
     existing_history = update_state["history"]
     existing_bundles_data = load_json(BUNDLES_JSON_PATH)
@@ -342,7 +344,7 @@ def run(daily: bool = False) -> None:
     )
     successful_repo_count = len(local_hashes)
     if daily and refresh_bundle_colors(bundle_sources, repos_data):
-        save_json(REPOS_JSON_PATH, repos_data)
+        save_json(REPOS_JSON_PATH, registry)
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
@@ -351,7 +353,7 @@ def run(daily: bool = False) -> None:
     gplay_scrape.process(active_metadata, official_data.get("store", {}), daily)
     refresh_app_colors(active_metadata, previous_icons, daily)
     catalog, current_history, incomplete_apps = build_catalog(
-        bundle_sources, apps_dict, existing_bundles, official_data, repos_data, daily
+        bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
     )
     save_json(BUNDLES_JSON_PATH, catalog)
     local_data.cleanup_orphan_files(discovered)

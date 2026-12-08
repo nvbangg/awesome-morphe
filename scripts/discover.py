@@ -2,9 +2,9 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
-from common.constants import CUSTOM_JSON_PATH, DISCOVERY_JSON_PATH
+from common.constants import CUSTOM_JSON_PATH, REPOS_JSON_PATH
 from common.files import load_json, save_json
-from common.models import DISCOVERY, SOURCES
+from common.models import REPOSITORY_REGISTRY, SOURCES
 from common.repositories import GIT_HOSTS
 from common.summary import append_step_summary, format_summary_section
 from discovery import (
@@ -42,25 +42,28 @@ def _run_providers(providers: dict[str, list[str]]) -> list[str]:
 
 
 def run() -> None:
-    registry = DISCOVERY.validate_python(load_json(DISCOVERY_JSON_PATH, {"providers": {}, "repositories": {}}))
+    registry = load_json(REPOS_JSON_PATH)
+    REPOSITORY_REGISTRY.validate_python(registry)
     custom = SOURCES.validate_python(load_json(CUSTOM_JSON_PATH))
     warnings = _run_providers(registry["providers"])
     print()
-    repositories = {url.lower(): {} for urls in registry["providers"].values() for url in urls}
+    sources = {url.lower(): {} for urls in registry["providers"].values() for url in urls}
+    excluded_repos = {url.lower() for url in registry["excludedRepos"]}
+    sources.update({url: {} for url in excluded_repos})
     owner_rules = {}
     for url, config in custom.items():
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
         if owner_base.removeprefix("https://") in GIT_HOSTS and owner:
-            owner_rules[owner_url] = config.get("enabled") is False
+            owner_rules[owner_url] = config.get("disabled") is True
             continue
-        repositories[url] = {
+        sources[url] = {
             field: value
             for field, value in config.items()
-            if field == "revancedStars" or (field == "enabled" and value is False)
+            if field == "revancedStars" or (field == "disabled" and value is True)
         }
-    if not repositories:
+    if not sources:
         message = "No usable provider files found; discovery stopped"
         print(message)
         warnings.append(message)
@@ -76,21 +79,21 @@ def run() -> None:
             )
         )
 
-    if not repositories:
+    if not sources:
         append_step_summary("\n\n".join(summary_sections))
         raise ValueError(message)
 
-    for url, config in repositories.items():
-        if any(disabled and url.startswith(f"{owner_url}/") for owner_url, disabled in owner_rules.items()):
-            config["enabled"] = False
-        previous = registry["repositories"].get(url, {})
+    for url, config in sources.items():
+        if url in excluded_repos or any(
+            disabled and url.startswith(f"{owner_url}/") for owner_url, disabled in owner_rules.items()
+        ):
+            config["disabled"] = True
+        previous = registry["sources"].get(url, {})
         for field in ("id", "etag", "branchHashes"):
             if field in previous:
                 config[field] = previous[field]
-    save_json(
-        DISCOVERY_JSON_PATH,
-        DISCOVERY.validate_python({**registry, "repositories": dict(sorted(repositories.items()))}),
-    )
-    print(f"Discovery completed: {len(repositories)} repositories.")
+    registry["sources"] = dict(sorted(sources.items()))
+    save_json(REPOS_JSON_PATH, registry)
+    print(f"Discovery completed: {len(sources)} repositories.")
     if len(summary_sections) > 1:
         append_step_summary("\n\n".join(summary_sections))

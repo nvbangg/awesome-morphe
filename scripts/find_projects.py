@@ -218,7 +218,8 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
 
     summary_sections.append(format_summary_section("Search queries", query_lines, heading_level=None))
     if candidates:
-        projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
+        projects = load_json(PROJECTS_JSON_PATH)
+        PROJECTS.validate_python(projects)
         projects["newRepos"] = [repo["url"] for repo in repos]
         save_json(PROJECTS_JSON_PATH, projects)
         print(
