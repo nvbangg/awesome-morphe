@@ -418,7 +418,10 @@ class TestBundleFetch:
 
     def test_gitlab_unchanged_metadata_still_skips_get(self) -> None:
         self.fetch_hash.return_value = "main-old"
-        save_json(self.bundles_dir / "gitlab~owner~alpha~main.json", self.bundle_data)
+        save_json(
+            self.bundles_dir / "gitlab~owner~alpha~main.json",
+            {**self.bundle_data, "download_url": "https://gitlab.com/owner/alpha/-/releases/v1/downloads/bundle.mpp"},
+        )
         save_json(self.patches_dir / "gitlab~owner~alpha~main.json", self.patches_data)
         result = bundle_fetch.process_repo_branch("gitlab", "owner/alpha", "main", "main-old")
         assert result.new_sha == "main-old"
@@ -807,16 +810,14 @@ class TestBundleFetch:
         assert load_json(self.discovery_path)["repositories"]["https://github.com/owner/alpha"]["id"] == "github:1"
 
     @pytest.mark.parametrize("unchanged", (False, True))
-    def test_download_alias_enters_fetch_queue_once_and_resolves_without_waiting_for_group(self, unchanged) -> None:
+    def test_renamed_download_source_is_rejected_and_target_is_fetched_in_same_run(self, unchanged) -> None:
         target_url = "https://github.com/owner/renamed"
         download_url = f"{target_url}/releases/download/latest/bundle.mpp"
         manifest = {**self.bundle_data, "download_url": download_url}
         self.responses[download_url] = self.mpp_bytes
         for branch in DEFAULT_BRANCHES:
             self.responses[self.url(branch, "patches-bundle.json")] = json.dumps(manifest).encode()
-            self.responses[self.url(branch, "patches-bundle.json", "owner/renamed")] = json.dumps(
-                self.bundle_data
-            ).encode()
+            self.responses[self.url(branch, "patches-bundle.json", "owner/renamed")] = json.dumps(manifest).encode()
             self.responses[self.url(branch, "patches-list.json", "owner/renamed")] = json.dumps(
                 self.patches_data
             ).encode()
@@ -835,10 +836,10 @@ class TestBundleFetch:
             bundle_fetch.fetch_all_repos(1)
             lookup.assert_called_once_with(target_url)
             registry = load_json(self.discovery_path)
-            assert registry["providers"][bundle_fetch.DOWNLOAD_PROVIDER] == [
-                "https://github.com/owner/alpha",
-                target_url,
-            ]
+            assert registry["providers"][bundle_fetch.DOWNLOAD_PROVIDER] == [target_url]
+            assert registry["repositories"]["https://github.com/owner/alpha"]["branchHashes"] == {
+                branch: None for branch in DEFAULT_BRANCHES
+            }
             assert registry["repositories"][target_url] == {
                 "id": "github:1",
                 "branchHashes": {branch: f"{branch}-{'old' if unchanged else 'new'}" for branch in DEFAULT_BRANCHES},
@@ -848,8 +849,11 @@ class TestBundleFetch:
                 for branch in DEFAULT_BRANCHES:
                     url = build_raw_url("github", repo, branch, "patches-bundle.json")
                     assert sum(call.args[0] == url for call in self.github_metadata_request.call_args_list) == 1
+            for branch in DEFAULT_BRANCHES:
+                assert call(self.url(branch, "patches-list.json")) not in self.fetch_request.call_args_list
+            assert self.fetch_request.call_args_list.count(call(download_url)) == 1
 
-    @pytest.mark.parametrize("failure", (404, 503, "disabled"))
+    @pytest.mark.parametrize("failure", (404, 503, "disabled", "cycle"))
     def test_download_targets_without_ready_files_do_not_request_metadata(self, failure) -> None:
         target_url = "https://github.com/blocked/target"
         download_url = f"{target_url}/releases/download/latest/bundle.mpp"
@@ -860,12 +864,15 @@ class TestBundleFetch:
         self.responses[download_url] = self.mpp_bytes
         if failure == "disabled":
             save_json(self.custom_path, {"https://github.com/blocked": {"enabled": False}})
+        elif failure == "cycle":
+            self.responses[manifest_url] = json.dumps(self.bundle_data).encode()
         else:
             self.responses[manifest_url] = self.http_error(manifest_url, failure)
         with patch.object(bundle_fetch, "fetch_repo_details") as lookup:
             for _ in range(2):
                 bundle_fetch.fetch_all_repos(1)
         lookup.assert_not_called()
+        assert call(download_url) not in self.fetch_request.call_args_list
         target = load_json(self.discovery_path)["repositories"][target_url]
         assert "id" not in target
         if failure == "disabled":
@@ -873,6 +880,49 @@ class TestBundleFetch:
         assert sum(call.args[0] == manifest_url for call in self.github_metadata_request.call_args_list) == (
             0 if failure == "disabled" else 2
         )
+
+    @pytest.mark.parametrize(
+        "source,repo,download_url,accepted",
+        (
+            ("github", "owner/alpha", "https://github.com/OWNER/ALPHA/releases/download/v1/bundle.mpp", True),
+            ("github", "owner/alpha", "https://github.com/owner/other/releases/download/v1/bundle.mpp", False),
+            ("codeberg", "owner/alpha", "https://github.com/owner/alpha/releases/download/v1/bundle.mpp", False),
+            (
+                "gitlab",
+                "group/sub/project",
+                "https://gitlab.com/group/sub/project/-/releases/v1/downloads/bundle.mpp",
+                True,
+            ),
+            (
+                "gitlab",
+                "group/sub/project",
+                "https://gitlab.com/api/v4/projects/group%2Fsub%2Fother/packages/generic/bundle/v1/bundle.mpp",
+                False,
+            ),
+            (
+                "gitlab",
+                "group/sub/project",
+                "https://gitlab.com/api/v4/projects/123/packages/generic/bundle/v1/bundle.mpp",
+                True,
+            ),
+            ("gitlab", "group/sub/project", "https://gitlab.com/-/project/123/uploads/hash/bundle.mpp", True),
+            ("gitea.com", "owner/alpha", "https://gitea.com/owner/alpha/releases/download/v1/bundle.mpp", True),
+            ("github", "owner/alpha", "https://example.org/bundle.mpp", True),
+        ),
+    )
+    def test_download_repository_is_checked_before_download(self, source, repo, download_url, accepted) -> None:
+        manifest_url = build_raw_url(source, repo, "main", "patches-bundle.json")
+        patches_url = build_raw_url(source, repo, "main", "patches-list.json")
+        assert manifest_url is not None and patches_url is not None
+        self.responses[manifest_url] = json.dumps({**self.bundle_data, "download_url": download_url}).encode()
+        self.responses[patches_url] = json.dumps(self.patches_data).encode()
+        self.responses[download_url] = self.mpp_bytes
+        result = bundle_fetch.process_repo_branch(source, repo, "main", "saved")
+        assert (result.mpp_content is not None) is accepted
+        if not accepted:
+            assert result.new_sha is None and result.error_category == "bundle"
+            assert call(download_url) not in self.fetch_request.call_args_list
+            assert call(patches_url) not in self.fetch_request.call_args_list
 
     @pytest.mark.parametrize("usable", (True, False))
     def test_repository_metadata_is_requested_only_after_bundle_files_are_ready(self, usable) -> None:

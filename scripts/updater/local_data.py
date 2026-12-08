@@ -19,7 +19,7 @@ from common.constants import (
 )
 from common.files import load_json
 from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch, PatchVersion
-from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, download_repository_id, parse_repo_url
+from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, parse_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
@@ -148,8 +148,6 @@ def load_branch_data(
     file_stems: list[str],
     branch: str,
     discovered_names: dict[str, str],
-    repo_id: str,
-    known_urls: dict[str, str],
     main_patch_names: set[str] | None = None,
 ) -> tuple[dict | None, list[dict] | None, list[dict] | None, str | None]:
     reasons = []
@@ -178,14 +176,6 @@ def load_branch_data(
             if reason:
                 reasons.append(reason)
             continue
-        try:
-            download_id = download_repository_id(bundle["download_url"], known_urls)
-        except KeyError:
-            reasons.append("Could not resolve download repository identity")
-            continue
-        if download_id is not None and download_id != repo_id:
-            reasons.append(f"Download belongs to another repository ({download_id})")
-            continue
         discovered_names.update(candidate_names)
         return bundle, patches, raw["patches"], None
     return None, None, None, "; ".join(dict.fromkeys(reasons)) or None
@@ -198,12 +188,10 @@ def process(
     existing_hashes: dict,
     errors: list[str],
     existing_bundles: dict,
-    discovered: dict,
 ) -> dict[str, dict[str, str]]:
     keys_to_remove = []
     now_ms = int(time.time() * 1000)
     all_new_hashes: dict[str, dict[str, str]] = {}
-    known_urls = {url: entry["id"] for url, entry in discovered.items() if entry.get("id")}
 
     print(f"\nParsing local patches and bundles for {len(bundle_sources)} sources...")
     for repo_id, source_entry in bundle_sources.items():
@@ -225,12 +213,10 @@ def process(
                     targets[branch].append(bundle_file_stem(url_source, url_repo, branch))
         main_names: dict[str, str] = {}
         dev_names: dict[str, str] = {}
-        main_bundle, main_patches, main_raw, main_reason = load_branch_data(
-            targets["main"], "main", main_names, repo_id, known_urls
-        )
+        main_bundle, main_patches, main_raw, main_reason = load_branch_data(targets["main"], "main", main_names)
         main_patch_names = {patch["name"] for patch in main_patches or []}
         dev_bundle, dev_patches, dev_raw, dev_reason = load_branch_data(
-            targets["dev"], "dev", dev_names, repo_id, known_urls, main_patch_names
+            targets["dev"], "dev", dev_names, main_patch_names
         )
         branch_errors = [(branch, reason) for branch, reason in (("main", main_reason), ("dev", dev_reason)) if reason]
         if not (main_patches or dev_patches):

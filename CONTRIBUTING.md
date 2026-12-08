@@ -243,7 +243,10 @@ Add sources to [`data/custom.json`](./data/custom.json), or set `enabled: false`
 ```mermaid
 flowchart TD
     Sources["data/discovery.json"] --> Manifest["Check main/dev manifests by URL"]
-    Manifest --> Changed{"Manifest changed?"}
+    Manifest --> Source{"Download repo matches or cannot be identified?"}
+    Source -->|Yes| Changed{"Manifest changed?"}
+    Source -->|No| Reject["Exclude branch & queue download repository"]
+    Reject --> Manifest
     Changed -->|Yes| Download["Download .mpp & read bundle name"]
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Readable JSON & version matches manifest?"}
@@ -256,19 +259,19 @@ flowchart TD
     CheckImages --> State["Save URL cache and repository metadata"]
 ```
 
-Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Disabled URLs and known disabled repository IDs are skipped.
+Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Recognizable download repository URLs must match the source, ignoring case, even if they share an ID. URLs without a recognizable repository name, including numeric GitLab project URLs and external hosts, remain allowed. Disabled URLs and known disabled repository IDs are skipped.
 
 Manifest hashes are stored per URL in `data/discovery.json`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`; repository metadata and bundle names remain keyed by ID in `data/repos.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
 
 Repository URLs found in download links are saved under `providers["bundle-downloads"]` and added to `repositories`.
 
-Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents and duplicate download sources are checked during update.
+Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents are checked during update.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 
 ```mermaid
 flowchart TD
-    Local["Read URL cache, repository metadata and local data"] --> Validate["Validate patches and check download sources"]
+    Local["Read URL cache, repository metadata and local data"] --> Validate["Validate patches"]
     Validate --> Select["Select valid aliases for each ID and branch"]
     Select --> Branch{"Valid dev is newer or no valid main?"}
     Branch -->|Yes| Dev["Use dev"]

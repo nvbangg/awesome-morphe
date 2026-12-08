@@ -272,6 +272,12 @@ def process_repo_branch(
     except ValueError:
         return failed("Invalid `download_url`", "bundle", True)
 
+    download_source, download_repo = parse_repo_url(mpp_url)
+    if download_repo is not None and (download_source != source or download_repo.lower() != repo.lower()):
+        return failed(
+            f"Download belongs to another repository ({build_repo_url(download_source, download_repo)})", "bundle", True
+        )
+
     if remote_sha == current_sha:
         return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url, bundle_data=bundle_data)
 
