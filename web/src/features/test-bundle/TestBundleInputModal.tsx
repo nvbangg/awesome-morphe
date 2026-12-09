@@ -48,7 +48,11 @@ export function TestBundleInputModal({
 							onChange={setLink}
 							placeholder="https://github.com/user/repo"
 						/>
-						{error && <p className="text-sm text-warning mt-1">{error}</p>}
+						{error && (
+							<p role="alert" className="text-sm text-warning mt-1">
+								{error}
+							</p>
+						)}
 					</div>
 
 					<div className="flex justify-end gap-2 mt-2">

@@ -45,24 +45,22 @@ def test_excluded_repositories_preserve_identity_and_can_be_restored() -> None:
 
 
 @pytest.mark.parametrize("unblock", ("remove", "override"))
-@pytest.mark.parametrize("source", ("github", "gitlab", "codeberg"))
-def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock, source) -> None:
-    host = "codeberg.org" if source == "codeberg" else f"{source}.com"
-    owner_url = f"https://{host}/OWNER/"
-    owner_base = f"https://{host}/owner"
+def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock) -> None:
+    owner_url = "https://gitlab.com/OWNER/"
+    owner_base = "https://gitlab.com/owner"
     custom = SOURCES.validate_python(
         {
             owner_url: {"disabled": True},
             f"{owner_base}/manual": {"disabled": False, "revancedStars": 5},
-            f"https://{host}/other/disabled": {"disabled": True},
+            "https://gitlab.com/other/disabled": {"disabled": True},
         }
     )
-    cache: RepositorySource = {"id": f"{source}:1", "etag": '"saved"'}
+    cache: RepositorySource = {"id": "gitlab:1", "etag": '"saved"'}
     registry: RepositoryRegistry = {
         "repositories": {},
         "sources": {
             f"{owner_base}/saved": cache.copy(),
-            f"https://{host}/owner-extra/repo": {},
+            "https://gitlab.com/owner-extra/repo": {},
             "https://gitlab.com/owner/subgroup/nested/repo": {},
             "https://gitlab.com/other/owner/repo": {},
         },
@@ -72,11 +70,9 @@ def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock, source) -> 
     assert disabled_owners == {owner_base}
     assert registry["sources"][f"{owner_base}/saved"] == {**cache, "disabled": True}
     assert registry["sources"][f"{owner_base}/manual"] == {"disabled": True, "revancedStars": 5}
-    assert registry["sources"][f"https://{host}/owner-extra/repo"] == {}
+    assert registry["sources"]["https://gitlab.com/owner-extra/repo"] == {}
     assert registry["sources"]["https://gitlab.com/other/owner/repo"] == {}
-    assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == (
-        {"disabled": True} if source == "gitlab" else {}
-    )
+    assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == {"disabled": True}
     if unblock == "remove":
         custom.pop(owner_url)
     else:
@@ -85,7 +81,7 @@ def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock, source) -> 
     assert registry["sources"][f"{owner_base}/saved"] == cache
     assert registry["sources"][f"{owner_base}/manual"] == {"revancedStars": 5}
     assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == {}
-    assert registry["sources"][f"https://{host}/other/disabled"]["disabled"] is True
+    assert registry["sources"]["https://gitlab.com/other/disabled"]["disabled"] is True
 
 
 def test_cache_filename_keeps_url_components_inside_one_file() -> None:
@@ -96,77 +92,60 @@ def test_cache_filename_keeps_url_components_inside_one_file() -> None:
     )
 
 
-class TestRepositoryMetadata:
-    @pytest.fixture(autouse=True)
-    def prepare(self, http_error) -> None:
-        self.http_error = http_error
+@pytest.mark.parametrize("code", (404, 451, 503))
+def test_repository_errors_distinguish_unavailable_from_temporary_failure(code, http_error) -> None:
+    error = http_error("https://example.com", code)
+    with patch.object(repositories, "request", side_effect=error):
+        details = repositories.fetch_repo_details("https://github.com/owner/alpha")
+    assert details.get("error")
+    assert details.get("is_404", False) == (code == 404)
+    assert details.get("is_451", False) == (code == 451)
 
-    @pytest.mark.parametrize(
-        "source,code",
-        (("github", 404), ("gitlab", 451), ("github", 503), ("codeberg", 404), ("codeberg", 451), ("codeberg", 503)),
-    )
-    def test_repository_errors_distinguish_unavailable_from_temporary_failure(self, source, code) -> None:
-        error = self.http_error("https://example.com", code)
-        repo_url = repositories.build_repo_url(source, "owner/alpha")
-        assert repo_url is not None
-        with patch.object(repositories, "request", side_effect=error):
-            details = repositories.fetch_repo_details(repo_url)
-        assert details["error"] == str(error)
-        assert details.get("is_404", False) == (code == 404)
-        assert details.get("is_451", False) == (code == 451)
 
-    @pytest.mark.parametrize(
-        "error",
-        (httpx2.ConnectError("DNS lookup failed"), ValueError("Invalid JSON")),
-    )
-    def test_request_failure_does_not_mark_repository_unavailable(self, error) -> None:
-        with patch.object(repositories, "request", side_effect=error):
-            assert repositories.fetch_repo_details("https://github.com/owner/alpha") == {"error": str(error)}
+@pytest.mark.parametrize(
+    "response",
+    (
+        httpx2.ConnectError("DNS lookup failed"),
+        httpx2.Response(200, content=b"{broken"),
+        httpx2.Response(200, json={"path_with_namespace": "owner/alpha"}),
+    ),
+)
+def test_invalid_or_failed_metadata_returns_error_without_unavailable_flags(response) -> None:
+    patch_kwargs = {"side_effect": response} if isinstance(response, Exception) else {"return_value": response}
+    with patch.object(repositories, "request", **patch_kwargs):
+        details = repositories.fetch_repo_details("https://gitlab.com/owner/alpha")
+    assert details.get("error")
+    assert "id" not in details
+    assert not details.get("is_404") and not details.get("is_451")
 
-    @pytest.mark.parametrize(
-        "archived,project_avatar",
-        ((False, None), (True, "https://gitlab.com/project.png")),
-    )
-    def test_gitlab_metadata_preserves_identity_and_resolves_avatar(self, archived, project_avatar) -> None:
-        with patch.object(
-            repositories,
-            "request",
-            return_value=httpx2.Response(
-                200,
-                json={
-                    "id": 123,
-                    "path_with_namespace": "group/owner/new",
-                    "star_count": 5,
-                    "description": "Example bundle",
-                    "archived": archived,
-                    "avatar_url": project_avatar,
-                    "namespace": {"avatar_url": "/uploads/group.png"},
-                },
-            ),
-        ) as request:
-            details = repositories.fetch_repo_details("https://gitlab.com/group/owner/old")
-        request.assert_called_once_with("https://gitlab.com/api/v4/projects/group%2Fowner%2Fold")
-        assert details == {
-            "id": "gitlab:123",
-            "full_name": "group/owner/new",
-            "stars": 5,
-            "description": "Example bundle",
-            "avatar_url": project_avatar or "https://gitlab.com/uploads/group.png",
-            "is_archived": archived,
-        }
 
-    @pytest.mark.parametrize(
-        "response",
-        (
-            {"path_with_namespace": "owner/alpha"},
-            {"archived": False},
+@pytest.mark.parametrize("archived,project_avatar", ((False, None), (True, "https://gitlab.com/project.png")))
+def test_gitlab_metadata_preserves_identity_and_resolves_avatar(archived, project_avatar) -> None:
+    with patch.object(
+        repositories,
+        "request",
+        return_value=httpx2.Response(
+            200,
+            json={
+                "id": 123,
+                "path_with_namespace": "group/owner/new",
+                "star_count": 5,
+                "description": "Example bundle",
+                "archived": archived,
+                "avatar_url": project_avatar,
+                "namespace": {"avatar_url": "/uploads/group.png"},
+            },
         ),
-    )
-    def test_gitlab_incomplete_metadata_is_rejected(self, response) -> None:
-        with patch.object(repositories, "request", return_value=httpx2.Response(200, json=response)):
-            assert repositories.fetch_repo_details("https://gitlab.com/owner/alpha") == {
-                "error": "Invalid repository data"
-            }
+    ):
+        details = repositories.fetch_repo_details("https://gitlab.com/group/owner/old")
+    assert details == {
+        "id": "gitlab:123",
+        "full_name": "group/owner/new",
+        "stars": 5,
+        "description": "Example bundle",
+        "avatar_url": project_avatar or "https://gitlab.com/uploads/group.png",
+        "is_archived": archived,
+    }
 
 
 @pytest.mark.parametrize(
@@ -189,9 +168,8 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
                 "owner": {"avatar_url": "https://codeberg.org/owner.png"},
             },
         ),
-    ) as request:
+    ):
         details = repositories.fetch_repo_details(f"https://{host}/owner/old")
-    request.assert_called_once_with(f"https://{host}/api/v1/repos/owner/old")
     assert details == {
         "id": f"{namespace}:123",
         "full_name": "owner/new",

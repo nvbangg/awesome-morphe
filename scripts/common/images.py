@@ -1,7 +1,6 @@
 import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
-from functools import cache
 from io import BytesIO
 
 import httpx2
@@ -38,7 +37,6 @@ def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
     return (f"#{red_total // count:02x}{green_total // count:02x}{blue_total // count:02x}" if count else None), True
 
 
-@cache
 def fetch_icon_color(url: str) -> tuple[str | None, bool]:
     try:
         return extract_accent_color(request(url).content)

@@ -227,7 +227,6 @@ def generate_markdown(
                 and is_new_app_in_bundle
                 and package_name in known_patches_by_app
                 and package_name != PACKAGE_UNIVERSAL
-                and package_name != PACKAGE_EXAMPLE
             ):
                 continue
 
@@ -359,7 +358,7 @@ def generate(
         append_step_summary(f"## 🆕 What's New:\n\n- {info_message}")
         return old_history
 
-    latest_entry = whats_new_data[0] if whats_new_data and isinstance(whats_new_data[0], dict) else {}
+    latest_entry = whats_new_data[0] if whats_new_data else {}
     if latest_entry.get("date") == today_str:
         warning_message = (
             f"Date '{today_str}' already exists in `{WHATS_NEW_JSON_PATH.name}`. Skipping What's New generation."

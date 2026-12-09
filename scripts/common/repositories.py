@@ -14,7 +14,6 @@ from common.models import (
     GITLAB_REPOSITORY,
     RepositoryRegistry,
     SourceConfig,
-    SourceObservations,
 )
 
 
@@ -47,64 +46,6 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         ):
             entry["disabled"] = True
     return disabled_owners
-
-
-def maintain_sources(
-    registry: RepositoryRegistry,
-    custom: dict[str, SourceConfig],
-    observations: SourceObservations,
-    bundles: list[dict],
-    today: str,
-) -> dict[str, list[str]]:
-    sources = registry["sources"]
-    repositories = registry["repositories"]
-    custom_urls = {url.lower().rstrip("/") for url in custom}
-    excluded_urls = {url.lower() for url in registry["excludedRepos"]}
-    configured_urls = {url for url in sources if any(url == rule or url.startswith(f"{rule}/") for rule in custom_urls)}
-    observed_urls = observations.urls | configured_urls | {bundle["repoUrl"].lower() for bundle in bundles}
-    active_ids = {bundle["id"] for bundle in bundles}
-    observed_ids = {sources[url]["id"] for url in observed_urls if url in sources and sources[url].get("id")}
-    protected_ids = active_ids | observed_ids
-    changes: dict[str, list[str]] = {
-        "removed_aliases": [],
-        "removed_metadata": [],
-        "marked_unused": [],
-        "cleared_unused": [],
-        "unreferenced_exclusions": [],
-    }
-    for url, entry in list(sources.items()):
-        repo_id = entry.get("id")
-        ready = any(entry.get("branchHashes", {}).values())
-        protected = url in observed_urls or ready
-        uncertain = (
-            url in observations.uncertain_urls or urllib.parse.urlsplit(url).hostname in observations.failed_hosts
-        )
-        if protected or url in excluded_urls:
-            if entry.pop("unusedSince", None) is not None:
-                changes["cleared_unused"].append(url)
-            if url in excluded_urls and not protected and not uncertain and repo_id not in protected_ids:
-                changes["unreferenced_exclusions"].append(url)
-            continue
-        if uncertain:
-            continue
-        metadata = repositories.get(repo_id, {})
-        canonical = build_repo_url(repo_id.split(":", 1)[0], metadata.get("repo")) if repo_id else None
-        target = sources.get(canonical.lower()) if canonical else None
-        if canonical and canonical.lower() != url and target and target.get("id") == repo_id:
-            del sources[url]
-            changes["removed_aliases"].append(url)
-        elif repo_id in active_ids:
-            if entry.pop("unusedSince", None) is not None:
-                changes["cleared_unused"].append(url)
-        elif "unusedSince" not in entry:
-            entry["unusedSince"] = today
-            changes["marked_unused"].append(url)
-    referenced_ids = {entry["id"] for entry in sources.values() if entry.get("id")}
-    for repo_id in list(repositories):
-        if repo_id not in referenced_ids:
-            del repositories[repo_id]
-            changes["removed_metadata"].append(repo_id)
-    return changes
 
 
 def get_repository_host(source: str | None) -> str | None:

@@ -11,7 +11,7 @@ import { isNew } from "@/lib/formatters";
 
 interface AppBundleGroupProps {
 	group: BundleGroupData;
-	displayPackage: string | null;
+	displayPackage: string;
 	isExpanded: boolean;
 	toggleBundleGroup: (bundleId: string) => void;
 	copiedText: string | null;
@@ -35,10 +35,7 @@ export function AppBundleGroup({
 	const isBundleRowPreRelease = isAllPatchesPreRelease(group.patches);
 
 	const showBundleNewBadge =
-		!isAppNew &&
-		Boolean(
-			displayPackage && isNew(group.bundleMeta.appFirstSeen[displayPackage]),
-		);
+		!isAppNew && isNew(group.bundleMeta.appFirstSeen[displayPackage]);
 	const showBundlePreReleaseBadge = !isAppPreRelease && isBundleRowPreRelease;
 	const hidePatchPreReleaseBadge = isAppPreRelease || isBundleRowPreRelease;
 	const hidePatchNewBadge = isAppNew || showBundleNewBadge;
@@ -46,8 +43,7 @@ export function AppBundleGroup({
 	const patchBadge = <Badge variant="patches" value={group.totalPatchCount} />;
 
 	const updatedAt =
-		(displayPackage ? group.bundleMeta.appUpdates?.[displayPackage] : null) ??
-		group.bundleMeta.updatedAt;
+		group.bundleMeta.appUpdates?.[displayPackage] ?? group.bundleMeta.updatedAt;
 
 	const dateBadge = (
 		<Badge

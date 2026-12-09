@@ -118,17 +118,13 @@ export function Badge({
 		);
 	}
 
-	if (variant === "patches") {
-		const content =
-			value !== undefined
-				? `${value} ${value === 1 ? "patch" : "patches"}`
-				: children;
+	if (variant === "patches" && value !== undefined) {
 		return (
 			<span
 				className={`inline-flex items-center justify-center align-middle px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-foreground-muted border border-divider rounded-full shrink-0 ${className}`}
 				title={title}
 			>
-				{content}
+				{`${value} ${value === 1 ? "patch" : "patches"}`}
 			</span>
 		);
 	}

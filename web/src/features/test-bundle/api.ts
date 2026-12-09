@@ -100,7 +100,6 @@ function buildTestRows(
 			searchPatchesText: simplifyString(`${patch.name} ${patch.description}`),
 			options: patch.options,
 			default: patch.default,
-			firstSeen: patch.firstSeen,
 		}));
 	});
 }

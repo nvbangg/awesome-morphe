@@ -7,11 +7,10 @@ from common import repositories
 
 
 @pytest.mark.parametrize("source,code", (("github", 404), ("gitlab", 451)))
-def test_audit_reports_unavailable_repositories(source, code, block_network, http_error) -> None:
+def test_audit_reports_unavailable_repositories(source, code, http_error) -> None:
     repo_url = f"https://{source}.com/owner/alpha"
-    error = http_error(repo_url, code)
     with (
-        patch.object(repositories, "request", side_effect=error),
+        patch.object(repositories, "request", side_effect=http_error(repo_url, code)),
         patch.object(
             audit_readme,
             "load_json",
@@ -19,7 +18,6 @@ def test_audit_reports_unavailable_repositories(source, code, block_network, htt
         ),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
-        block_network.side_effect = error
         audit_readme.run()
     report = "\n".join(call.args[0] for call in summary.call_args_list)
     assert repo_url in report

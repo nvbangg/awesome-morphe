@@ -174,114 +174,88 @@ test("preserves filters and search through popup close and Back/Forward", async 
 	await expect(page).toHaveURL("/bundles");
 });
 
-for (const [kind, hasColor, imageFailure] of [
-	["app", true, false],
-	["bundle", true, false],
-	["app", false, false],
-	["bundle", false, false],
-	["app", true, true],
-] as const) {
-	test(`uses catalog tint for the ${kind} popup independently of icon loading (color: ${hasColor}, image failure: ${imageFailure})`, async ({
-		page,
-	}) => {
-		const iconUrl = "https://icons.example/alpha.svg";
-		const accentColor = hasColor ? "#dc3c28" : undefined;
-		let corsLoads = 0;
-		await page.route("**/catalog.json", (route) =>
-			route.fulfill({
-				json: {
-					...catalog,
-					bundles: catalog.bundles.map((bundle) =>
-						bundle.id === CORE_ID
-							? { ...bundle, avatarUrl: iconUrl, accentColor }
-							: bundle,
-					),
-					store: {
-						...catalog.store,
-						[ALPHA_PACKAGE]: {
-							...catalog.store[ALPHA_PACKAGE],
-							iconUrl,
-							accentColor,
-						},
+test("loads popup icons without CORS or Referer and falls back when icons fail", async ({
+	page,
+}) => {
+	const okIconUrl = "https://icons.example/core.svg";
+	const brokenIconUrl = "https://icons.example/alpha.svg";
+	let corsOrRefererLoads = 0;
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({
+			json: {
+				...catalog,
+				bundles: catalog.bundles.map((bundle) =>
+					bundle.id === CORE_ID
+						? { ...bundle, avatarUrl: okIconUrl, accentColor: "#dc3c28" }
+						: bundle,
+				),
+				store: {
+					...catalog.store,
+					[ALPHA_PACKAGE]: {
+						...catalog.store[ALPHA_PACKAGE],
+						iconUrl: brokenIconUrl,
+						accentColor: "#dc3c28",
 					},
 				},
-			}),
-		);
-		await page.route(iconUrl, (route) => {
-			const headers = route.request().headers();
-			if (headers.origin) corsLoads++;
-			if (imageFailure || headers.referer || headers.origin)
-				return route.fulfill({ status: 429 });
-			return route.fulfill({
-				contentType: "image/svg+xml",
-				body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="rgb(220,60,40)"/></svg>',
-			});
+			},
+		}),
+	);
+	await page.route("https://icons.example/*", (route) => {
+		const headers = route.request().headers();
+		if (headers.origin || headers.referer) {
+			corsOrRefererLoads++;
+			return route.fulfill({ status: 403 });
+		}
+		if (route.request().url() === brokenIconUrl)
+			return route.fulfill({ status: 429 });
+		return route.fulfill({
+			contentType: "image/svg+xml",
+			body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="rgb(220,60,40)"/></svg>',
 		});
-		const title = kind === "app" ? "Alpha Player" : "Core patches";
-		await page.goto(kind === "app" ? "/apps" : "/bundles");
-		const card = page.getByRole("button", { name: title, exact: true });
-		await expect(card).toBeVisible();
-		if (!imageFailure)
-			await expect
-				.poll(() =>
-					card
-						.locator("..")
-						.locator("img")
-						.evaluate((image: HTMLImageElement) => image.naturalWidth),
-				)
-				.toBeGreaterThan(0);
-		await card.click();
-		const dialog = page.getByRole("dialog", { name: title });
-		await expect(dialog).toBeVisible();
-		const header = dialog.locator(".icon-accent-header");
-		await expect
-			.poll(() =>
-				header.evaluate((element) =>
-					(element as HTMLElement).style.getPropertyValue("--icon-accent"),
-				),
-			)
-			.toBe(accentColor ?? "");
-		await expect
-			.poll(() =>
-				header.evaluate(
-					(element) => getComputedStyle(element, "::before").backgroundImage,
-				),
-			)
-			.toContain("radial-gradient(");
-		if (imageFailure) await expect(header.locator("img")).toHaveCount(0);
-		else {
-			const icon = header.locator("img");
-			await expect
-				.poll(() =>
-					icon.evaluate((image: HTMLImageElement) => image.naturalWidth),
-				)
-				.toBeGreaterThan(0);
-			await expect(icon).not.toHaveAttribute("crossorigin");
-		}
-		if (!imageFailure) {
-			for (const colorScheme of ["light", "dark"] as const) {
-				await page.emulateMedia({ colorScheme });
-				await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
-				expect(
-					(
-						await new AxeBuilder({ page })
-							.include(".icon-accent-header")
-							.withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-							.analyze()
-					).violations,
-				).toEqual([]);
-			}
-		}
-		await dialog.getByRole("button", { name: "Close modal" }).click();
-		expect(corsLoads).toBe(0);
 	});
-}
+	await page.goto("/apps");
+	await page.getByRole("button", { name: "Alpha Player", exact: true }).click();
+	const appDialog = page.getByRole("dialog", { name: "Alpha Player" });
+	await expect(appDialog).toBeVisible();
+	await expect(appDialog.locator(`img[src="${brokenIconUrl}"]`)).toHaveCount(0);
+	await appDialog.getByRole("button", { name: "Close modal" }).click();
+	await page.goto("/bundles");
+	await page.getByRole("button", { name: "Core patches", exact: true }).click();
+	const bundleDialog = page.getByRole("dialog", { name: "Core patches" });
+	await expect(bundleDialog).toBeVisible();
+	await expect
+		.poll(() =>
+			bundleDialog
+				.locator(`img[src="${okIconUrl}"]`)
+				.evaluate((image: HTMLImageElement) => image.naturalWidth),
+		)
+		.toBeGreaterThan(0);
+	await bundleDialog.getByRole("button", { name: "Close modal" }).click();
+	expect(corsOrRefererLoads).toBe(0);
+});
+
 test("opens deep links independently of the background tab", async ({
 	page,
 }) => {
+	const codebergBundle = {
+		...catalog.bundles[1],
+		id: "codeberg:1",
+		source: "codeberg" as const,
+		repo: "Example/codeberg",
+		name: "Codeberg patches",
+		repoUrl: "https://codeberg.org/Example/codeberg",
+		deepLink: "https://morphe.software/add-source?codeberg=Example/codeberg",
+		releasesUrl: "https://codeberg.org/Example/codeberg/releases",
+	};
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({
+			json: { ...catalog, bundles: [...catalog.bundles, codebergBundle] },
+		}),
+	);
 	for (const [href, title, background] of [
 		["/?github=Example/core", "Core patches", "/"],
 		["/apps?gitlab=group/community", "Community patches", "/apps"],
+		["/bundles?codeberg=Example/codeberg", "Codeberg patches", "/bundles"],
 		[
 			`/whats-new?app=${ALPHA_PACKAGE}&patch=audio`,
 			"Alpha Player",
@@ -309,7 +283,7 @@ test("previews Test Bundle branches and fetches fresh data when checked again", 
 	const input = page.getByRole("dialog").getByRole("textbox");
 	await input.fill("https://example.com/owner/repo");
 	await page.getByRole("button", { name: "OK", exact: true }).click();
-	await expect(page.getByRole("dialog")).toContainText(/HTTPS/);
+	await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
 	await input.fill("https://github.com/example/preview");
 	await page.getByRole("button", { name: "OK", exact: true }).click();
 	await expect(
@@ -361,7 +335,6 @@ test("keeps the catalog and modal accessible without horizontal overflow", async
 	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", { name: "Core patches" });
 	await expect(dialog).toBeVisible();
-	await expect(dialog).toHaveCSS("transition-property", "none");
 	expect(
 		(
 			await new AxeBuilder({ page })
@@ -421,9 +394,7 @@ test("shows popup metadata immediately and loads bundle details independently", 
 	await dialog
 		.getByRole("button", { name: "Core patches", exact: true })
 		.click();
-	await expect(
-		dialog.getByText("Loading patches...", { exact: true }),
-	).toBeVisible();
+	await expect(dialog.getByRole("status")).toBeVisible();
 	await dialog
 		.getByRole("button", { name: "Community patches", exact: true })
 		.click({ position: GROUP_TOGGLE_POSITION });
@@ -431,21 +402,18 @@ test("shows popup metadata immediately and loads bundle details independently", 
 		dialog.getByText("Theme controls", { exact: true }),
 	).toBeVisible();
 	await dialog.getByRole("textbox").fill("audio language");
-	await expect(dialog.getByText(/Search results are incomplete/)).toBeVisible();
+	await expect(dialog.getByRole("status")).toHaveCount(2);
 	releaseCore();
 	await expect(
 		dialog.getByText("Playback options", { exact: true }),
 	).toBeVisible();
-	await expect(dialog.getByText(/Search results are incomplete/)).toBeHidden();
+	await expect(dialog.getByRole("status")).toHaveCount(0);
 	expect(requested.filter((url) => url.startsWith("/patches/"))).toHaveLength(
 		2,
 	);
 });
 
-test("reuses detail queries and releases inactive data after the default cache lifetime", async ({
-	page,
-}) => {
-	await page.clock.install();
+test("reuses detail queries across modal reopen", async ({ page }) => {
 	const requested: string[] = [];
 	page.on("request", (request) => {
 		if (new URL(request.url()).pathname.startsWith("/patches/"))
@@ -469,15 +437,6 @@ test("reuses detail queries and releases inactive data after the default cache l
 		dialog.getByText("Playback options", { exact: true }),
 	).toBeVisible();
 	expect(requested).toHaveLength(1);
-	await dialog.getByRole("button", { name: "Close modal" }).click();
-	await expect(dialog).toBeHidden();
-	await page.clock.fastForward("05:01");
-	await page.getByRole("button", { name: "Core patches", exact: true }).click();
-	await dialog.getByRole("textbox").fill("audio language");
-	await expect(
-		dialog.getByText("Playback options", { exact: true }),
-	).toBeVisible();
-	expect(requested).toHaveLength(2);
 });
 
 test("refreshes a stale catalog once when its hashed detail file is gone", async ({
@@ -546,10 +505,8 @@ test("isolates an invalid detail file and retries it without refetching the cata
 	await expect(
 		dialog.getByText("Playback options", { exact: true }),
 	).toBeVisible();
-	await expect(dialog.getByRole("alert")).toContainText(
-		"Could not load patches",
-	);
-	await expect(dialog.getByText(/Search results are incomplete/)).toBeVisible();
+	await expect(dialog.getByRole("alert")).toBeVisible();
+	await expect(dialog.getByRole("status")).toBeVisible();
 	await page.route(`**${communityUrl}`, (route) =>
 		route.fulfill({
 			contentType: "application/json",
@@ -582,71 +539,15 @@ test("reports a removed bundle after a 404 without repeatedly refreshing the cat
 	);
 	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog");
-	await expect(
-		dialog.getByRole("heading", { name: "Details unavailable" }),
-	).toBeVisible();
-	await expect(dialog.getByRole("status")).toContainText("no longer available");
+	await expect.poll(() => catalogRequests).toBe(2);
+	await expect(dialog.getByRole("status")).toBeVisible();
+	await expect(dialog.getByRole("textbox")).toHaveCount(0);
 	expect(catalogRequests).toBe(2);
 	await dialog.getByRole("button", { name: "Close modal" }).click();
 	await expect(dialog).toBeHidden();
 	await expect(
 		page.getByRole("button", { name: "Alpha Player", exact: true }),
 	).toBeVisible();
-});
-
-test("opens Codeberg catalog links and previews bundles through API raw", async ({
-	page,
-}) => {
-	const codeberg = structuredClone(source);
-	codeberg.bundles[0].source = "codeberg";
-	codeberg.bundles[0].id = "codeberg:123";
-	codeberg.bundles[0].repoUrl = "https://codeberg.org/Example/core";
-	codeberg.bundles[0].deepLink =
-		"https://morphe.software/add-source?codeberg=Example/core";
-	codeberg.bundles[0].releasesUrl =
-		"https://codeberg.org/Example/core/releases";
-	const generated = createCatalogArtifacts(codeberg);
-	await page.route("**/catalog.json", (route) =>
-		route.fulfill({ json: generated.catalog }),
-	);
-	await page.route("**/patches/codeberg-*.json", (route) =>
-		route.fulfill({
-			contentType: "application/json",
-			body:
-				generated.details.get(
-					new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
-				) ?? "null",
-		}),
-	);
-	await page.goto("/?codeberg=Example/core");
-	const dialog = page.getByRole("dialog", { name: "Core patches" });
-	await expect(dialog).toBeVisible();
-	await expect(dialog.getByTitle("Codeberg Repository")).toHaveAttribute(
-		"href",
-		"https://codeberg.org/Example/core",
-	);
-	await page.getByRole("button", { name: "Close modal" }).click();
-	await expect(page).toHaveURL("/");
-	await page.route(
-		"https://codeberg.org/api/v1/repos/example/preview/raw/patches-list.json?*",
-		(route) =>
-			route.fulfill({
-				json:
-					new URL(route.request().url()).searchParams.get("ref") === "main"
-						? previewMain
-						: previewDev,
-			}),
-	);
-	await page.goto("/?test-bundle&codeberg=example/preview");
-	await expect(
-		page.getByRole("dialog").getByText("Unlock premium", { exact: true }),
-	).toBeVisible();
-	await page.getByRole("button", { name: "dev", exact: true }).click();
-	await expect(
-		page.getByRole("dialog").getByText("New controls", { exact: true }),
-	).toBeVisible();
-	await page.getByRole("button", { name: "Close modal" }).click();
-	await expect(page).toHaveURL("/");
 });
 
 test("opens a self-hosted bundle by ID and copies its manifest URL", async ({

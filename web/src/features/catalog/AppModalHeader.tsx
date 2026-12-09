@@ -13,7 +13,7 @@ import type { AppMeta } from "./helpers";
 
 interface AppModalHeaderProps {
 	appMeta: AppMeta;
-	packageName: string | null;
+	packageName: string;
 	copiedText: string | null;
 	copyToClipboard: (text: string) => void;
 }
@@ -43,14 +43,12 @@ export function AppModalHeader({
 							</h2>
 							{isNew(appMeta.firstSeen) && <Badge variant="new" />}
 							{appMeta.isPreRelease && <Badge variant="prerelease" />}
-							{showGooglePlay &&
-								appMeta.installs !== undefined &&
-								appMeta.installs >= MIN_DISPLAY_INSTALLS && (
-									<Badge variant="downloads" value={appMeta.installs} />
-								)}
+							{showGooglePlay && appMeta.installs >= MIN_DISPLAY_INSTALLS && (
+								<Badge variant="downloads" value={appMeta.installs} />
+							)}
 						</div>
 						<PackageNameCopy
-							packageName={packageName || undefined}
+							packageName={packageName}
 							copiedText={copiedText}
 							copyToClipboard={copyToClipboard}
 						/>
@@ -61,9 +59,7 @@ export function AppModalHeader({
 					{appMeta.category && (
 						<Badge variant="category">{appMeta.category}</Badge>
 					)}
-					{showGooglePlay && packageName && (
-						<GooglePlayButton packageName={packageName} />
-					)}
+					{showGooglePlay && <GooglePlayButton packageName={packageName} />}
 					<CloseButton />
 				</div>
 
@@ -82,7 +78,7 @@ export function AppModalHeader({
 				{appMeta.category && (
 					<Badge variant="category">{appMeta.category}</Badge>
 				)}
-				{showGooglePlay && packageName && (
+				{showGooglePlay && (
 					<GooglePlayButton packageName={packageName} className="shrink-0" />
 				)}
 			</div>
