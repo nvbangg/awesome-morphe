@@ -94,6 +94,7 @@ def request(
     is_gitlab = parsed_url.hostname == "gitlab.com"
     is_github_search = parsed_url.hostname == "api.github.com" and parsed_url.path.startswith("/search/")
     limiter = GITLAB_RATE_LIMITER if is_gitlab else GITHUB_SEARCH_RATE_LIMITER if is_github_search else None
+    rate_details = ""
     for attempt in range(RATE_LIMIT_MAX_RETRIES + 1):
         if limiter is not None:
             limiter.wait()
@@ -109,6 +110,22 @@ def request(
         )
         if limiter is None or not rate_limited:
             break
+        if is_github_search:
+            rate_details = f"path={parsed_url.path}" + "".join(
+                f", {name}={value}"
+                for name in (
+                    "x-ratelimit-resource",
+                    "x-ratelimit-limit",
+                    "x-ratelimit-remaining",
+                    "x-ratelimit-used",
+                    "x-ratelimit-reset",
+                    "retry-after",
+                    "x-github-request-id",
+                    "server",
+                    "date",
+                )
+                if (value := response.headers.get(name)) is not None
+            )
         retry_after = response.headers.get("Retry-After", "")
         reset = response.headers.get("x-ratelimit-reset", "")
         if is_github_search:
@@ -128,7 +145,7 @@ def request(
         if attempt == RATE_LIMIT_MAX_RETRIES or method.upper() not in ("GET", "HEAD"):
             break
         if is_github_search:
-            print(f"[warning] GitHub search rate limited; retrying after {ceil(delay)} seconds")
+            print(f"[warning] GitHub search rate limited; retrying after {ceil(delay)} seconds ({rate_details})")
     if not response.is_success:
         message = f"HTTP Error {response.status_code}: {response.reason_phrase}"
         if is_github_search:
@@ -138,6 +155,8 @@ def request(
                 details = {}
             if isinstance(details, dict) and details.get("message"):
                 message += f": {details['message']}"
+            if rate_details:
+                message += f" ({rate_details})"
         raise httpx2.HTTPStatusError(
             message,
             request=response.request,
