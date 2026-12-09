@@ -145,13 +145,13 @@ uv run pytest
 
 ```mermaid
 flowchart TD
-    Mode["ci.yml: Select mode"] --> Audit["Audit README repositories and links"]
-    Audit --> Projects["Find new projects"]
-    Projects --> Discover["Discover bundle sources"]
+    Mode["ci.yml: Select mode"] --> Discover["Discover bundle sources"]
     Discover --> Fetch["Fetch bundle data"]
     Fetch --> Update["Update catalog and app metadata"]
     Update --> WhatsNew["Generate What's New & update history (daily only)"]
-    WhatsNew --> Commit["Commit and push"]
+    WhatsNew --> Audit["Audit README repositories and links"]
+    Audit --> Projects["Find new projects"]
+    Projects --> Commit["Commit and push"]
     Commit --> Daily{"Daily?"}
     Daily -->|Yes| Telegram["Send Telegram notification"]
     Telegram --> Cleanup["Clean old workflow runs"]
@@ -301,7 +301,7 @@ Reports unavailable or archived repositories, repository renames, and broken or 
 
 ### Find new projects ([find_projects.py](./scripts/find_projects.py))
 
-Finds standalone Morphe projects on GitHub and saves candidates to `newRepos` in [`data/projects.json`](./data/projects.json) for review. Skips repositories in `readmeRepos` or `excludedRepos`.
+Finds standalone Morphe projects on GitHub and saves candidates with a README to `newRepos` in [`data/projects.json`](./data/projects.json) for review. Skips repositories in `readmeRepos`, `excludedRepos`, or `sources` in [`data/repos.json`](./data/repos.json), without checking bundle manifests.
 
 ### Send Telegram notification ([telegram.py](./scripts/telegram.py))
 

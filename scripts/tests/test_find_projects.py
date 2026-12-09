@@ -9,32 +9,54 @@ from common.files import load_json, save_json
 
 
 @pytest.mark.parametrize(
-    "metadata_status,readme_status,expected",
+    "readme_status,expected",
     (
-        (200, 200, False),
-        (404, 200, True),
-        (410, 200, True),
-        (404, 404, False),
-        (403, 200, False),
-        (404, "network", False),
+        (200, True),
+        (404, False),
+        (403, False),
+        ("network", False),
     ),
 )
-def test_project_requires_confirmed_missing_bundle_and_available_readme(
-    metadata_status, readme_status, expected, block_network
-) -> None:
-    statuses = {
-        "https://raw.githubusercontent.com/owner/project/main/patches-bundle.json": metadata_status,
-        "https://raw.githubusercontent.com/owner/project/develop/README.md": readme_status,
-    }
-
+def test_project_checks_only_readme_on_default_branch(readme_status, expected, block_network) -> None:
     def open_url(request):
-        status = statuses[str(request.url)]
-        if status == "network":
+        assert request.method == "HEAD"
+        assert str(request.url) == "https://raw.githubusercontent.com/owner/project/develop/README.md"
+        if readme_status == "network":
             raise httpx2.ConnectError("DNS lookup failed", request=request)
-        return httpx2.Response(status)
+        return httpx2.Response(readme_status)
 
     block_network.side_effect = open_url
     assert find_projects.is_valid_candidate({"full_name": "owner/project", "default_branch": "develop"}) == expected
+    block_network.assert_called_once()
+
+
+def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_path, monkeypatch) -> None:
+    projects_path = tmp_path / "projects.json"
+    repos_path = tmp_path / "repos.json"
+    save_json(
+        projects_path,
+        {
+            "readmeRepos": ["https://github.com/owner/known"],
+            "excludedRepos": ["https://github.com/owner/excluded"],
+            "newRepos": [],
+            "readmeLinks": [],
+        },
+    )
+    save_json(
+        repos_path,
+        {
+            "sources": {"https://github.com/owner/bundle": {}, "https://codeberg.org/owner/project": {}},
+            "repositories": {},
+            "excludedRepos": [],
+        },
+    )
+    monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", projects_path)
+    monkeypatch.setattr(find_projects, "REPOS_JSON_PATH", repos_path)
+    candidates = [
+        {"full_name": name, "html_url": f"https://github.com/{name}"}
+        for name in ("Owner/Bundle", "owner/known", "owner/excluded", "owner/project")
+    ]
+    assert find_projects.filter_repos(candidates) == [candidates[-1]]
 
 
 def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
