@@ -10,7 +10,8 @@ from common.constants import DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
-HTTP_CLIENT = httpx2.Client(follow_redirects=True)
+HTTP_TIMEOUT_SECONDS = 15
+HTTP_CLIENT = httpx2.Client(follow_redirects=True, timeout=HTTP_TIMEOUT_SECONDS)
 
 
 class _RateLimiter:
@@ -30,7 +31,7 @@ class _RateLimiter:
             time.sleep(delay)
 
 
-GITLAB_RATE_LIMITER = _RateLimiter(requests=90, window_seconds=60)
+GITLAB_RATE_LIMITER = _RateLimiter(requests=85, window_seconds=60)
 
 
 def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
