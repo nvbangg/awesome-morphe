@@ -2,6 +2,7 @@
 
 import os
 import urllib.parse
+from datetime import UTC, datetime, timedelta
 
 import httpx2
 
@@ -12,17 +13,20 @@ from common.models import GITLAB_SEARCH_PROJECTS
 SEARCH_URL = "https://gitlab.com/api/v4/projects"
 SEARCH_QUERY = "morphe"
 PAGE_SIZE = 100
+ACTIVE_WITHIN_DAYS = 30
 
 
 def discover() -> tuple[list[str], str | None]:
     if not os.environ.get("GITLAB_TOKEN"):
         return [], "GITLAB_TOKEN is required to exclude forks"
+    last_activity_after = (datetime.now(UTC) - timedelta(days=ACTIVE_WITHIN_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     params = {
         "search": SEARCH_QUERY,
         "visibility": "public",
         "order_by": "id",
         "sort": "desc",
         "pagination": "keyset",
+        "last_activity_after": last_activity_after,
         "per_page": PAGE_SIZE,
     }
     url = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"

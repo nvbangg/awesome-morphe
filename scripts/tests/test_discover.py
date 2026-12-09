@@ -127,6 +127,7 @@ def test_search_filters_results_and_follows_next_pages(module, token_name, monke
     if token_name:
         monkeypatch.setenv(token_name, "test-token")
     if module is github:
+        monkeypatch.setattr(github, "SIZE_FILTERS", ("size:<=500",))
         repository = {"html_url": "https://github.com/owner/first"}
         first_page = {
             "total_count": 3,
@@ -215,6 +216,58 @@ def test_search_without_required_token_does_not_request(module) -> None:
     assert sources == []
     assert error
     request.assert_not_called()
+
+
+def test_github_search_queries_size_ranges_and_waits_for_rate_limit_reset(monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    responses = [
+        httpx2.Response(
+            200,
+            json={
+                "total_count": 200,
+                "incomplete_results": False,
+                "items": [{"path": "patches-bundle.json", "repository": {"html_url": "https://github.com/owner/a"}}],
+            },
+            headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1015"},
+        ),
+        httpx2.Response(
+            200,
+            json={
+                "total_count": 200,
+                "incomplete_results": False,
+                "items": [{"path": "patches-bundle.json", "repository": {"html_url": "https://github.com/owner/a"}}],
+            },
+            headers={"x-ratelimit-remaining": "9", "x-ratelimit-reset": "1060"},
+        ),
+        httpx2.Response(
+            200,
+            json={
+                "total_count": 150,
+                "incomplete_results": False,
+                "items": [{"path": "patches-bundle.json", "repository": {"html_url": "https://github.com/owner/b"}}],
+            },
+            headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1060"},
+        ),
+    ]
+    seen_urls: list[str] = []
+
+    def fake_request(url: str, **_kwargs) -> httpx2.Response:
+        seen_urls.append(url)
+        return responses.pop(0)
+
+    with (
+        patch.object(github, "request", side_effect=fake_request),
+        patch.object(github.time, "time", return_value=1000.0),
+        patch.object(github.time, "sleep") as sleep,
+    ):
+        sources, error = github.discover()
+    assert sources == ["https://github.com/owner/a", "https://github.com/owner/b"]
+    assert error is None
+    assert len(seen_urls) == 3
+    assert "size%3A%3C%3D500" in seen_urls[0]
+    assert "size%3A501..800" in seen_urls[1]
+    assert "size%3A%3E800" in seen_urls[2]
+    sleep.assert_called_once_with(16.0)
 
 
 @pytest.mark.parametrize("total_count,incomplete", ((1, True), (1001, False)))
