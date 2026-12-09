@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "patches": [
     {
       "name": "Cricbuzz Disable Ads",
@@ -57,8 +57,45 @@
       "options": []
     },
     {
-      "name": "GmsCore support (MicroG)",
-      "description": "Routes Google Play Services calls through MicroG instead of real GPS.\n\nWorks for: Google apps (YouTube, Maps, News, Photos) and third-party apps using classic Google Sign-In (Android 13 and below).\n\nDoes not work for: Android 14+ Credential Manager sign-in (most modern third-party apps), Play Integrity / SafetyNet checks, or apps with custom auth.\n\nRequires MicroG RE installed. Apply with Original app certificate patch.",
+      "name": "Inject Location Presets",
+      "description": "Adds preset lat/lng/radius locations into saved location lists for repatch-based setup.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.teqtic.lockmeout",
+          "name": "LockMeOut",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#98373A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "locationPresets",
+          "title": "Location presets",
+          "description": "Format: name:lat|lng|rad;name:lat|lng|rad",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "MicroG integration",
+      "description": "Allows the app to work without root by using MicroG instead of Google Play Services.\n\nRewrites GMS permissions, actions, authorities, capabilities, and content URIs, bypasses GMS availability and Credential Manager system-provider checks, injects manifest spoofing metadata, and checks MicroG installation, version, battery optimization, and background service at startup.\n\nWorks best with MicroG RE and the Original app certificate patch. Does not bypass Play Integrity / SafetyNet hardware attestation or custom auth.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
@@ -96,43 +133,6 @@
           "required": false,
           "type": "kotlin.String",
           "default": null,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Inject Location Presets",
-      "description": "Adds preset lat/lng/radius locations into saved location lists for repatch-based setup.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.teqtic.lockmeout",
-          "name": "LockMeOut",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#98373A",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "locationPresets",
-          "title": "Location presets",
-          "description": "Format: name:lat|lng|rad;name:lat|lng|rad",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "",
           "values": null
         }
       ]

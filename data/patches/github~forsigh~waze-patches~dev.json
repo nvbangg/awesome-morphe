@@ -1,5 +1,5 @@
 {
-    "version": "0.30.74.1",
+    "version": "0.30.75-dev.28",
     "patches": [
         {
             "name": "Accept AARE as car host",
@@ -36,8 +36,8 @@
         },
         {
             "name": "Alert distances",
-            "description": "How early alerts sound, plus a speed-bump switch and per-alert distances. Pick a level; Standard changes nothing.",
-            "default": false,
+            "description": "How early alerts sound, plus a speed-bump switch and per-alert distances. On 5.29 they can be changed inside Waze (Settings > Mod settings > Alert distances); the nearest alert gets the banner, except a priority type (police by default), so early alerts do not block each other, and the banner names the other alert; new reports arrive sooner (checked every 30 s instead of 2 min). The options here are the starting values. On 5.28 the options are applied as they are; Standard changes nothing.",
+            "default": true,
             "category": "Map & Alerts",
             "compatiblePackages": [
                 {
@@ -69,7 +69,7 @@
                 {
                     "key": "level",
                     "title": "Alert distance level",
-                    "description": "Moderate warns about 1.5x earlier, Heavier about 2.5x. Standard writes Waze's own numbers back, i.e. changes nothing.",
+                    "description": "Starting level, changeable inside Waze on 5.29. Moderate warns about 1.5x earlier, Heavier about 2.5x. Standard keeps Waze's own numbers.",
                     "required": false,
                     "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "Moderate",
@@ -177,6 +177,15 @@
                     "type": "int (Kotlin reflection is not available)",
                     "default": 0,
                     "values": null
+                },
+                {
+                    "key": "zones",
+                    "title": "Enforcement zones",
+                    "description": "5.29 only. 0 = keep the preset. Where Waze announces a zone instead of a camera (France and similar countries), how far ahead the zone is announced. Waze's own is about 600 m.",
+                    "required": false,
+                    "type": "int (Kotlin reflection is not available)",
+                    "default": 0,
+                    "values": null
                 }
             ]
         },
@@ -225,7 +234,7 @@
         },
         {
             "name": "Any audio app as a Waze audio partner",
-            "description": "Adds a music app of your choice to Waze's audio player, even though it does not ship Waze's SDK. It only needs a media browser service, like Android Auto. Default: BitChord.",
+            "description": "Lets you add any music app to Waze's audio player from inside Waze: an \"Add app\" tile in the player opens a list of the media apps on your phone. The app only needs a media browser service, like Android Auto.",
             "default": false,
             "category": "Audio & Partners",
             "compatiblePackages": [
@@ -243,37 +252,11 @@
                             "isExperimental": false,
                             "minSdk": null,
                             "description": null
-                        },
-                        {
-                            "version": "5.28.4.900",
-                            "versionCodes": null,
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
                         }
                     ]
                 }
             ],
-            "options": [
-                {
-                    "key": "audioApp",
-                    "title": "Audio app package name",
-                    "description": "Package of the app Waze should offer. It must expose a media browser service, the same one Android Auto uses (BitChord, myspoti and other media clients do).",
-                    "required": true,
-                    "type": "java.lang.String (Kotlin reflection is not available)",
-                    "default": "com.music.bitchord",
-                    "values": null
-                },
-                {
-                    "key": "audioAppName",
-                    "title": "Audio app name",
-                    "description": "Name Waze shows for that app.",
-                    "required": true,
-                    "type": "java.lang.String (Kotlin reflection is not available)",
-                    "default": "BitChord",
-                    "values": null
-                }
-            ]
+            "options": []
         },
         {
             "name": "Auto zoom",
@@ -763,6 +746,39 @@
                     "values": null
                 }
             ]
+        },
+        {
+            "name": "Forsigh Waze Settings",
+            "description": "Adds a Forsigh Waze Settings row under Waze's own settings list, with switches for the patch behaviours that can be changed without re-patching.",
+            "default": true,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "com.waze",
+                    "name": "Waze",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#33CCFF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "5.29.0.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "5.28.4.900",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
         },
         {
             "name": "Hide recent destinations",
@@ -1411,6 +1427,32 @@
             "options": []
         },
         {
+            "name": "Speed cameras",
+            "description": "Radarbot's fixed cameras, about a kilometre ahead, as a card on the phone and as an Android Auto alert: type, your speed against the limit, position precision and distance. Country databases are fetched at runtime and refreshed weekly; the switch and the units live in Forsigh Patches.",
+            "default": true,
+            "category": "Map & Alerts",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.waze",
+                    "name": "Waze",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#33CCFF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "5.29.0.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Speed limits",
             "description": "Sign always shown, limit-drop warnings, reporting and sign style.",
             "default": true,
@@ -1560,7 +1602,7 @@
         {
             "name": "Theme",
             "description": "Picks the map theme for day and night.",
-            "default": false,
+            "default": true,
             "category": "UI Customization",
             "compatiblePackages": [
                 {
@@ -1621,7 +1663,8 @@
                         "Paper": "Paper",
                         "Lavender": "Lavender",
                         "Mint": "Mint",
-                        "Coastal": "Coastal"
+                        "Coastal": "Coastal",
+                        "In-app (pick inside Waze)": "In-app"
                     }
                 },
                 {
@@ -1656,7 +1699,8 @@
                         "Paper": "Paper",
                         "Lavender": "Lavender",
                         "Mint": "Mint",
-                        "Coastal": "Coastal"
+                        "Coastal": "Coastal",
+                        "In-app (pick inside Waze)": "In-app"
                     }
                 }
             ]

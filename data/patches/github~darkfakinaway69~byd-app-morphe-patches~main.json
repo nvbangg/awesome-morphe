@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.1",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -118,6 +118,90 @@
       ]
     },
     {
+      "name": "Now playing card",
+      "description": "Google Maps shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar (from Morphe's Third-party lyrics). Select it for both Maps and YouTube Music.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "lyrics",
+          "title": "Lyrics bar",
+          "description": "Show the line being sung under the controls (Maps). The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "position",
+          "title": "Card position",
+          "description": "Where the card starts on Maps' screen (Maps). Drag it by its picture or title to move it.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "top-right",
+          "values": {
+            "Top right": "top-right",
+            "Top left": "top-left",
+            "Bottom right": "bottom-right",
+            "Bottom left": "bottom-left"
+          }
+        },
+        {
+          "key": "musicApp",
+          "title": "Music app",
+          "description": "Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps (Maps).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Patch log",
       "description": "Adds a \"log\" icon for the app. From it you can turn on a log of what the app and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
       "default": true,
@@ -181,36 +265,6 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Rounded window corners",
-      "description": "When a launcher such as Drive shows Maps inside one of its screens (a floating window), the window gets rounded corners like the launcher's screens. When Maps fills the whole display under the launcher's rail, the corners are square, Android's caption bar is hidden and Maps' buttons move next to the rail.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "formFactor": "AUTOMOTIVE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
               "description": null
             }
           ]
