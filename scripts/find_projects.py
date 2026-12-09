@@ -30,7 +30,7 @@ EXCLUDED_KEYWORDS = []
 TARGET_USERS = ["MorpheApp", "rushiranpise"]
 
 CREATED_AFTER: str | None = "2026-01-01"
-CREATED_WITHIN_DAYS: int | None = None
+CREATED_WITHIN_DAYS: int | None = 60
 PUSHED_WITHIN_DAYS = 30
 
 PAGE_SIZE = 100
@@ -220,11 +220,13 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
             )
 
     summary_sections.append(format_summary_section("Search queries", query_lines, heading_level=None))
-    if candidates:
+    if repos:
         projects = load_json(PROJECTS_JSON_PATH)
         PROJECTS.validate_python(projects)
-        projects["newRepos"] = {repo["id"]: repo["url"] for repo in repos}
-        save_json(PROJECTS_JSON_PATH, projects)
+        updated_new_repos = {**projects["newRepos"], **{repo["id"]: repo["url"] for repo in repos}}
+        if updated_new_repos != projects["newRepos"]:
+            projects["newRepos"] = updated_new_repos
+            save_json(PROJECTS_JSON_PATH, projects)
         print(
             f"Saved {len(repos)} URLs to {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} without README)"
         )

@@ -102,7 +102,13 @@ def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
         ),
     ):
         report = find_projects.verify_and_export_repos(candidates)
-    assert load_json(output_path) == {**saved, "newRepos": {"github:10": "https://github.com/owner/valid"}}
+    assert load_json(output_path) == {
+        **saved,
+        "newRepos": {
+            "github:99": "https://github.com/owner/saved-project",
+            "github:10": "https://github.com/owner/valid",
+        },
+    }
     assert "https://github.com/owner/valid" in report
     assert "https://github.com/owner/rejected" not in report
 
