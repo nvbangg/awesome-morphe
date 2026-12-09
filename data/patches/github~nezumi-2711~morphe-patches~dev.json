@@ -1,10 +1,37 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.0-dev.1",
+  "version": "1.11.0-dev.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
       "description": "Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Nezumi's Settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Backup frequency",
+      "description": "Adds an auto-backup frequency option to Nezumi Settings (every 1, 2, 6 or 12 hours) for chat and media backups. Zalo's own interval is used when it is shorter.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -265,8 +292,8 @@
       "options": []
     },
     {
-      "name": "Custom app icon",
-      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset.",
+      "name": "Custom app icon and name",
+      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset. An optional alternate app name can be switched there too; when one is supplied, App info, notifications and the share sheet always show it. Text inside Zalo is not changed.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -330,6 +357,15 @@
           "key": "customBackgroundColor",
           "title": "Custom icon: background color",
           "description": "Solid adaptive icon background. Set this or the background image, not both.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "alternateAppName",
+          "title": "Alternate app name",
+          "description": "Optional second launcher name (up to 30 characters), switchable in Nezumi's Settings. When set, App info, notifications and the share sheet always show it.",
           "required": false,
           "type": "kotlin.String",
           "default": null,

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -558,6 +558,37 @@
             {
               "version": "5.8.13",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Apneo Pro (Root)",
+      "description": "Unlocks all Pro features by forcing the web app's profile funnel (`fromRemoteUserProfile`) to report `subscriptionState=Subscribed` and `lockState=Unlocked`, regardless of the server-computed entitlement. Also falls back to Firebase guest sign-in (anonymous, then a generated email/password account) when Google Sign-In fails (e.g. on re-signed builds whose SHA-1 is not registered in the developer's Firebase project). Server-side receipt validation is left untouched. Requires root: use a mount install so Google Sign-In still sees the original signing certificate (standalone re-signed builds fail its SHA-1 check, and this project's Anonymous/Email providers are disabled).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.vmi.apneo.android",
+          "name": "Apneo",
+          "description": null,
+          "apkFileType": "XAPK_REQUIRED",
+          "appIconColor": "#0014C1",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.5.13827",
+              "versionCodes": {
+                "ARM64_V8A": 13827,
+                "ARMEABI_V7A": 13827,
+                "X86_64": 13827,
+                "X86": 13827
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

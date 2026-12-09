@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0-dev.8",
+  "version": "1.17.0-dev.9",
   "patches": [
     {
       "name": "Add archive links to menus",
@@ -163,6 +163,124 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Back up settings to S3",
+      "description": "Sends your settings backup to a bucket in S3-compatible storage, such as Amazon S3, Cloudflare R2, Backblaze B2, or Garage, and restores from there. Set it up under Settings, Backup, or here while patching. Setup guide: https://github.com/RashKash103/sync-up/blob/main/docs/help/s3-backups.md",
+      "default": true,
+      "category": "8. Advanced",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "s3-endpoint",
+          "title": "S3 endpoint",
+          "description": "The address of the storage, such as https://s3.us-east-1.amazonaws.com or the address of a Garage server. Left empty, it can be set in the app.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-region",
+          "title": "S3 region",
+          "description": "The region the bucket is in. Left empty, us-east-1 is used, which Garage and most self-hosted storage accept.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-bucket",
+          "title": "S3 bucket",
+          "description": "The bucket backups are written into.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-folder",
+          "title": "Folder in the bucket",
+          "description": "Where in the bucket backups go. Each account's are kept in a folder of their own inside it. Left empty, sync-up is used.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-path-style",
+          "title": "Path-style addressing",
+          "description": "Names the bucket in the path rather than in the host name. Garage and most self-hosted storage need this on; Amazon S3 does not.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "s3-access-key",
+          "title": "S3 access key ID",
+          "description": "The access key ID backups are written with. It is never shown in the app. Anything given here is written into the patched app, where anyone with the APK file can read it, and into the options file used to patch it. Use a key that can only read, write, list, and delete in this one bucket and folder, and do not share the APK.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-secret-key",
+          "title": "S3 secret access key",
+          "description": "The secret that goes with the access key ID. It is never shown in the app. Anything given here is written into the patched app, where anyone with the APK file can read it, and into the options file used to patch it. Use a key that can only read, write, list, and delete in this one bucket and folder, and do not share the APK.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-passphrase",
+          "title": "Encryption passphrase",
+          "description": "Encrypts each backup before it is sent, so the storage only ever holds what nobody can read without this. A backup cannot be restored without it. Left empty, backups are sent unencrypted. Anything given here is written into the patched app, where anyone with the APK file can read it, and into the options file used to patch it. Use a key that can only read, write, list, and delete in this one bucket and folder, and do not share the APK.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "s3-lock",
+          "title": "Lock the S3 settings",
+          "description": "Stops the S3 settings being changed in the app, so whoever patches the app for a group chooses the storage and nobody else can point it elsewhere. Only takes effect where an endpoint, a bucket, and both keys are given above.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "s3-per-account",
+          "title": "Restore only your own account's backups",
+          "description": "Offers each account only the backups that account made when restoring. Off, any account can restore any backup in the bucket. Everyone shares the one key, so this keeps accounts apart in the app, not in the bucket.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Choose what the bottom bar shows",
@@ -968,6 +1086,33 @@
       "options": []
     },
     {
+      "name": "Open links from search",
+      "description": "Opens a link pasted into the search panel, or the end of a Reddit address such as r/pics/comments/abc123, as if it had been tapped in a comment.",
+      "default": true,
+      "category": "5. Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Play Reddit videos that have no HLS playlist",
       "description": "Plays a Reddit video from its DASH manifest rather than its HLS playlist. Some videos have no playlist at all and answer COULD NOT LOAD VIDEO while downloading perfectly; those play with this on.",
       "default": true,
@@ -1158,7 +1303,7 @@
     },
     {
       "name": "Report a Sync problem",
-      "description": "Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in. It offers the things that commonly go wrong where it is opened from, or a box to describe anything else. Nothing about your account is included, and a GitHub account is needed to post it.",
+      "description": "Adds a row that reports a problem with Sync, or with the patches, as a GitHub issue with the build and the link already filled in, and a way to record what the app logs, and the screen, while the problem happens. Nothing about your account is included, and a GitHub account is needed to post it.",
       "default": true,
       "category": "5. Interface",
       "compatiblePackages": [

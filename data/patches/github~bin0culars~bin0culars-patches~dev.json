@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.24.0-dev.5",
+  "version": "1.24.0-dev.6",
   "patches": [
     {
       "name": "Account switcher private mode",
@@ -206,6 +206,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Change package name",
+      "description": "Gives Gboard its own package name so the patched keyboard installs next to the stock Gboard. Always applied. Don't also use \"Clone app\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.8.3.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Package name of the patched Gboard. Each patched copy on one phone needs its own name.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.google.android.inputmethod.latin.bin0culars",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Change share domain",
