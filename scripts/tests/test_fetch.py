@@ -688,8 +688,7 @@ class TestBundleFetch:
         self.image_hash.return_value = "image-new"
         if image_failure:
             self.image_hash.side_effect = TimeoutError("Image check failed")
-        with patch.object(bundle_fetch, "fetch_icon_color", return_value=(None, False)):
-            bundle_fetch.fetch_all_repos()
+        bundle_fetch.fetch_all_repos()
         metadata = load_json(self.repos_path)["repositories"]["github:1"]
         assert (
             load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branchHashes"]["main"]
@@ -812,8 +811,7 @@ class TestBundleFetch:
 
     def test_new_empty_repository_entry_is_fetched(self) -> None:
         self.save_repos({})
-        with patch.object(bundle_fetch, "fetch_icon_color", return_value=(None, False)):
-            bundle_fetch.fetch_all_repos()
+        bundle_fetch.fetch_all_repos()
         assert (
             load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branchHashes"]["main"]
             == "main-new"
@@ -1183,9 +1181,8 @@ def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
 def test_codeberg_images_use_conditional_get_without_head(status, expected, block_network) -> None:
     block_network.side_effect = None
     block_network.return_value = httpx2.Response(status, headers={"ETag": '"new-hash"'}, content=b"image")
-    image, color, error = bundle_fetch.process_image("codeberg", "owner/alpha", "old-hash")
+    image, error = bundle_fetch.process_image("codeberg", "owner/alpha", "old-hash")
     assert image == expected
-    assert color is None
     assert bool(error) == (status == 503)
     block_network.assert_called_once()
     request = block_network.call_args.args[0]
@@ -1194,29 +1191,14 @@ def test_codeberg_images_use_conditional_get_without_head(status, expected, bloc
     assert request.headers["If-None-Match"] == '"old-hash"'
 
 
-@pytest.mark.parametrize("remote_hash", ("old-hash", "new-hash"))
-def test_bundle_color_is_downloaded_only_when_image_hash_changes(remote_hash) -> None:
-    with (
-        patch.object(bundle_fetch, "get_remote_file_hash", return_value=remote_hash),
-        patch.object(bundle_fetch, "fetch_icon_color", return_value=("#dc3c28", True)) as color,
-    ):
-        image_hash, accent, error = bundle_fetch.process_image("github", "owner/alpha", "old-hash", "#518cfc")
-    assert image_hash == remote_hash
-    assert error is None
-    assert accent == ("#dc3c28" if remote_hash == "new-hash" else "#518cfc")
-    assert color.call_count == int(remote_hash == "new-hash")
-
-
-def test_removed_bundle_image_switches_color_to_repository_avatar() -> None:
-    previous = {"github:1": {"repo": "owner/alpha", "image": "old-image", "accentColor": "#dc3c28"}}
-    current = {"github:1": {**previous["github:1"], "avatarUrl": "https://example.org/owner.png"}}
-    with (
-        patch.object(bundle_fetch, "process_image", return_value=(None, None, None)),
-        patch.object(bundle_fetch, "fetch_icon_colors", return_value={"https://example.org/owner.png": "#518cfc"}),
-    ):
-        errors, _ = bundle_fetch.refresh_bundle_images(current, current, previous)
+@pytest.mark.parametrize("remote_hash,updated", (("old-hash", 0), ("new-hash", 1), (None, 1)))
+def test_refresh_bundle_images_updates_only_changed_image_hashes(remote_hash, updated) -> None:
+    current = {"github:1": {"repo": "owner/alpha", "image": "old-hash"}}
+    with patch.object(bundle_fetch, "process_image", return_value=(remote_hash, None)):
+        errors, updated_count = bundle_fetch.refresh_bundle_images(current, current)
     assert errors == []
-    assert current["github:1"]["accentColor"] == "#518cfc"
+    assert updated_count == updated
+    assert current["github:1"]["image"] == remote_hash
 
 
 def test_self_hosted_branch_downloads_and_publishes_validated_patch_list(tmp_path):
