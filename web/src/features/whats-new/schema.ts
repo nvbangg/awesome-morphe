@@ -3,7 +3,6 @@ import { z } from "zod";
 const appChangeSchema = z.object({
 	patches: z.array(z.string()),
 	isNew: z.boolean().optional(),
-	appName: z.string().optional(),
 });
 const bundleChangeSchema = z.object({
 	repoUrl: z.url(),

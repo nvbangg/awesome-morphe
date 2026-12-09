@@ -71,7 +71,7 @@ export function WhatsNewBundleCard({
 							? getAppMeta(packageName, activeData.namesMap)
 							: null;
 						const icon = meta?.appIcon || null;
-						const appName = appData.appName || meta?.appName || packageName;
+						const appName = meta?.appName || packageName;
 						const isAppNew = !isBundleNew && !!appData.isNew;
 
 						return (

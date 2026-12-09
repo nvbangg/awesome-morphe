@@ -5,12 +5,11 @@ from unittest.mock import MagicMock
 import httpx2
 import pytest
 
-from common import http, images
+from common import http
 
 
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
-    images.fetch_icon_color.cache_clear()
     monkeypatch.setattr(http, "GITLAB_RATE_LIMITER", http._RateLimiter())
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
     for name in ("GITHUB_TOKEN", "GH_SEARCH_TOKEN", "GITLAB_TOKEN", "CODEBERG_TOKEN"):

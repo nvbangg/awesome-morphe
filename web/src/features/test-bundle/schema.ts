@@ -64,7 +64,6 @@ const testPatchSchema = z
 		compatiblePackages: compatibilitySchema
 			.nullish()
 			.transform((packages) => packages ?? []),
-		firstSeen: z.number().optional(),
 	})
 	.transform(({ use, ...patch }) => ({
 		...patch,

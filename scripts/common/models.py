@@ -53,7 +53,7 @@ class SourceConfig(TypedDict, total=False):
     revancedStars: int
 
 
-@with_config(strict=True, extra="allow")
+@with_config(strict=True)
 class ProjectLists(TypedDict):
     readmeRepos: list[NonEmptyString]
     readmeLinks: list[NonEmptyString]

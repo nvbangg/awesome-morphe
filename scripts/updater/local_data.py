@@ -262,9 +262,7 @@ def process(
             for package_name in packages:
                 raw_app_patches_map.setdefault(package_name, []).append(raw_patch)
 
-        app_first_seen_map = (
-            source_entry.get("appFirstSeen") if isinstance(source_entry.get("appFirstSeen"), dict) else {}
-        )
+        app_first_seen_map = source_entry.get("appFirstSeen", {})
         current_apps_in_bundle: set[str] = set()
 
         existing_bundle = existing_bundles.get(repo_id, {})
@@ -281,7 +279,7 @@ def process(
             if compatible_packages:
                 for compatible_package in compatible_packages:
                     package_name = compatible_package.get("packageName")
-                    if package_name and package_name != PACKAGE_UNIVERSAL:
+                    if package_name:
                         current_apps_in_bundle.add(package_name)
                         apps_dict.setdefault(package_name, {})
                         if (app_name := discovered_names.get(package_name)) and not apps_dict[package_name].get("name"):
@@ -317,9 +315,7 @@ def process(
         bundle_timestamp = source_entry["updatedAt"]
         repo_hashes = existing_hashes.get(repo_id, {})
         new_repo_hashes = {}
-        app_updates_map = (
-            dict(source_entry.get("appUpdates")) if isinstance(source_entry.get("appUpdates"), dict) else {}
-        )
+        app_updates_map = dict(source_entry.get("appUpdates", {}))
 
         for package_name in source_entry["appFirstSeen"]:
             raw_app_patches = raw_app_patches_map.get(package_name, [])

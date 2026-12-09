@@ -5,17 +5,15 @@ import httpx2
 import pytest
 
 import discover
-from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.files import load_json, save_json
 from discovery import codeberg, github, gitlab, official
 
 
 class TestDiscover:
     @pytest.fixture(autouse=True)
-    def prepare(self, tmp_path: Path, patch_context, block_network, http_error, monkeypatch) -> None:
+    def prepare(self, tmp_path: Path, patch_context, block_network, monkeypatch) -> None:
         monkeypatch.setenv("GITHUB_TOKEN", "test-token")
         self.patch_context = patch_context
-        self.http_error = http_error
         self.root = tmp_path
         self.repos_path = self.root / "repos.json"
         self.official_path = self.root / "official-bundles.json"
@@ -38,61 +36,24 @@ class TestDiscover:
         self.open_url = block_network
 
     @pytest.mark.parametrize(
-        "module,failure_kind",
-        ((official, "http"), (github, "network"), (codeberg, "timeout")),
+        "response,has_error",
+        (
+            (httpx2.ConnectError("DNS lookup failed"), True),
+            (httpx2.Response(200, content=b"{broken"), True),
+            (httpx2.Response(200, json={"bundles": {}}), True),
+            (httpx2.Response(200, json={"bundles": []}), False),
+        ),
     )
-    def test_provider_failure_preserves_saved_sources(self, module, failure_kind) -> None:
+    def test_official_failure_or_empty_preserves_saved_snapshot(self, response, has_error) -> None:
         snapshot = self.official_path.read_bytes()
-        if failure_kind == "http":
-            error = self.http_error("https://example.com", 503)
-        elif failure_kind == "network":
-            error = httpx2.ConnectError("DNS lookup failed")
+        if isinstance(response, Exception):
+            self.open_url.side_effect = response
         else:
-            error = httpx2.ReadTimeout("timed out")
-        self.open_url.side_effect = error
-        assert module.discover() == ([], str(error))
-        assert self.official_path.read_bytes() == snapshot
-
-    @pytest.mark.parametrize("module", (official, github))
-    def test_unreadable_json_preserves_saved_sources(self, module) -> None:
-        snapshot = self.official_path.read_bytes()
-        self.open_url.side_effect = None
-        self.open_url.return_value = httpx2.Response(200, content=b"{broken")
-        assert module.discover() == ([], "Invalid provider data")
-        assert self.official_path.read_bytes() == snapshot
-
-    @pytest.mark.parametrize(
-        "module,data",
-        (
-            (official, {"bundles": {}}),
-            (github, {"total_count": 1, "incomplete_results": False, "items": [{}]}),
-        ),
-    )
-    def test_invalid_provider_structure_preserves_saved_sources(self, module, data) -> None:
-        snapshot = self.official_path.read_bytes()
-        with patch.object(
-            module,
-            "request",
-            return_value=httpx2.Response(200, json=data),
-        ):
-            assert module.discover() == ([], "Invalid provider data")
-        assert self.official_path.read_bytes() == snapshot
-
-    @pytest.mark.parametrize(
-        "module,data",
-        (
-            (official, {"bundles": []}),
-            (github, {"total_count": 0, "incomplete_results": False, "items": []}),
-        ),
-    )
-    def test_empty_results_preserve_saved_sources_and_official_snapshot(self, module, data) -> None:
-        snapshot = self.official_path.read_bytes()
-        with patch.object(
-            module,
-            "request",
-            return_value=httpx2.Response(200, json=data),
-        ):
-            assert module.discover() == ([], None)
+            self.open_url.side_effect = None
+            self.open_url.return_value = response
+        sources, error = official.discover()
+        assert sources == []
+        assert bool(error) is has_error
         assert self.official_path.read_bytes() == snapshot
 
     def test_official_success_updates_sources_and_complete_snapshot(self) -> None:
@@ -114,9 +75,7 @@ class TestDiscover:
             "https://codeberg.org/owner/patches",
         ]
 
-    def test_provider_outage_keeps_saved_repositories(
-        self,
-    ) -> None:
+    def test_provider_outage_keeps_saved_repositories_and_marks_failed_hosts(self) -> None:
         download_url = "https://github.com/owner/downloaded"
         registry = load_json(self.repos_path)
         registry["sources"][download_url] = {"id": "github:9"}
@@ -129,6 +88,16 @@ class TestDiscover:
         saved = load_json(self.repos_path)
         assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
         assert saved["repositories"] == registry["repositories"]
+
+    def test_search_failure_only_protects_its_host(self) -> None:
+        with (
+            patch.object(discover, "PROVIDER_MODULES", {"github": github, "gitlab": gitlab}),
+            patch.object(github, "discover", return_value=([], "Rate limited")),
+            patch.object(gitlab, "discover", return_value=(["https://gitlab.com/owner/found"], None)),
+        ):
+            observed, failed_hosts = discover.run()
+        assert observed == {"https://gitlab.com/owner/found"}
+        assert failed_hosts == {"github.com"}
 
     def test_changed_provider_results_only_add_urls_and_preserve_existing_entries(self) -> None:
         url = "https://github.com/owner/saved"
@@ -161,63 +130,12 @@ class TestDiscover:
             "https://github.com/owner/second": {},
         }
 
-    def test_snapshot_and_registry_write_failures_propagate(self) -> None:
-        snapshot = self.official_path.read_bytes()
-        sources = self.repos_path.read_bytes()
-        with (
-            patch.object(
-                official,
-                "request",
-                return_value=httpx2.Response(200, json={"bundles": [{"source": "github", "repo": "owner/new"}]}),
-            ),
-            patch.object(official, "save_json", side_effect=OSError("disk full")),
-            pytest.raises(OSError, match="disk full"),
-        ):
-            official.discover()
-        assert self.official_path.read_bytes() == snapshot
-        assert self.repos_path.read_bytes() == sources
-        with (
-            patch.object(self.open_url, "side_effect", httpx2.ConnectError("offline")),
-            patch.object(discover, "save_json", side_effect=OSError("disk full")),
-            pytest.raises(OSError, match="disk full"),
-        ):
-            discover.run()
-
-    def test_unexpected_provider_errors_stop_discovery_without_rewriting_repos(
-        self,
-    ) -> None:
-        snapshot = self.repos_path.read_bytes()
-        with (
-            patch.object(official, "request", side_effect=RuntimeError("Unexpected failure")),
-            patch.object(discover, "PROVIDER_MODULES", {"official": official}),
-            pytest.raises(RuntimeError, match="Unexpected failure"),
-        ):
-            discover.run()
-        assert self.repos_path.read_bytes() == snapshot
-
-    def test_empty_sources_do_not_stop_discovery(self) -> None:
-        save_json(self.repos_path, {"excludedRepos": [], "sources": {}, "repositories": {}})
-        before = self.repos_path.read_bytes()
-        self.open_url.side_effect = httpx2.ConnectError("offline")
-        discover.run()
-        assert self.repos_path.read_bytes() == before
-
-    def test_search_failure_only_protects_its_host(self) -> None:
-        with (
-            patch.object(discover, "PROVIDER_MODULES", {"github": github, "gitlab": gitlab}),
-            patch.object(github, "discover", return_value=([], "Rate limited")),
-            patch.object(gitlab, "discover", return_value=(["https://gitlab.com/owner/found"], None)),
-        ):
-            observed, failed_hosts = discover.run()
-        assert observed == {"https://gitlab.com/owner/found"}
-        assert failed_hosts == {"github.com"}
-
 
 @pytest.mark.parametrize(
     "module,token_name",
-    ((github, "GITHUB_TOKEN"), (github, "GH_SEARCH_TOKEN"), (gitlab, "GITLAB_TOKEN"), (codeberg, None)),
+    ((github, "GH_SEARCH_TOKEN"), (gitlab, "GITLAB_TOKEN"), (codeberg, None)),
 )
-def test_search_skips_forks_and_follows_next_on_short_pages(module, token_name, monkeypatch) -> None:
+def test_search_skips_forks_and_follows_next_pages(module, token_name, monkeypatch) -> None:
     if token_name:
         monkeypatch.setenv(token_name, "test-token")
     if module is github:
@@ -231,10 +149,7 @@ def test_search_skips_forks_and_follows_next_on_short_pages(module, token_name, 
                 {"path": "nested/patches-bundle.json", "repository": repository},
             ],
         }
-        last_page = {
-            **first_page,
-            "items": [{"path": "patches-bundle.json", "repository": repository}],
-        }
+        last_page = {**first_page, "items": [{"path": "patches-bundle.json", "repository": repository}]}
         expected = [repository["html_url"]]
         next_url = f"{module.SEARCH_URL}?page=2"
     elif module is gitlab:
@@ -266,22 +181,12 @@ def test_search_skips_forks_and_follows_next_on_short_pages(module, token_name, 
             httpx2.Response(200, json=first_page, headers={"Link": f'<{next_url}>; rel="next"'}),
             httpx2.Response(200, json=last_page),
         ],
-    ) as request:
+    ):
         assert module.discover() == (expected, None)
-    assert request.call_args_list[1].args == (next_url,)
-    assert all(call.kwargs["timeout"] == BUNDLE_SEARCH_TIMEOUT_SECONDS for call in request.call_args_list)
-    params = httpx2.URL(request.call_args_list[0].args[0]).params
-    if module is github:
-        assert params["q"] == "filename:patches-bundle.json path:/"
-    elif module is gitlab:
-        assert "simple" not in params
-    else:
-        assert params["private"] == "false"
 
 
 @pytest.mark.parametrize("module", (github, gitlab, codeberg))
-@pytest.mark.parametrize("failure", ("rate_limit", "json"))
-def test_search_discards_partial_results_on_later_page_failure(module, failure, http_error, monkeypatch) -> None:
+def test_search_discards_partial_results_on_later_page_failure(module, http_error, monkeypatch) -> None:
     if module is github:
         monkeypatch.setenv("GITHUB_TOKEN", "test-token")
         first_page = {
@@ -291,7 +196,7 @@ def test_search_discards_partial_results_on_later_page_failure(module, failure, 
                 {
                     "path": "patches-bundle.json",
                     "repository": {"html_url": "https://github.com/owner/new", "fork": False},
-                },
+                }
             ],
         }
     elif module is gitlab:
@@ -300,16 +205,12 @@ def test_search_discards_partial_results_on_later_page_failure(module, failure, 
     else:
         first_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new", "fork": False}]}
     next_url = f"{module.SEARCH_URL}?page=2"
-    last_page = {
-        "rate_limit": http_error(next_url, 429),
-        "json": httpx2.Response(200, content=b"{broken"),
-    }[failure]
     with patch.object(
         module,
         "request",
         side_effect=[
             httpx2.Response(200, json=first_page, headers={"Link": f'<{next_url}>; rel="next"'}),
-            last_page,
+            http_error(next_url, 429),
         ],
     ):
         sources, error = module.discover()

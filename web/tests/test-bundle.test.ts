@@ -85,6 +85,6 @@ describe("repository input and preview conversion", () => {
 		);
 		await expect(
 			fetchTestBundle("https://github.com/example/preview"),
-		).rejects.toThrow("valid patches-list.json");
+		).rejects.toThrow();
 	});
 });

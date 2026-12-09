@@ -172,14 +172,12 @@ class BranchFetchResult:
         return url.lower()
 
 
-def get_remote_file_hash(url: str, source: str, fallback: str | None = None) -> str:
+def get_remote_file_hash(url: str, source: str) -> str:
     response = request(url, HASH_REQUEST_HEADERS, "HEAD")
     header_name = "ETag" if get_repository_api(source) == "github" else "x-gitlab-content-sha256"
     if remote_hash := response.headers.get(header_name):
         return remote_hash.removeprefix("W/").strip('"')
-    if fallback is not None:
-        return fallback
-    raise ValueError(f"Missing `{header_name}` header")
+    return "exists"
 
 
 def get_conditional_file(url: str, current_sha: str | None) -> tuple[str, bytes | None]:
@@ -388,7 +386,7 @@ def process_image(source: str, repo: str, current_image: str | None) -> tuple[st
         if get_repository_api(source) == "gitea" and image_url:
             remote_sha, _ = get_conditional_file(image_url, current_image)
         else:
-            remote_sha = get_remote_file_hash(image_url, source, "exists") if image_url else None
+            remote_sha = get_remote_file_hash(image_url, source) if image_url else None
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES:
             return None, None
@@ -472,9 +470,7 @@ def refresh_repo_metadata(
             if repo_group is not None and repo_id and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
                 continue
             etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
-            futures[url] = (
-                executor.submit(fetch_repo_details, url, etag) if etag else executor.submit(fetch_repo_details, url)
-            )
+            futures[url] = executor.submit(fetch_repo_details, url, etag)
         for url, future in futures.items():
             entry = discovered[url]
             details = future.result()

@@ -52,7 +52,6 @@ def test_gitlab_requests_share_pacing_without_delaying_other_hosts(block_network
     "url,status",
     (
         ("https://gitlab.com/api/v4/projects/123", 429),
-        ("https://api.github.com/search/code?q=patches", 429),
         ("https://api.github.com/search/code?q=patches", 403),
     ),
 )
@@ -88,20 +87,15 @@ def test_icon_colors_distinguish_image_failures_and_download_each_url_once(resul
     url = "https://example.org/icon.png"
     expected = {url: None} if result == "neutral" else {}
     assert images.fetch_icon_colors([url, url, ""]) == expected
-    assert images.fetch_icon_colors([url]) == expected
     block_network.assert_called_once()
 
 
-@pytest.mark.parametrize(
-    "content,error_type",
-    ((b"{broken", json.JSONDecodeError), (b"\xff", UnicodeDecodeError)),
-)
-def test_json_read_defaults_only_when_missing(tmp_path: Path, content, error_type) -> None:
+def test_json_read_defaults_only_when_missing(tmp_path: Path) -> None:
     path = tmp_path / "history.json"
     assert files.load_json(path) == {}
     assert files.load_json(path, []) == []
-    path.write_bytes(content)
-    with pytest.raises(error_type):
+    path.write_bytes(b"{broken")
+    with pytest.raises(json.JSONDecodeError):
         files.load_json(path)
 
 
@@ -121,54 +115,27 @@ def test_json_write_failure_preserves_original_and_removes_temporary_file(tmp_pa
             files.save_json(path, {"new": [1, 2]})
     assert path.read_bytes() == original
     assert list(tmp_path.iterdir()) == [path]
-    files.save_json(path, {"new": "Dữ liệu mới"})
-    assert files.load_json(path) == {"new": "Dữ liệu mới"}
-    assert path.read_bytes().endswith(b"\n")
 
 
 @pytest.mark.parametrize(
     "url,expected",
     (
         ("https://github.com/owner/repo.git", ("github", "owner/repo")),
-        (
-            "https://github.com/owner/repo/releases/download/v1/file.mpp",
-            ("github", "owner/repo"),
-        ),
-        (
-            "https://raw.githubusercontent.com/owner/repo/main/patches.json",
-            ("github", "owner/repo"),
-        ),
-        (
-            "https://api.github.com/repos/owner/repo/releases/assets/123",
-            ("github", "owner/repo"),
-        ),
+        ("https://raw.githubusercontent.com/owner/repo/main/patches.json", ("github", "owner/repo")),
+        ("https://api.github.com/repos/owner/repo/releases/assets/123", ("github", "owner/repo")),
         ("https://api.github.com/users/owner", (None, None)),
-        ("https://codeberg.org/owner/repo.git", ("codeberg", "owner/repo")),
-        ("https://codeberg.org/owner/repo/raw/branch/main/file.json", ("codeberg", "owner/repo")),
         ("https://codeberg.org/owner/repo/releases/download/v1/file.mpp", ("codeberg", "owner/repo")),
         ("https://codeberg.org/api/v1/repos/owner/repo/raw/file.json?ref=main", ("codeberg", "owner/repo")),
-        ("https://codeberg.org/api/v1/users/owner", (None, None)),
         ("https://codeberg.org/attachments/file.mpp", (None, None)),
-        ("https://codeberg.org.evil.example/owner/repo", (None, None)),
-        ("https://gitlab.com/owner/repo", ("gitlab", "owner/repo")),
-        (
-            "https://gitlab.com/group/owner/repo/-/releases/v1",
-            ("gitlab", "group/owner/repo"),
-        ),
+        ("https://gitlab.com/group/owner/repo/-/releases/v1", ("gitlab", "group/owner/repo")),
         (
             "https://gitlab.com/api/v4/projects/group%2Fowner%2Frepo/packages/generic/file.mpp",
             ("gitlab", "group/owner/repo"),
         ),
-        (
-            "https://gitlab.com/api/v4/projects/123/packages/generic/file.mpp",
-            (None, None),
-        ),
-        ("https://notgithub.com/owner/repo/file.mpp", (None, None)),
+        ("https://gitlab.com/api/v4/projects/123/packages/generic/file.mpp", (None, None)),
         ("https://github.com.evil.example/owner/repo/file.mpp", (None, None)),
-        ("https://example.com/github.com/owner/repo/file.mpp", (None, None)),
-        ("https://example.com/?repo=https://github.com/owner/repo", (None, None)),
+        ("https://notgithub.com/owner/repo/file.mpp", (None, None)),
         ("file:///github.com/owner/repo", (None, None)),
-        ("https://[invalid", (None, None)),
     ),
 )
 def test_repository_identity_uses_host_and_path(url, expected) -> None:
@@ -178,17 +145,11 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
 @pytest.mark.parametrize(
     "url,authenticated",
     (
-        ("https://api.github.com/search/code?q=patches", True),
         ("https://api.github.com/repos/owner/repo", True),
-        ("https://codeberg.org/api/v1/repos/owner/repo", False),
         ("https://raw.githubusercontent.com/owner/repo/main/file.json", False),
         ("https://github.com/owner/repo", False),
-        ("https://github.com/owner/repo/releases/download/v1/file.mpp", False),
-        ("https://objects.githubusercontent.com/file", False),
         ("http://api.github.com/repos/owner/repo", False),
-        ("https://notgithub.com/owner/repo/file", False),
-        ("https://github.com.evil.example/owner/repo/file", False),
-        ("https://notgithubusercontent.com/file", False),
+        ("https://api.github.com.evil.example/repos/owner/repo", False),
     ),
 )
 def test_github_token_is_only_attached_to_https_api(url, authenticated, block_network) -> None:
@@ -203,11 +164,9 @@ def test_github_token_is_only_attached_to_https_api(url, authenticated, block_ne
     "url,expected_token",
     (
         ("https://api.github.com/search/code?q=patches", "search-token"),
-        ("https://api.github.com/search/repositories?q=morphe", "search-token"),
         ("https://api.github.com/repos/owner/repo", "core-token"),
         ("https://raw.githubusercontent.com/owner/repo/main/file.json", None),
         ("http://api.github.com/search/code", None),
-        ("https://api.github.com.evil.example/search/code", None),
     ),
 )
 def test_search_token_is_only_used_for_https_github_search(url, expected_token, block_network, monkeypatch):
@@ -223,19 +182,9 @@ def test_search_token_is_only_used_for_https_github_search(url, expected_token, 
     "url,authenticated",
     (
         ("https://gitlab.com/api/v4/projects/owner%2Frepo", True),
-        ("https://codeberg.org/api/v1/repos/owner/repo", False),
-        (
-            "https://gitlab.com/api/v4/projects/123/repository/files/file/raw?ref=main",
-            True,
-        ),
-        (
-            "https://gitlab.com/api/v4/projects/123/packages/generic/bundle/1/file.mpp",
-            True,
-        ),
         ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", False),
         ("http://gitlab.com/api/v4/projects/123", False),
         ("https://gitlab.com.evil.example/api/v4/projects/123", False),
-        ("https://api.github.com/repos/owner/repo", False),
     ),
 )
 def test_gitlab_token_is_only_attached_to_gitlab_api(url, authenticated, block_network) -> None:

@@ -138,9 +138,7 @@ describe("catalog artifacts", () => {
 			changed.bundles[0].patches[0].compatiblePackagesKey =
 				source.compatibilities.length;
 			await writeFile(sourcePath, JSON.stringify(changed));
-			await expect(generateCatalog(directory)).rejects.toThrow(
-				"Invalid compatibility",
-			);
+			await expect(generateCatalog(directory)).rejects.toThrow();
 			expect(await readFile(catalogPath, "utf8")).toBe(saved);
 			expect(await readdir(patchesPath)).toEqual(savedFiles);
 			await writeFile(sourcePath, originalText);

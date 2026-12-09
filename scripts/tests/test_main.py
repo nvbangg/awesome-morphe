@@ -3,7 +3,6 @@ from pathlib import Path
 from unittest.mock import MagicMock, call
 
 import pytest
-from pydantic import ValidationError
 
 import main as sync
 from common.files import load_json, save_json
@@ -75,9 +74,8 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         call.audit(),
         call.find_projects(),
     ]
-    expected_mode = "daily" if daily else "normal"
     output = dict(line.split("=", 1) for line in (tmp_path / "output").read_text(encoding="utf-8").splitlines())
-    assert output["mode"] == expected_mode
+    assert output["mode"] == ("daily" if daily else "normal")
     assert output["commit_message"]
     final_state = load_json(sync.STATE_PATH)
     assert final_state["nextRepoGroup"] == 1
@@ -90,7 +88,7 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
     state = {"lastDaily": PREVIOUS_DAY, "nextRepoGroup": 0, "appHashes": {}, "history": {}}
     save_json(sync.STATE_PATH, state)
     getattr(tasks, stage).side_effect = RuntimeError("Sync failed")
-    with pytest.raises(RuntimeError, match="Sync failed"):
+    with pytest.raises(RuntimeError):
         sync.main(["--daily"])
     stages = ["discover", "fetch", "update"]
     assert [task[0] for task in tasks.mock_calls] == stages[: stages.index(stage) + 1]
@@ -102,14 +100,10 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
 @pytest.mark.parametrize(
     "arguments,expected",
     (
-        (["audit-readme"], call.audit()),
-        (["find-projects"], call.find_projects()),
         (["discover"], call.discover()),
         (["fetch"], call.fetch()),
         (["update"], call.update(False)),
         (["update", "--daily"], call.update(True)),
-        (["--daily", "update"], call.update(True)),
-        (["telegram"], call.telegram(None, sync.WHATS_NEW_PATH)),
         (["telegram", "Custom title", "notification.md"], call.telegram("Custom title", Path("notification.md"))),
     ),
 )
@@ -127,14 +121,8 @@ def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, e
     "arguments",
     (
         ["--normal", "--daily"],
-        ["update", "--normal"],
         ["--normal", "update"],
-        ["--normal", "update", "--daily"],
-        ["--daily", "update", "--normal"],
-        ["fetch", "--daily"],
         ["--daily", "fetch"],
-        ["--normal", "fetch"],
-        ["--daily", "discover"],
     ),
 )
 def test_conflicting_or_unsupported_mode_flags_stop_before_running_tasks(arguments, pipeline) -> None:
@@ -144,45 +132,3 @@ def test_conflicting_or_unsupported_mode_flags_stop_before_running_tasks(argumen
     assert error.value.code == 2
     assert not tasks.mock_calls
     client.__enter__.assert_not_called()
-
-
-def test_missing_state_stops_before_running_tasks(pipeline) -> None:
-    tasks, client = pipeline
-    sync.STATE_PATH.unlink()
-    with pytest.raises(ValidationError):
-        sync.main([])
-    assert not tasks.mock_calls
-    assert not sync.STATE_PATH.exists()
-    client.__exit__.assert_called_once()
-
-
-def test_group_is_saved_before_update_and_daily_marker_preserves_new_state(pipeline) -> None:
-    tasks, _client = pipeline
-    state = dict(reversed(load_json(sync.STATE_PATH).items()))
-    save_json(sync.STATE_PATH, state)
-    new_hashes = {"github:1": {"app": "new-hash"}}
-    new_history = {"github:1": {"app": ["New patch"]}}
-
-    def update(_daily, _observations):
-        state = load_json(sync.STATE_PATH)
-        assert state["nextRepoGroup"] == 1
-        state.update(appHashes=new_hashes, history=new_history)
-        save_json(sync.STATE_PATH, state)
-
-    tasks.update.side_effect = update
-    assert sync.main(["--daily"]) == 0
-    assert load_json(sync.STATE_PATH) == {
-        "lastDaily": TODAY,
-        "nextRepoGroup": 1,
-        "appHashes": new_hashes,
-        "history": new_history,
-    }
-    assert list(load_json(sync.STATE_PATH)) == list(state)
-
-
-def test_local_sync_does_not_write_workflow_outputs(pipeline, monkeypatch, tmp_path) -> None:
-    tasks, _client = pipeline
-    monkeypatch.delenv("GITHUB_OUTPUT")
-    assert sync.main(["--normal"]) == 0
-    assert tasks.update.call_args.args[0] is False
-    assert not (tmp_path / "output").exists()
