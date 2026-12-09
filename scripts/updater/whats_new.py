@@ -3,6 +3,7 @@
 import re
 import unicodedata
 import urllib.parse
+from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, datetime
 
@@ -27,12 +28,6 @@ EXISTING_ITEM_LIMIT = 4
 NEW_APP_THRESHOLD = 10
 DEFAULT_BUNDLE_RANK = 9999
 WHATS_NEW_URL = "https://awesome-morphe.pages.dev/whats-new"
-
-
-def is_valid_package_name(package_name: str) -> bool:
-    return package_name == PACKAGE_UNIVERSAL or (
-        "." in package_name and " " not in package_name and package_name != PACKAGE_EXAMPLE
-    )
 
 
 def format_app_name(package_name: str, app_metadata: dict) -> str:
@@ -79,37 +74,21 @@ def make_url(
     return f"{WHATS_NEW_URL}?{urllib.parse.urlencode(params, safe='/')}" if params else ""
 
 
-def get_app_sort_key(
-    package_name: str,
+def sort_packages(
+    packages: Iterable[str],
     app_metadata: dict,
-    patch_count: int,
-) -> tuple:
-    is_universal = 1 if package_name == PACKAGE_UNIVERSAL else 0
-    app_name = format_app_name(package_name, app_metadata)
-    installs = app_metadata.get(package_name, {}).get("installs", 0)
-    return (
-        is_universal,
-        -(installs or 0),
-        -patch_count,
-        app_name.lower(),
-        package_name.lower(),
+    app_patch_counts: dict[str, int],
+) -> list[str]:
+    return sorted(
+        packages,
+        key=lambda package_name: (
+            1 if package_name == PACKAGE_UNIVERSAL else 0,
+            -(app_metadata.get(package_name, {}).get("installs") or 0),
+            -app_patch_counts[package_name],
+            format_app_name(package_name, app_metadata).lower(),
+            package_name.lower(),
+        ),
     )
-
-
-def extract_bundle_metadata(
-    bundles: list[dict],
-) -> tuple[dict[str, str], dict[str, int]]:
-    bundle_names = {}
-    bundle_order = {}
-
-    for bundle in bundles:
-        repo_url = bundle["repoUrl"]
-        bundle_names[repo_url] = (
-            bundle.get("name") or urllib.parse.urlsplit(repo_url).path.rstrip("/").rsplit("/", 1)[-1]
-        )
-        bundle_order[bundle["id"]] = bundle["hotRank"]
-
-    return bundle_names, bundle_order
 
 
 def collect_patch_history(
@@ -120,20 +99,14 @@ def collect_patch_history(
     package_names = {
         package_name
         for item in compatibility or []
-        if (package_name := item.get("packageName")) and is_valid_package_name(package_name)
+        if (package_name := item.get("packageName"))
+        and (
+            package_name == PACKAGE_UNIVERSAL
+            or ("." in package_name and " " not in package_name and package_name != PACKAGE_EXAMPLE)
+        )
     }
     for package_name in package_names or {PACKAGE_UNIVERSAL}:
         bundle_apps.setdefault(package_name, set()).add(patch_name)
-
-
-def count_app_patches(
-    bundles_dict: dict[str, dict[str, list[str]]],
-) -> dict[str, int]:
-    counts: dict[str, int] = {}
-    for bundle_apps in bundles_dict.values():
-        for package_name, patches in bundle_apps.items():
-            counts[package_name] = counts.get(package_name, 0) + len(patches)
-    return counts
 
 
 def build_json_diff(
@@ -145,20 +118,13 @@ def build_json_diff(
 ) -> dict:
     json_diff: dict = {}
 
-    for repo_url, patches_dict in sorted(
+    for repo_id, patches_dict in sorted(
         new_bundles.items(),
         key=lambda item: bundle_order.get(item[0], DEFAULT_BUNDLE_RANK),
     ):
-        old_patches_dict = old_bundles.get(repo_url, {})
+        old_patches_dict = old_bundles.get(repo_id, {})
         apps_dict = {}
-        for package_name in sorted(
-            patches_dict,
-            key=lambda package_name: get_app_sort_key(
-                package_name,
-                app_metadata,
-                app_patch_counts[package_name],
-            ),
-        ):
+        for package_name in sort_packages(patches_dict, app_metadata, app_patch_counts):
             if package_name not in old_patches_dict:
                 apps_dict[package_name] = {
                     "patches": patches_dict[package_name],
@@ -168,9 +134,9 @@ def build_json_diff(
                 apps_dict[package_name] = {"patches": sorted(added_patches)}
 
         if apps_dict:
-            json_diff[repo_url] = {"apps": apps_dict}
-            if repo_url not in old_bundles:
-                json_diff[repo_url]["isNew"] = True
+            json_diff[repo_id] = {"apps": apps_dict}
+            if repo_id not in old_bundles:
+                json_diff[repo_id]["isNew"] = True
     return json_diff
 
 
@@ -199,9 +165,9 @@ def generate_markdown(
     json_diff: dict,
     old_history: dict,
     app_metadata: dict,
-    bundle_names: dict,
+    bundle_names: dict[str, str],
     app_patch_counts: dict[str, int],
-    bundle_ids: dict[str, str],
+    bundle_urls: dict[str, str],
 ) -> str:
     known_patches_by_app: dict[str, set[str]] = {}
     for bundle in old_history.values():
@@ -210,7 +176,7 @@ def generate_markdown(
                 normalize_patch_name(patch_name) for patch_name in patches
             )
 
-    new_bundle_repos = [repo_url for repo_url, data in json_diff.items() if data.get("isNew", False)]
+    new_bundle_ids = [repo_id for repo_id, data in json_diff.items() if data.get("isNew", False)]
 
     new_apps_map: dict[str, dict[str, str]] = {}
     existing_apps_new_patches_map: dict[str, dict[str, str]] = {}
@@ -245,22 +211,22 @@ def generate_markdown(
                         target_map = existing_apps_new_patches_map.setdefault(package_name, {})
                         target_map.setdefault(normalized_name, patch_name)
 
-    if not new_bundle_repos and not new_apps_map and not existing_apps_new_patches_map:
+    if not new_bundle_ids and not new_apps_map and not existing_apps_new_patches_map:
         return ""
 
     markdown_sections = [f"✨ [_View full changelog_]({WHATS_NEW_URL})"]
 
-    if new_bundle_repos:
+    if new_bundle_ids:
         bundle_lines = []
-        for repo_url in new_bundle_repos:
-            source, repo_path = parse_repo_url(repo_url)
+        for repo_id in new_bundle_ids:
+            source, repo_path = parse_repo_url(bundle_urls[repo_id])
             if not source or not repo_path:
                 continue
-            display_name = bundle_names.get(repo_url) or repo_path.split("/")[-1]
+            display_name = bundle_names.get(repo_id) or repo_path.split("/")[-1]
             owner = repo_path.split("/")[0]
             owner_suffix = f" (by {owner})" if should_show_bundle_owner(display_name, owner) else ""
             morphe_source = source if source in MORPHE_SOURCES else None
-            bundle_url = make_url(morphe_source, repo_path, bundle_id=bundle_ids[repo_url])
+            bundle_url = make_url(morphe_source, repo_path, bundle_id=repo_id)
             bundle_lines.append(f"+ 📦 (✨New) [{display_name}]({bundle_url}){owner_suffix}")
         remaining_count = len(bundle_lines) - NEW_ENTRY_LIMIT
         if remaining_count > 0:
@@ -272,14 +238,7 @@ def generate_markdown(
     if new_apps_map:
         app_lines = []
         is_compact = len(new_apps_map) > NEW_APP_THRESHOLD
-        sorted_new_packages = sorted(
-            new_apps_map,
-            key=lambda package_name: get_app_sort_key(
-                package_name,
-                app_metadata,
-                app_patch_counts[package_name],
-            ),
-        )
+        sorted_new_packages = sort_packages(new_apps_map, app_metadata, app_patch_counts)
         for package_name in sorted_new_packages[:NEW_ENTRY_LIMIT]:
             app_name = format_app_name(package_name, app_metadata)
             app_url = make_url(app=package_name)
@@ -294,14 +253,7 @@ def generate_markdown(
 
     if existing_apps_new_patches_map:
         app_lines = []
-        sorted_packages = sorted(
-            existing_apps_new_patches_map,
-            key=lambda package_name: get_app_sort_key(
-                package_name,
-                app_metadata,
-                app_patch_counts[package_name],
-            ),
-        )
+        sorted_packages = sort_packages(existing_apps_new_patches_map, app_metadata, app_patch_counts)
         total_apps = len(sorted_packages)
         display_count = total_apps if total_apps <= EXISTING_ENTRY_LIMIT + 1 else EXISTING_ENTRY_LIMIT
 
@@ -333,17 +285,29 @@ def generate(
 ) -> dict:
     WHATS_NEW_PATH.unlink(missing_ok=True)
     whats_new_data = load_json(WHATS_NEW_JSON_PATH, [])
-    bundle_names, bundle_order = extract_bundle_metadata(bundles)
+    bundle_names: dict[str, str] = {}
+    bundle_order: dict[str, int] = {}
+    bundle_urls: dict[str, str] = {}
+    for bundle in bundles:
+        repo_id = bundle["id"]
+        repo_url = bundle["repoUrl"]
+        bundle_urls[repo_id] = repo_url
+        bundle_names[repo_id] = (
+            bundle.get("name") or urllib.parse.urlsplit(repo_url).path.rstrip("/").rsplit("/", 1)[-1]
+        )
+        bundle_order[repo_id] = bundle["hotRank"]
 
     current_time = datetime.now(UTC)
     today_str = current_time.strftime(f"%B {current_time.day}, %Y")
 
     new_bundles = {
-        repo_url: {package_name: sorted(patches) for package_name, patches in sorted(bundle_apps.items())}
-        for repo_url, bundle_apps in current_bundles.items()
+        repo_id: {package_name: sorted(patches) for package_name, patches in sorted(bundle_apps.items())}
+        for repo_id, bundle_apps in current_bundles.items()
     }
-    bundle_urls = {bundle["id"]: bundle["repoUrl"] for bundle in bundles}
-    app_patch_counts = count_app_patches(new_bundles)
+    app_patch_counts: Counter[str] = Counter()
+    for bundle_apps in new_bundles.values():
+        for package_name, patches in bundle_apps.items():
+            app_patch_counts[package_name] += len(patches)
     json_diff = build_json_diff(
         old_history,
         new_bundles,
@@ -367,14 +331,13 @@ def generate(
         append_step_summary(f"## 🆕 What's New:\n\n- {warning_message}")
         return old_history
 
-    url_diff = {bundle_urls[repo_id]: diff for repo_id, diff in json_diff.items()}
     if markdown_str := generate_markdown(
-        url_diff,
+        json_diff,
         old_history,
         app_metadata,
         bundle_names,
         app_patch_counts,
-        {url: repo_id for repo_id, url in bundle_urls.items()},
+        bundle_urls,
     ):
         WHATS_NEW_PATH.parent.mkdir(parents=True, exist_ok=True)
         WHATS_NEW_PATH.write_text(markdown_str + "\n", encoding="utf-8")

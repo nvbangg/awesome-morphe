@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
-from common.models import REPOSITORY_REGISTRY, RepositorySource
+from common.models import REPOSITORY_REGISTRY
 from common.summary import append_step_summary, format_summary_section
 from discovery import codeberg, github, gitlab, official
 
@@ -16,7 +16,10 @@ PROVIDER_MODULES = {
 }
 
 
-def _run_providers(sources: dict[str, RepositorySource]) -> list[str]:
+def run() -> None:
+    registry = load_json(REPOS_JSON_PATH)
+    REPOSITORY_REGISTRY.validate_python(registry)
+    sources = registry["sources"]
     warnings = []
     with ThreadPoolExecutor(max_workers=len(PROVIDER_MODULES)) as executor:
         futures = {name: executor.submit(module.discover) for name, module in PROVIDER_MODULES.items()}
@@ -32,14 +35,6 @@ def _run_providers(sources: dict[str, RepositorySource]) -> list[str]:
                 warning_message = f"[{name}]: {error or 'No sources found'}"
                 print(f"[warning] {warning_message}")
                 warnings.append(warning_message)
-    return warnings
-
-
-def run() -> None:
-    registry = load_json(REPOS_JSON_PATH)
-    REPOSITORY_REGISTRY.validate_python(registry)
-    sources = registry["sources"]
-    warnings = _run_providers(sources)
     print()
 
     summary_sections = ["## 🔎 Discovery:"]

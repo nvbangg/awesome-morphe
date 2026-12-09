@@ -437,12 +437,9 @@ def add_download_repositories(
 ) -> set[str]:
     urls = set()
     for result in results:
-        bundle_data = result.bundle_data
-        if bundle_data is None and result.new_sha:
-            bundle_data = load_json(BUNDLES_DIR / f"{result.target_name}.json")
-        if not bundle_data:
+        if not result.bundle_data:
             continue
-        source, repo = parse_repo_url(bundle_data["download_url"])
+        source, repo = parse_repo_url(result.bundle_data["download_url"])
         url = build_repo_url(source, repo)
         if url and url.lower() != result.repo_url:
             urls.add(url.lower())

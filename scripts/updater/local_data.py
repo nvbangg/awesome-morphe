@@ -18,7 +18,7 @@ from common.constants import (
     PATCHES_DIR,
 )
 from common.files import load_json
-from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch, PatchVersion
+from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch
 from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, get_repo_branches, parse_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
@@ -40,19 +40,16 @@ def parse_timestamp(timestamp: Any) -> int:
     return 0
 
 
-def compute_app_hash(raw_patches: list[dict]) -> str:
-    sorted_patches = sorted(raw_patches, key=lambda patch: patch["name"])
-    content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    return hashlib.md5(content).hexdigest()[:16]
-
-
-def parse_version_item(item: str | PatchVersion) -> dict:
-    if isinstance(item, str):
-        return {"version": item}
-    entry = {"version": item["version"]}
-    if item.get("isExperimental") or item.get("experimental"):
-        entry["isExperimental"] = True
-    return entry
+def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
+    if isinstance(compatible_packages, dict):
+        return [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
+    if isinstance(compatible_packages, list):
+        return [
+            (entry["packageName"], entry.get("targets", []), entry.get("name"))
+            for entry in compatible_packages
+            if entry["packageName"]
+        ]
+    return []
 
 
 def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
@@ -75,28 +72,19 @@ def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
             options_list.append(opt_entry)
         output["options"] = options_list
 
-    compatible_packages = patch.get("compatiblePackages")
-    package_entries = (
-        [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
-        if isinstance(compatible_packages, dict)
-        else [
-            (
-                entry["packageName"],
-                entry.get("targets", []),
-                entry.get("name"),
-            )
-            for entry in compatible_packages
-            if entry["packageName"]
-        ]
-        if isinstance(compatible_packages, list)
-        else []
-    )
-
     compatibility_targets = []
-    for package_name, versions, app_name in package_entries:
+    for package_name, versions, app_name in _iter_compatible_packages(patch.get("compatiblePackages")):
         if app_name:
             discovered_names[package_name] = app_name
-        targets = [parse_version_item(version_item) for version_item in versions or []]
+        targets = []
+        for version_item in versions or []:
+            if isinstance(version_item, str):
+                targets.append({"version": version_item})
+            else:
+                target = {"version": version_item["version"]}
+                if version_item.get("isExperimental") or version_item.get("experimental"):
+                    target["isExperimental"] = True
+                targets.append(target)
         target_entry = {"packageName": package_name}
         if targets:
             target_entry["targets"] = targets
@@ -268,15 +256,10 @@ def process(
 
         raw_app_patches_map: dict[str, list[dict]] = {}
         for raw_patch in chosen_raw_patches or []:
-            compat = raw_patch.get("compatiblePackages")
-            packages = (
-                compat
-                if isinstance(compat, dict)
-                else [item["packageName"] for item in compat if item["packageName"]]
-                if isinstance(compat, list)
-                else []
-            ) or [PACKAGE_UNIVERSAL]
-            for package_name in packages:
+            packages = [
+                package_name for package_name, _, _ in _iter_compatible_packages(raw_patch.get("compatiblePackages"))
+            ]
+            for package_name in packages or [PACKAGE_UNIVERSAL]:
                 raw_app_patches_map.setdefault(package_name, []).append(raw_patch)
 
         app_first_seen_map = source_entry.get("appFirstSeen", {})
@@ -335,8 +318,9 @@ def process(
         app_updates_map = dict(source_entry.get("appUpdates", {}))
 
         for package_name in source_entry["appFirstSeen"]:
-            raw_app_patches = raw_app_patches_map.get(package_name, [])
-            cur_hash = compute_app_hash(raw_app_patches)
+            sorted_patches = sorted(raw_app_patches_map.get(package_name, []), key=lambda patch: patch["name"])
+            content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
+            cur_hash = hashlib.md5(content).hexdigest()[:16]
             new_repo_hashes[package_name] = cur_hash
             prev_hash = repo_hashes.get(package_name)
 

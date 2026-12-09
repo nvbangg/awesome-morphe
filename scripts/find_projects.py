@@ -37,51 +37,49 @@ PAGE_SIZE = 100
 MAX_PAGES = 10
 
 
-def build_date_filters() -> list[str]:
-    parts = []
+def build_queries() -> list[str]:
+    date_filters = []
     if CREATED_WITHIN_DAYS:
         created_after = (datetime.now(UTC) - timedelta(days=CREATED_WITHIN_DAYS)).strftime("%Y-%m-%d")
-        parts.append(f"created:>{created_after}")
+        date_filters.append(f"created:>{created_after}")
     elif CREATED_AFTER:
-        parts.append(f"created:>{CREATED_AFTER}")
-
+        date_filters.append(f"created:>{CREATED_AFTER}")
     if PUSHED_WITHIN_DAYS:
         pushed_after = (datetime.now(UTC) - timedelta(days=PUSHED_WITHIN_DAYS)).strftime("%Y-%m-%d")
-        parts.append(f"pushed:>{pushed_after}")
-    return parts
-
-
-def build_search_query(keyword: str) -> str:
-    parts = [keyword, "size:>0", "archived:false", "fork:false"]
-    parts.extend(f"-user:{user}" for user in EXCLUDED_USERS)
-    parts.extend(build_date_filters())
-    parts.extend(f"NOT {forbidden}" for forbidden in API_EXCLUDED_KEYWORDS)
-    return " ".join(parts)
-
-
-def build_user_query(user: str) -> str:
-    parts = [f"user:{user}", "size:>0", "archived:false", "fork:false"]
-    parts.extend(build_date_filters())
-    return " ".join(parts)
-
-
-def _file_exists(url: str) -> bool | None:
-    try:
-        request(url, method="HEAD")
-        return True
-    except httpx2.HTTPStatusError as error:
-        if error.response.status_code in DEAD_LINK_HTTP_CODES:
-            return False
-        print(f"[-] Failed to check {url}: {error}")
-    except (httpx2.RequestError, httpx2.InvalidURL, ValueError) as error:
-        print(f"[-] Failed to check {url}: {error}")
-    return None
+        date_filters.append(f"pushed:>{pushed_after}")
+    keyword_queries = [
+        " ".join(
+            [
+                keyword,
+                "size:>0",
+                "archived:false",
+                "fork:false",
+                *(f"-user:{user}" for user in EXCLUDED_USERS),
+                *date_filters,
+                *(f"NOT {forbidden}" for forbidden in API_EXCLUDED_KEYWORDS),
+            ]
+        )
+        for keyword in SEARCH_KEYWORDS
+    ]
+    user_queries = [
+        " ".join([f"user:{user}", "size:>0", "archived:false", "fork:false", *date_filters]) for user in TARGET_USERS
+    ]
+    return keyword_queries + user_queries
 
 
 def is_valid_candidate(repo: dict) -> bool:
-    full_name = repo.get("full_name", "")
-    readme_url = build_raw_url("github", full_name, repo.get("default_branch") or "main", "README.md")
-    return readme_url is not None and _file_exists(readme_url) is True
+    readme_url = build_raw_url("github", repo.get("full_name", ""), repo.get("default_branch") or "main", "README.md")
+    if readme_url is None:
+        return False
+    try:
+        request(readme_url, method="HEAD")
+        return True
+    except httpx2.HTTPStatusError as error:
+        if error.response.status_code not in DEAD_LINK_HTTP_CODES:
+            print(f"[-] Failed to check {readme_url}: {error}")
+    except (httpx2.RequestError, httpx2.InvalidURL, ValueError) as error:
+        print(f"[-] Failed to check {readme_url}: {error}")
+    return False
 
 
 def matches_filter_criteria(repo: dict) -> bool:
@@ -109,11 +107,10 @@ def matches_filter_criteria(repo: dict) -> bool:
     return True
 
 
-def search_repos() -> list[dict]:
+def search_repos(queries: list[str] | None = None) -> list[dict]:
     unique_repos: dict[int, dict] = {}
-    queries = [build_search_query(kw) for kw in SEARCH_KEYWORDS] + [build_user_query(user) for user in TARGET_USERS]
 
-    for query in queries:
+    for query in queries if queries is not None else build_queries():
         print(f"\nSearching GitHub: {query}")
         encoded_query = urllib.parse.quote(query)
         page = 1
@@ -172,7 +169,7 @@ def filter_repos(repos: list[dict]) -> list[dict]:
     return candidates
 
 
-def verify_and_export_repos(candidates: list[dict]) -> str:
+def verify_and_export_repos(candidates: list[dict], queries: list[str] | None = None) -> str:
     valid_repos = []
     if candidates:
         print(f"Checking {len(candidates)} candidates for README...\n")
@@ -203,8 +200,7 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
         reverse=True,
     )
 
-    queries = [build_search_query(kw) for kw in SEARCH_KEYWORDS] + [build_user_query(user) for user in TARGET_USERS]
-    query_lines = "\n".join(f"- `{query}`" for query in queries)
+    query_lines = "\n".join(f"- `{query}`" for query in (queries if queries is not None else build_queries()))
     excluded_keywords = ", ".join(EXCLUDED_KEYWORDS)
     if excluded_keywords:
         query_lines += f"\n\nExcluded keywords: {excluded_keywords}"
@@ -239,7 +235,8 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
 
 
 def run() -> None:
-    raw_repos = search_repos()
+    queries = build_queries()
+    raw_repos = search_repos(queries)
     candidates = filter_repos(raw_repos)
-    summary = verify_and_export_repos(candidates)
+    summary = verify_and_export_repos(candidates, queries)
     append_step_summary(summary)

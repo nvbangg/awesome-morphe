@@ -185,34 +185,28 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
         if api in ("github", "gitea"):
             validator = GITHUB_REPOSITORY if api == "github" else GITEA_REPOSITORY
             data = validator.validate_python(response.json())
-            details = {
-                "id": f"{source}:{data['id']}",
-                "stars": data.get("stargazers_count" if api == "github" else "stars_count", 0),
-                "description": data.get("description"),
-                "avatar_url": data.get("avatar_url") or data.get("owner", {}).get("avatar_url"),
-                "full_name": data["full_name"],
-                "is_archived": bool(data.get("archived")),
-            }
-            if default_branch := data.get("default_branch"):
-                details["default_branch"] = default_branch
-            if source == "github":
-                details["etag"] = response.headers.get("etag")
-            return details
-
-        response = GITLAB_REPOSITORY.validate_python(response.json())
-        avatar = response.get("avatar_url") or (response.get("namespace") or {}).get("avatar_url")
-        if isinstance(avatar, str) and avatar.startswith("/"):
-            avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
+            stars = data.get("stargazers_count" if api == "github" else "stars_count", 0)
+            avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
+            full_name = data["full_name"]
+        else:
+            data = GITLAB_REPOSITORY.validate_python(response.json())
+            stars = data.get("star_count", 0)
+            avatar = data.get("avatar_url") or (data.get("namespace") or {}).get("avatar_url")
+            if isinstance(avatar, str) and avatar.startswith("/"):
+                avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
+            full_name = data["path_with_namespace"]
         details = {
-            "id": f"{source}:{response['id']}",
-            "stars": response.get("star_count", 0),
-            "description": response.get("description"),
+            "id": f"{source}:{data['id']}",
+            "stars": stars,
+            "description": data.get("description"),
             "avatar_url": avatar,
-            "full_name": response["path_with_namespace"],
-            "is_archived": response["archived"],
+            "full_name": full_name,
+            "is_archived": bool(data.get("archived")),
         }
-        if default_branch := response.get("default_branch"):
+        if default_branch := data.get("default_branch"):
             details["default_branch"] = default_branch
+        if source == "github":
+            details["etag"] = response.headers.get("etag")
         return details
     except ValidationError:
         return {"error": "Invalid repository data"}
