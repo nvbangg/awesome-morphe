@@ -1,3 +1,5 @@
+# Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
 import os
 import urllib.parse
 
@@ -6,7 +8,6 @@ import httpx2
 from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import GITHUB_SEARCH_RESULT
-from common.repositories import build_repo_url, parse_repo_url
 
 SEARCH_URL = "https://api.github.com/search/code"
 MANIFEST_FILENAME = "patches-bundle.json"
@@ -21,25 +22,21 @@ def discover() -> tuple[list[str], str | None]:
     params = {"q": SEARCH_QUERY, "per_page": PAGE_SIZE}
     url = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
     discovered = []
+    warning = None
     try:
         while url:
             response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
             result = GITHUB_SEARCH_RESULT.validate_python(response.json())
             if result["incomplete_results"]:
-                return [], "GitHub returned incomplete search results"
-            if result["total_count"] > MAX_SEARCH_RESULTS:
-                return [], f"GitHub search exceeds the {MAX_SEARCH_RESULTS}-result limit"
+                warning = "GitHub returned incomplete search results"
+            elif result["total_count"] > MAX_SEARCH_RESULTS:
+                warning = f"GitHub search exceeds the {MAX_SEARCH_RESULTS}-result limit"
             for item in result["items"]:
-                repository = item["repository"]
-                if item["path"] != MANIFEST_FILENAME or repository["fork"]:
-                    continue
-                source, repo = parse_repo_url(repository["html_url"])
-                if source != "github" or not (repo_url := build_repo_url(source, repo)):
-                    return [], "Invalid provider data"
-                discovered.append(repo_url)
+                if item["path"] == MANIFEST_FILENAME:
+                    discovered.append(item["repository"]["html_url"])
             url = response.links.get("next", {}).get("url")
     except (httpx2.HTTPError, httpx2.InvalidURL) as error:
-        return [], str(error)
+        return discovered, str(error)
     except ValueError:
-        return [], "Invalid provider data"
-    return discovered, None
+        return discovered, "Invalid provider data"
+    return discovered, warning

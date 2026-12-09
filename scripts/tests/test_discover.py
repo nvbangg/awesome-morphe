@@ -106,7 +106,7 @@ class TestDiscover:
                 "discover",
                 side_effect=[
                     ([url.upper(), "https://github.com/owner/first"], None),
-                    (["https://github.com/owner/second"], None),
+                    (["https://github.com/owner/second"], "Rate limited"),
                 ],
             ),
         ):
@@ -123,16 +123,15 @@ class TestDiscover:
     "module,token_name",
     ((github, "GH_SEARCH_TOKEN"), (gitlab, "GITLAB_TOKEN"), (codeberg, None)),
 )
-def test_search_skips_forks_and_follows_next_pages(module, token_name, monkeypatch) -> None:
+def test_search_filters_results_and_follows_next_pages(module, token_name, monkeypatch) -> None:
     if token_name:
         monkeypatch.setenv(token_name, "test-token")
     if module is github:
-        repository = {"html_url": "https://github.com/owner/first", "fork": False}
+        repository = {"html_url": "https://github.com/owner/first"}
         first_page = {
-            "total_count": 4,
+            "total_count": 3,
             "incomplete_results": False,
             "items": [
-                {"path": "patches-bundle.json", "repository": {**repository, "fork": True}},
                 {"path": "dropped-patches-bundle.json", "repository": repository},
                 {"path": "nested/patches-bundle.json", "repository": repository},
             ],
@@ -174,24 +173,27 @@ def test_search_skips_forks_and_follows_next_pages(module, token_name, monkeypat
 
 
 @pytest.mark.parametrize("module", (github, gitlab, codeberg))
-def test_search_discards_partial_results_on_later_page_failure(module, http_error, monkeypatch) -> None:
+def test_search_keeps_partial_results_on_later_page_failure(module, http_error, monkeypatch) -> None:
     if module is github:
         monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+        expected = ["https://github.com/owner/new"]
         first_page = {
             "total_count": 2,
             "incomplete_results": False,
             "items": [
                 {
                     "path": "patches-bundle.json",
-                    "repository": {"html_url": "https://github.com/owner/new", "fork": False},
+                    "repository": {"html_url": expected[0]},
                 }
             ],
         }
     elif module is gitlab:
         monkeypatch.setenv("GITLAB_TOKEN", "test-token")
-        first_page = [{"web_url": "https://gitlab.com/owner/new"}]
+        expected = ["https://gitlab.com/owner/new"]
+        first_page = [{"web_url": expected[0]}]
     else:
-        first_page = {"ok": True, "data": [{"html_url": "https://codeberg.org/owner/new", "fork": False}]}
+        expected = ["https://codeberg.org/owner/new"]
+        first_page = {"ok": True, "data": [{"html_url": expected[0], "fork": False}]}
     next_url = f"{module.SEARCH_URL}?page=2"
     with patch.object(
         module,
@@ -202,7 +204,7 @@ def test_search_discards_partial_results_on_later_page_failure(module, http_erro
         ],
     ):
         sources, error = module.discover()
-    assert sources == []
+    assert sources == expected
     assert error
 
 
@@ -216,16 +218,22 @@ def test_search_without_required_token_does_not_request(module) -> None:
 
 
 @pytest.mark.parametrize("total_count,incomplete", ((1, True), (1001, False)))
-def test_github_search_rejects_incomplete_or_truncated_results(total_count, incomplete, monkeypatch) -> None:
+def test_github_search_keeps_results_and_warns_on_incomplete_or_truncated_results(
+    total_count, incomplete, monkeypatch
+) -> None:
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     with patch.object(
         github,
         "request",
         return_value=httpx2.Response(
             200,
-            json={"total_count": total_count, "incomplete_results": incomplete, "items": []},
+            json={
+                "total_count": total_count,
+                "incomplete_results": incomplete,
+                "items": [{"path": "patches-bundle.json", "repository": {"html_url": "https://github.com/owner/new"}}],
+            },
         ),
     ):
         sources, error = github.discover()
-    assert sources == []
+    assert sources == ["https://github.com/owner/new"]
     assert error
