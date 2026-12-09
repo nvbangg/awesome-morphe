@@ -14,7 +14,7 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
     for name in ("GITLAB_RATE_LIMITER", "GITHUB_SEARCH_RATE_LIMITER"):
         monkeypatch.setattr(http, name, http._RateLimiter(0))
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
-    for name in ("GITHUB_TOKEN", "GITLAB_TOKEN", "CODEBERG_TOKEN"):
+    for name in ("GITHUB_TOKEN", "GH_SEARCH_TOKEN", "GITLAB_TOKEN", "CODEBERG_TOKEN"):
         monkeypatch.delenv(name, raising=False)
 
     def reject_request(*_args: object, **_kwargs: object) -> None:

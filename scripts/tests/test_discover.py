@@ -213,10 +213,14 @@ class TestDiscover:
         assert failed_hosts == {"github.com"}
 
 
-@pytest.mark.parametrize("module", (github, gitlab, codeberg))
-def test_search_skips_forks_and_follows_next_on_short_pages(module, monkeypatch) -> None:
+@pytest.mark.parametrize(
+    "module,token_name",
+    ((github, "GITHUB_TOKEN"), (github, "GH_SEARCH_TOKEN"), (gitlab, "GITLAB_TOKEN"), (codeberg, None)),
+)
+def test_search_skips_forks_and_follows_next_on_short_pages(module, token_name, monkeypatch) -> None:
+    if token_name:
+        monkeypatch.setenv(token_name, "test-token")
     if module is github:
-        monkeypatch.setenv("GITHUB_TOKEN", "test-token")
         repository = {"html_url": "https://github.com/owner/first", "fork": False}
         first_page = {
             "total_count": 4,
@@ -234,7 +238,6 @@ def test_search_skips_forks_and_follows_next_on_short_pages(module, monkeypatch)
         expected = [repository["html_url"]]
         next_url = f"{module.SEARCH_URL}?page=2"
     elif module is gitlab:
-        monkeypatch.setenv("GITLAB_TOKEN", "test-token")
         first_page = [
             {"web_url": "https://gitlab.com/owner/fork", "forked_from_project": {"id": 1}},
             {"web_url": "https://gitlab.com/owner/hidden-upstream", "mr_default_target_self": False},

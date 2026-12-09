@@ -16,8 +16,8 @@ MAX_SEARCH_RESULTS = 1000
 
 
 def discover() -> tuple[list[str], str | None]:
-    if not os.environ.get("GITHUB_TOKEN"):
-        return [], "GITHUB_TOKEN is required for code search"
+    if not (os.environ.get("GH_SEARCH_TOKEN") or os.environ.get("GITHUB_TOKEN")):
+        return [], "GH_SEARCH_TOKEN or GITHUB_TOKEN is required for code search"
     params = {"q": SEARCH_QUERY, "per_page": PAGE_SIZE}
     url = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
     discovered = []
