@@ -14,7 +14,7 @@ def test_audit_reports_unavailable_repositories(source, code, http_error) -> Non
         patch.object(
             audit_readme,
             "load_json",
-            return_value={"readmeRepos": [repo_url], "readmeLinks": [], "newRepos": [], "excludedRepos": []},
+            return_value={"readmeRepos": [repo_url], "readmeLinks": [], "newRepos": {}, "excludedRepos": {}},
         ),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
@@ -34,8 +34,8 @@ def test_audit_continues_after_one_repository_fails() -> None:
             return_value={
                 "readmeRepos": [failed_url, archived_url],
                 "readmeLinks": [],
-                "newRepos": [],
-                "excludedRepos": [],
+                "newRepos": {},
+                "excludedRepos": {},
             },
         ),
         patch.object(

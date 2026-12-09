@@ -110,7 +110,7 @@ def matches_filter_criteria(repo: dict) -> bool:
 
 
 def search_repos() -> list[dict]:
-    unique_repos: dict[str, dict] = {}
+    unique_repos: dict[int, dict] = {}
     queries = [build_search_query(kw) for kw in SEARCH_KEYWORDS] + [build_user_query(user) for user in TARGET_USERS]
 
     for query in queries:
@@ -134,8 +134,9 @@ def search_repos() -> list[dict]:
             print(f"Fetched page {page} ({len(items)} items, total: {total_count})")
 
             for repo in items:
-                if full_name := repo.get("full_name", "").lower():
-                    unique_repos.setdefault(full_name, repo)
+                repo_id = repo.get("id")
+                if isinstance(repo_id, int) and not isinstance(repo_id, bool):
+                    unique_repos.setdefault(repo_id, repo)
 
             if page * PAGE_SIZE >= total_count or page >= MAX_PAGES:
                 break
@@ -152,14 +153,17 @@ def filter_repos(repos: list[dict]) -> list[dict]:
 
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
     sources = REPOSITORY_REGISTRY.validate_python(load_json(REPOS_JSON_PATH))["sources"]
-    known_links = projects["readmeRepos"] + projects["excludedRepos"]
-    excluded_repos = {(parse_repo_url(link)[1] or link).lower() for link in known_links}
-    print(f"Loaded {len(excluded_repos)} known repositories and {len(sources)} bundle sources")
+    readme_repos = {(parse_repo_url(link)[1] or link).lower() for link in projects["readmeRepos"]}
+    excluded_ids = set(projects["excludedRepos"]) | {entry["id"] for entry in sources.values() if entry.get("id")}
+    print(
+        f"Loaded {len(readme_repos)} README repositories, {len(projects['excludedRepos'])} excluded IDs, and {len(sources)} bundle sources"
+    )
 
     candidates = [
         repo
         for repo in repos
-        if repo.get("full_name", "").lower() not in excluded_repos
+        if f"github:{repo['id']}" not in excluded_ids
+        and repo.get("full_name", "").lower() not in readme_repos
         and repo.get("html_url", "").lower() not in sources
         and matches_filter_criteria(repo)
     ]
@@ -179,6 +183,7 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
 
     repos = [
         {
+            "id": f"github:{repo['id']}",
             "full_name": repo.get("full_name", ""),
             "stars": repo.get("stargazers_count", 0),
             "description": repo.get("description") or "",
@@ -218,7 +223,7 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
     if candidates:
         projects = load_json(PROJECTS_JSON_PATH)
         PROJECTS.validate_python(projects)
-        projects["newRepos"] = [repo["url"] for repo in repos]
+        projects["newRepos"] = {repo["id"]: repo["url"] for repo in repos}
         save_json(PROJECTS_JSON_PATH, projects)
         print(
             f"Saved {len(repos)} URLs to {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} without README)"

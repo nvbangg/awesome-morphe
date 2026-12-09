@@ -37,15 +37,19 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
         projects_path,
         {
             "readmeRepos": ["https://github.com/owner/known"],
-            "excludedRepos": ["https://github.com/owner/excluded"],
-            "newRepos": [],
+            "excludedRepos": {"github:3": "https://github.com/owner/old-excluded"},
+            "newRepos": {},
             "readmeLinks": [],
         },
     )
     save_json(
         repos_path,
         {
-            "sources": {"https://github.com/owner/bundle": {}, "https://codeberg.org/owner/project": {}},
+            "sources": {
+                "https://github.com/owner/bundle": {},
+                "https://github.com/owner/old-disabled": {"id": "github:4", "disabled": True},
+                "https://codeberg.org/owner/project": {},
+            },
             "repositories": {},
             "excludedRepos": [],
         },
@@ -53,24 +57,34 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", projects_path)
     monkeypatch.setattr(find_projects, "REPOS_JSON_PATH", repos_path)
     candidates = [
-        {"full_name": name, "html_url": f"https://github.com/{name}"}
-        for name in ("Owner/Bundle", "owner/known", "owner/excluded", "owner/project")
+        {"id": repo_id, "full_name": name, "html_url": f"https://github.com/{name}"}
+        for repo_id, name in (
+            (1, "Owner/Bundle"),
+            (2, "owner/known"),
+            (3, "owner/renamed-excluded"),
+            (4, "owner/renamed-disabled"),
+            (5, "owner/project"),
+        )
     ]
     assert find_projects.filter_repos(candidates) == [candidates[-1]]
 
 
 def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
     candidates = [
-        {"full_name": "owner/valid", "html_url": "https://github.com/owner/valid"},
+        {"id": 10, "full_name": "owner/valid", "html_url": "https://github.com/owner/valid"},
         {
+            "id": 20,
             "full_name": "owner/rejected",
             "html_url": "https://github.com/owner/rejected",
         },
     ]
     output_path = tmp_path / "projects.json"
     saved = {
-        "newRepos": ["https://github.com/owner/saved-project"],
-        "excludedRepos": ["https://github.com/owner/last", "https://github.com/owner/first"],
+        "newRepos": {"github:99": "https://github.com/owner/saved-project"},
+        "excludedRepos": {
+            "github:2": "https://github.com/owner/last",
+            "github:1": "https://github.com/owner/first",
+        },
         "readmeRepos": ["https://github.com/owner/zebra", "https://github.com/owner/alpha"],
         "readmeLinks": ["https://example.com/second", "https://example.com/first"],
     }
@@ -88,7 +102,7 @@ def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
         ),
     ):
         report = find_projects.verify_and_export_repos(candidates)
-    assert load_json(output_path) == {**saved, "newRepos": ["https://github.com/owner/valid"]}
+    assert load_json(output_path) == {**saved, "newRepos": {"github:10": "https://github.com/owner/valid"}}
     assert "https://github.com/owner/valid" in report
     assert "https://github.com/owner/rejected" not in report
 
@@ -100,8 +114,8 @@ def test_no_candidates_preserves_saved_project_file(tmp_path: Path) -> None:
         {
             "readmeRepos": [],
             "readmeLinks": [],
-            "newRepos": ["https://github.com/owner/saved-project"],
-            "excludedRepos": [],
+            "newRepos": {"github:99": "https://github.com/owner/saved-project"},
+            "excludedRepos": {},
         },
     )
     saved_content = output_path.read_bytes()
