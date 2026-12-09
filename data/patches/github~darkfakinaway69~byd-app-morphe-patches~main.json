@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.11.1",
+  "version": "1.12.3",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -41,6 +41,36 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Assistant button",
+      "description": "Adds a round Gemini button above Maps' zoom buttons that opens the BYD Destroyer Assistant. It looks like Maps' other round buttons, in day and night, and shows only while that app is installed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "MicroG-RE support",
@@ -119,7 +149,7 @@
     },
     {
       "name": "Now playing card",
-      "description": "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and a small lyrics bar (from Morphe's Third-party lyrics). In YouTube Music it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with this same patch from darkfakinaway69's patches. Select it for both apps.",
+      "description": "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays (from Morphe's Third-party lyrics). In YouTube Music it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with this same patch from darkfakinaway69's patches. Select it for both apps.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -169,8 +199,8 @@
       "options": [
         {
           "key": "lyrics",
-          "title": "Lyrics bar",
-          "description": "Show the line being sung under the controls (Maps). The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
+          "title": "Lyrics",
+          "description": "Show the song's lyrics on the card, scrolling with the song (Maps). The card's lyrics button can still hide them. The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,
@@ -179,15 +209,13 @@
         {
           "key": "position",
           "title": "Card position",
-          "description": "Where the card starts on Maps' screen (Maps). Drag it by its picture or title to move it.",
+          "description": "Where the card starts: top or bottom (Maps). Drag it up or down to move it. Its side follows Maps' Settings → Now playing card → Driving side.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
           "default": "top-right",
           "values": {
-            "Top right": "top-right",
-            "Top left": "top-left",
-            "Bottom right": "bottom-right",
-            "Bottom left": "bottom-left"
+            "Top": "top-right",
+            "Bottom": "bottom-right"
           }
         },
         {
