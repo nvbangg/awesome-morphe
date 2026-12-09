@@ -242,6 +242,20 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path)[0]["bundles"]["gitea:1"]["repoUrl"] == bundle["repoUrl"]
         assert "bundle=gitea%3A1" in self.markdown_path.read_text(encoding="utf-8")
 
+    def test_default_branch_only_bundle_is_prerelease_and_keeps_cache(self) -> None:
+        self.add_target(branch="rvx-latest")
+        repos = load_json(self.repos_path)["repositories"]
+        repos[repo_key("owner/alpha")]["defaultBranch"] = "rvx-latest"
+        self.save_repos(repos)
+        bundle = self.run_update()["bundles"][0]
+        assert bundle["isPreRelease"] is True
+        assert bundle["deepLink"] == "https://morphe.software/add-source?github=owner/alpha/tree/rvx-latest"
+        assert bundle["changelogUrl"] == repositories.build_raw_url(
+            "github", "owner/alpha", "rvx-latest", "CHANGELOG.md"
+        )
+        assert (self.bundles_dir / "github~owner~alpha~rvx-latest.json").is_file()
+        assert (self.patches_dir / "github~owner~alpha~rvx-latest.json").is_file()
+
     @pytest.mark.parametrize(
         "rejected",
         (

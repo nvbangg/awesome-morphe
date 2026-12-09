@@ -47,6 +47,7 @@ from common.repositories import (
     build_repo_url,
     bundle_file_stem,
     fetch_repo_details,
+    get_repo_branches,
     get_repository_api,
     parse_repo_url,
 )
@@ -394,6 +395,12 @@ def process_image(source: str, repo: str, current_image: str | None) -> tuple[st
     return remote_sha, None
 
 
+def _branch_priority(branch: str) -> tuple[int, str]:
+    if branch in DEFAULT_BRANCHES:
+        return (DEFAULT_BRANCHES.index(branch), branch)
+    return (len(DEFAULT_BRANCHES), branch)
+
+
 def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list[str]]:
     errors = {category: [] for category in FETCH_ERROR_SECTIONS}
     grouped_results: dict[tuple[str, str], list[BranchFetchResult]] = {}
@@ -401,7 +408,7 @@ def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list
         grouped_results.setdefault((result.source, result.repo), []).append(result)
     expected_branches = set(DEFAULT_BRANCHES)
     for (source, repo), branch_results in grouped_results.items():
-        if {result.branch for result in branch_results} != expected_branches or any(
+        if not expected_branches.issubset({result.branch for result in branch_results}) or any(
             not result.error_message for result in branch_results
         ):
             continue
@@ -415,7 +422,7 @@ def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list
             errors[first_result.error_category].append(f"{repo_url}: {first_result.error_message}")
         else:
             category_errors: dict[str, list[str]] = {}
-            for result in sorted(branch_results, key=lambda result: DEFAULT_BRANCHES.index(result.branch)):
+            for result in sorted(branch_results, key=lambda result: _branch_priority(result.branch)):
                 assert result.error_category is not None
                 category_errors.setdefault(result.error_category, []).append(
                     f"({result.branch}) {result.error_message}"
@@ -447,7 +454,10 @@ def add_download_repositories(
 
 
 def refresh_repo_metadata(
-    discovered: dict, existing: dict, repo_group: int | None = None
+    discovered: dict,
+    existing: dict,
+    repo_group: int | None = None,
+    prefetched: dict[str, dict] | None = None,
 ) -> tuple[dict, list[tuple[str, str]]]:
     repositories = {
         entry["id"]: dict(existing[entry["id"]])
@@ -457,29 +467,36 @@ def refresh_repo_metadata(
     warnings = []
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        prefetched_details: dict[str, dict] = {}
         futures = {}
         for url, entry in discovered.items():
             repo_id = entry.get("id")
             if (
                 entry.get("disabled") is True
                 or repo_id in disabled_ids
-                or not any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
+                or not any(entry.get("branchHashes", {}).values())
             ):
                 continue
+            if prefetched and url in prefetched:
+                prefetched_details[url] = prefetched[url]
+                continue
             cached = existing.get(repo_id, {})
-            if repo_group is not None and repo_id and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
+            if repo_group is not None and cached.get("repo") and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
                 continue
             etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
             futures[url] = executor.submit(fetch_repo_details, url, etag)
-        for url, future in futures.items():
+        for url, details in [
+            *prefetched_details.items(),
+            *((url, future.result()) for url, future in futures.items()),
+        ]:
             entry = discovered[url]
-            details = future.result()
             if details.get("not_modified"):
                 details["id"] = entry["id"]
             if details.get("error") or not details.get("id"):
                 warnings.append((url, details.get("error") or "Invalid repository data"))
                 if details.get("is_404") or details.get("is_451"):
-                    entry.setdefault("branchHashes", {}).update({branch: None for branch in DEFAULT_BRANCHES})
+                    branch_hashes = entry.setdefault("branchHashes", {})
+                    branch_hashes.update({branch: None for branch in (*DEFAULT_BRANCHES, *branch_hashes)})
                 continue
             repo_id = details["id"]
             entry["id"] = repo_id
@@ -496,6 +513,11 @@ def refresh_repo_metadata(
                     avatarUrl=normalize_image_url(details.get("avatar_url")),
                     stars=details.get("stars", 0),
                 )
+                default_branch = details.get("default_branch")
+                if default_branch and default_branch not in DEFAULT_BRANCHES:
+                    metadata["defaultBranch"] = default_branch
+                else:
+                    metadata.pop("defaultBranch", None)
                 if details.get("is_archived"):
                     metadata["isArchived"] = True
                 else:
@@ -503,13 +525,22 @@ def refresh_repo_metadata(
             if metadata.get("isArchived"):
                 warnings.append((url, "Repository is archived"))
     active_ids = {entry.get("id") for entry in discovered.values()}
+    repositories = {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in active_ids}
+    for entry in discovered.values():
+        branch_hashes = entry.get("branchHashes")
+        if not branch_hashes:
+            continue
+        allowed = set(get_repo_branches(repositories.get(entry.get("id"), {}).get("defaultBranch"), DEFAULT_BRANCHES))
+        for branch in list(branch_hashes):
+            if branch not in allowed:
+                del branch_hashes[branch]
     warnings = [
         (url, message)
         for url, message in warnings
         if discovered[url].get("id") not in disabled_ids
         and (message != "Repository is archived" or repositories.get(discovered[url].get("id"), {}).get("isArchived"))
     ]
-    return {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in active_ids}, warnings
+    return repositories, warnings
 
 
 def apply_branch_results(discovered: dict, results: list[BranchFetchResult]) -> int:
@@ -529,11 +560,17 @@ def update_bundle_names(
     results: list[BranchFetchResult],
     downloads: BundleDownloads,
 ) -> None:
-    previous_preferred = {}
-    for branch in DEFAULT_BRANCHES:
-        for entry in previous_discovered.values():
-            if entry.get("id") and entry.get("branchHashes", {}).get(branch):
-                previous_preferred.setdefault(entry["id"], branch)
+    previous_preferred: dict[str, str] = {}
+    for entry in previous_discovered.values():
+        repo_id = entry.get("id")
+        if not repo_id:
+            continue
+        for branch, sha in entry.get("branchHashes", {}).items():
+            if sha and (
+                repo_id not in previous_preferred
+                or _branch_priority(branch) < _branch_priority(previous_preferred[repo_id])
+            ):
+                previous_preferred[repo_id] = branch
     grouped: dict[str, list[BranchFetchResult]] = {}
     for result in results:
         repo_id = discovered[result.repo_url].get("id")
@@ -548,7 +585,7 @@ def update_bundle_names(
         canonical = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
         chosen = min(
             targets,
-            key=lambda result: (DEFAULT_BRANCHES.index(result.branch), result.repo_url != canonical, result.repo_url),
+            key=lambda result: (_branch_priority(result.branch), result.repo_url != canonical, result.repo_url),
         )
         if chosen.bundle_name:
             metadata["name"] = chosen.bundle_name
@@ -605,15 +642,16 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
+    tasks: list[tuple[str, str, str, str | None]] = []
     pending = list(discovered)
     processed = set()
+    probed = set()
+    probed_details: dict[str, dict] = {}
     download_urls = set()
     results = []
-    total_target_count = 0
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        while pending:
-            tasks = []
+        while pending or tasks:
             for url in pending:
                 processed.add(url)
                 entry = discovered[url]
@@ -622,23 +660,55 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
                     continue
-                for branch in DEFAULT_BRANCHES:
+                default_branch = initial_repos.get(entry.get("id"), {}).get("defaultBranch")
+                for branch in get_repo_branches(default_branch, DEFAULT_BRANCHES):
                     tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
             print(f"Processing {len(tasks)} branch targets...")
-            total_target_count += len(tasks)
             futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
             batch = [future.result() for future in as_completed(futures)]
+            tasks = []
             results.extend(batch)
             download_urls.update(add_download_repositories(registry, batch, disabled_owners))
             pending = sorted(download_urls - processed)
+            if pending:
+                continue
+            results_by_url: dict[str, list[BranchFetchResult]] = {}
+            for result in results:
+                results_by_url.setdefault(result.repo_url, []).append(result)
+            probe_urls = [
+                url
+                for url in sorted(processed - probed)
+                if not discovered[url].get("disabled")
+                and not discovered[url].get("id")
+                and "branchHashes" not in discovered[url]
+                and (url_results := results_by_url.get(url))
+                and all(
+                    result.status_changed and result.new_sha is None and result.error_category == "metadata"
+                    for result in url_results
+                )
+            ]
+            probed.update(probe_urls)
+            for url, future in {url: executor.submit(fetch_repo_details, url) for url in probe_urls}.items():
+                details = future.result()
+                if details.get("error") or not details.get("id"):
+                    continue
+                discovered[url]["id"] = details["id"]
+                if details["id"] in disabled_ids:
+                    continue
+                probed_details[url] = details
+                default_branch = details.get("default_branch")
+                if default_branch and default_branch not in DEFAULT_BRANCHES:
+                    source, repo = parse_repo_url(url)
+                    if source is not None and repo is not None:
+                        tasks.append((source, repo, default_branch, None))
     verify_bundle_downloads(results, downloads)
-    results.sort(key=lambda result: (result.repo_url, DEFAULT_BRANCHES.index(result.branch)))
+    results.sort(key=lambda result: (result.repo_url, _branch_priority(result.branch)))
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"Refreshing repository metadata: {scope}.")
-    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
+    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
     update_bundle_names(discovered, initial_sources, repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     image_ids = {
@@ -646,7 +716,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         for entry in discovered.values()
         if entry.get("id") in repos_data
         and entry["id"] not in disabled_ids
-        and any(entry.get("branchHashes", {}).get(branch) for branch in DEFAULT_BRANCHES)
+        and any(entry.get("branchHashes", {}).values())
     }
     image_errors, updated_images = refresh_bundle_images(repos_data, image_ids)
     updated_count += updated_images
@@ -655,7 +725,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     errors = collect_fetch_errors(results)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
-    total_repo_count = total_target_count // len(DEFAULT_BRANCHES)
+    total_repo_count = len({result.repo_url for result in results})
     successful_repo_count = len(
         {
             result.repo_url

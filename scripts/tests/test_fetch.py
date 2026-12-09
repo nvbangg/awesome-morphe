@@ -522,11 +522,56 @@ class TestBundleFetch:
             self.responses[manifest_url] = json.dumps(self.bundle_data).encode()
         else:
             self.responses[manifest_url] = self.http_error(manifest_url, failure)
-        with patch.object(bundle_fetch, "fetch_repo_details") as lookup:
+        with patch.object(
+            bundle_fetch, "fetch_repo_details", return_value={"error": "404 Not Found", "is_404": True}
+        ) as lookup:
             bundle_fetch.fetch_all_repos(1)
-        lookup.assert_not_called()
+        if failure == 404:
+            lookup.assert_called_once_with(target_url)
+        else:
+            lookup.assert_not_called()
         assert call(download_url) not in self.fetch_request.call_args_list
         assert "id" not in load_json(self.repos_path)["sources"][target_url]
+
+    def test_new_repo_probes_default_branch_once_and_caches_branch(self) -> None:
+        custom_url = "https://github.com/owner/custom"
+        dead_url = "https://github.com/owner/dead"
+        save_json(
+            self.repos_path,
+            {"sources": {custom_url: {}, dead_url: {}}, "excludedRepos": [], "repositories": {}},
+        )
+        custom_manifest = {
+            **self.bundle_data,
+            "download_url": "https://github.com/owner/custom/releases/download/v1/bundle.mpp",
+        }
+        self.responses = {
+            self.url("main", "patches-bundle.json", "owner/custom"): self.http_error(
+                self.url("main", "patches-bundle.json", "owner/custom"), 404
+            ),
+            self.url("rvx-latest", "patches-bundle.json", "owner/custom"): json.dumps(custom_manifest).encode(),
+            self.url("rvx-latest", "patches-list.json", "owner/custom"): json.dumps(self.patches_data).encode(),
+            custom_manifest["download_url"]: self.mpp_bytes,
+            self.url("main", "patches-bundle.json", "owner/dead"): self.http_error(
+                self.url("main", "patches-bundle.json", "owner/dead"), 404
+            ),
+        }
+
+        def lookup(url: str, _etag=None) -> dict:
+            if url == custom_url:
+                return {"id": "github:55", "full_name": "owner/custom", "default_branch": "rvx-latest", "stars": 10}
+            return {"error": "404 Not Found", "is_404": True}
+
+        with patch.object(bundle_fetch, "fetch_repo_details", side_effect=lookup) as mock_lookup:
+            bundle_fetch.fetch_all_repos(1)
+            assert {c.args[0] for c in mock_lookup.call_args_list} == {custom_url, dead_url}
+            mock_lookup.reset_mock()
+            bundle_fetch.fetch_all_repos(1)
+            assert dead_url not in {c.args[0] for c in mock_lookup.call_args_list}
+
+        registry = load_json(self.repos_path)
+        assert registry["repositories"]["github:55"]["defaultBranch"] == "rvx-latest"
+        assert registry["sources"][custom_url]["branchHashes"]["rvx-latest"] == "main-new"
+        assert "branchHashes" in registry["sources"][dead_url]
 
     @pytest.mark.parametrize(
         "source,repo,download_url,accepted",

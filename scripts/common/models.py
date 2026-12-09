@@ -120,6 +120,7 @@ class CodebergSearchResult(TypedDict):
 @with_config(strict=True)
 class RepositoryState(TypedDict, total=False):
     repo: str
+    defaultBranch: str
     image: str | None
     name: str | None
     description: str
@@ -158,6 +159,7 @@ class GitHubRepository(TypedDict):
     description: NotRequired[str | None]
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
+    default_branch: NotRequired[str | None]
 
 
 @with_config(strict=True)
@@ -169,6 +171,7 @@ class GiteaRepository(TypedDict):
     avatar_url: NotRequired[str | None]
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
+    default_branch: NotRequired[str | None]
 
 
 @with_config(strict=True)
@@ -180,6 +183,7 @@ class GitLabRepository(TypedDict):
     description: NotRequired[str | None]
     avatar_url: NotRequired[str | None]
     namespace: NotRequired[RepositoryAvatar | None]
+    default_branch: NotRequired[str | None]
 
 
 BUNDLE_MANIFEST = TypeAdapter(BundleManifest)

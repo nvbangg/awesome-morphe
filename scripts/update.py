@@ -7,7 +7,6 @@ from typing import Any
 
 from common.constants import (
     CUSTOM_JSON_PATH,
-    DEFAULT_BRANCHES,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
@@ -39,9 +38,7 @@ def prepare_bundle_sources(
             grouped.setdefault(entry["id"], []).append((url, entry))
     for repo_id, repo_metadata in repos_data.items():
         entries = grouped.get(repo_id, [])
-        if repo_id in disabled_ids or not any(
-            entry.get("branchHashes", {}).get(branch) for _, entry in entries for branch in DEFAULT_BRANCHES
-        ):
+        if repo_id in disabled_ids or not any(entry.get("branchHashes", {}).values() for _, entry in entries):
             continue
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]
@@ -125,9 +122,8 @@ def build_catalog(
     final_bundles: list[dict[str, Any]] = []
     for key in sorted_keys:
         bundle = bundle_sources[key]
-        links = build_source_links(
-            key.split(":", 1)[0], bundle["repo"], "dev" if bundle.get("isPreRelease") else "main"
-        )
+        link_branch = bundle["branch"] if bundle.get("isPreRelease") else "main"
+        links = build_source_links(key.split(":", 1)[0], bundle["repo"], link_branch)
         ordered_bundle = {
             "id": key,
             "repoUrl": links["repoUrl"],

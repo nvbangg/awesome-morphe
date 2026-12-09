@@ -184,6 +184,8 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
     "source,branch,target",
     (
         ("github", "main", "https://morphe.software/add-source?github=owner/patches"),
+        ("github", "rvx-latest", "https://morphe.software/add-source?github=owner/patches/tree/rvx-latest"),
+        ("github", "fix/v1", "https://raw.githubusercontent.com/owner/patches/fix/v1/patches-bundle.json"),
         ("gitlab", "dev", "https://morphe.software/add-source?gitlab=owner/patches/-/tree/dev"),
         ("codeberg", "dev", "https://morphe.software/add-source?codeberg=owner/patches/src/branch/dev"),
         ("gitea", "dev", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),

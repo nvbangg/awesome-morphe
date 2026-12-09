@@ -6,7 +6,7 @@ from http import HTTPStatus
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import GIT_HOSTS, MORPHE_SOURCES, UNAVAILABLE_HTTP_CODES
+from common.constants import DEFAULT_BRANCHES, GIT_HOSTS, MORPHE_SOURCES, UNAVAILABLE_HTTP_CODES
 from common.http import request
 from common.models import (
     GITEA_REPOSITORY,
@@ -46,6 +46,14 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         ):
             entry["disabled"] = True
     return disabled_owners
+
+
+def get_repo_branches(
+    default_branch: str | None = None, base_branches: tuple[str, ...] = DEFAULT_BRANCHES
+) -> tuple[str, ...]:
+    if default_branch and default_branch not in base_branches:
+        return (*base_branches, default_branch)
+    return base_branches
 
 
 def get_repository_host(source: str | None) -> str | None:
@@ -126,10 +134,10 @@ def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | 
     if api == "github":
         return f"https://{host}/{repo}/raw/{branch}/{file_path}"
     if api == "gitea":
-        return f"https://{host}/api/v1/repos/{repo}/raw/{file_path}?ref={branch}"
+        return f"https://{host}/api/v1/repos/{repo}/raw/{file_path}?ref={urllib.parse.quote(branch, safe='')}"
     encoded_repo = urllib.parse.quote(repo, safe="")
     encoded_file = urllib.parse.quote(file_path, safe="")
-    return f"https://{host}/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={branch}"
+    return f"https://{host}/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={urllib.parse.quote(branch, safe='')}"
 
 
 def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
@@ -141,6 +149,7 @@ def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
     links = {"repoUrl": repo_url}
     if source in MORPHE_SOURCES:
         links.update(source=source, repo=repo)
+    if source in MORPHE_SOURCES and "/" not in branch:
         branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
         target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
         links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
@@ -184,6 +193,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
                 "full_name": data["full_name"],
                 "is_archived": bool(data.get("archived")),
             }
+            if default_branch := data.get("default_branch"):
+                details["default_branch"] = default_branch
             if source == "github":
                 details["etag"] = response.headers.get("etag")
             return details
@@ -192,7 +203,7 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
         avatar = response.get("avatar_url") or (response.get("namespace") or {}).get("avatar_url")
         if isinstance(avatar, str) and avatar.startswith("/"):
             avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
-        return {
+        details = {
             "id": f"{source}:{response['id']}",
             "stars": response.get("star_count", 0),
             "description": response.get("description"),
@@ -200,6 +211,9 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
             "full_name": response["path_with_namespace"],
             "is_archived": response["archived"],
         }
+        if default_branch := response.get("default_branch"):
+            details["default_branch"] = default_branch
+        return details
     except ValidationError:
         return {"error": "Invalid repository data"}
     except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
