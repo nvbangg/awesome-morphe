@@ -12,11 +12,12 @@ from common.constants import (
     CONCURRENCY,
     DEAD_LINK_HTTP_CODES,
     PROJECTS_JSON_PATH,
+    REPOS_JSON_PATH,
     ROOT_DIR,
 )
 from common.files import load_json, save_json
 from common.http import request
-from common.models import PROJECTS
+from common.models import PROJECTS, REPOSITORY_REGISTRY
 from common.repositories import build_raw_url, parse_repo_url
 from common.summary import append_step_summary, format_summary_section
 
@@ -79,11 +80,8 @@ def _file_exists(url: str) -> bool | None:
 
 def is_valid_candidate(repo: dict) -> bool:
     full_name = repo.get("full_name", "")
-    metadata_url = build_raw_url("github", full_name, "main", "patches-bundle.json")
     readme_url = build_raw_url("github", full_name, repo.get("default_branch") or "main", "README.md")
-    if not metadata_url or not readme_url:
-        return False
-    return _file_exists(metadata_url) is False and _file_exists(readme_url) is True
+    return readme_url is not None and _file_exists(readme_url) is True
 
 
 def matches_filter_criteria(repo: dict) -> bool:
@@ -153,14 +151,17 @@ def filter_repos(repos: list[dict]) -> list[dict]:
         return []
 
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
+    sources = REPOSITORY_REGISTRY.validate_python(load_json(REPOS_JSON_PATH))["sources"]
     known_links = projects["readmeRepos"] + projects["excludedRepos"]
     excluded_repos = {(parse_repo_url(link)[1] or link).lower() for link in known_links}
-    print(f"Loaded {len(excluded_repos)} known repositories ({PROJECTS_JSON_PATH.name})")
+    print(f"Loaded {len(excluded_repos)} known repositories and {len(sources)} bundle sources")
 
     candidates = [
         repo
         for repo in repos
-        if repo.get("full_name", "").lower() not in excluded_repos and matches_filter_criteria(repo)
+        if repo.get("full_name", "").lower() not in excluded_repos
+        and repo.get("html_url", "").lower() not in sources
+        and matches_filter_criteria(repo)
     ]
     print(f"Filtered {len(candidates)} candidate repositories (excluded {len(repos) - len(candidates)} repositories).")
 
@@ -170,7 +171,7 @@ def filter_repos(repos: list[dict]) -> list[dict]:
 def verify_and_export_repos(candidates: list[dict]) -> str:
     valid_repos = []
     if candidates:
-        print(f"Checking {len(candidates)} candidates for patches-bundle.json and README...\n")
+        print(f"Checking {len(candidates)} candidates for README...\n")
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
             valid_repos = list(compress(candidates, executor.map(is_valid_candidate, candidates)))
     else:
@@ -220,7 +221,7 @@ def verify_and_export_repos(candidates: list[dict]) -> str:
         projects["newRepos"] = [repo["url"] for repo in repos]
         save_json(PROJECTS_JSON_PATH, projects)
         print(
-            f"Saved {len(repos)} URLs to {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} patch bundles or without README)"
+            f"Saved {len(repos)} URLs to {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} without README)"
         )
     return format_summary_section(
         "🧭 New Projects",

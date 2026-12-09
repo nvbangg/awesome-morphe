@@ -69,11 +69,11 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         {"https://github.com/owner/timeout"},
     )
     assert tasks.mock_calls == [
-        call.audit(),
-        call.find_projects(),
         call.discover(),
         call.fetch(),
         call.update(daily, observations),
+        call.audit(),
+        call.find_projects(),
     ]
     expected_mode = "daily" if daily else "normal"
     output = dict(line.split("=", 1) for line in (tmp_path / "output").read_text(encoding="utf-8").splitlines())
@@ -93,7 +93,7 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
     with pytest.raises(RuntimeError, match="Sync failed"):
         sync.main(["--daily"])
     stages = ["discover", "fetch", "update"]
-    assert [task[0] for task in tasks.mock_calls] == ["audit", "find_projects"] + stages[: stages.index(stage) + 1]
+    assert [task[0] for task in tasks.mock_calls] == stages[: stages.index(stage) + 1]
     assert load_json(sync.STATE_PATH) == {**state, "nextRepoGroup": 1 if stage == "update" else 0}
     assert not (tmp_path / "output").exists()
     client.__exit__.assert_called_once()

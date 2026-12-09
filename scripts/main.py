@@ -86,12 +86,12 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     daily = mode == "daily"
     append_step_summary(f"# Mode: {mode.title()}")
 
-    audit_readme.run()
-    find_projects.run()
-
     observed_urls, failed_hosts = discover.run()
     download_urls, uncertain_urls = fetch.run()
     update.run(daily, SourceObservations(observed_urls | download_urls, failed_hosts, uncertain_urls))
+
+    audit_readme.run()
+    find_projects.run()
 
     if daily:
         state = load_json(STATE_PATH)
