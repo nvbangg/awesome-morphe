@@ -1,6 +1,32 @@
 {
-    "version": "2.9.9-blitzer.7",
+    "version": "2.9.9-blitzer.8",
     "patches": [
+        {
+            "name": "(Blitzer.de) Live Speed Cameras & Smart Alerts",
+            "description": "Turns Google Maps into a live Blitzer.de speed-trap & hazard detector — no separate app or floating widgets needed. Displays real-time mobile speed traps, enforcement trailers, fixed cameras, and traffic alerts directly on the map at all times: while browsing, comparing routes in Directions preview, and throughout Turn-by-Turn Navigation (on-route traps highlighted, off-route traps subtly softened). Includes route-locked approach warnings with voice/chime alerts, a live distance rail & top HUD, tap-to-inspect Place Sheet trap details & confirmations, and road-matched background Watcher Mode with automatic screen-on wakeup and OLED Power Saving support.",
+            "default": true,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "com.google.android.apps.maps",
+                    "name": "Google Maps",
+                    "description": null,
+                    "apkFileType": "APKM",
+                    "appIconColor": "#FFFFFF",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "26.36.04.973607363",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
         {
             "name": "120 refresh rate",
             "description": "Lifts the 60 Hz limit Maps puts on itself, on the app and on the map, so it can run at your screen's full refresh rate (such as 120 Hz). Uses more battery, most of all while navigating. Off by default: switch it on on the Customization screen.",
@@ -291,7 +317,7 @@
                     "title": "App name",
                     "description": "The name shown under the launcher icon and in the app switcher. Left at Ungoogled Maps, Add microG-RE support names the app microG Maps instead.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "Ungoogled Maps",
                     "values": null
                 }
@@ -327,7 +353,7 @@
                     "title": "Package name",
                     "description": "The package name to install under. Must be a valid Android package name. Left at org.ungoogled.android.apps.maps, Add microG-RE support installs under org.ungoogled.android.apps.maps.microg instead and Add original microG support keeps com.google.android.apps.maps.",
                     "required": true,
-                    "type": "kotlin.String",
+                    "type": "java.lang.String (Kotlin reflection is not available)",
                     "default": "org.ungoogled.android.apps.maps",
                     "values": null
                 }
@@ -519,7 +545,7 @@
                     "title": "Default to Play services location",
                     "description": "The location source Maps starts with. On: the fused provider -- Google Play services', or microG-RE's in microG Maps -- whenever it is installed and enabled, Android's own providers otherwise. Off: Android's own providers. Can be changed later on the Customization screen.",
                     "required": false,
-                    "type": "kotlin.Boolean",
+                    "type": "boolean (Kotlin reflection is not available)",
                     "default": false,
                     "values": null
                 }
@@ -554,32 +580,6 @@
         {
             "name": "Media panel can be closed",
             "description": "Navigation's media button stays above the media controls, so they can be closed again.",
-            "default": true,
-            "category": null,
-            "compatiblePackages": [
-                {
-                    "packageName": "com.google.android.apps.maps",
-                    "name": "Google Maps",
-                    "description": null,
-                    "apkFileType": "APKM",
-                    "appIconColor": "#FFFFFF",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "26.36.04.973607363",
-                            "versionCodes": null,
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": []
-        },
-        {
-            "name": "Mobile speed cameras via API",
-            "description": "Fetches live user-reported mobile speed cameras, enforcement trailers, and optional fixed/OSM/Waze cameras via Blitzer.de (~32 km regional scan + automatic cluster drill-down) with wide-spread adaptive polling, a main-map Watcher Mode toggle button with exact-on-icon pulsing glow and road-matched background screen-on wakeup, Place Sheet details & confirmations, and route-locked navigation warnings + HUD.",
             "default": true,
             "category": null,
             "compatiblePackages": [
