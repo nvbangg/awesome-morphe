@@ -20,6 +20,7 @@ export const optionSchema = z.object({
 const patchSchema = z.object({
 	name: z.string(),
 	description: z.string().default(""),
+	category: z.string().optional(),
 	default: z.boolean().optional(),
 	options: z.array(optionSchema).optional(),
 	isPreRelease: z.boolean().optional(),
@@ -54,6 +55,7 @@ export const bundleMetadataSchema = z.object({
 	version: z.string(),
 	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
 	repo: z.string().optional(),
+	branch: z.string().optional(),
 	deepLink: z.url(),
 	avatarUrl: z.string(),
 	accentColor: accentColorSchema,

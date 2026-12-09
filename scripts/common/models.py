@@ -35,6 +35,7 @@ class PatchCompatibility(TypedDict):
 class Patch(TypedDict):
     name: Annotated[str, Field(pattern=r"\S")]
     description: NotRequired[str | None]
+    category: NotRequired[str | None]
     default: NotRequired[bool]
     use: NotRequired[bool]
     isPreRelease: NotRequired[bool]

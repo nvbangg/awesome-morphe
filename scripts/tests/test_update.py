@@ -248,6 +248,7 @@ class TestBundleUpdate:
         repos[repo_key("owner/alpha")]["defaultBranch"] = "rvx-latest"
         self.save_repos(repos)
         bundle = self.run_update()["bundles"][0]
+        assert bundle["branch"] == "rvx-latest"
         assert bundle["isPreRelease"] is True
         assert bundle["deepLink"] == "https://morphe.software/add-source?github=owner/alpha/tree/rvx-latest"
         assert bundle["changelogUrl"] == repositories.build_raw_url(
@@ -326,17 +327,21 @@ class TestBundleUpdate:
 
     def test_newer_dev_is_selected_and_only_dev_patches_are_prerelease(self) -> None:
         self.add_target(patches=[self.app_patch("Stable patch")])
+        dev_patch = {**self.app_patch("Dev patch"), "category": "Media"}
         self.add_target(
             branch="dev",
             timestamp=BUNDLE_TIME_MS + 1,
-            patches=[self.app_patch("Stable patch"), self.app_patch("Dev patch")],
+            patches=[{**self.app_patch("Stable patch"), "category": None}, dev_patch],
         )
         catalog = self.run_update()
         bundle = catalog["bundles"][0]
+        assert bundle["branch"] == "dev"
         assert "isPreRelease" not in bundle
         patches = {patch["name"]: patch for patch in bundle["patches"]}
         assert "isPreRelease" not in patches["Stable patch"]
+        assert "category" not in patches["Stable patch"]
         assert patches["Dev patch"]["isPreRelease"]
+        assert patches["Dev patch"]["category"] == "Media"
         assert "isPreRelease" not in catalog["store"]["com.test.app"]
 
     @pytest.mark.parametrize("valid_branch", ("main", "dev"))
@@ -363,6 +368,7 @@ class TestBundleUpdate:
         self.add_target(timestamp=BUNDLE_TIME_MS + 1, patches=[main])
         self.add_target(branch="dev", patches=[dev])
         catalog = self.run_update()
+        assert "branch" not in catalog["bundles"][0]
         assert catalog["bundles"][0]["patches"][0]["name"] == "Main patch"
         assert catalog["store"]["com.test.app"]["name"] == "Stable app"
 
