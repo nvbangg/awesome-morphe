@@ -3,12 +3,13 @@ import urllib.parse
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_KEYWORD, BUNDLE_SEARCH_TIMEOUT_SECONDS
+from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import GITLAB_SEARCH_PROJECTS
 from common.repositories import build_repo_url, parse_repo_url
 
 SEARCH_URL = "https://gitlab.com/api/v4/projects"
+SEARCH_QUERY = "morphe"
 PAGE_SIZE = 100
 
 
@@ -16,7 +17,7 @@ def discover() -> tuple[list[str], str | None]:
     if not os.environ.get("GITLAB_TOKEN"):
         return [], "GITLAB_TOKEN is required to exclude forks"
     params = {
-        "search": BUNDLE_SEARCH_KEYWORD,
+        "search": SEARCH_QUERY,
         "visibility": "public",
         "order_by": "id",
         "sort": "asc",

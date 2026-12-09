@@ -14,12 +14,12 @@ DATA_DIR = ROOT_DIR / "data"
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 PUBLIC_DIR = ROOT_DIR / "web" / "public"
 
-CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
 BUNDLES_DIR = DATA_DIR / "bundles"
 PATCHES_DIR = DATA_DIR / "patches"
+CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
+OFFICIAL_BUNDLES_PATH = DATA_DIR / "official-bundles.json"
 PROJECTS_JSON_PATH = DATA_DIR / "projects.json"
 REPOS_JSON_PATH = DATA_DIR / "repos.json"
-OFFICIAL_BUNDLES_PATH = DATA_DIR / "official-bundles.json"
 STATE_PATH = DATA_DIR / "state.json"
 
 WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.md"
@@ -29,7 +29,6 @@ PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 
 CONCURRENCY = 16
-BUNDLE_SEARCH_KEYWORD = "morphe"
 BUNDLE_SEARCH_TIMEOUT_SECONDS = 30
 PROJECT_USER_AGENT = "AwesomeMorphe/1.0 (+https://github.com/nvbangg/awesome-morphe)"
 

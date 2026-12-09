@@ -10,7 +10,7 @@ from PIL import Image
 
 from common import files, http, images, repositories
 
-RATE_LIMIT_TEST_EPOCH = 1000
+GITLAB_RATE_LIMIT_INTERVAL = http.GITLAB_RATE_LIMITER.interval
 
 
 @pytest.fixture
@@ -20,17 +20,11 @@ def rate_limit_clock(monkeypatch):
     def advance(seconds):
         elapsed[0] += seconds
 
+    limiter = http._RateLimiter()
+    limiter.interval = GITLAB_RATE_LIMIT_INTERVAL
     monkeypatch.setattr(http.time, "monotonic", lambda: elapsed[0])
     monkeypatch.setattr(http.time, "sleep", advance)
-    monkeypatch.setattr(http.time, "time", lambda: RATE_LIMIT_TEST_EPOCH + elapsed[0])
-    monkeypatch.setattr(
-        http, "GITLAB_RATE_LIMITER", http._RateLimiter(http.RATE_LIMIT_WINDOW_SECONDS / http.GITLAB_REQUESTS_PER_MINUTE)
-    )
-    monkeypatch.setattr(
-        http,
-        "GITHUB_SEARCH_RATE_LIMITER",
-        http._RateLimiter(http.RATE_LIMIT_WINDOW_SECONDS / http.GITHUB_SEARCH_REQUESTS_PER_MINUTE),
-    )
+    monkeypatch.setattr(http, "GITLAB_RATE_LIMITER", limiter)
     return elapsed
 
 
@@ -44,120 +38,30 @@ def test_gitlab_requests_share_pacing_without_delaying_other_hosts(block_network
     block_network.side_effect = respond
     http.request("https://gitlab.com/api/v4/projects?search=morphe")
     http.request("https://api.github.com/repos/owner/repo")
+    http.request("https://api.github.com/search/code?q=patches")
     http.request("https://gitlab.com/api/v4/projects/123/repository/files/image.png/raw", method="HEAD")
     assert sent == [
         ("gitlab.com", 0),
+        ("api.github.com", 0),
         ("api.github.com", 0),
         ("gitlab.com", http.GITLAB_RATE_LIMITER.interval),
     ]
 
 
-def test_gitlab_429_cooldown_is_shared_across_requests(block_network, rate_limit_clock) -> None:
-    block_network.side_effect = [
-        httpx2.Response(429, headers={"Retry-After": "5"}),
-        httpx2.Response(200),
-        httpx2.Response(200),
-        httpx2.Response(200),
-    ]
-    http.request("https://gitlab.com/api/v4/projects/123")
-    assert rate_limit_clock[0] == 5
-    http.request("https://api.github.com/repos/owner/repo")
-    assert rate_limit_clock[0] == 5
-    http.request("https://gitlab.com/api/v4/projects/456")
-    assert rate_limit_clock[0] == 5 + http.GITLAB_RATE_LIMITER.interval
-
-
 @pytest.mark.parametrize(
-    "url,status,retry_after,expected_calls,expected_delay",
+    "url,status",
     (
-        ("https://gitlab.com/api/v4/projects/123", 429, "4", 3, 8),
-        ("https://gitlab.com/api/v4/projects/123", 429, "invalid", 3, 120),
-        ("https://gitlab.com/api/v4/projects/123", 503, "4", 1, 0),
-        ("https://api.github.com/repos/owner/repo", 429, "4", 1, 0),
-        ("https://api.github.com/search/code", 429, "11", 3, 22),
-        ("https://api.github.com/search/code", 429, "invalid", 3, 180),
+        ("https://gitlab.com/api/v4/projects/123", 429),
+        ("https://api.github.com/search/code?q=patches", 429),
+        ("https://api.github.com/search/code?q=patches", 403),
     ),
 )
-def test_rate_limit_retries_are_bounded_and_scoped_to_gitlab_and_github_search(
-    url, status, retry_after, expected_calls, expected_delay, block_network, rate_limit_clock
-) -> None:
+def test_rate_limit_responses_raise_immediately_without_retry(url, status, block_network, rate_limit_clock) -> None:
     block_network.side_effect = None
-    block_network.return_value = httpx2.Response(status, headers={"Retry-After": retry_after} if retry_after else {})
+    block_network.return_value = httpx2.Response(status, headers={"Retry-After": "11"})
     with pytest.raises(httpx2.HTTPStatusError) as error:
         http.request(url)
     assert error.value.response.status_code == status
-    assert block_network.call_count == expected_calls
-    assert rate_limit_clock[0] == expected_delay
-
-
-def test_github_repository_and_code_search_share_pacing_without_delaying_metadata(block_network, rate_limit_clock):
-    sent = []
-
-    def respond(request):
-        sent.append((request.url.path, rate_limit_clock[0]))
-        return httpx2.Response(200)
-
-    block_network.side_effect = respond
-    http.request("https://api.github.com/search/repositories?q=morphe")
-    http.request("https://api.github.com/repos/owner/repo")
-    http.request("https://api.github.com/search/code?q=patches")
-    assert sent == [
-        ("/search/repositories", 0),
-        ("/repos/owner/repo", 0),
-        ("/search/code", http.GITHUB_SEARCH_RATE_LIMITER.interval),
-    ]
-
-
-@pytest.mark.parametrize(
-    "status,headers,message,expected_delay",
-    (
-        (429, {"Retry-After": "11"}, "Too many requests", 11),
-        (
-            429,
-            {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1001"},
-            "try again in 10.321875087s",
-            11,
-        ),
-        (429, {"Retry-After": "10.321875087"}, "Too many requests", 11),
-        (
-            429,
-            {"Retry-After": "5", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1015"},
-            "try again in 10.321875087s",
-            15,
-        ),
-        (
-            429,
-            {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "999"},
-            "Too many requests",
-            60,
-        ),
-        (403, {"x-ratelimit-remaining": "0", "x-ratelimit-reset": "1015"}, "API rate limit exceeded", 15),
-        (
-            403,
-            {"Retry-After": "11", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1015"},
-            "API rate limit exceeded",
-            15,
-        ),
-        (403, {}, "You have exceeded a secondary rate limit", 60),
-    ),
-)
-def test_github_search_rate_limits_wait_before_retrying(
-    status, headers, message, expected_delay, block_network, rate_limit_clock
-):
-    block_network.side_effect = [
-        httpx2.Response(status, headers=headers, json={"message": message}),
-        httpx2.Response(200),
-    ]
-    assert http.request("https://api.github.com/search/code?q=patches").status_code == 200
-    assert block_network.call_count == 2
-    assert rate_limit_clock[0] == expected_delay
-
-
-def test_github_search_permission_error_preserves_api_message_without_retry(block_network, rate_limit_clock):
-    block_network.side_effect = None
-    block_network.return_value = httpx2.Response(403, json={"message": "Resource not accessible by integration"})
-    with pytest.raises(httpx2.HTTPStatusError, match="Resource not accessible by integration"):
-        http.request("https://api.github.com/search/code?q=patches")
     assert block_network.call_count == 1
     assert rate_limit_clock[0] == 0
 
