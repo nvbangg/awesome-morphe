@@ -56,6 +56,8 @@ def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
     output: dict = {"name": patch["name"]}
     if desc := patch.get("description"):
         output["description"] = desc
+    if category := patch.get("category"):
+        output["category"] = category
     if patch.get("isPreRelease"):
         output["isPreRelease"] = True
     if patch.get("default", patch.get("use", True)) is False:

@@ -133,6 +133,8 @@ def build_catalog(
         }
         if "source" in links:
             ordered_bundle.update(source=links["source"], repo=links["repo"])
+        if (branch := bundle.get("branch")) and branch != "main":
+            ordered_bundle["branch"] = branch
         ordered_bundle.update(
             deepLink=links["deepLink"],
             avatarUrl=bundle["avatarUrl"],
