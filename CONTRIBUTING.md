@@ -107,6 +107,8 @@ Bundle parsing also requires `GITHUB_ACTOR` and a `GITHUB_TOKEN` with `read:pack
 
 For GitHub Actions, add the corresponding values to repository secrets as needed.
 
+`GH_SEARCH_TOKEN` optionally uses a separate read-only PAT for GitHub search. Other API requests and workflow operations keep using `GITHUB_TOKEN`. If unset, search also uses `GITHUB_TOKEN`.
+
 #### Running
 
 [`main.py`](./scripts/main.py) is the single CLI entry point for sync and individual tasks. Full sync automatically selects daily until a daily data sync succeeds for the current UTC day, then normal. Use `--normal` or `--daily` to override this selection. It automatically loads `scripts/.env`, overriding inherited environment variables for the script and its child processes.

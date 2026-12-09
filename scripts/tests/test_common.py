@@ -274,6 +274,7 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
 @pytest.mark.parametrize(
     "url,authenticated",
     (
+        ("https://api.github.com/search/code?q=patches", True),
         ("https://api.github.com/repos/owner/repo", True),
         ("https://codeberg.org/api/v1/repos/owner/repo", False),
         ("https://raw.githubusercontent.com/owner/repo/main/file.json", False),
@@ -292,6 +293,26 @@ def test_github_token_is_only_attached_to_https_api(url, authenticated, block_ne
         http.request(url)
     headers = block_network.call_args.args[0].headers
     assert ("Authorization" in headers) == authenticated
+
+
+@pytest.mark.parametrize(
+    "url,expected_token",
+    (
+        ("https://api.github.com/search/code?q=patches", "search-token"),
+        ("https://api.github.com/search/repositories?q=morphe", "search-token"),
+        ("https://api.github.com/repos/owner/repo", "core-token"),
+        ("https://raw.githubusercontent.com/owner/repo/main/file.json", None),
+        ("http://api.github.com/search/code", None),
+        ("https://api.github.com.evil.example/search/code", None),
+    ),
+)
+def test_search_token_is_only_used_for_https_github_search(url, expected_token, block_network, monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "core-token")
+    monkeypatch.setenv("GH_SEARCH_TOKEN", "search-token")
+    block_network.side_effect = None
+    http.request(url)
+    authorization = block_network.call_args.args[0].headers.get("Authorization")
+    assert authorization == (f"Bearer {expected_token}" if expected_token else None)
 
 
 @pytest.mark.parametrize(

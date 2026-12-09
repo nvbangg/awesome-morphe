@@ -65,8 +65,12 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
     if parsed_url.scheme != "https" or "authorization" in result_headers:
         return result_headers
 
-    if hostname == "api.github.com" and (github_token := os.environ.get("GITHUB_TOKEN")):
-        result_headers["Authorization"] = f"Bearer {github_token}"
+    if hostname == "api.github.com":
+        github_token = (
+            os.environ.get("GH_SEARCH_TOKEN") if parsed_url.path.startswith("/search/") else None
+        ) or os.environ.get("GITHUB_TOKEN")
+        if github_token:
+            result_headers["Authorization"] = f"Bearer {github_token}"
     elif (
         is_gitlab
         and parsed_url.path.startswith("/api/v4/")
