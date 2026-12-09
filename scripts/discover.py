@@ -22,13 +22,13 @@ def _run_providers(sources: dict[str, RepositorySource]) -> list[str]:
         futures = {name: executor.submit(module.discover) for name, module in PROVIDER_MODULES.items()}
         for name, future in futures.items():
             discovered, error = future.result()
-            if discovered and error is None:
+            if discovered:
                 urls = {url.lower() for url in discovered}
                 added_count = len(urls - sources.keys())
                 for url in sorted(urls):
                     sources.setdefault(url, {})
                 print(f"[{name}] Found {len(urls)} sources; added {added_count} new sources")
-            else:
+            if error is not None or not discovered:
                 warning_message = f"[{name}]: {error or 'No sources found'}"
                 print(f"[warning] {warning_message}")
                 warnings.append(warning_message)

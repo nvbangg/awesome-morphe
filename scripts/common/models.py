@@ -83,7 +83,6 @@ class OfficialCatalog(TypedDict):
 @with_config(strict=True)
 class GitHubSearchRepository(TypedDict):
     html_url: NonEmptyString
-    fork: bool
 
 
 @with_config(strict=True)

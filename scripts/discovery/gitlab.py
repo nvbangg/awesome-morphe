@@ -1,3 +1,5 @@
+# Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
 import os
 import urllib.parse
 
@@ -6,7 +8,6 @@ import httpx2
 from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import GITLAB_SEARCH_PROJECTS
-from common.repositories import build_repo_url, parse_repo_url
 
 SEARCH_URL = "https://gitlab.com/api/v4/projects"
 SEARCH_QUERY = "morphe"
@@ -20,7 +21,7 @@ def discover() -> tuple[list[str], str | None]:
         "search": SEARCH_QUERY,
         "visibility": "public",
         "order_by": "id",
-        "sort": "asc",
+        "sort": "desc",
         "pagination": "keyset",
         "per_page": PAGE_SIZE,
     }
@@ -31,15 +32,11 @@ def discover() -> tuple[list[str], str | None]:
             response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
             projects = GITLAB_SEARCH_PROJECTS.validate_python(response.json())
             for project in projects:
-                if project.get("forked_from_project") or "mr_default_target_self" in project:
-                    continue
-                source, repo = parse_repo_url(project["web_url"])
-                if source != "gitlab" or not (repo_url := build_repo_url(source, repo)):
-                    return [], "Invalid provider data"
-                discovered.append(repo_url)
+                if not project.get("forked_from_project") and "mr_default_target_self" not in project:
+                    discovered.append(project["web_url"])
             url = response.links.get("next", {}).get("url")
     except (httpx2.HTTPError, httpx2.InvalidURL) as error:
-        return [], str(error)
+        return discovered, str(error)
     except ValueError:
-        return [], "Invalid provider data"
+        return discovered, "Invalid provider data"
     return discovered, None
