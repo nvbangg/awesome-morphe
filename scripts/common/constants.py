@@ -1,13 +1,21 @@
 from pathlib import Path
 
-REPOSITORY_HOSTS = {"github": "github.com", "gitlab": "gitlab.com", "codeberg": "codeberg.org"}
+GIT_HOSTS: dict[str, dict[str, str]] = {
+    "github.com": {"api": "github", "source": "github"},
+    "gitlab.com": {"api": "gitlab", "source": "gitlab"},
+    "codeberg.org": {"api": "gitea", "source": "codeberg"},
+    "gitea.com": {"api": "gitea"},
+    "gitdab.com": {"api": "gitea"},
+}
+REPOSITORY_HOSTS: dict[str, str] = {
+    source: host for host, config in GIT_HOSTS.items() if (source := config.get("source"))
+}
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 PUBLIC_DIR = ROOT_DIR / "web" / "public"
 
-GIT_HOSTS_PATH = DATA_DIR / "git-hosts.json"
 CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
 BUNDLES_DIR = DATA_DIR / "bundles"
 PATCHES_DIR = DATA_DIR / "patches"

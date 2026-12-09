@@ -12,9 +12,9 @@ import pytest
 from pydantic import ValidationError
 
 import fetch as bundle_fetch
-from common.constants import DEFAULT_BRANCHES
+from common.constants import DEFAULT_BRANCHES, GIT_HOSTS
 from common.files import load_json, save_json
-from common.repositories import GIT_HOSTS, build_raw_url
+from common.repositories import build_raw_url
 
 PATCH_LIST_BARRIER_TIMEOUT_SECONDS = 5
 DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5

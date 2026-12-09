@@ -7,13 +7,14 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 
 from common.constants import (
+    GIT_HOSTS,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
     PUBLIC_DIR,
     WHATS_NEW_PATH,
 )
 from common.files import load_json, save_json
-from common.repositories import GIT_HOSTS, get_repository_host, parse_repo_url
+from common.repositories import get_repository_host, parse_repo_url
 from common.summary import append_step_summary
 
 WHATS_NEW_JSON_PATH = PUBLIC_DIR / "whats-new.json"

@@ -6,9 +6,8 @@ from http import HTTPStatus
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import GIT_HOSTS_PATH, REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
+from common.constants import GIT_HOSTS, REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
 from common.http import request
-from common.models import GIT_HOSTS as HOST_CONFIG
 from common.models import (
     GITEA_REPOSITORY,
     GITHUB_REPOSITORY,
@@ -17,8 +16,6 @@ from common.models import (
     SourceConfig,
     SourceObservations,
 )
-
-GIT_HOSTS = HOST_CONFIG.validate_json(GIT_HOSTS_PATH.read_bytes())
 
 
 def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceConfig]) -> set[str]:

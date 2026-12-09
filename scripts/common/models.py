@@ -47,12 +47,6 @@ class PatchList(TypedDict):
     patches: list[OnErrorOmit[Patch]]
 
 
-@with_config(strict=True)
-class GitHost(TypedDict):
-    api: Literal["github", "gitlab", "gitea"]
-    source: NotRequired[Literal["github", "gitlab", "codeberg"]]
-
-
 @with_config(strict=True, extra="allow")
 class SourceConfig(TypedDict, total=False):
     disabled: bool
@@ -198,7 +192,6 @@ class GitLabRepository(TypedDict):
 
 BUNDLE_MANIFEST = TypeAdapter(BundleManifest)
 PATCH_LIST = TypeAdapter(PatchList)
-GIT_HOSTS = TypeAdapter(dict[Annotated[str, Field(pattern=r"^[a-z0-9]+(?:[.-][a-z0-9]+)*$")], GitHost])
 SOURCES = TypeAdapter(dict[str, SourceConfig])
 PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
