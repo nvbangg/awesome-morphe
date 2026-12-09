@@ -353,8 +353,7 @@ class TestBundleFetch:
         else:
             url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.bundle_data["download_url"]
             self.responses[url] = self.http_error(url, failure) if isinstance(failure, int) else failure
-        _observed, uncertain = bundle_fetch.fetch_all_repos()
-        assert uncertain == {"https://github.com/owner/alpha"}
+        bundle_fetch.fetch_all_repos()
         assert (
             load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branchHashes"]["main"]
             == "main-old"
@@ -368,8 +367,7 @@ class TestBundleFetch:
         old_contents = self.seed_target()
         url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.bundle_data["download_url"]
         self.responses[url] = self.http_error(url, value) if isinstance(value, int) else value
-        _observed, uncertain = bundle_fetch.fetch_all_repos()
-        assert uncertain == set()
+        bundle_fetch.fetch_all_repos()
         assert load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branchHashes"]["main"] is None
         for path, content in old_contents.items():
             assert path.read_bytes() == content
@@ -496,9 +494,7 @@ class TestBundleFetch:
                 bundle_fetch, "fetch_repo_details", return_value={"id": "github:1", "full_name": "Owner/Renamed"}
             ),
         ):
-            observed, uncertain = bundle_fetch.fetch_all_repos(1)
-        assert observed == {target_url}
-        assert uncertain == set()
+            bundle_fetch.fetch_all_repos(1)
         registry = load_json(self.repos_path)
         assert registry["sources"]["https://github.com/owner/alpha"]["branchHashes"] == {
             branch: None for branch in DEFAULT_BRANCHES

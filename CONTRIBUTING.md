@@ -214,7 +214,7 @@ scripts/
 
 ### Discover bundle sources ([discover.py](./scripts/discover.py))
 
-Finds repository URLs through the providers below and adds new URLs to `sources` in [`data/repos.json`](./data/repos.json). Missing search results do not remove sources. Full sync keeps provider results in memory for source maintenance after catalog generation.
+Finds repository URLs through the providers below and adds new URLs to `sources` in [`data/repos.json`](./data/repos.json). Missing search results do not remove sources.
 
 #### Discovered Sources
 

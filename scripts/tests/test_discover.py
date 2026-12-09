@@ -75,29 +75,17 @@ class TestDiscover:
             "https://codeberg.org/owner/patches",
         ]
 
-    def test_provider_outage_keeps_saved_repositories_and_marks_failed_hosts(self) -> None:
+    def test_provider_outage_keeps_saved_repositories(self) -> None:
         download_url = "https://github.com/owner/downloaded"
         registry = load_json(self.repos_path)
         registry["sources"][download_url] = {"id": "github:9"}
         registry["repositories"] = {"github:9": {"repo": "owner/downloaded", "stars": 7}}
         save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        observed, failed_hosts = discover.run()
-        assert observed == set()
-        assert failed_hosts == {config["host"] for config in discover.GIT_HOSTS.values()}
+        discover.run()
         saved = load_json(self.repos_path)
         assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
         assert saved["repositories"] == registry["repositories"]
-
-    def test_search_failure_only_protects_its_host(self) -> None:
-        with (
-            patch.object(discover, "PROVIDER_MODULES", {"github": github, "gitlab": gitlab}),
-            patch.object(github, "discover", return_value=([], "Rate limited")),
-            patch.object(gitlab, "discover", return_value=(["https://gitlab.com/owner/found"], None)),
-        ):
-            observed, failed_hosts = discover.run()
-        assert observed == {"https://gitlab.com/owner/found"}
-        assert failed_hosts == {"github.com"}
 
     def test_changed_provider_results_only_add_urls_and_preserve_existing_entries(self) -> None:
         url = "https://github.com/owner/saved"

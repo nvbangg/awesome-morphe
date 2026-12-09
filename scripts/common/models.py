@@ -1,4 +1,4 @@
-from typing import Annotated, Literal, NamedTuple, NotRequired, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
 
@@ -137,13 +137,6 @@ class RepositorySource(TypedDict, total=False):
     disabled: bool
     revancedStars: int
     branchHashes: dict[str, str | None]
-    unusedSince: str
-
-
-class SourceObservations(NamedTuple):
-    urls: set[str]
-    failed_hosts: set[str]
-    uncertain_urls: set[str]
 
 
 @with_config(strict=True)
