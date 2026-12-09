@@ -11,8 +11,7 @@ from common import http, images
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
     images.fetch_icon_color.cache_clear()
-    for name in ("GITLAB_RATE_LIMITER", "GITHUB_SEARCH_RATE_LIMITER"):
-        monkeypatch.setattr(http, name, http._RateLimiter(0))
+    monkeypatch.setattr(http, "GITLAB_RATE_LIMITER", http._RateLimiter())
     monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
     for name in ("GITHUB_TOKEN", "GH_SEARCH_TOKEN", "GITLAB_TOKEN", "CODEBERG_TOKEN"):
         monkeypatch.delenv(name, raising=False)

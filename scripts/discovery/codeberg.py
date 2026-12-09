@@ -2,18 +2,19 @@ import urllib.parse
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_KEYWORD, BUNDLE_SEARCH_TIMEOUT_SECONDS
+from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import CODEBERG_SEARCH_RESULT
 from common.repositories import build_repo_url, parse_repo_url
 
 SEARCH_URL = "https://codeberg.org/api/v1/repos/search"
+SEARCH_QUERY = "morphe"
 PAGE_SIZE = 50
 
 
 def discover() -> tuple[list[str], str | None]:
     params = {
-        "q": BUNDLE_SEARCH_KEYWORD,
+        "q": SEARCH_QUERY,
         "private": "false",
         "includeDesc": "true",
         "sort": "id",

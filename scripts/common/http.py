@@ -1,29 +1,20 @@
 import os
-import re
 import time
 import urllib.parse
-from http import HTTPStatus
-from math import ceil
 from threading import Lock
 from typing import Any
 
 import httpx2
 
-from common.constants import DEAD_LINK_HTTP_CODES, PROJECT_USER_AGENT
+from common.constants import DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
 
-GITLAB_REQUESTS_PER_MINUTE = 90  # GitLab Free API limit: 100 requests per minute.
-GITHUB_SEARCH_REQUESTS_PER_MINUTE = 9
-RATE_LIMIT_WINDOW_SECONDS = 60
-RATE_LIMIT_MAX_RETRIES = 2
-RATE_LIMIT_BACKOFF_FACTOR = 2
-GITHUB_RETRY_DELAY_PATTERN = re.compile(r"\btry again in (\d+(?:\.\d+)?)s\b", re.IGNORECASE)
-
+BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 HTTP_CLIENT = httpx2.Client(follow_redirects=True)
 
 
 class _RateLimiter:
-    def __init__(self, interval: float) -> None:
-        self.interval = interval
+    def __init__(self, requests: int = 0, window_seconds: float = 0) -> None:
+        self.interval = window_seconds / requests if requests > 0 else 0.0
         self.lock = Lock()
         self.next_request = 0.0
 
@@ -37,30 +28,20 @@ class _RateLimiter:
                     return
             time.sleep(delay)
 
-    def defer(self, seconds: float) -> None:
-        with self.lock:
-            self.next_request = max(self.next_request, time.monotonic() + seconds)
 
-
-GITLAB_RATE_LIMITER = _RateLimiter(RATE_LIMIT_WINDOW_SECONDS / GITLAB_REQUESTS_PER_MINUTE)
-GITHUB_SEARCH_RATE_LIMITER = _RateLimiter(RATE_LIMIT_WINDOW_SECONDS / GITHUB_SEARCH_REQUESTS_PER_MINUTE)
+GITLAB_RATE_LIMITER = _RateLimiter(requests=90, window_seconds=60)
 
 
 def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
     result_headers = httpx2.Headers(headers)
     parsed_url = urllib.parse.urlparse(url)
     hostname = parsed_url.hostname or ""
-    is_github = any(
-        hostname == domain or hostname.endswith(f".{domain}") for domain in ("github.com", "githubusercontent.com")
-    )
-    is_gitlab = hostname == "gitlab.com"
 
     if "user-agent" not in result_headers:
-        result_headers["User-Agent"] = (
-            PROJECT_USER_AGENT
-            if is_github or is_gitlab or hostname == "codeberg.org"
-            else "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+        is_git_host = hostname.endswith((".github.com", ".githubusercontent.com")) or any(
+            config["host"] == hostname for config in GIT_HOSTS.values()
         )
+        result_headers["User-Agent"] = PROJECT_USER_AGENT if is_git_host else BROWSER_USER_AGENT
 
     if parsed_url.scheme != "https" or "authorization" in result_headers:
         return result_headers
@@ -72,7 +53,7 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
         if github_token:
             result_headers["Authorization"] = f"Bearer {github_token}"
     elif (
-        is_gitlab
+        hostname == "gitlab.com"
         and parsed_url.path.startswith("/api/v4/")
         and "private-token" not in result_headers
         and (gitlab_token := os.environ.get("GITLAB_TOKEN"))
@@ -94,75 +75,12 @@ def request(
     method: str = "GET",
     **kwargs: Any,
 ) -> httpx2.Response:
-    parsed_url = urllib.parse.urlsplit(url)
-    is_gitlab = parsed_url.hostname == "gitlab.com"
-    is_github_search = parsed_url.hostname == "api.github.com" and parsed_url.path.startswith("/search/")
-    limiter = GITLAB_RATE_LIMITER if is_gitlab else GITHUB_SEARCH_RATE_LIMITER if is_github_search else None
-    rate_details = ""
-    for attempt in range(RATE_LIMIT_MAX_RETRIES + 1):
-        if limiter is not None:
-            limiter.wait()
-        response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
-        rate_limited = response.status_code == HTTPStatus.TOO_MANY_REQUESTS or (
-            is_github_search
-            and response.status_code == HTTPStatus.FORBIDDEN
-            and (
-                response.headers.get("x-ratelimit-remaining") == "0"
-                or "retry-after" in response.headers
-                or "rate limit" in response.text.lower()
-            )
-        )
-        if limiter is None or not rate_limited:
-            break
-        if is_github_search:
-            rate_details = f"path={parsed_url.path}" + "".join(
-                f", {name}={value}"
-                for name in (
-                    "x-ratelimit-resource",
-                    "x-ratelimit-limit",
-                    "x-ratelimit-remaining",
-                    "x-ratelimit-used",
-                    "x-ratelimit-reset",
-                    "retry-after",
-                    "x-github-request-id",
-                    "server",
-                    "date",
-                )
-                if (value := response.headers.get(name)) is not None
-            )
-        retry_after = response.headers.get("Retry-After", "")
-        reset = response.headers.get("x-ratelimit-reset", "")
-        if is_github_search:
-            try:
-                delay = ceil(float(retry_after))
-            except (ValueError, OverflowError):
-                delay = 0
-            if match := GITHUB_RETRY_DELAY_PATTERN.search(response.text):
-                delay = max(delay, ceil(float(match.group(1))))
-            if response.headers.get("x-ratelimit-remaining") == "0" and reset.isdecimal():
-                delay = max(delay, ceil(int(reset) - time.time()))
-            if delay <= 0:
-                delay = RATE_LIMIT_WINDOW_SECONDS * RATE_LIMIT_BACKOFF_FACTOR**attempt
-        else:
-            delay = int(retry_after) if retry_after.isdecimal() else RATE_LIMIT_WINDOW_SECONDS
-        limiter.defer(delay)
-        if attempt == RATE_LIMIT_MAX_RETRIES or method.upper() not in ("GET", "HEAD"):
-            break
-        if is_github_search:
-            print(f"[warning] GitHub search rate limited; retrying after {ceil(delay)} seconds ({rate_details})")
+    if urllib.parse.urlsplit(url).hostname == "gitlab.com":
+        GITLAB_RATE_LIMITER.wait()
+    response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
     if not response.is_success:
-        message = f"HTTP Error {response.status_code}: {response.reason_phrase}"
-        if is_github_search:
-            try:
-                details = response.json()
-            except ValueError:
-                details = {}
-            if isinstance(details, dict) and details.get("message"):
-                message += f": {details['message']}"
-            if rate_details:
-                message += f" ({rate_details})"
         raise httpx2.HTTPStatusError(
-            message,
+            f"HTTP Error {response.status_code}: {response.reason_phrase}",
             request=response.request,
             response=response,
         )
