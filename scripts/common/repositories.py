@@ -6,7 +6,7 @@ from http import HTTPStatus
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import GIT_HOSTS, MORPHE_SOURCES, UNAVAILABLE_HTTP_CODES
+from common.constants import DEFAULT_BRANCHES, GIT_HOSTS, MORPHE_SOURCES, UNAVAILABLE_HTTP_CODES
 from common.http import request
 from common.models import (
     GITEA_REPOSITORY,
@@ -15,6 +15,8 @@ from common.models import (
     RepositoryRegistry,
     SourceConfig,
 )
+
+SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
 
 
 def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceConfig]) -> set[str]:
@@ -26,11 +28,12 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
-        if get_repository_source(owner_base.removeprefix("https://")) and owner:
+        if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
             owner_rules[owner_url] = config.get("disabled") is True
         else:
             source_configs[url] = config
     disabled_owners = {url for url, disabled in owner_rules.items() if disabled}
+    disabled_owner_prefixes = tuple(f"{owner_url}/" for owner_url in disabled_owners)
     for url in sorted(excluded_repos | source_configs.keys()):
         sources.setdefault(url, {})
     for url, entry in sources.items():
@@ -39,27 +42,17 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         config = source_configs.get(url, {})
         if "revancedStars" in config:
             entry["revancedStars"] = config["revancedStars"]
-        if (
-            config.get("disabled") is True
-            or url in excluded_repos
-            or any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners)
-        ):
+        if config.get("disabled") is True or url in excluded_repos or url.startswith(disabled_owner_prefixes):
             entry["disabled"] = True
     return disabled_owners
 
 
-def get_repository_host(source: str | None) -> str | None:
-    return GIT_HOSTS[source]["host"] if source in GIT_HOSTS else None
-
-
-def get_repository_source(hostname: str | None) -> str | None:
-    return next((source for source, config in GIT_HOSTS.items() if config["host"] == hostname), None)
-
-
-def get_repository_api(source: str) -> str:
-    if source not in GIT_HOSTS:
-        raise ValueError(f"Unsupported repository host: {source}")
-    return GIT_HOSTS[source]["api"]
+def get_repo_branches(
+    default_branch: str | None = None, base_branches: tuple[str, ...] = DEFAULT_BRANCHES
+) -> tuple[str, ...]:
+    if default_branch and default_branch not in base_branches:
+        return (*base_branches, default_branch)
+    return base_branches
 
 
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
@@ -70,9 +63,11 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
     if parsed_url.scheme not in ("http", "https"):
         return None, None
     hostname = parsed_url.hostname
+    if not hostname:
+        return None, None
     if hostname in ("api.github.com", "raw.githubusercontent.com"):
         hostname = "github.com"
-    source = get_repository_source(hostname)
+    source = SOURCES_BY_HOST.get(hostname)
     if source is None:
         return None, None
     api = GIT_HOSTS[source]["api"]
@@ -106,8 +101,9 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
 
 
 def build_repo_url(source: str | None, repo: str | None) -> str | None:
-    host = get_repository_host(source)
-    return f"https://{host}/{repo}" if host and repo else None
+    if not source or not repo or source not in GIT_HOSTS:
+        return None
+    return f"https://{GIT_HOSTS[source]['host']}/{repo}"
 
 
 def bundle_file_stem(source: str, repo: str, branch: str) -> str:
@@ -117,30 +113,31 @@ def bundle_file_stem(source: str, repo: str, branch: str) -> str:
 
 
 def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | None:
-    host = get_repository_host(source)
-    if not host or not repo or not branch or not file_path:
+    if source not in GIT_HOSTS or not repo or not branch or not file_path:
         return None
+    host = GIT_HOSTS[source]["host"]
     api = GIT_HOSTS[source]["api"]
     if host == "github.com":
         return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
     if api == "github":
         return f"https://{host}/{repo}/raw/{branch}/{file_path}"
     if api == "gitea":
-        return f"https://{host}/api/v1/repos/{repo}/raw/{file_path}?ref={branch}"
+        return f"https://{host}/api/v1/repos/{repo}/raw/{file_path}?ref={urllib.parse.quote(branch, safe='')}"
     encoded_repo = urllib.parse.quote(repo, safe="")
     encoded_file = urllib.parse.quote(file_path, safe="")
-    return f"https://{host}/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={branch}"
+    return f"https://{host}/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={urllib.parse.quote(branch, safe='')}"
 
 
 def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
-    host = get_repository_host(source)
-    if host is None:
+    if source not in GIT_HOSTS:
         raise ValueError(f"Unsupported repository host: {source}")
+    host = GIT_HOSTS[source]["host"]
     api = GIT_HOSTS[source]["api"]
     repo_url = f"https://{host}/{repo}"
     links = {"repoUrl": repo_url}
     if source in MORPHE_SOURCES:
         links.update(source=source, repo=repo)
+    if source in MORPHE_SOURCES and "/" not in branch:
         branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
         target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
         links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
@@ -159,8 +156,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
     if not source or not repo:
         return {}
 
-    host = get_repository_host(source)
-    api = get_repository_api(source)
+    host = GIT_HOSTS[source]["host"]
+    api = GIT_HOSTS[source]["api"]
     api_url = (
         f"https://api.github.com/repos/{repo}"
         if host == "github.com"
@@ -176,30 +173,29 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
         if api in ("github", "gitea"):
             validator = GITHUB_REPOSITORY if api == "github" else GITEA_REPOSITORY
             data = validator.validate_python(response.json())
-            details = {
-                "id": f"{source}:{data['id']}",
-                "stars": data.get("stargazers_count" if api == "github" else "stars_count", 0),
-                "description": data.get("description"),
-                "avatar_url": data.get("avatar_url") or data.get("owner", {}).get("avatar_url"),
-                "full_name": data["full_name"],
-                "is_archived": bool(data.get("archived")),
-            }
-            if source == "github":
-                details["etag"] = response.headers.get("etag")
-            return details
-
-        response = GITLAB_REPOSITORY.validate_python(response.json())
-        avatar = response.get("avatar_url") or (response.get("namespace") or {}).get("avatar_url")
-        if isinstance(avatar, str) and avatar.startswith("/"):
-            avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
-        return {
-            "id": f"{source}:{response['id']}",
-            "stars": response.get("star_count", 0),
-            "description": response.get("description"),
+            stars = data.get("stargazers_count" if api == "github" else "stars_count", 0)
+            avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
+            full_name = data["full_name"]
+        else:
+            data = GITLAB_REPOSITORY.validate_python(response.json())
+            stars = data.get("star_count", 0)
+            avatar = data.get("avatar_url") or (data.get("namespace") or {}).get("avatar_url")
+            if isinstance(avatar, str) and avatar.startswith("/"):
+                avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
+            full_name = data["path_with_namespace"]
+        details = {
+            "id": f"{source}:{data['id']}",
+            "stars": stars,
+            "description": data.get("description"),
             "avatar_url": avatar,
-            "full_name": response["path_with_namespace"],
-            "is_archived": response["archived"],
+            "full_name": full_name,
+            "is_archived": bool(data.get("archived")),
         }
+        if default_branch := data.get("default_branch"):
+            details["default_branch"] = default_branch
+        if source == "github":
+            details["etag"] = response.headers.get("etag")
+        return details
     except ValidationError:
         return {"error": "Invalid repository data"}
     except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:

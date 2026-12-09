@@ -18,8 +18,8 @@ from common.constants import (
     PATCHES_DIR,
 )
 from common.files import load_json
-from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch, PatchVersion
-from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, parse_repo_url
+from common.models import BUNDLE_MANIFEST, PATCH_LIST, Patch
+from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, get_repo_branches, parse_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
@@ -40,19 +40,16 @@ def parse_timestamp(timestamp: Any) -> int:
     return 0
 
 
-def compute_app_hash(raw_patches: list[dict]) -> str:
-    sorted_patches = sorted(raw_patches, key=lambda patch: patch["name"])
-    content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    return hashlib.md5(content).hexdigest()[:16]
-
-
-def parse_version_item(item: str | PatchVersion) -> dict:
-    if isinstance(item, str):
-        return {"version": item}
-    entry = {"version": item["version"]}
-    if item.get("isExperimental") or item.get("experimental"):
-        entry["isExperimental"] = True
-    return entry
+def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
+    if isinstance(compatible_packages, dict):
+        return [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
+    if isinstance(compatible_packages, list):
+        return [
+            (entry["packageName"], entry.get("targets", []), entry.get("name"))
+            for entry in compatible_packages
+            if entry["packageName"]
+        ]
+    return []
 
 
 def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
@@ -75,28 +72,19 @@ def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
             options_list.append(opt_entry)
         output["options"] = options_list
 
-    compatible_packages = patch.get("compatiblePackages")
-    package_entries = (
-        [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
-        if isinstance(compatible_packages, dict)
-        else [
-            (
-                entry["packageName"],
-                entry.get("targets", []),
-                entry.get("name"),
-            )
-            for entry in compatible_packages
-            if entry["packageName"]
-        ]
-        if isinstance(compatible_packages, list)
-        else []
-    )
-
     compatibility_targets = []
-    for package_name, versions, app_name in package_entries:
+    for package_name, versions, app_name in _iter_compatible_packages(patch.get("compatiblePackages")):
         if app_name:
             discovered_names[package_name] = app_name
-        targets = [parse_version_item(version_item) for version_item in versions or []]
+        targets = []
+        for version_item in versions or []:
+            if isinstance(version_item, str):
+                targets.append({"version": version_item})
+            else:
+                target = {"version": version_item["version"]}
+                if version_item.get("isExperimental") or version_item.get("experimental"):
+                    target["isExperimental"] = True
+                targets.append(target)
         target_entry = {"packageName": package_name}
         if targets:
             target_entry["targets"] = targets
@@ -171,7 +159,7 @@ def load_branch_data(
             reasons.append("Invalid data")
             continue
         candidate_names: dict[str, str] = {}
-        patches, reason = parse_patches_list(raw, candidate_names, branch == "dev", main_patch_names)
+        patches, reason = parse_patches_list(raw, candidate_names, branch != "main", main_patch_names)
         if not patches:
             if reason:
                 reasons.append(reason)
@@ -203,44 +191,61 @@ def process(
         canonical_url = str(repo_url).lower()
         entries = sorted(source_entry.pop("urls"), key=lambda item: (item[0] != canonical_url, item[0]))
 
-        targets: dict[str, list[str]] = {branch: [] for branch in DEFAULT_BRANCHES}
+        branches = get_repo_branches(repo_metadata.get("defaultBranch"), DEFAULT_BRANCHES)
+        targets: dict[str, list[str]] = {branch: [] for branch in branches}
         for url, entry in entries:
             url_source, url_repo = parse_repo_url(url)
             if url_source is None or url_repo is None:
                 continue
-            for branch in DEFAULT_BRANCHES:
+            for branch in branches:
                 if entry.get("branchHashes", {}).get(branch):
                     targets[branch].append(bundle_file_stem(url_source, url_repo, branch))
         main_names: dict[str, str] = {}
-        dev_names: dict[str, str] = {}
         main_bundle, main_patches, main_raw, main_reason = load_branch_data(targets["main"], "main", main_names)
         main_patch_names = {patch["name"] for patch in main_patches or []}
-        dev_bundle, dev_patches, dev_raw, dev_reason = load_branch_data(
-            targets["dev"], "dev", dev_names, main_patch_names
-        )
-        branch_errors = [(branch, reason) for branch, reason in (("main", main_reason), ("dev", dev_reason)) if reason]
-        if not (main_patches or dev_patches):
+        branch_errors = [("main", main_reason)] if main_reason else []
+        best_pre: tuple[str, dict | None, list[dict] | None, list[dict] | None, dict[str, str], int] | None = None
+        for branch in branches[1:]:
+            pre_names: dict[str, str] = {}
+            pre_bundle, pre_patches, pre_raw, pre_reason = load_branch_data(
+                targets[branch], branch, pre_names, main_patch_names
+            )
+            if pre_reason:
+                branch_errors.append((branch, pre_reason))
+            if pre_patches:
+                pre_timestamp = parse_timestamp(pre_bundle.get("created_at")) if pre_bundle else 0
+                if best_pre is None or pre_timestamp > best_pre[5]:
+                    best_pre = (branch, pre_bundle, pre_patches, pre_raw, pre_names, pre_timestamp)
+        if not (main_patches or best_pre):
             keys_to_remove.append(repo_id)
             if branch_errors:
+                unique_reasons = dict.fromkeys(reason for _, reason in branch_errors)
                 reason = (
-                    main_reason
-                    if main_reason and main_reason == dev_reason
+                    next(iter(unique_reasons))
+                    if len(unique_reasons) == 1 and len(branch_errors) == len(branches)
                     else "; ".join(f"({branch}) {reason}" for branch, reason in branch_errors)
                 )
                 errors.append(f"{repo_url}: {reason}")
             continue
         main_timestamp = parse_timestamp(main_bundle.get("created_at")) if main_bundle else 0
-        dev_timestamp = parse_timestamp(dev_bundle.get("created_at")) if dev_bundle else 0
-        use_dev = bool(dev_patches and (not main_patches or dev_timestamp > main_timestamp))
+        if best_pre is not None and (not main_patches or best_pre[5] > main_timestamp):
+            chosen_branch, chosen_bundle, chosen_patches, chosen_raw_patches, discovered_names, updated_at = best_pre
+        else:
+            chosen_branch, chosen_bundle, chosen_patches, chosen_raw_patches, discovered_names, updated_at = (
+                "main",
+                main_bundle,
+                main_patches,
+                main_raw,
+                main_names,
+                main_timestamp,
+            )
         source_entry["isPreRelease"] = not bool(main_patches)
-        source_entry["updatedAt"] = dev_timestamp if use_dev else main_timestamp
-        chosen_bundle = (dev_bundle if use_dev else main_bundle) or {}
-        version = chosen_bundle.get("version")
+        source_entry["branch"] = chosen_branch
+        source_entry["updatedAt"] = updated_at
+        version = (chosen_bundle or {}).get("version")
         source_entry["version"] = version if isinstance(version, str) else ""
-        source_entry["changelogUrl"] = build_raw_url(source, repo, "dev" if use_dev else "main", "CHANGELOG.md")
-        chosen_patches = (dev_patches if use_dev else main_patches) or []
-        chosen_raw_patches = dev_raw if use_dev else main_raw
-        discovered_names = dev_names if use_dev else main_names
+        source_entry["changelogUrl"] = build_raw_url(source, repo, chosen_branch, "CHANGELOG.md")
+        chosen_patches = chosen_patches or []
 
         raw_name = repo_metadata.get("name") or ""
         if raw_name:
@@ -251,15 +256,10 @@ def process(
 
         raw_app_patches_map: dict[str, list[dict]] = {}
         for raw_patch in chosen_raw_patches or []:
-            compat = raw_patch.get("compatiblePackages")
-            packages = (
-                compat
-                if isinstance(compat, dict)
-                else [item["packageName"] for item in compat if item["packageName"]]
-                if isinstance(compat, list)
-                else []
-            ) or [PACKAGE_UNIVERSAL]
-            for package_name in packages:
+            packages = [
+                package_name for package_name, _, _ in _iter_compatible_packages(raw_patch.get("compatiblePackages"))
+            ]
+            for package_name in packages or [PACKAGE_UNIVERSAL]:
                 raw_app_patches_map.setdefault(package_name, []).append(raw_patch)
 
         app_first_seen_map = source_entry.get("appFirstSeen", {})
@@ -318,8 +318,9 @@ def process(
         app_updates_map = dict(source_entry.get("appUpdates", {}))
 
         for package_name in source_entry["appFirstSeen"]:
-            raw_app_patches = raw_app_patches_map.get(package_name, [])
-            cur_hash = compute_app_hash(raw_app_patches)
+            sorted_patches = sorted(raw_app_patches_map.get(package_name, []), key=lambda patch: patch["name"])
+            content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
+            cur_hash = hashlib.md5(content).hexdigest()[:16]
             new_repo_hashes[package_name] = cur_hash
             prev_hash = repo_hashes.get(package_name)
 
@@ -343,10 +344,11 @@ def process(
 
 def cleanup_orphan_files(discovered: dict) -> None:
     target_files = set()
-    for url in discovered:
+    for url, entry in discovered.items():
         source, repo = parse_repo_url(url)
         if source is not None and repo is not None:
-            target_files.update(f"{bundle_file_stem(source, repo, branch)}.json" for branch in DEFAULT_BRANCHES)
+            branches = set(DEFAULT_BRANCHES) | set(entry.get("branchHashes", ()))
+            target_files.update(f"{bundle_file_stem(source, repo, branch)}.json" for branch in branches)
     for directory in (BUNDLES_DIR, PATCHES_DIR):
         for filepath in directory.glob("*.json"):
             if filepath.name not in target_files:

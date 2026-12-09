@@ -7,7 +7,6 @@ from typing import Any
 
 from common.constants import (
     CUSTOM_JSON_PATH,
-    DEFAULT_BRANCHES,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
@@ -30,7 +29,7 @@ HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 
 def prepare_bundle_sources(
     repos_data: dict[str, RepositoryState], existing_bundles: dict, discovered: dict
-) -> tuple[dict[str, dict[str, Any]], int]:
+) -> dict[str, dict[str, Any]]:
     bundle_sources: dict[str, dict[str, Any]] = {}
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     grouped: dict[str, list[tuple[str, dict]]] = {}
@@ -39,9 +38,7 @@ def prepare_bundle_sources(
             grouped.setdefault(entry["id"], []).append((url, entry))
     for repo_id, repo_metadata in repos_data.items():
         entries = grouped.get(repo_id, [])
-        if repo_id in disabled_ids or not any(
-            entry.get("branchHashes", {}).get(branch) for _, entry in entries for branch in DEFAULT_BRANCHES
-        ):
+        if repo_id in disabled_ids or not any(entry.get("branchHashes", {}).values() for _, entry in entries):
             continue
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]
@@ -62,7 +59,7 @@ def prepare_bundle_sources(
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
-    return bundle_sources, len(bundle_sources)
+    return bundle_sources
 
 
 def build_catalog(
@@ -125,9 +122,8 @@ def build_catalog(
     final_bundles: list[dict[str, Any]] = []
     for key in sorted_keys:
         bundle = bundle_sources[key]
-        links = build_source_links(
-            key.split(":", 1)[0], bundle["repo"], "dev" if bundle.get("isPreRelease") else "main"
-        )
+        link_branch = bundle["branch"] if bundle.get("isPreRelease") else "main"
+        links = build_source_links(key.split(":", 1)[0], bundle["repo"], link_branch)
         ordered_bundle = {
             "id": key,
             "repoUrl": links["repoUrl"],
@@ -330,7 +326,8 @@ def run(daily: bool = False) -> None:
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
     apps_dict = existing_bundles_data.get("store", {})
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
-    bundle_sources, total_repo_count = prepare_bundle_sources(repos_data, existing_bundles, discovered)
+    bundle_sources = prepare_bundle_sources(repos_data, existing_bundles, discovered)
+    total_repo_count = len(bundle_sources)
 
     patch_list_errors: list[str] = []
     local_hashes = local_data.process(

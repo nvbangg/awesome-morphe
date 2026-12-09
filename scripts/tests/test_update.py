@@ -7,7 +7,7 @@ from google_play_scraper.exceptions import ExtraHTTPError
 
 import update as bundle_update
 from common import repositories
-from common.constants import PACKAGE_UNIVERSAL
+from common.constants import GIT_HOSTS, PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
 from updater import gplay_scrape, local_data, whats_new
 
@@ -112,7 +112,7 @@ class TestBundleUpdate:
         registry["sources"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
         save_json(self.repos_path, registry)
         prefix = repositories.bundle_file_stem(source, repo, branch)
-        release_path = "-/releases" if repositories.get_repository_api(source) == "gitlab" else "releases"
+        release_path = "-/releases" if GIT_HOSTS[source]["api"] == "gitlab" else "releases"
         save_json(
             self.bundles_dir / f"{prefix}.json",
             {
@@ -241,6 +241,20 @@ class TestBundleUpdate:
         assert all(call.args[0] != "com.old.app" for call in self.fetch_app.call_args_list)
         assert load_json(self.changelog_path)[0]["bundles"]["gitea:1"]["repoUrl"] == bundle["repoUrl"]
         assert "bundle=gitea%3A1" in self.markdown_path.read_text(encoding="utf-8")
+
+    def test_default_branch_only_bundle_is_prerelease_and_keeps_cache(self) -> None:
+        self.add_target(branch="rvx-latest")
+        repos = load_json(self.repos_path)["repositories"]
+        repos[repo_key("owner/alpha")]["defaultBranch"] = "rvx-latest"
+        self.save_repos(repos)
+        bundle = self.run_update()["bundles"][0]
+        assert bundle["isPreRelease"] is True
+        assert bundle["deepLink"] == "https://morphe.software/add-source?github=owner/alpha/tree/rvx-latest"
+        assert bundle["changelogUrl"] == repositories.build_raw_url(
+            "github", "owner/alpha", "rvx-latest", "CHANGELOG.md"
+        )
+        assert (self.bundles_dir / "github~owner~alpha~rvx-latest.json").is_file()
+        assert (self.patches_dir / "github~owner~alpha~rvx-latest.json").is_file()
 
     @pytest.mark.parametrize(
         "rejected",
