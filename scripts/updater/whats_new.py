@@ -169,12 +169,14 @@ def generate_markdown(
     app_patch_counts: dict[str, int],
     bundle_urls: dict[str, str],
 ) -> str:
+    changed_apps = {package_name for bundle_data in json_diff.values() for package_name in bundle_data.get("apps", {})}
     known_patches_by_app: dict[str, set[str]] = {}
     for bundle in old_history.values():
         for package_name, patches in bundle.items():
-            known_patches_by_app.setdefault(package_name, set()).update(
-                normalize_patch_name(patch_name) for patch_name in patches
-            )
+            if package_name in changed_apps:
+                known_patches_by_app.setdefault(package_name, set()).update(
+                    normalize_patch_name(patch_name) for patch_name in patches
+                )
 
     new_bundle_ids = [repo_id for repo_id, data in json_diff.items() if data.get("isNew", False)]
 

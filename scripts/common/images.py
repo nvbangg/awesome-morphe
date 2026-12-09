@@ -2,6 +2,7 @@ import re
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from itertools import batched
 
 import httpx2
 from PIL import Image
@@ -27,7 +28,7 @@ def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
     except (OSError, ValueError, Image.DecompressionBombError):
         return None, False
     red_total = green_total = blue_total = count = 0
-    for red, green, blue, alpha in zip(*(pixels[channel::COLOR_CHANNELS] for channel in range(COLOR_CHANNELS))):
+    for red, green, blue, alpha in batched(pixels, COLOR_CHANNELS):
         if alpha < MIN_COLOR_ALPHA or max(red, green, blue) - min(red, green, blue) < MIN_COLOR_RANGE:
             continue
         red_total += red

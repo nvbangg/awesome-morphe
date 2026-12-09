@@ -24,6 +24,7 @@ from common.constants import (
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
+    GIT_HOSTS,
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SCRIPTS_DIR,
@@ -48,7 +49,6 @@ from common.repositories import (
     bundle_file_stem,
     fetch_repo_details,
     get_repo_branches,
-    get_repository_api,
     parse_repo_url,
 )
 from common.summary import append_step_summary, format_summary_section
@@ -175,7 +175,7 @@ class BranchFetchResult:
 
 def get_remote_file_hash(url: str, source: str) -> str:
     response = request(url, HASH_REQUEST_HEADERS, "HEAD")
-    header_name = "ETag" if get_repository_api(source) == "github" else "x-gitlab-content-sha256"
+    header_name = "ETag" if GIT_HOSTS[source]["api"] == "github" else "x-gitlab-content-sha256"
     if remote_hash := response.headers.get(header_name):
         return remote_hash.removeprefix("W/").strip('"')
     return "exists"
@@ -223,7 +223,7 @@ def process_repo_branch(
     if not bundle_url:
         return failed("Metadata hash is unavailable", "metadata", True)
     try:
-        if get_repository_api(source) in ("github", "gitea"):
+        if GIT_HOSTS[source]["api"] in ("github", "gitea"):
             remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha)
         else:
             response = request(bundle_url)
@@ -384,7 +384,7 @@ def process_image(source: str, repo: str, current_image: str | None) -> tuple[st
     repo_url = build_repo_url(source, repo)
     try:
         image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
-        if get_repository_api(source) == "gitea" and image_url:
+        if GIT_HOSTS[source]["api"] == "gitea" and image_url:
             remote_sha, _ = get_conditional_file(image_url, current_image)
         else:
             remote_sha = get_remote_file_hash(image_url, source) if image_url else None
@@ -443,9 +443,10 @@ def add_download_repositories(
         url = build_repo_url(source, repo)
         if url and url.lower() != result.repo_url:
             urls.add(url.lower())
+    disabled_owner_prefixes = tuple(f"{owner_url}/" for owner_url in disabled_owners)
     for url in sorted(urls):
         entry = registry["sources"].setdefault(url, {})
-        if any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners):
+        if url.startswith(disabled_owner_prefixes):
             entry["disabled"] = True
     return urls
 

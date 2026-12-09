@@ -7,7 +7,7 @@ from google_play_scraper.exceptions import ExtraHTTPError
 
 import update as bundle_update
 from common import repositories
-from common.constants import PACKAGE_UNIVERSAL
+from common.constants import GIT_HOSTS, PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
 from updater import gplay_scrape, local_data, whats_new
 
@@ -112,7 +112,7 @@ class TestBundleUpdate:
         registry["sources"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
         save_json(self.repos_path, registry)
         prefix = repositories.bundle_file_stem(source, repo, branch)
-        release_path = "-/releases" if repositories.get_repository_api(source) == "gitlab" else "releases"
+        release_path = "-/releases" if GIT_HOSTS[source]["api"] == "gitlab" else "releases"
         save_json(
             self.bundles_dir / f"{prefix}.json",
             {

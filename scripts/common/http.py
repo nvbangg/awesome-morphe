@@ -9,6 +9,7 @@ import httpx2
 from common.constants import DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
 HTTP_CLIENT = httpx2.Client(follow_redirects=True)
 
 
@@ -34,13 +35,11 @@ GITLAB_RATE_LIMITER = _RateLimiter(requests=90, window_seconds=60)
 
 def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
     result_headers = httpx2.Headers(headers)
-    parsed_url = urllib.parse.urlparse(url)
+    parsed_url = urllib.parse.urlsplit(url)
     hostname = parsed_url.hostname or ""
 
     if "user-agent" not in result_headers:
-        is_git_host = hostname.endswith((".github.com", ".githubusercontent.com")) or any(
-            config["host"] == hostname for config in GIT_HOSTS.values()
-        )
+        is_git_host = hostname in GIT_HOST_NAMES or hostname.endswith((".github.com", ".githubusercontent.com"))
         result_headers["User-Agent"] = PROJECT_USER_AGENT if is_git_host else BROWSER_USER_AGENT
 
     if parsed_url.scheme != "https" or "authorization" in result_headers:

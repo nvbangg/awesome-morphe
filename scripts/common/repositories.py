@@ -16,6 +16,8 @@ from common.models import (
     SourceConfig,
 )
 
+SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
+
 
 def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceConfig]) -> set[str]:
     sources = registry["sources"]
@@ -26,11 +28,12 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
-        if get_repository_source(owner_base.removeprefix("https://")) and owner:
+        if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
             owner_rules[owner_url] = config.get("disabled") is True
         else:
             source_configs[url] = config
     disabled_owners = {url for url, disabled in owner_rules.items() if disabled}
+    disabled_owner_prefixes = tuple(f"{owner_url}/" for owner_url in disabled_owners)
     for url in sorted(excluded_repos | source_configs.keys()):
         sources.setdefault(url, {})
     for url, entry in sources.items():
@@ -39,11 +42,7 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         config = source_configs.get(url, {})
         if "revancedStars" in config:
             entry["revancedStars"] = config["revancedStars"]
-        if (
-            config.get("disabled") is True
-            or url in excluded_repos
-            or any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners)
-        ):
+        if config.get("disabled") is True or url in excluded_repos or url.startswith(disabled_owner_prefixes):
             entry["disabled"] = True
     return disabled_owners
 
@@ -56,20 +55,6 @@ def get_repo_branches(
     return base_branches
 
 
-def get_repository_host(source: str | None) -> str | None:
-    return GIT_HOSTS[source]["host"] if source in GIT_HOSTS else None
-
-
-def get_repository_source(hostname: str | None) -> str | None:
-    return next((source for source, config in GIT_HOSTS.items() if config["host"] == hostname), None)
-
-
-def get_repository_api(source: str) -> str:
-    if source not in GIT_HOSTS:
-        raise ValueError(f"Unsupported repository host: {source}")
-    return GIT_HOSTS[source]["api"]
-
-
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
     try:
         parsed_url = urllib.parse.urlsplit(repo_url)
@@ -78,9 +63,11 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
     if parsed_url.scheme not in ("http", "https"):
         return None, None
     hostname = parsed_url.hostname
+    if not hostname:
+        return None, None
     if hostname in ("api.github.com", "raw.githubusercontent.com"):
         hostname = "github.com"
-    source = get_repository_source(hostname)
+    source = SOURCES_BY_HOST.get(hostname)
     if source is None:
         return None, None
     api = GIT_HOSTS[source]["api"]
@@ -114,8 +101,9 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
 
 
 def build_repo_url(source: str | None, repo: str | None) -> str | None:
-    host = get_repository_host(source)
-    return f"https://{host}/{repo}" if host and repo else None
+    if not source or not repo or source not in GIT_HOSTS:
+        return None
+    return f"https://{GIT_HOSTS[source]['host']}/{repo}"
 
 
 def bundle_file_stem(source: str, repo: str, branch: str) -> str:
@@ -125,9 +113,9 @@ def bundle_file_stem(source: str, repo: str, branch: str) -> str:
 
 
 def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | None:
-    host = get_repository_host(source)
-    if not host or not repo or not branch or not file_path:
+    if source not in GIT_HOSTS or not repo or not branch or not file_path:
         return None
+    host = GIT_HOSTS[source]["host"]
     api = GIT_HOSTS[source]["api"]
     if host == "github.com":
         return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
@@ -141,9 +129,9 @@ def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | 
 
 
 def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
-    host = get_repository_host(source)
-    if host is None:
+    if source not in GIT_HOSTS:
         raise ValueError(f"Unsupported repository host: {source}")
+    host = GIT_HOSTS[source]["host"]
     api = GIT_HOSTS[source]["api"]
     repo_url = f"https://{host}/{repo}"
     links = {"repoUrl": repo_url}
@@ -168,8 +156,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
     if not source or not repo:
         return {}
 
-    host = get_repository_host(source)
-    api = get_repository_api(source)
+    host = GIT_HOSTS[source]["host"]
+    api = GIT_HOSTS[source]["api"]
     api_url = (
         f"https://api.github.com/repos/{repo}"
         if host == "github.com"
