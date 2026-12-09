@@ -307,11 +307,7 @@ def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
 
 
 def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
-    targets = {
-        repo_id: bundle["avatarUrl"]
-        for repo_id, bundle in bundle_sources.items()
-        if bundle.get("avatarUrl") and (not repos_data[repo_id].get("image") or not bundle.get("accentColor"))
-    }
+    targets = {repo_id: bundle["avatarUrl"] for repo_id, bundle in bundle_sources.items() if bundle.get("avatarUrl")}
     colors = fetch_icon_colors(targets.values())
     changed = False
     for repo_id, url in targets.items():
@@ -354,7 +350,7 @@ def run(daily: bool = False, observations: SourceObservations | None = None) -> 
         existing_bundles,
     )
     successful_repo_count = len(local_hashes)
-    if daily and refresh_bundle_colors(bundle_sources, repos_data):
+    if refresh_bundle_colors(bundle_sources, repos_data):
         save_json(REPOS_JSON_PATH, registry)
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {

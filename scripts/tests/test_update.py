@@ -258,7 +258,7 @@ class TestBundleUpdate:
         assert data["store"]["com.test.app"]["accentColor"] == "#518cfc"
 
     @pytest.mark.parametrize("mode", ("default", "daily"))
-    def test_only_daily_refreshes_avatar_colors_and_retries_missing_bundle_colors(self, mode) -> None:
+    def test_update_always_refreshes_bundle_colors(self, mode) -> None:
         self.add_target()
         self.add_target(repo="owner/beta")
         repos = load_json(self.repos_path)["repositories"]
@@ -275,18 +275,15 @@ class TestBundleUpdate:
 
         with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
             catalog = self.run_update(mode)
-        expected = "#dc3c28" if mode == "daily" else None
-        expected_urls = [icon_url, "https://example.org/saved.png"] if mode == "daily" else []
-        assert requested == expected_urls
-        assert catalog["bundles"][0].get("accentColor") == expected
-        assert load_json(self.repos_path)["repositories"][repo_key("owner/alpha")].get("accentColor") == expected
-        assert catalog["bundles"][1].get("accentColor") == (None if mode == "daily" else "#518cfc")
-        assert load_json(self.repos_path)["repositories"][repo_key("owner/beta")].get("accentColor") == (
-            None if mode == "daily" else "#518cfc"
-        )
+        assert requested == [icon_url, "https://example.org/saved.png"]
+        assert catalog["bundles"][0].get("accentColor") == "#dc3c28"
+        assert load_json(self.repos_path)["repositories"][repo_key("owner/alpha")].get("accentColor") == "#dc3c28"
+        assert catalog["bundles"][1].get("accentColor") is None
+        assert load_json(self.repos_path)["repositories"][repo_key("owner/beta")].get("accentColor") is None
+        requested.clear()
         with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
             assert self.run_update() == catalog
-        assert requested == expected_urls
+        assert requested == [icon_url, "https://example.org/saved.png"]
 
     def test_self_hosted_bundle_uses_id_links_and_keeps_inactive_store(self) -> None:
         self.add_target(source="gitea")
@@ -925,7 +922,7 @@ def test_app_colors_refresh_same_urls_daily_and_distinguish_failed_downloads(dai
     assert apps["failed"]["accentColor"] == "#123456"
 
 
-def test_avatar_download_failure_keeps_color_and_known_bundle_image_is_not_downloaded() -> None:
+def test_bundle_color_download_failure_keeps_saved_color() -> None:
     bundles = {
         "github:1": {"avatarUrl": "https://example.org/avatar.png", "accentColor": "#518cfc"},
         "github:2": {"avatarUrl": "https://example.org/bundle.png", "accentColor": "#dc3c28"},
@@ -934,5 +931,6 @@ def test_avatar_download_failure_keeps_color_and_known_bundle_image_is_not_downl
     repos["github:2"]["image"] = "unchanged-hash"
     with patch.object(bundle_update, "fetch_icon_colors", return_value={}) as colors:
         assert not bundle_update.refresh_bundle_colors(bundles, repos)
-    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
+    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png", "https://example.org/bundle.png"]
     assert bundles["github:1"]["accentColor"] == repos["github:1"]["accentColor"] == "#518cfc"
+    assert bundles["github:2"]["accentColor"] == repos["github:2"]["accentColor"] == "#dc3c28"
