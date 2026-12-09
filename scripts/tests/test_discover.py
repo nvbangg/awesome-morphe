@@ -125,7 +125,7 @@ class TestDiscover:
         self.open_url.side_effect = httpx2.ConnectError("offline")
         observed, failed_hosts = discover.run()
         assert observed == set()
-        assert failed_hosts == set(discover.GIT_HOSTS)
+        assert failed_hosts == {config["host"] for config in discover.GIT_HOSTS.values()}
         saved = load_json(self.repos_path)
         assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
         assert saved["repositories"] == registry["repositories"]

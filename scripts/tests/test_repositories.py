@@ -171,7 +171,7 @@ class TestRepositoryMetadata:
 
 @pytest.mark.parametrize(
     "namespace,host,avatar",
-    (("codeberg", "codeberg.org", ""), ("gitea.com", "gitea.com", "https://example.org/project.png")),
+    (("codeberg", "codeberg.org", ""), ("gitea", "gitea.com", "https://example.org/project.png")),
 )
 def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace, host) -> None:
     with patch.object(
@@ -208,14 +208,14 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
         ("github", "main", "https://morphe.software/add-source?github=owner/patches"),
         ("gitlab", "dev", "https://morphe.software/add-source?gitlab=owner/patches/-/tree/dev"),
         ("codeberg", "dev", "https://morphe.software/add-source?codeberg=owner/patches/src/branch/dev"),
-        ("gitea.com", "dev", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),
+        ("gitea", "dev", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),
     ),
 )
 def test_source_links_use_morphe_only_for_configured_platforms(source, branch, target):
     links = repositories.build_source_links(source, "owner/patches", branch)
     assert links["deepLink"] == target
     assert links["repoUrl"] == repositories.build_repo_url(source, "owner/patches")
-    if source == "gitea.com":
+    if source == "gitea":
         assert "source" not in links and "repo" not in links
         assert repositories.parse_repo_url(target) == (source, "owner/patches")
     else:

@@ -1,13 +1,19 @@
 from pathlib import Path
 
-REPOSITORY_HOSTS = {"github": "github.com", "gitlab": "gitlab.com", "codeberg": "codeberg.org"}
+GIT_HOSTS: dict[str, dict[str, str]] = {
+    "github": {"host": "github.com", "api": "github"},
+    "gitlab": {"host": "gitlab.com", "api": "gitlab"},
+    "codeberg": {"host": "codeberg.org", "api": "gitea"},
+    "gitea": {"host": "gitea.com", "api": "gitea"},
+    "gitdab": {"host": "gitdab.com", "api": "gitea"},
+}
+MORPHE_SOURCES = frozenset({"github", "gitlab", "codeberg"})
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 PUBLIC_DIR = ROOT_DIR / "web" / "public"
 
-GIT_HOSTS_PATH = DATA_DIR / "git-hosts.json"
 CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
 BUNDLES_DIR = DATA_DIR / "bundles"
 PATCHES_DIR = DATA_DIR / "patches"

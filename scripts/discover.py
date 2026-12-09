@@ -2,10 +2,10 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
-from common.constants import REPOS_JSON_PATH
+from common.constants import GIT_HOSTS, REPOS_JSON_PATH
 from common.files import load_json, save_json
 from common.models import REPOSITORY_REGISTRY, RepositorySource
-from common.repositories import GIT_HOSTS, get_repository_host
+from common.repositories import get_repository_host
 from common.summary import append_step_summary, format_summary_section
 from discovery import codeberg, github, gitlab, official
 
@@ -37,7 +37,7 @@ def _run_providers(sources: dict[str, RepositorySource]) -> tuple[list[str], set
                 print(f"[warning] {warning_message}")
                 warnings.append(warning_message)
                 host = get_repository_host(name)
-                failed_hosts.update({host} if host else GIT_HOSTS)
+                failed_hosts.update({host} if host else (config["host"] for config in GIT_HOSTS.values()))
     return warnings, observed_urls, failed_hosts
 
 

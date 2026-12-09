@@ -655,7 +655,7 @@ test("opens a self-hosted bundle by ID and copies its manifest URL", async ({
 }) => {
 	const input = structuredClone(source);
 	const bundle = input.bundles[0];
-	bundle.id = "gitea.com:123";
+	bundle.id = "gitea:123";
 	delete bundle.source;
 	delete bundle.repo;
 	bundle.repoUrl = "https://gitea.com/owner/patches";
@@ -665,7 +665,7 @@ test("opens a self-hosted bundle by ID and copies its manifest URL", async ({
 	await page.route("**/catalog.json", (route) =>
 		route.fulfill({ json: generated.catalog }),
 	);
-	await page.route("**/patches/gitea.com-*.json", (route) =>
+	await page.route("**/patches/gitea-*.json", (route) =>
 		route.fulfill({
 			contentType: "application/json",
 			body: generated.details.get(
