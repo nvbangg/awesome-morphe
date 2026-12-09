@@ -3,7 +3,7 @@ from typing import Annotated, Literal, NamedTuple, NotRequired, TypedDict
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
 
 NonEmptyString = Annotated[str, Field(min_length=1)]
-RepositoryId = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:[.-][a-z0-9]+)*:[1-9]\d*$")]
+RepositoryId = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*$")]
 
 
 @with_config(strict=True, extra="allow")

@@ -6,7 +6,7 @@ from http import HTTPStatus
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import GIT_HOSTS, REPOSITORY_HOSTS, UNAVAILABLE_HTTP_CODES
+from common.constants import GIT_HOSTS, MORPHE_SOURCES, UNAVAILABLE_HTTP_CODES
 from common.http import request
 from common.models import (
     GITEA_REPOSITORY,
@@ -27,7 +27,7 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
         url = url.lower()
         owner_url = url.rstrip("/")
         owner_base, _, owner = owner_url.rpartition("/")
-        if owner_base.removeprefix("https://") in GIT_HOSTS and owner:
+        if get_repository_source(owner_base.removeprefix("https://")) and owner:
             owner_rules[owner_url] = config.get("disabled") is True
         else:
             source_configs[url] = config
@@ -108,19 +108,17 @@ def maintain_sources(
 
 
 def get_repository_host(source: str | None) -> str | None:
-    host = REPOSITORY_HOSTS.get(source, source)
-    return host if host in GIT_HOSTS else None
+    return GIT_HOSTS[source]["host"] if source in GIT_HOSTS else None
 
 
-def get_repository_namespace(host: str) -> str:
-    return next((key for key, hostname in REPOSITORY_HOSTS.items() if hostname == host), host)
+def get_repository_source(hostname: str | None) -> str | None:
+    return next((source for source, config in GIT_HOSTS.items() if config["host"] == hostname), None)
 
 
 def get_repository_api(source: str) -> str:
-    host = get_repository_host(source)
-    if host is None:
+    if source not in GIT_HOSTS:
         raise ValueError(f"Unsupported repository host: {source}")
-    return GIT_HOSTS[host]["api"]
+    return GIT_HOSTS[source]["api"]
 
 
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
@@ -133,10 +131,10 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
     hostname = parsed_url.hostname
     if hostname in ("api.github.com", "raw.githubusercontent.com"):
         hostname = "github.com"
-    if hostname not in GIT_HOSTS:
+    source = get_repository_source(hostname)
+    if source is None:
         return None, None
-    api = GIT_HOSTS[hostname]["api"]
-    source = get_repository_namespace(hostname)
+    api = GIT_HOSTS[source]["api"]
     path = parsed_url.path.strip("/")
     if parsed_url.hostname == "api.github.com":
         if not path.startswith("repos/"):
@@ -181,7 +179,7 @@ def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | 
     host = get_repository_host(source)
     if not host or not repo or not branch or not file_path:
         return None
-    api = GIT_HOSTS[host]["api"]
+    api = GIT_HOSTS[source]["api"]
     if host == "github.com":
         return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
     if api == "github":
@@ -197,21 +195,21 @@ def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
     host = get_repository_host(source)
     if host is None:
         raise ValueError(f"Unsupported repository host: {source}")
-    profile = GIT_HOSTS[host]
+    api = GIT_HOSTS[source]["api"]
     repo_url = f"https://{host}/{repo}"
     links = {"repoUrl": repo_url}
-    if morphe_source := profile.get("source"):
-        links.update(source=morphe_source, repo=repo)
-        branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[profile["api"]]
+    if source in MORPHE_SOURCES:
+        links.update(source=source, repo=repo)
+        branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
         target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
-        links["deepLink"] = f"https://morphe.software/add-source?{morphe_source}={target}"
+        links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
     else:
         manifest_url = build_raw_url(source, repo, branch, "patches-bundle.json")
         assert manifest_url is not None
-        if profile["api"] == "gitlab":
+        if api == "gitlab":
             manifest_url = f"{repo_url}/-/raw/{branch}/patches-bundle.json"
         links["deepLink"] = manifest_url
-    links["releasesUrl"] = f"{repo_url}/{'-/releases' if profile['api'] == 'gitlab' else 'releases'}"
+    links["releasesUrl"] = f"{repo_url}/{'-/releases' if api == 'gitlab' else 'releases'}"
     return links
 
 

@@ -289,22 +289,20 @@ class TestBundleUpdate:
         assert requested == expected_urls
 
     def test_self_hosted_bundle_uses_id_links_and_keeps_inactive_store(self) -> None:
-        self.add_target(source="gitea.com")
+        self.add_target(source="gitea")
         inactive = {"name": "Manual app", "iconUrl": "https://example.org/icon.png", "updatedAt": 123}
         save_json(self.public_path, {"store": {"com.old.app": inactive}})
         data = self.run_update("daily")
         bundle = data["bundles"][0]
-        assert bundle["id"] == "gitea.com:1"
+        assert bundle["id"] == "gitea:1"
         assert "source" not in bundle and "repo" not in bundle
         assert bundle["repoUrl"] == "https://gitea.com/owner/alpha"
         assert bundle["version"] == "1.0.0"
-        assert bundle["deepLink"] == repositories.build_raw_url(
-            "gitea.com", "owner/alpha", "main", "patches-bundle.json"
-        )
+        assert bundle["deepLink"] == repositories.build_raw_url("gitea", "owner/alpha", "main", "patches-bundle.json")
         assert data["store"]["com.old.app"] == inactive
         assert all(call.args[0] != "com.old.app" for call in self.fetch_app.call_args_list)
-        assert load_json(self.changelog_path)[0]["bundles"]["gitea.com:1"]["repoUrl"] == bundle["repoUrl"]
-        assert "bundle=gitea.com%3A1" in self.markdown_path.read_text(encoding="utf-8")
+        assert load_json(self.changelog_path)[0]["bundles"]["gitea:1"]["repoUrl"] == bundle["repoUrl"]
+        assert "bundle=gitea%3A1" in self.markdown_path.read_text(encoding="utf-8")
         assert self.run_update()["store"]["com.old.app"] == inactive
 
     def test_missing_state_stops_before_writing_catalog(self) -> None:

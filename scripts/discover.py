@@ -37,7 +37,7 @@ def _run_providers(sources: dict[str, RepositorySource]) -> tuple[list[str], set
                 print(f"[warning] {warning_message}")
                 warnings.append(warning_message)
                 host = get_repository_host(name)
-                failed_hosts.update({host} if host else GIT_HOSTS)
+                failed_hosts.update({host} if host else (config["host"] for config in GIT_HOSTS.values()))
     return warnings, observed_urls, failed_hosts
 
 

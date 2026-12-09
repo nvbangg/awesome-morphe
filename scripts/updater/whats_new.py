@@ -7,14 +7,14 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 
 from common.constants import (
-    GIT_HOSTS,
+    MORPHE_SOURCES,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
     PUBLIC_DIR,
     WHATS_NEW_PATH,
 )
 from common.files import load_json, save_json
-from common.repositories import get_repository_host, parse_repo_url
+from common.repositories import parse_repo_url
 from common.summary import append_step_summary
 
 WHATS_NEW_JSON_PATH = PUBLIC_DIR / "whats-new.json"
@@ -260,8 +260,7 @@ def generate_markdown(
             display_name = bundle_names.get(repo_url) or repo_path.split("/")[-1]
             owner = repo_path.split("/")[0]
             owner_suffix = f" (by {owner})" if should_show_bundle_owner(display_name, owner) else ""
-            host = get_repository_host(source)
-            morphe_source = GIT_HOSTS[host].get("source") if host else None
+            morphe_source = source if source in MORPHE_SOURCES else None
             bundle_url = make_url(morphe_source, repo_path, bundle_id=bundle_ids[repo_url])
             bundle_lines.append(f"+ 📦 (✨New) [{display_name}]({bundle_url}){owner_suffix}")
         remaining_count = len(bundle_lines) - NEW_ENTRY_LIMIT

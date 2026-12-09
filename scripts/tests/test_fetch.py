@@ -933,7 +933,7 @@ class TestBundleFetch:
                 True,
             ),
             ("gitlab", "group/sub/project", "https://gitlab.com/-/project/123/uploads/hash/bundle.mpp", True),
-            ("gitea.com", "owner/alpha", "https://gitea.com/owner/alpha/releases/download/v1/bundle.mpp", True),
+            ("gitea", "owner/alpha", "https://gitea.com/owner/alpha/releases/download/v1/bundle.mpp", True),
             ("github", "owner/alpha", "https://example.org/bundle.mpp", True),
         ),
     )
@@ -1137,7 +1137,7 @@ def test_run_requires_saved_state(monkeypatch, tmp_path) -> None:
         ("github", "github.com", 4, ((1, 3), (5,), (2,), (4, 6))),
         ("gitlab", "gitlab.com", 4, ((5,), (1, 3), (4, 6), (2,))),
         ("codeberg", "codeberg.org", 4, ((5,), (1, 3), (4, 6), (2,))),
-        ("gitea.com", "gitea.com", 4, ((2,), (4, 6), (1, 3), (5,))),
+        ("gitea", "gitea.com", 4, ((2,), (4, 6), (1, 3), (5,))),
     ),
 )
 def test_metadata_groups_keep_cached_repos_and_always_resolve_new_urls(
@@ -1220,7 +1220,7 @@ def test_removed_bundle_image_switches_color_to_repository_avatar() -> None:
 
 
 def test_self_hosted_branch_downloads_and_publishes_validated_patch_list(tmp_path):
-    source = "gitea.com"
+    source = "gitea"
     repo = "owner/alpha"
     manifest_url = build_raw_url(source, repo, "main", "patches-bundle.json")
     patch_url = build_raw_url(source, repo, "main", "patches-list.json")
@@ -1259,6 +1259,6 @@ def test_self_hosted_branch_downloads_and_publishes_validated_patch_list(tmp_pat
     ),
 )
 def test_self_hosted_image_hash_uses_configured_api_family(monkeypatch, api, headers, expected):
-    monkeypatch.setitem(GIT_HOSTS, "git.example.org", {"api": api})
+    monkeypatch.setitem(GIT_HOSTS, "example", {"host": "git.example.org", "api": api})
     with patch.object(bundle_fetch, "request", return_value=httpx2.Response(200, headers=headers)):
-        assert bundle_fetch.get_remote_file_hash("https://git.example.org/image.png", "git.example.org") == expected
+        assert bundle_fetch.get_remote_file_hash("https://git.example.org/image.png", "example") == expected

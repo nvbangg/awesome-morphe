@@ -1,15 +1,13 @@
 from pathlib import Path
 
 GIT_HOSTS: dict[str, dict[str, str]] = {
-    "github.com": {"api": "github", "source": "github"},
-    "gitlab.com": {"api": "gitlab", "source": "gitlab"},
-    "codeberg.org": {"api": "gitea", "source": "codeberg"},
-    "gitea.com": {"api": "gitea"},
-    "gitdab.com": {"api": "gitea"},
+    "github": {"host": "github.com", "api": "github"},
+    "gitlab": {"host": "gitlab.com", "api": "gitlab"},
+    "codeberg": {"host": "codeberg.org", "api": "gitea"},
+    "gitea": {"host": "gitea.com", "api": "gitea"},
+    "gitdab": {"host": "gitdab.com", "api": "gitea"},
 }
-REPOSITORY_HOSTS: dict[str, str] = {
-    source: host for host, config in GIT_HOSTS.items() if (source := config.get("source"))
-}
+MORPHE_SOURCES = frozenset({"github", "gitlab", "codeberg"})
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"

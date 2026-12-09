@@ -46,7 +46,7 @@ describe("catalog artifacts", () => {
 	it("exports generic hosts and derives distinct app counts while retaining the full source store", () => {
 		const input = structuredClone(source);
 		const bundle = input.bundles[0];
-		bundle.id = "git.example.org:123";
+		bundle.id = "example:123";
 		delete bundle.source;
 		delete bundle.repo;
 		bundle.repoUrl = "https://git.example.org/owner/patches";

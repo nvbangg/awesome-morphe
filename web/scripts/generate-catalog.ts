@@ -13,8 +13,8 @@ import {
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 const GENERATED_PATCH_FILE =
-	/^[a-z0-9]+(?:[.-][a-z0-9]+)*-\d+-[a-f0-9]{64}\.json$/;
-const REPOSITORY_ID = /^[a-z0-9]+(?:[.-][a-z0-9]+)*:[1-9]\d*$/;
+	/^[a-z0-9]+(?:-[a-z0-9]+)*-\d+-[a-f0-9]{64}\.json$/;
+const REPOSITORY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*$/;
 
 export const sourceSchema = z.object({
 	bundles: z.array(
