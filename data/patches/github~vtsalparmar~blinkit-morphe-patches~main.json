@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "patches": [
     {
       "name": "AppsFlyer advertising identifier opt-out",
-      "description": "Requests advertising identifier opt-out from AppsFlyer. Does not block all tracking.",
-      "default": false,
+      "description": "Requests advertising identifier opt-out from AppsFlyer.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -33,8 +33,8 @@
     },
     {
       "name": "Complete themed app icon support",
-      "description": "Adds missing monochrome icon layers for supported themed launchers.",
-      "default": false,
+      "description": "Adds support for themed launcher icons.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -62,8 +62,8 @@
     },
     {
       "name": "Custom app icon",
-      "description": "Choose a seasonal launcher icon or customize its colors.",
-      "default": false,
+      "description": "Choose a launcher icon in Patches Settings. Keeps the original icon by default.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -87,45 +87,12 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "iconStyle",
-          "title": "Icon style",
-          "description": null,
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "custom",
-          "values": {
-            "Custom colors": "custom",
-            "Original": "original",
-            "HFS": "hfs",
-            "Diwali": "diwali"
-          }
-        },
-        {
-          "key": "background",
-          "title": "Custom background (hex)",
-          "description": null,
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "#151515",
-          "values": null
-        },
-        {
-          "key": "foreground",
-          "title": "Custom logo color (hex)",
-          "description": null,
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "#F8CB46",
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
       "name": "Default to system appearance",
-      "description": "Follows the system theme by default. Keeps manual light or dark choices.",
-      "default": false,
+      "description": "Follows your device theme by default and keeps your manual theme choice.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -153,8 +120,8 @@
     },
     {
       "name": "Disable optional update reminders",
-      "description": "Hides optional update prompts. Mandatory updates are unaffected.",
-      "default": false,
+      "description": "Hides optional update reminders. Required updates are unaffected.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -182,8 +149,8 @@
     },
     {
       "name": "Fixed Order Again tab",
-      "description": "Fixes the Order Again tab with native order history and a grocery search hint.",
-      "default": false,
+      "description": "Shows your grocery order history in the Order Again tab.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -211,8 +178,37 @@
     },
     {
       "name": "Force highest refresh rate",
-      "description": "Requests the highest supported refresh rate up to 120 Hz.",
-      "default": false,
+      "description": "Requests the highest supported refresh rate, up to 120 Hz.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp",
+          "name": "Blinkit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.44.0",
+              "versionCodes": {
+                "ARM64_V8A": 280180440
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide District shortcut",
+      "description": "Hides the District shortcut in the bottom navigation.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -240,8 +236,8 @@
     },
     {
       "name": "Hide app-rating dialog",
-      "description": "Hides the app-rating prompt without affecting other alerts.",
-      "default": false,
+      "description": "Hides the app rating prompt.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -269,8 +265,8 @@
     },
     {
       "name": "In-app patch settings",
-      "description": "Adds Patches Settings with custom icons and refresh rate and haptic controls.",
-      "default": false,
+      "description": "Adds Patches Settings to your profile to manage supported features.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -298,8 +294,8 @@
     },
     {
       "name": "Reduce app haptic feedback",
-      "description": "Reduces vibration from a targeted app feedback helper.",
-      "default": false,
+      "description": "Reduces vibrations from app feedback.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -327,8 +323,66 @@
     },
     {
       "name": "Reduce nonessential analytics",
-      "description": "Filters five nonessential AppsFlyer analytics events.",
-      "default": false,
+      "description": "Reduces selected AppsFlyer analytics events.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp",
+          "name": "Blinkit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.44.0",
+              "versionCodes": {
+                "ARM64_V8A": 280180440
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show live cart value",
+      "description": "Shows the cart subtotal and an animated glow on the View cart button across the bottom tabs. Excludes checkout charges.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp",
+          "name": "Blinkit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.44.0",
+              "versionCodes": {
+                "ARM64_V8A": 280180440
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show spending dashboard",
+      "description": "Adds an Insights tab to view spending, order trends and shopping habits.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
