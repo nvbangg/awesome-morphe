@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "patches": [
     {
-      "name": "Availability service",
-      "description": "Automatic alerts when an appointment becomes available: lets the Doctolib alerts companion app (https://github.com/smtgpm/doctolib-alerts) check the practitioners you pick for free slots through Doctolib, in the background, and notify you. Install that app to use it. The checks use your Doctolib session: unknown whether this can affect your account, use at your own risk.",
-      "default": false,
+      "name": "Allow Doctolib assistant",
+      "description": "Lets the Doctolib assistant app (https://github.com/smtgpm/doctolib-alerts) search for appointments and watch for free slots through Doctolib, even while Doctolib is closed, and notify you when one opens up. Does nothing until that app is installed. Its requests use your Doctolib session: unknown whether this can affect your account, use at your own risk.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -42,12 +42,12 @@
         {
           "key": "allowedCertificates",
           "title": "Companion app certificates",
-          "description": "Which apps may use the service, by signing certificate. Keep the default for the Doctolib alerts app from https://github.com/smtgpm/doctolib-alerts/releases. Only if you build that app yourself: the SHA-256 digests (hex, comma separated) of your certificates.",
+          "description": "Which apps may use the service, by signing certificate. Keep the default for the Doctolib assistant app from https://github.com/smtgpm/doctolib-alerts/releases. Only if you build that app yourself: the SHA-256 digests (hex, comma separated) of your certificates.",
           "required": true,
           "type": "kotlin.String",
           "default": "1632e84510592bb7d404ad26305d7c1529477b7d2a2e91b6538785720dc4dcfe",
           "values": {
-            "Doctolib alerts, from its GitHub releases": "1632e84510592bb7d404ad26305d7c1529477b7d2a2e91b6538785720dc4dcfe"
+            "Doctolib assistant, from its GitHub releases": "1632e84510592bb7d404ad26305d7c1529477b7d2a2e91b6538785720dc4dcfe"
           }
         }
       ]

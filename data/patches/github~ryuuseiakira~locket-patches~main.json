@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.0",
+  "version": "2.0.0-dev.9",
   "patches": [
     {
       "name": "AMOLED black & custom backdrop theme",
@@ -499,73 +499,6 @@
       ]
     },
     {
-      "name": "Bulk save moments",
-      "description": "Batch-downloads loaded History photos and videos in full quality to DCIM/Locket with original capture timestamps, friend/scope filters, duplicate skip tracking, and optional automatic VIP friends incoming archiving to DCIM/Locket/VIP. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "vipAutoSave",
-          "title": "Auto-save VIP friends' incoming moments",
-          "description": "Automatically archive incoming photos & videos from starred VIP friends in full resolution with deduplication (star VIP friends in Tools -> Manage VIP auto-save friends).",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "vipSubfolder",
-          "title": "Save into DCIM/Locket/VIP subfolder",
-          "description": "Keeps VIP friends' auto-saved moments in a dedicated VIP album folder.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
       "name": "Bypass Play Integrity for username search",
       "description": "Fixes @username friend search on non-root patched APKs without Play Integrity by resolving via locket.cam & fetchUserV2 when App Check is unavailable. [Toggle in Settings: Live]",
       "default": true,
@@ -710,6 +643,69 @@
       "options": []
     },
     {
+      "name": "Camera capture stability & speed",
+      "description": "Restores fast Android 14+ preview shutter (trades HDR/low-light quality for speed), enables speed-first ZSL photo fallback with live JPEG quality control (60–100%), prevents duplicate shutter firing, moves CameraConfig overrides off the JS render thread, and caps default fallback photo output at 1440x1920. [Toggle in Settings: Live / Restart / Patch-time]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultCameraJpegQuality",
+          "title": "Default camera JPEG quality (%)",
+          "description": "Initial live JPEG quality returned by PhotoOutputOptions.getQuality() (60–100%).",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 85,
+          "values": {
+            "75% (Fastest / smallest)": 75,
+            "85% (Default — balanced)": 85,
+            "92% (High quality)": 92,
+            "100% (Maximum)": 100
+          }
+        }
+      ]
+    },
+    {
       "name": "Camera grid overlay",
       "description": "Draws a live composition grid (Rule of Thirds, 4x4, Golden Ratio, or Crosshair) and a quick toggle button on the viewfinder without appearing in captured photos. [Toggle in Settings: Live, default OFF]",
       "default": true,
@@ -791,8 +787,8 @@
       ]
     },
     {
-      "name": "Camera orientation rotation",
-      "description": "Unlocks automatic camera control rotation and orientation handling when holding the phone sideways. [Toggle in Settings: Restart]",
+      "name": "Camera viewfinder & orientation",
+      "description": "Configures main camera viewfinder defaults: optional rear-lens launch and unmirrored front-camera selfies (both default OFF), automatic sideways camera orientation rotation, and forced live Camera Roll thumbnail preview on home screen. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -839,10 +835,10 @@
       "options": []
     },
     {
-      "name": "Cap camera photo resolution",
-      "description": "Caps VisionCamera's default photo output fallback at 1440x1920 (FHD_4_3) instead of 12MP+ UHD_4_3 for ~4x faster photo capture and lower RAM usage. [Patch-time only]",
+      "name": "Caption overlays, polls & copy",
+      "description": "Unlocks Now Playing Music, Weather, Location, Review, Streak, seasonal/holiday overlays 24/7, native 2-emoji Polls, Live Streak Flame & 12-Zodiac Star Sign cards (year-round selector), live 2-stop/3-stop custom gradient presets (⭐ Custom) with picker shortcut, and live long-press copy on sent moment and Group Chat captions. [Toggle in Settings: Restart for overlays / Live for custom presets & copy]",
       "default": true,
-      "category": "Camera & Media",
+      "category": "Captions",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -884,7 +880,94 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "unlockMusicCaption",
+          "title": "Unlock Now Playing Music caption",
+          "description": "Brings back the iOS-gated Now Playing music caption card in the Android caption picker.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepHolidayCaptions",
+          "title": "Keep holiday & seasonal captions year-round",
+          "description": "Keeps holiday and dated Remote Config captions available year-round outside their seasonal date and daily hour windows.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "customCaptionPresets",
+          "title": "Enable custom caption presets",
+          "description": "Appends your custom 2-stop & 3-stop gradient caption cards (⭐ Custom) inside Locket's in-app caption list alongside live Firebase overlays (manage cards live in Tools -> Custom caption presets).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "customPresets",
+          "title": "Custom gradient captions (optional)",
+          "description": "Semicolon-separated custom cards using 'emoji|Text|#fromHex|#toHex[|#midHex|#textColorHex]' (e.g. '🚀|To the moon|#0F2027|#2C5364;☕|Coffee break'). Leave blank to configure live in-app.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "includePollCaption",
+          "title": "Unlock Interactive Poll caption",
+          "description": "Adds Locket's native 2-emoji interactive voting Poll creator to the caption overlay drawer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "includeStreakCaption",
+          "title": "Unlock Live Streak Flame caption",
+          "description": "Adds Locket's native live flame streak badge to the caption overlay drawer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "includeStarSignCaption",
+          "title": "Unlock Zodiac Star Sign caption",
+          "description": "Adds Locket's seasonal Zodiac star-sign overlay card to the caption overlay drawer.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "zodiacOverrideSign",
+          "title": "Default Zodiac Star Sign",
+          "description": "Override the seasonal Star Sign caption card to any of the 12 Zodiac signs year-round.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (Current Season)": "auto",
+            "Aries": "aries",
+            "Taurus": "taurus",
+            "Gemini": "gemini",
+            "Cancer": "cancer",
+            "Leo": "leo",
+            "Virgo": "virgo",
+            "Libra": "libra",
+            "Scorpio": "scorpio",
+            "Sagittarius": "sagittarius",
+            "Capricorn": "capricorn",
+            "Aquarius": "aquarius",
+            "Pisces": "pisces"
+          }
+        }
+      ]
     },
     {
       "name": "Chat conversation export",
@@ -943,6 +1026,79 @@
           "values": {
             "Formatted text (.txt)": "txt",
             "Structured JSON (.json)": "json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Composer recipients & send guard",
+      "description": "Remembers last-used recipients or applies a saved friend preset after capture, and adds an optional 2-tap Send confirmation guard (both toggles default OFF in Akira Patches Settings). [Toggle in Settings: Live]",
+      "default": true,
+      "category": "Camera & Media",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultRecipientsMode",
+          "title": "Recipient auto-select mode",
+          "description": "Restore the recipients from your last sent moment or always apply your active friend preset.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "remember_last",
+          "values": {
+            "Remember last recipients": "remember_last",
+            "Always use active preset": "active_preset"
+          }
+        },
+        {
+          "key": "defaultConfirmSendScope",
+          "title": "Confirmation scope",
+          "description": "Confirm only when sending to Everyone, or require a second tap on every send.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "everyone_only",
+          "values": {
+            "Everyone only": "everyone_only",
+            "Always confirm": "always"
           }
         }
       ]
@@ -1182,54 +1338,6 @@
       ]
     },
     {
-      "name": "Default back camera",
-      "description": "Starts the main camera on the back lens instead of the front selfie camera. [Toggle in Settings: Restart, default OFF]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Default start tab",
       "description": "Lets you choose whether a plain launcher cold start opens Camera, History, or Chat without affecting widget taps, notifications, or deep links. [Toggle in Settings: Restart]",
       "default": true,
@@ -1340,54 +1448,6 @@
       "options": []
     },
     {
-      "name": "Disable haptic feedback",
-      "description": "Disables vibration and haptic feedback across camera, tabs, and buttons. [Toggle in Settings: Restart (defaults OFF)]",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable tracking and analytics",
       "description": "Disables AppsFlyer, Amplitude, Sentry crash/tracing, Firebase Analytics/Performance/Crashlytics/Sessions, and native telemetry. [Toggle in Settings: Live (native dispatchers & Promise hooks; manifest flags stay disabled)]",
       "default": true,
@@ -1436,10 +1496,10 @@
       "options": []
     },
     {
-      "name": "Exact timestamps",
-      "description": "Replaces fuzzy relative dates (2h, 3d, just now) with compact exact clock times & dates across History, Catch Up, and chat. [Toggle in Settings: Restart, default OFF]",
+      "name": "Display, blur & haptics",
+      "description": "Locks Locket to your display's highest refresh rate (Max, 120 Hz, 90 Hz, or System) with FlashList fast gallery scrolling, enables frosted glass background blur across bars and sheets, and lets you disable camera/UI haptic feedback (defaults OFF). [Toggle in Settings: Live for refresh rate / Restart for blur, haptics & FlashList]",
       "default": true,
-      "category": "Feed & Privacy",
+      "category": "Appearance",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -1483,21 +1543,26 @@
       ],
       "options": [
         {
-          "key": "use24Hour",
-          "title": "24-hour clock",
-          "description": "Format exact timestamps using 24-hour time (14:32) instead of 12-hour AM/PM (can be changed in Akira Patches settings).",
+          "key": "refreshMode",
+          "title": "Default target refresh rate",
+          "description": "Preferred display refresh rate mode requested on MainActivity (live customizable in Akira Patches Settings).",
           "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
+          "type": "kotlin.String",
+          "default": "max",
+          "values": {
+            "Max available (Default)": "max",
+            "120 Hz": "120",
+            "90 Hz": "90",
+            "System default": "system"
+          }
         },
         {
-          "key": "alwaysShowInChat",
-          "title": "Always show chat timestamps",
-          "description": "Show a timestamp on every direct-message bubble instead of hiding timestamps between closely spaced messages.",
+          "key": "flashListGallery",
+          "title": "FlashList fast gallery",
+          "description": "Enables Locket's high-performance FlashList gallery grid recycler for smoother 120Hz scrolling in History (applies on restart).",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         }
       ]
@@ -1572,117 +1637,6 @@
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
-        }
-      ]
-    },
-    {
-      "name": "Faster camera shutter",
-      "description": "Uses fast preview snapshots on Android 14+ (API 34+) instead of full-capture takePhoto. Trades HDR/low-light quality for shutter speed. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Faster photo fallback",
-      "description": "Uses speed-first ZSL camera capture when Remote Config omits photo tuning and adds a live JPEG quality control (60–100%) on VisionCamera's PhotoOutputOptions. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "defaultCameraJpegQuality",
-          "title": "Default camera JPEG quality (%)",
-          "description": "Initial live JPEG quality returned by PhotoOutputOptions.getQuality() (60–100%).",
-          "required": false,
-          "type": "kotlin.Int",
-          "default": 85,
-          "values": {
-            "75% (Fastest / smallest)": 75,
-            "85% (Default — balanced)": 85,
-            "92% (High quality)": 92,
-            "100% (Maximum)": 100
-          }
         }
       ]
     },
@@ -1790,160 +1744,6 @@
       ]
     },
     {
-      "name": "Fix reactions in History",
-      "description": "Includes from_memory: true in History reaction requests so reactions register on the server, and keeps emoji rain reaction animations visible even when Android system animations are disabled. [Patch-time only]",
-      "default": true,
-      "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "keepReactionAnimations",
-          "title": "Keep reaction animations",
-          "description": "Keeps emoji rain visible even when Android system animations are disabled.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Force camera roll home preview",
-      "description": "Forces the live thumbnail preview of your latest Camera Roll photo on Locket's home camera screen even if Remote Config disables it for your account. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Force crisp JPEG uploads",
-      "description": "Disables Android's WebP thumbnail down-conversion so Locket uploads crisp universal JPEG images matching iOS quality. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Force-silent shutter",
       "description": "Forces the camera shutter completely silent even when Remote Config sets shutterSound=\"on\" or on JP/KR regional defaults, without affecting capture callbacks. [Toggle in Settings: Live]",
       "default": true,
@@ -1992,10 +1792,10 @@
       "options": []
     },
     {
-      "name": "Frosted background blur",
-      "description": "Enables Locket's frosted glass background blur across navigation bars, reply bars, and sheets. [Toggle in Settings: Restart]",
+      "name": "Friend muting (feed & notifications)",
+      "description": "Hides chosen friends' moments from your History feed and Catch Up deck locally without unadding or notifying them, and silences push notifications (moments, Group Chats, reactions, and Rollcalls) from muted friends live while optionally delivering their 1-on-1 DMs. [Toggle in Settings: Restart for feed / Live for notifications]",
       "default": true,
-      "category": "Appearance",
+      "category": "Feed & Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -2037,7 +1837,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "allowDirectMessages",
+          "title": "Allow 1-on-1 direct messages",
+          "description": "Still deliver 1-on-1 DM notifications from muted friends while silencing their moments, Group Chats, and Rollcalls.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Full-res avatar viewer & save",
@@ -2164,73 +1974,6 @@
       ]
     },
     {
-      "name": "Gold colour",
-      "description": "Changes Locket Gold's yellow theme, badge, and profile accent to another built-in colour from Locket's palette. [Patch-time option]",
-      "default": false,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "goldColor",
-          "title": "Gold accent colour",
-          "description": "Accent colour used by the Gold theme, badge, and profile.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "#FFD871",
-          "values": {
-            "Locket yellow (Stock)": "#FFD871",
-            "Hot pink": "#FF2D65",
-            "Cyan": "#19F1FF",
-            "Lime": "#88FF6A",
-            "Lavender": "#EAAAFF",
-            "Amber": "#FFB800",
-            "White": "#FFFFFF",
-            "Black": "#000000"
-          }
-        }
-      ]
-    },
-    {
       "name": "Hide UI clutter & prompts",
       "description": "Hides Gold subscription/referral upsells, Rollcall promotional banners on Home & Profile, and History friend-suggestion cards & discovery tooltips (all 3 remain independently toggleable in Settings). [Toggle in Settings: Restart]",
       "default": true,
@@ -2307,80 +2050,8 @@
       ]
     },
     {
-      "name": "High refresh rate & fast gallery",
-      "description": "Locks Locket's display window to your screen's highest supported refresh rate (Max available, 120 Hz, 90 Hz, or System default) to prevent OEM 60Hz throttling, and enables Locket's FlashList gallery grid recycler for smoother History scrolling. [Toggle in Settings: Live / Restart for FlashList]",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "refreshMode",
-          "title": "Default target refresh rate",
-          "description": "Preferred display refresh rate mode requested on MainActivity (live customizable in Akira Patches Settings).",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "max",
-          "values": {
-            "Max available (Default)": "max",
-            "120 Hz": "120",
-            "90 Hz": "90",
-            "System default": "system"
-          }
-        },
-        {
-          "key": "flashListGallery",
-          "title": "FlashList fast gallery",
-          "description": "Enables Locket's high-performance FlashList gallery grid recycler for smoother 120Hz scrolling in History (applies on restart).",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "High-quality media",
-      "description": "Uploads high-quality photos (92% WebP/JPEG, 1440px+), unlocks 1080p extended camera video recording, and loads full-res photos in History. [Toggle in Settings: Restart]",
+      "name": "High-quality media & JPEG uploads",
+      "description": "Uploads high-quality universal JPEG photos (92%, 1440px+; disables Android WebP down-conversion), unlocks 1080p extended camera video recording, and loads full-res photos in History. [Toggle in Settings: Restart]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -2487,6 +2158,148 @@
       ]
     },
     {
+      "name": "History feed, timestamps & reactions",
+      "description": "Fixes History reactions (from_memory: true) and keeps emoji rain animations visible, unlocks Monthly Rewind 24/7, enables exact clock timestamps across History/Catch Up/chat (defaults OFF), unlocks the hidden Catch Up swipe deck and Settings preview (defaults OFF), and adds live Double-Tap to Quick-React on History moments (defaults OFF). [Toggle in Settings: Live / Restart / Patch-time for reactions]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "keepReactionAnimations",
+          "title": "Keep reaction animations",
+          "description": "Keeps emoji rain visible even when Android system animations are disabled.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "use24Hour",
+          "title": "24-hour clock",
+          "description": "Format exact timestamps using 24-hour time (14:32) instead of 12-hour AM/PM (can be changed in Akira Patches settings).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "alwaysShowInChat",
+          "title": "Always show chat timestamps",
+          "description": "Show a timestamp on every direct-message bubble instead of hiding timestamps between closely spaced messages.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "alwaysOpenFromWidget",
+          "title": "Always open Catch Up on widget tap",
+          "description": "Opens the Catch Up swipe deck on every home-screen widget tap, even when there are no new unread friend moments.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "defaultDoubleTapEmoji",
+          "title": "Double-tap reaction emoji",
+          "description": "Default emoji sent when double-tapping a History moment (enable Double-tap to quick-react in Akira Patches settings).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "❤️",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "History search, filters & bookmarks",
+      "description": "Adds live History search & filters (caption/overlay text, media type, date range, bookmarks) affecting both vertical History and 3-column Grid, a Bookmarks Vault saving full captions & multi-overlays with caption-pill photo export and offline cached photo & video backups, native Bookmarks feed mode with live expired/offline snapshot merge and translucent Bookmarks / Search mode indicators, a toggleable translucent Quick-Action Pill (on History moments and the Camera viewfinder) with Bookmark, Bookmarks Feed, Search, and Confirm VIP actions, and a sorted Custom category (Bookmark/Saved, Bookmarks Vault, Search) in the History Share & overflow menus. [Toggle in Settings: Restart]",
+      "default": true,
+      "category": "Feed & Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": "Share live photos from your best friends right to your home screen.",
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.247.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": "1.247.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "History speed & cache boost",
       "description": "Speeds up History & Gallery loading with 128/24 parallel CDN downloads (OkHttp), 768 MiB Glide photo disk cache, 5000-moment / 90-day History archive, larger gallery & friend batch sizes, deeper offline journal archive, and zero-stall App Check fast-fail on re-signed builds. [Toggle in Settings: Restart]",
       "default": true,
@@ -2545,56 +2358,8 @@
       ]
     },
     {
-      "name": "Local friend feed mute",
-      "description": "Hides chosen friends' moments from your History feed and Catch Up deck locally without unadding or notifying them, while keeping recipient pickers intact. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Locket Gold ring & badge",
-      "description": "Shows the client-side Locket Gold avatar ring and self-only Gold heart badge locally. [Toggle in Settings: Restart (badge defaults OFF)]",
+      "name": "Locket Gold & cosmetics",
+      "description": "Unlocks client-side Locket Gold features (custom app icons, widget frames, camera themes, seasonal Year of the Horse icon), shows the local Gold avatar ring and self-only Gold heart badge (badge defaults OFF), and optionally swaps Gold's #FFD871 accent colour to another built-in palette colour. [Toggle in Settings: Restart; Gold colour is a patch-time option]",
       "default": true,
       "category": "Appearance",
       "compatiblePackages": [
@@ -2638,103 +2403,26 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "Long-press copy captions",
-      "description": "Long-press any moment caption to copy it to your clipboard, and enables copying captions on Group Chat moments from the chat menu. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
+      "options": [
         {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
+          "key": "goldColor",
+          "title": "Gold accent colour",
+          "description": "Accent colour used by the Gold theme, badge, and profile.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "#FFD871",
+          "values": {
+            "Locket yellow (Stock)": "#FFD871",
+            "Hot pink": "#FF2D65",
+            "Cyan": "#19F1FF",
+            "Lime": "#88FF6A",
+            "Lavender": "#EAAAFF",
+            "Amber": "#FFB800",
+            "White": "#FFFFFF",
+            "Black": "#000000"
+          }
         }
-      ],
-      "options": []
-    },
-    {
-      "name": "Lossless square video passthrough",
-      "description": "Skips Media3 video re-encoding and stream-copies directly when a video already matches target square dimensions and upload size limit. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
+      ]
     },
     {
       "name": "Microphone toggle",
@@ -2978,10 +2666,10 @@
       ]
     },
     {
-      "name": "Monthly Rewind 24/7",
-      "description": "Unlocks Locket's Monthly Rewind video recap generator and Journal banner every day of the month instead of only during the brief end-of-month window. [Toggle in Settings: Restart]",
+      "name": "Moment saving, sharing & watermarks",
+      "description": "Unlocks Save & Share on friends' or celebrity moments with clean MP4 video exports and no TikTok Rewind watermarks, strips Locket overlay watermarks from shared images, and enables batch History saving plus automatic VIP friends incoming archiving to DCIM/Locket. [Toggle in Settings: Restart for save/share / Live for watermarks & bulk save]",
       "default": true,
-      "category": "Feed & Privacy",
+      "category": "Camera & Media",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3023,7 +2711,26 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "vipAutoSave",
+          "title": "Auto-save VIP friends' incoming moments",
+          "description": "Automatically archive incoming photos & videos from starred VIP friends in full resolution with deduplication (star VIP friends in Tools -> Manage VIP auto-save friends).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "vipSubfolder",
+          "title": "Save into DCIM/Locket/VIP subfolder",
+          "description": "Keeps VIP friends' auto-saved moments in a dedicated VIP album folder.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "No-Crop photos & videos",
@@ -3251,211 +2958,6 @@
           }
         }
       ]
-    },
-    {
-      "name": "Per-friend notification mute",
-      "description": "Silences push notifications (moments, Group Chats, reactions, and Rollcalls) from chosen friends live while optionally still delivering their 1-on-1 direct messages. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "allowDirectMessages",
-          "title": "Allow 1-on-1 direct messages",
-          "description": "Still deliver 1-on-1 DM notifications from muted friends while silencing their moments, Group Chats, and Rollcalls.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Poll, Streak & 12-Zodiac captions",
-      "description": "Unlocks Locket's hidden native 2-emoji interactive Poll creator, Live Flame Streak pill, and Zodiac Star Sign caption cards, plus lets you pick any of the 12 Zodiac signs all year round. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "includePollCaption",
-          "title": "Unlock Interactive Poll caption",
-          "description": "Adds Locket's native 2-emoji interactive voting Poll creator to the caption overlay drawer.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "includeStreakCaption",
-          "title": "Unlock Live Streak Flame caption",
-          "description": "Adds Locket's native live flame streak badge to the caption overlay drawer.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "includeStarSignCaption",
-          "title": "Unlock Zodiac Star Sign caption",
-          "description": "Adds Locket's seasonal Zodiac star-sign overlay card to the caption overlay drawer.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "zodiacOverrideSign",
-          "title": "Default Zodiac Star Sign",
-          "description": "Override the seasonal Star Sign caption card to any of the 12 Zodiac signs year-round.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "auto",
-          "values": {
-            "Auto (Current Season)": "auto",
-            "Aries": "aries",
-            "Taurus": "taurus",
-            "Gemini": "gemini",
-            "Cancer": "cancer",
-            "Leo": "leo",
-            "Virgo": "virgo",
-            "Libra": "libra",
-            "Scorpio": "scorpio",
-            "Sagittarius": "sagittarius",
-            "Capricorn": "capricorn",
-            "Aquarius": "aquarius",
-            "Pisces": "pisces"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Prevent double shutter firing",
-      "description": "Prevents duplicate full-photo shutter fallback on snapshot errors unless the camera preview truly had no frame ready. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     },
     {
       "name": "Privacy EXIF & GPS scrubber",
@@ -3772,102 +3274,6 @@
       "options": []
     },
     {
-      "name": "Remove share watermarks",
-      "description": "Strips Locket overlay watermarks from shared History and Moment images while preserving normal saving and scaling. [Toggle in Settings: Live]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Save & share any moment",
-      "description": "Unlocks Save & Share on friends' or celebrity moments even when sharing is restricted, exports video Moments as clean MP4 files instead of watermarked photos, and removes TikTok watermarks from Monthly Rewind exports. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Screenshot & recording privacy",
       "description": "Blocks Android 14+ screenshot detection callbacks, strips FLAG_SECURE restrictions, and disables Sentry UI screenshot capture. [Toggle in Settings: Live]",
       "default": true,
@@ -4064,10 +3470,10 @@
       ]
     },
     {
-      "name": "Show usernames in friend lists",
-      "description": "Always displays each account's @username under their display name in friend search results and suggestions. [Patch-time only]",
+      "name": "Share to Locket",
+      "description": "Adds Locket to Android's system Share sheet so you can share photos and videos from Gallery, Chrome, or other apps straight into Locket's post-capture composer. [Toggle in Settings: Live]",
       "default": true,
-      "category": "Feed & Privacy",
+      "category": "Camera & Media",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4112,10 +3518,10 @@
       "options": []
     },
     {
-      "name": "Smooth camera UI render",
-      "description": "Moves CameraConfig capture overrides off the synchronous React Native JS render thread to reduce camera UI jank. [Patch-time only]",
+      "name": "Show usernames in friend lists",
+      "description": "Always displays each account's @username under their display name in friend search results and suggestions. [Patch-time only]",
       "default": true,
-      "category": "Camera & Media",
+      "category": "Feed & Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -4336,112 +3742,6 @@
       ]
     },
     {
-      "name": "Unlock Catch Up deck",
-      "description": "Enables Locket's hidden swipeable Catch Up card stack on widget taps and exposes the Catch-Up Preview row in Settings. [Toggle in Settings: Restart, default OFF]",
-      "default": true,
-      "category": "Feed & Privacy",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "alwaysOpenFromWidget",
-          "title": "Always open Catch Up on widget tap",
-          "description": "Opens the Catch Up swipe deck on every home-screen widget tap, even when there are no new unread friend moments.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Unlock Gold",
-      "description": "Unlocks client-side Locket Gold features, preserves custom Gold app icons/widget frames/camera themes across launches, and unlocks the seasonal Year of the Horse app icon. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Appearance",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unlock Groups, Rollcall & Birthday",
       "description": "Unlocks Groups Chat & creation (configurable member cap), Rollcall & Rollcall Notifications V2, Privacy Choices setting, upload failure alerts, raised client friend cap, and Birthday frames/profile menu. [Toggle in Settings: Restart]",
       "default": true,
@@ -4576,139 +3876,6 @@
       "options": []
     },
     {
-      "name": "Unlock all caption overlays",
-      "description": "Unlocks Now Playing Music, Weather, Location, Review, Streak, and seasonal/holiday decorative camera overlays 24/7, plus appends live-apply 2-stop & 3-stop custom gradient caption presets (⭐ Custom) and an Akira Patches shortcut inside Locket's Captions picker. [Toggle in Settings: Restart]",
-      "default": true,
-      "category": "Captions",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "unlockMusicCaption",
-          "title": "Unlock Now Playing Music caption",
-          "description": "Brings back the iOS-gated Now Playing music caption card in the Android caption picker.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "keepHolidayCaptions",
-          "title": "Keep holiday & seasonal captions year-round",
-          "description": "Keeps holiday and dated Remote Config captions available year-round outside their seasonal date and daily hour windows.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "customCaptionPresets",
-          "title": "Enable custom caption presets",
-          "description": "Appends your custom 2-stop & 3-stop gradient caption cards (⭐ Custom) inside Locket's in-app caption list alongside live Firebase overlays (manage cards live in Tools -> Custom caption presets).",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "customPresets",
-          "title": "Custom gradient captions (optional)",
-          "description": "Semicolon-separated custom cards using 'emoji|Text|#fromHex|#toHex[|#midHex|#textColorHex]' (e.g. '🚀|To the moon|#0F2027|#2C5364;☕|Coffee break'). Leave blank to configure live in-app.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": "",
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Unmirror front camera",
-      "description": "Horizontally flips front-camera selfies so preview and uploaded photos match what you see. [Toggle in Settings: Restart (defaults OFF)]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unsend & delete",
       "description": "Unlocks Group Chat message unsend, removes the 24-hour DM unsend limit, and enables deleting any History moment. [Toggle in Settings: Restart]",
       "default": true,
@@ -4767,71 +3934,8 @@
       ]
     },
     {
-      "name": "Upload videos from camera roll",
-      "description": "Allows selecting and uploading videos from the device gallery alongside photos with full audio preserved. [Patch-time only; requires Unlock Gold]",
-      "default": true,
-      "category": "Camera & Media",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": "Share live photos from your best friends right to your home screen.",
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.247.3",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": "1.247.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "maxVideoSizeMiB",
-          "title": "Max video file size (MiB)",
-          "description": "Pre-transcode file-size limit for videos picked from the gallery (16–2047 MiB).",
-          "required": true,
-          "type": "kotlin.Int",
-          "default": 512,
-          "values": {
-            "100 MiB (Stock)": 100,
-            "256 MiB": 256,
-            "512 MiB (Default)": 512,
-            "1024 MiB (1 GiB)": 1024
-          }
-        }
-      ]
-    },
-    {
       "name": "Video autoplay & data saver",
-      "description": "Unmutes full-screen video playback by default on History, Catch-Up, Lightbox, and Rewind with a top-right frosted speaker toggle (auto-hidden on silent videos without audio tracks, while keeping 3-column grid thumbnails silent and chat video replies muted by default), stops History video audio from bleeding onto adjacent image moments or Camera/Chat, controls autoplay (Always, Wi-Fi / unmetered only, or Tap to play), gates cellular video prefetching until tapped, adds tap-to-play/pause toggling, and shows a bottom-right indicator badge when paused. [Toggle in Settings: Restart]",
+      "description": "Unmutes full-screen video playback by default on History, Catch-Up, Lightbox, and Rewind with a bottom-right frosted mute toggle (right: 16, bottom: 16, auto-hidden on silent videos without audio tracks, while keeping 3-column grid thumbnails silent and chat video replies muted by default), stops History video audio from bleeding onto adjacent image moments or Camera/Chat, controls autoplay (Always, Wi-Fi / unmetered only, or Tap to play), gates cellular video prefetching until tapped, adds tap-to-play/pause toggling, and shows a bottom-left frosted paused play indicator badge (left: 16, bottom: 16) with matched translucent dark styling (rgba(0, 0, 0, 0.25) and rgba(255, 255, 255, 0.2) border). [Toggle in Settings: Restart]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -4892,7 +3996,7 @@
         {
           "key": "startMuted",
           "title": "Start videos muted",
-          "description": "Mute full-screen video moments initially until you tap the top-right speaker icon (OFF = play with sound; chat video replies always start muted).",
+          "description": "Mute full-screen video moments initially until you tap the bottom-right mute icon (OFF = play with sound; chat video replies always start muted).",
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
@@ -4901,8 +4005,8 @@
       ]
     },
     {
-      "name": "Video speed & mute export",
-      "description": "Change recorded & gallery video speed (0.5x Slow-Mo to 2.0x Time-Lapse) or strip video audio cleanly via Media3 Transformer before upload. [Toggle in Settings: Live]",
+      "name": "Video upload & export toolkit",
+      "description": "Enables gallery video uploads with configurable size cap and preserved audio, adds lossless square video passthrough to skip unnecessary re-encoding, and adds live Media3 video speed (0.5x–2.0x) and audio mute export controls. [Toggle in Settings: Live / Patch-time; requires Locket Gold & cosmetics]",
       "default": true,
       "category": "Camera & Media",
       "compatiblePackages": [
@@ -4947,6 +4051,20 @@
         }
       ],
       "options": [
+        {
+          "key": "maxVideoSizeMiB",
+          "title": "Max video file size (MiB)",
+          "description": "Pre-transcode file-size limit for videos picked from the gallery (16–2047 MiB).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 512,
+          "values": {
+            "100 MiB (Stock)": 100,
+            "256 MiB": 256,
+            "512 MiB (Default)": 512,
+            "1024 MiB (1 GiB)": 1024
+          }
+        },
         {
           "key": "defaultVideoSpeed",
           "title": "Default video export speed",
