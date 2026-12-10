@@ -204,7 +204,7 @@ def verify_and_export_repos(
                 f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
             )
 
-    summary_sections.append(format_summary_section("Search queries", query_lines, heading_level=None))
+    summary_sections.append(format_summary_section("Search queries", query_lines, heading_level=None, details=True))
     if repos:
         projects = load_json(PROJECTS_JSON_PATH)
         PROJECTS.validate_python(projects)
@@ -222,7 +222,7 @@ def verify_and_export_repos(
         "🧭 New Projects",
         "\n\n".join(summary_sections),
         len(repos),
-        heading_level=2,
+        details=True,
     )
 
 

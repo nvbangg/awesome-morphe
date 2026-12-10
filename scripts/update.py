@@ -285,6 +285,8 @@ def write_summary(
                 "Google Play",
                 "\n".join(f"- {error}" for error in sorted_gplay_errors),
                 len(sorted_gplay_errors),
+                heading_level=None,
+                details=True,
             )
         )
     if sorted_incomplete_apps:
@@ -293,15 +295,15 @@ def write_summary(
                 "Incomplete Apps",
                 "\n".join(sorted_incomplete_apps),
                 len(sorted_incomplete_apps),
+                heading_level=None,
+                details=True,
             )
         )
     if summary_sections:
         append_step_summary(
-            "\n\n".join(
-                [
-                    f"## 🔄 Update ({bundle_count} bundles, {app_count} apps)",
-                    *summary_sections,
-                ]
+            format_summary_section(
+                f"🔄 Update ({bundle_count} bundles, {app_count} apps)",
+                "\n\n".join(summary_sections),
             )
         )
 
@@ -399,8 +401,9 @@ def run(daily: bool = False) -> None:
     )
     save_json(BUNDLES_JSON_PATH, catalog)
     local_data.cleanup_orphan_files(discovered)
-    print(f"[update] Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps")
-    write_summary(patch_list_errors, gplay_errors, incomplete_apps, len(catalog["bundles"]), len(catalog["store"]))
+    app_count = len(active_metadata)
+    print(f"[update] Saved {len(catalog['bundles'])} bundles and {app_count} apps")
+    write_summary(patch_list_errors, gplay_errors, incomplete_apps, len(catalog["bundles"]), app_count)
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:

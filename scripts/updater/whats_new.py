@@ -15,7 +15,7 @@ from common.constants import (
     WHATS_NEW_PATH,
 )
 from common.files import load_json, save_json
-from common.log import append_step_summary
+from common.log import append_step_summary, format_summary_section
 from common.repositories import parse_repo_url
 
 WHATS_NEW_JSON_PATH = PUBLIC_DIR / "whats-new.json"
@@ -321,7 +321,7 @@ def generate(
     if not json_diff:
         info_message = "No changes detected in patch bundles. Skipping What's New generation."
         print(f"[whats-new] {info_message}")
-        append_step_summary(f"## 🆕 What's New:\n\n- {info_message}")
+        append_step_summary(format_summary_section("🆕 What's New:", f"- {info_message}"))
         return old_history
 
     latest_entry = whats_new_data[0] if whats_new_data else {}
@@ -330,7 +330,7 @@ def generate(
             f"Date '{today_str}' already exists in `{WHATS_NEW_JSON_PATH.name}`. Skipping What's New generation."
         )
         print(f"[whats-new] {warning_message}")
-        append_step_summary(f"## 🆕 What's New:\n\n- {warning_message}")
+        append_step_summary(format_summary_section("🆕 What's New:", f"- {warning_message}"))
         return old_history
 
     generated_markdown = False
@@ -347,7 +347,7 @@ def generate(
         generated_markdown = True
     else:
         info_message = f"No new patches or apps to announce. Skipped `{WHATS_NEW_PATH.name}` generation."
-        append_step_summary(f"## 🆕 What's New:\n\n- {info_message}")
+        append_step_summary(format_summary_section("🆕 What's New:", f"- {info_message}"))
 
     whats_new_data.insert(
         0,
