@@ -3,6 +3,7 @@ import io
 import json
 import threading
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import MagicMock, call, patch
@@ -819,3 +820,51 @@ def test_gitea_branch_downloads_and_publishes_validated_patch_list(tmp_path) -> 
     assert result.new_sha == hashlib.sha256(content[manifest_url]).hexdigest()
     assert result.patches_content is not None
     assert json.loads(result.patches_content) == patch_list
+
+
+def test_refresh_github_funding_links_updates_normalizes_and_preserves_on_failure(monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    repos_data = {
+        "github:1": {"repo": "owner/sponsor"},
+        "github:2": {"repo": "owner/removed", "donate": "https://ko-fi.com/old"},
+        "github:3": {"repo": "owner/missing", "donate": "https://ko-fi.com/keep"},
+        "gitlab:4": {"repo": "group/project", "donate": "https://ko-fi.com/gitlab"},
+    }
+    response = httpx2.Response(
+        200,
+        json={
+            "data": {
+                "r0": {"fundingLinks": [{"platform": "GITHUB", "url": "https://github.com/owner"}]},
+                "r1": {"fundingLinks": []},
+                "r2": None,
+            }
+        },
+    )
+    with patch.object(bundle_fetch, "request", return_value=response):
+        updated = bundle_fetch.refresh_github_funding_links(repos_data, repos_data.keys())
+    assert updated == 2
+    assert repos_data["github:1"]["donate"] == "https://github.com/sponsors/owner"
+    assert "donate" not in repos_data["github:2"]
+    assert repos_data["github:3"]["donate"] == "https://ko-fi.com/keep"
+    assert repos_data["gitlab:4"]["donate"] == "https://ko-fi.com/gitlab"
+
+    existing = {
+        repo_id: {"repo": metadata["repo"]} for repo_id, metadata in repos_data.items() if repo_id != "github:1"
+    }
+    target_group = zlib.crc32(b"github:2") % bundle_fetch.REPO_GROUPS
+    group_response = httpx2.Response(
+        200,
+        json={
+            "data": {
+                "r0": {"fundingLinks": [{"platform": "KO_FI", "url": "https://ko-fi.com/new"}]},
+                "r1": {"fundingLinks": [{"platform": "KO_FI", "url": "https://ko-fi.com/grouped"}]},
+            }
+        },
+    )
+    with patch.object(bundle_fetch, "request", return_value=group_response) as mock_request:
+        updated = bundle_fetch.refresh_github_funding_links(repos_data, repos_data.keys(), target_group, existing)
+    assert updated == 2
+    assert "owner/missing" not in mock_request.call_args.kwargs["json"]["query"]
+    assert repos_data["github:1"]["donate"] == "https://ko-fi.com/new"
+    assert repos_data["github:2"]["donate"] == "https://ko-fi.com/grouped"
+    assert repos_data["github:3"]["donate"] == "https://ko-fi.com/keep"

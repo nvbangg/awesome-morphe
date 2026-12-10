@@ -56,6 +56,8 @@ def prepare_bundle_sources(
         )
         if color := repo_metadata.get("accentColor"):
             source_entry["accentColor"] = color
+        if donate := repo_metadata.get("donate"):
+            source_entry["donate"] = donate
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
@@ -71,24 +73,34 @@ def build_catalog(
     discovered: dict,
     daily: bool,
 ) -> tuple[dict, dict, list[tuple[bool, str]]]:
-    official_ranks = {
-        repo_url.lower(): bundle.get("hotRank")
+    official_bundles = {
+        repo_url.lower(): bundle
         for bundle in official_data.get("bundles", [])
         if (repo := bundle.get("repo")) and (repo_url := build_repo_url(bundle.get("source"), repo))
     }
-    official_ranks["https://github.com/morpheapp/morphe-patches"] = -1
+    official_bundles["https://github.com/morpheapp/morphe-patches"] = {
+        **official_bundles.get("https://github.com/morpheapp/morphe-patches", {}),
+        "hotRank": -1,
+    }
     official_repositories = {}
+    official_donates: dict[str, str] = {}
     official_priorities = {}
-    for url, rank in official_ranks.items():
+    for url, bundle in official_bundles.items():
         repo_id = discovered.get(url, {}).get("id")
         if repo_id not in repos_data:
             continue
         metadata = repos_data[repo_id]
+        rank = bundle.get("hotRank")
         current_url = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
         priority = (url != current_url, rank if rank is not None else float("inf"))
         if repo_id not in official_priorities or priority < official_priorities[repo_id]:
             official_priorities[repo_id] = priority
             official_repositories[repo_id] = rank
+            donate = bundle.get("donate")
+            if isinstance(donate, str) and donate.startswith(("http://", "https://")):
+                official_donates[repo_id] = donate
+            else:
+                official_donates.pop(repo_id, None)
     now_ms = int(time.time() * 1000)
 
     def get_bundle_sort_key(repo_key: str) -> tuple:
@@ -142,6 +154,8 @@ def build_catalog(
         if color := bundle.get("accentColor"):
             ordered_bundle["accentColor"] = color
         ordered_bundle.update(releasesUrl=links["releasesUrl"], changelogUrl=bundle["changelogUrl"])
+        if donate := bundle.get("donate") or official_donates.get(key):
+            ordered_bundle["donate"] = donate
         if key in official_repositories:
             ordered_bundle["isOfficial"] = True
         if bundle.get("isArchived"):

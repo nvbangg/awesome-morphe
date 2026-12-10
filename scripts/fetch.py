@@ -4,6 +4,7 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -15,11 +16,13 @@ from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from email.message import Message
 from http import HTTPStatus
+from itertools import batched
 from threading import Lock
 
 import httpx2
 
 from common.constants import (
+    BUNDLE_SEARCH_TIMEOUT_SECONDS,
     BUNDLES_DIR,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
@@ -36,6 +39,7 @@ from common.http import request
 from common.images import normalize_image_url
 from common.models import (
     BUNDLE_MANIFEST,
+    GITHUB_FUNDING_RESPONSE,
     REPOSITORY_REGISTRY,
     SOURCES,
     UPDATE_STATE,
@@ -68,6 +72,9 @@ FETCH_ERROR_SECTIONS = {
 }
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 REPO_GROUPS = 4
+GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
+GITHUB_FUNDING_BATCH_SIZE = 50
+GITHUB_FUNDING_CONCURRENCY = 4
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
@@ -626,6 +633,77 @@ def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[li
     return image_errors, updated_count
 
 
+def refresh_github_funding_links(
+    repos_data: dict,
+    repo_ids: Iterable[str],
+    repo_group: int | None = None,
+    existing: dict | None = None,
+) -> int:
+    if not os.environ.get("GITHUB_TOKEN"):
+        return 0
+    github_repos = sorted(
+        (repo_id, repos_data[repo_id]["repo"])
+        for repo_id in repo_ids
+        if repo_id.startswith("github:")
+        and "/" in repos_data[repo_id].get("repo", "")
+        and (
+            repo_group is None
+            or not (existing and existing.get(repo_id, {}).get("repo"))
+            or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
+        )
+    )
+    if not github_repos:
+        return 0
+
+    def fetch_batch(batch: tuple[tuple[str, str], ...]) -> dict[str, str | None]:
+        fields = " ".join(
+            f"r{index}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ fundingLinks {{ platform url }} }}"
+            for index, (_, repo) in enumerate(batch)
+            for owner, name in (repo.split("/", 1),)
+        )
+        try:
+            data = GITHUB_FUNDING_RESPONSE.validate_python(
+                request(
+                    GITHUB_GRAPHQL_URL,
+                    method="POST",
+                    json={"query": f"query {{ {fields} }}"},
+                    timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS,
+                ).json()
+            )["data"]
+        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+            print(f"[warning] Failed to refresh GitHub funding links: {error}")
+            return {}
+        results: dict[str, str | None] = {}
+        for index, (repo_id, _) in enumerate(batch):
+            repository = data.get(f"r{index}")
+            if repository is None:
+                continue
+            donate_url = None
+            if repository["fundingLinks"]:
+                link = repository["fundingLinks"][0]
+                donate_url = link["url"]
+                if link["platform"] == "GITHUB":
+                    parsed = urllib.parse.urlsplit(donate_url)
+                    path = parsed.path.strip("/")
+                    if parsed.hostname == "github.com" and path and "/" not in path:
+                        donate_url = f"https://github.com/sponsors/{path}"
+            results[repo_id] = donate_url
+        return results
+
+    updated_count = 0
+    with ThreadPoolExecutor(max_workers=GITHUB_FUNDING_CONCURRENCY) as executor:
+        for batch_results in executor.map(fetch_batch, batched(github_repos, GITHUB_FUNDING_BATCH_SIZE)):
+            for repo_id, donate_url in batch_results.items():
+                metadata = repos_data[repo_id]
+                if donate_url != metadata.get("donate"):
+                    updated_count += 1
+                    if donate_url:
+                        metadata["donate"] = donate_url
+                    else:
+                        metadata.pop("donate", None)
+    return updated_count
+
+
 def fetch_all_repos(repo_group: int | None = None) -> None:
     if repo_group is not None:
         repo_group %= REPO_GROUPS
@@ -709,15 +787,15 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
     update_bundle_names(discovered, initial_sources, repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
-    image_ids = {
+    active_ids = {
         entry["id"]
         for entry in discovered.values()
         if entry.get("id") in repos_data
         and entry["id"] not in disabled_ids
         and any(entry.get("branchHashes", {}).values())
     }
-    image_errors, updated_images = refresh_bundle_images(repos_data, image_ids)
-    updated_count += updated_images
+    image_errors, updated_images = refresh_bundle_images(repos_data, active_ids)
+    updated_count += updated_images + refresh_github_funding_links(repos_data, active_ids, repo_group, initial_repos)
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)
     errors = collect_fetch_errors(results)
