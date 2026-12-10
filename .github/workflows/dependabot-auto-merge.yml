@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Merge pull request
-        run: gh pr merge --squash "$PR_URL"
+        run: gh pr merge --squash --delete-branch "$PR_URL"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}
