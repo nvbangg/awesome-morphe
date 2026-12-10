@@ -1,0 +1,48 @@
+name: Add Bundle
+
+on:
+  issues:
+    types: [opened, edited]
+  workflow_dispatch:
+
+concurrency:
+  group: add-bundle
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  add-bundle:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.state == 'open' &&
+      contains(github.event.issue.labels.*.name, 'add-bundle'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Process add-bundle issues
+        id: add_bundle
+        working-directory: scripts
+        run: python3 add_bundle.py
+
+      - name: Commit and push changes
+        env:
+          COMMIT_MESSAGE: ${{ steps.add_bundle.outputs.commit_message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/custom.json
+          if ! git diff --cached --quiet; then
+            git commit -m "$COMMIT_MESSAGE"
+            git pull --rebase
+            git push
+          fi

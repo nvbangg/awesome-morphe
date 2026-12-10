@@ -160,6 +160,10 @@ flowchart TD
     Daily2 -->|No| Done
 ```
 
+### [Add Bundle Workflow](../../actions/workflows/add-bundle.yml)
+
+[`add-bundle.yml`](./.github/workflows/add-bundle.yml) runs [`add_bundle.py`](./scripts/add_bundle.py) directly with system `python3` when an `add-bundle` issue is opened or edited, appending valid new repository URLs to [`data/custom.json`](./data/custom.json) and reporting existing, disabled, or invalid submissions.
+
 ## <a id="script-logic"></a> 🛠️ Script Logic
 
 <div align="center">

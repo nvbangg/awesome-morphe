@@ -22,12 +22,12 @@ export function BundlesView() {
 				</button>
 				{" | "}
 				<a
-					href="https://github.com/nvbangg/awesome-morphe/issues/new?template=bundle-request.yml"
+					href="https://github.com/nvbangg/awesome-morphe/issues/new?template=add-bundle.yml"
 					target="_blank"
 					className="font-semibold text-primary hover:underline hover:opacity-80 transition-opacity"
 					rel="noopener"
 				>
-					Submit Bundle
+					Submit bundle
 				</a>
 			</div>
 			<BundleGrid
