@@ -16,9 +16,9 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import request
+from common.log import append_step_summary, format_summary_section
 from common.models import PROJECTS, REPOSITORY_REGISTRY
 from common.repositories import build_raw_url, parse_repo_url
-from common.summary import append_step_summary, format_summary_section
 
 SEARCH_KEYWORDS = ["morphe"]
 EXCLUDED_USERS = []

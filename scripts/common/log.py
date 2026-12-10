@@ -1,23 +1,29 @@
 import os
-from collections.abc import Iterable
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal
+
+
+@contextmanager
+def log_block(title: str) -> Generator[None]:
+    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    print(f"::group::{title}" if in_ci else title, flush=True)
+    try:
+        yield
+    finally:
+        if in_ci:
+            print("::endgroup::", flush=True)
 
 
 def log_group(title: str, lines: Iterable[str]) -> None:
     items = list(lines)
     if not items:
         return
-    header = f"{title} ({len(items)})"
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        print(f"::group::{header}")
+    prefix = "" if os.environ.get("GITHUB_ACTIONS") == "true" else "  "
+    with log_block(f"{title} ({len(items)})"):
         for line in items:
-            print(line)
-        print("::endgroup::")
-    else:
-        print(header)
-        for line in items:
-            print(f"  {line}")
+            print(f"{prefix}{line}")
 
 
 def format_summary_section(

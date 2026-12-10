@@ -9,9 +9,9 @@ from common.constants import (
 )
 from common.files import load_json
 from common.http import check_link_status
+from common.log import append_step_summary, format_summary_section
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
-from common.summary import append_step_summary, format_summary_section
 
 
 def run() -> None:

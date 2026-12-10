@@ -16,8 +16,8 @@ import update
 from common import http
 from common.constants import ROOT_DIR, SCRIPTS_DIR, STATE_PATH, WHATS_NEW_PATH
 from common.files import load_json, save_json
+from common.log import append_step_summary
 from common.models import UPDATE_STATE
-from common.summary import append_step_summary
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

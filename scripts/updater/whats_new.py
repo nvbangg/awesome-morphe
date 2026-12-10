@@ -15,8 +15,8 @@ from common.constants import (
     WHATS_NEW_PATH,
 )
 from common.files import load_json, save_json
+from common.log import append_step_summary
 from common.repositories import parse_repo_url
-from common.summary import append_step_summary
 
 WHATS_NEW_JSON_PATH = PUBLIC_DIR / "whats-new.json"
 

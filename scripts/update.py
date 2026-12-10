@@ -17,6 +17,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
+from common.log import append_step_summary, format_summary_section, log_group
 from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState
 from common.repositories import (
     apply_source_config,
@@ -25,7 +26,6 @@ from common.repositories import (
     build_source_links,
     get_disabled_ids,
 )
-from common.summary import append_step_summary, format_summary_section, log_group
 from updater import gplay_scrape, local_data, whats_new
 
 BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
@@ -299,7 +299,7 @@ def write_summary(
         append_step_summary(
             "\n\n".join(
                 [
-                    f"## 🔄 Update ({bundle_count} bundles · {app_count} apps)",
+                    f"## 🔄 Update ({bundle_count} bundles, {app_count} apps)",
                     *summary_sections,
                 ]
             )

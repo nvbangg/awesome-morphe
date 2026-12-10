@@ -4,8 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
+from common.log import append_step_summary, log_group
 from common.models import REPOSITORY_REGISTRY
-from common.summary import append_step_summary, log_group
 from discovery import codeberg, github, gitlab, official
 
 PROVIDER_MODULES = {

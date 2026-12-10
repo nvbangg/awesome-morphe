@@ -39,6 +39,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
+from common.log import append_step_summary, format_summary_section, log_block, log_group
 from common.models import (
     BUNDLE_MANIFEST,
     GITHUB_FUNDING_RESPONSE,
@@ -58,7 +59,6 @@ from common.repositories import (
     get_repo_branches,
     parse_repo_url,
 )
-from common.summary import append_step_summary, format_summary_section, log_group
 
 BUNDLE_PARSER_DIR = SCRIPTS_DIR / "bundle-parser"
 MPP_DIR = BUNDLE_PARSER_DIR / "mpp"
@@ -424,24 +424,27 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         encoding="utf-8",
     )
     PARSED_FILES_PATH.unlink(missing_ok=True)
-    print(f"[fetch] Parsing {len(targets)} bundles...")
-    subprocess.run(
-        [str(GRADLE_EXECUTABLE_PATH), "run", "--args=updated_files.txt"],
-        cwd=str(BUNDLE_PARSER_DIR),
-        text=True,
-        check=True,
-    )
+    with log_block(f"[fetch] Parsing {len(targets)} bundles..."):
+        subprocess.run(
+            [str(GRADLE_EXECUTABLE_PATH), "run", "--args=updated_files.txt"],
+            cwd=str(BUNDLE_PARSER_DIR),
+            text=True,
+            check=True,
+        )
     if not PARSED_FILES_PATH.is_file():
         raise RuntimeError("bundle-parser did not write parsed_files.txt")
     successful_files = set(PARSED_FILES_PATH.read_text(encoding="utf-8").splitlines())
+    parsed_count = 0
     for target in targets:
         output_name = f"{target.target_name}.json"
         if output_name in successful_files and (PATCHES_DIR / output_name).is_file():
+            parsed_count += 1
             continue
         target.new_sha = None
         target.bundle_name = None
         target.error_category = "patch_list"
         target.error_message = "Failed to generate `patches-list.json`"
+    print(f"[fetch] Parsed {parsed_count}/{len(targets)} bundles")
 
 
 def process_image(source: str, repo: str, current_image: str | None) -> tuple[str | None, str | None]:
@@ -924,7 +927,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     issues = sorted(dict.fromkeys(issues), key=str.lower)
     log_group("[fetch] Ignored errors", ignored)
     log_group("[fetch] Issues", issues)
-    title = "📥 Fetch" if repo_group is None else f"📥 Fetch — Group {repo_group + 1}/{REPO_GROUPS}"
+    title = "📥 Fetch" if repo_group is None else f"📥 Fetch - Group {repo_group + 1}/{REPO_GROUPS}"
     summary_body = "\n".join(f"- {issue}" for issue in issues) if issues else "No issues found."
     append_step_summary(format_summary_section(title, summary_body, len(issues), heading_level=2))
     print(f"[fetch] Done: {updated_count} targets updated")
