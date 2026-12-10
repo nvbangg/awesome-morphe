@@ -604,7 +604,13 @@ class TestBundleUpdate:
         self.add_target(repo="owner/beta")
         repos = load_json(self.repos_path)["repositories"]
         repos[repo_key("owner/alpha")].update(
-            {"stars": 100, "description": "GitHub", "isArchived": True, "donate": "https://ko-fi.com/alpha"}
+            {
+                "stars": 100,
+                "description": "GitHub",
+                "isArchived": True,
+                "donate": "https://ko-fi.com/alpha",
+                "signingKey": "ed33 f353 1409 3731",
+            }
         )
         repos[repo_key("owner/alpha", "gitlab")].update({"stars": 5, "description": "GitLab"})
         self.save_repos(repos)
@@ -632,9 +638,12 @@ class TestBundleUpdate:
         bundles = {(bundle["source"], bundle["repo"]): bundle for bundle in self.run_update()["bundles"]}
         assert bundles[("github", "owner/alpha")]["isOfficial"]
         assert bundles[("github", "owner/alpha")]["donate"] == "https://ko-fi.com/alpha"
+        assert bundles[("github", "owner/alpha")]["signingKey"] == "ed33 f353 1409 3731"
         assert bundles[("github", "owner/beta")]["donate"] == "https://buymeacoffee.com/beta"
+        assert "signingKey" not in bundles[("github", "owner/beta")]
         assert "isOfficial" not in bundles[("gitlab", "owner/alpha")]
         assert "donate" not in bundles[("gitlab", "owner/alpha")]
+        assert "signingKey" not in bundles[("gitlab", "owner/alpha")]
         assert bundles[("github", "owner/alpha")]["stars"] == 100
         assert bundles[("gitlab", "owner/alpha")]["stars"] == 5
         assert bundles[("github", "owner/alpha")]["isArchived"]

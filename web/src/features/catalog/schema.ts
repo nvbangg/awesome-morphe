@@ -62,6 +62,7 @@ export const bundleMetadataSchema = z.object({
 	releasesUrl: z.url(),
 	changelogUrl: z.url(),
 	donate: z.url().optional(),
+	signingKey: z.string().optional(),
 	isOfficial: z.boolean().optional(),
 	isArchived: z.boolean().optional(),
 	isPreRelease: z.boolean().optional(),
