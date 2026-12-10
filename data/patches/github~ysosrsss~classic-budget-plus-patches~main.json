@@ -1,9 +1,35 @@
 {
-    "version": "1.0.5",
+    "version": "1.0.6",
     "patches": [
         {
             "name": "Account suggestions and payee rules",
             "description": "In the transaction editor, suggest accounts from your own entries and your own accounts (a shared budget: not your partner's), and apply payee rules (payee is/contains X -> account and/or category). An optional checkbox in Add Transaction opens a rule to confirm after saving.",
+            "default": true,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "com.youneedabudget.ynab.app.market",
+                    "name": "YNAB Classic",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#3FB5C8",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "3.4.1_classic",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "App shortcuts",
+            "description": "Long press on the app icon offers New transaction, To review and From bank (the last two with Notification profiles; From bank once a bank is connected). Each opens the budget and the passcode first.",
             "default": true,
             "category": null,
             "compatiblePackages": [
@@ -221,7 +247,7 @@
         },
         {
             "name": "Install on Android 14 and newer",
-            "description": "Android 14 and newer refuse to install apps built for very old Android versions (INSTALL_FAILED_DEPRECATED_SDK_VERSION). This raises the app's target to Android 7 (SDK 24) and makes the two places that would then need runtime permissions safe: the phone ID is optional and payee locations are skipped unless location access is granted.",
+            "description": "Android 14 and newer refuse to install apps built for very old Android versions (INSTALL_FAILED_DEPRECATED_SDK_VERSION). This raises the app's target to Android 7 (SDK 24) and makes the two places that would then need runtime permissions safe: the phone ID is optional and payee locations are skipped unless location access is granted. The licences screen in Settings no longer closes the app (Android 7 and newer refuse its file:// address).",
             "default": true,
             "category": null,
             "compatiblePackages": [
@@ -300,6 +326,32 @@
         {
             "name": "Notification profiles",
             "description": "Profile-based notifications, native transaction drafts and optional Enable Banking import.",
+            "default": true,
+            "category": null,
+            "compatiblePackages": [
+                {
+                    "packageName": "com.youneedabudget.ynab.app.market",
+                    "name": "YNAB Classic",
+                    "description": null,
+                    "apkFileType": "APK",
+                    "appIconColor": "#3FB5C8",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "3.4.1_classic",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Original app crash fixes",
+            "description": "Fixes two crashes of the original app: the amount keypad of a split transaction when no split line has the focus, and the account list when the budget closes while a screen opens.",
             "default": true,
             "category": null,
             "compatiblePackages": [
