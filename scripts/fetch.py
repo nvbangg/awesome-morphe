@@ -929,7 +929,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     log_group("[fetch] Issues", issues)
     title = "📥 Fetch" if repo_group is None else f"📥 Fetch - Group {repo_group + 1}/{REPO_GROUPS}"
     summary_body = "\n".join(f"- {issue}" for issue in issues) if issues else "No issues found."
-    append_step_summary(format_summary_section(title, summary_body, len(issues), heading_level=2))
+    append_step_summary(format_summary_section(title, summary_body, len(issues), details=True))
     print(f"[fetch] Done: {updated_count} targets updated")
 
 

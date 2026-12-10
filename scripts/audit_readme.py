@@ -56,12 +56,14 @@ def run() -> None:
 
     summary_sections = ["\n".join(f"- {issue}" for issue in sorted(issues))] if issues else []
     if other_errors:
-        details = format_summary_section(
-            "Other errors",
-            "\n".join(f"- {error}" for error in sorted(other_errors)),
-            heading_level=None,
+        summary_sections.append(
+            format_summary_section(
+                "Other errors",
+                "\n".join(f"- {error}" for error in sorted(other_errors)),
+                heading_level=None,
+                details=True,
+            )
         )
-        summary_sections.append("- " + details.replace("\n", "\n  "))
     if not issues and not other_errors:
         summary_sections.append("All repositories and links are active.")
 
@@ -69,7 +71,5 @@ def run() -> None:
         "📋 README Audit",
         "\n\n".join(summary_sections),
         len(issues) + len(other_errors),
-        heading_level=2,
-        display="normal",
     )
     append_step_summary(summary)

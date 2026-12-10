@@ -2,7 +2,6 @@ import os
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Literal
 
 
 @contextmanager
@@ -30,15 +29,15 @@ def format_summary_section(
     title: str,
     content: str,
     result_count: int | None = None,
-    heading_level: int | None = 3,
-    display: Literal["normal", "details"] = "details",
+    heading_level: int | None = 2,
+    details: bool = False,
 ) -> str:
     label = title if result_count is None else f"{title} ({result_count})"
-    if display != "normal":
-        heading = f"<h{heading_level}>{label}</h{heading_level}>" if heading_level else label
-        return f"<details>\n<summary>{heading}</summary>\n\n{content}\n\n</details>"
-    heading = f"{'#' * heading_level} {label}" if heading_level else label
-    return f"{heading}\n\n{content}"
+    if heading_level is not None:
+        label = f"<h{heading_level}>{label}</h{heading_level}>" if details else f"{'#' * heading_level} {label}"
+    if details:
+        return f"<details>\n<summary>{label}</summary>\n\n{content}\n\n</details>"
+    return f"{label}\n\n{content}"
 
 
 def append_step_summary(markdown_content: str) -> None:

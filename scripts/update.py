@@ -285,6 +285,8 @@ def write_summary(
                 "Google Play",
                 "\n".join(f"- {error}" for error in sorted_gplay_errors),
                 len(sorted_gplay_errors),
+                heading_level=None,
+                details=True,
             )
         )
     if sorted_incomplete_apps:
@@ -293,15 +295,15 @@ def write_summary(
                 "Incomplete Apps",
                 "\n".join(sorted_incomplete_apps),
                 len(sorted_incomplete_apps),
+                heading_level=None,
+                details=True,
             )
         )
     if summary_sections:
         append_step_summary(
-            "\n\n".join(
-                [
-                    f"## 🔄 Update ({bundle_count} bundles, {app_count} apps)",
-                    *summary_sections,
-                ]
+            format_summary_section(
+                f"🔄 Update ({bundle_count} bundles, {app_count} apps)",
+                "\n\n".join(summary_sections),
             )
         )
 
