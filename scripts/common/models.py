@@ -131,7 +131,6 @@ class RepositoryState(TypedDict, total=False):
     accentColor: str
     donate: str
     signingKey: str
-    signatureInvalid: bool
     stars: int
     isArchived: bool
 

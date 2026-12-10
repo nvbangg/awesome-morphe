@@ -88,47 +88,45 @@ SIGNING_KEY_HEX_LENGTH = 16
 SIGNING_KEY_GROUP_SIZE = 4
 
 
-def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None) -> tuple[str | None, bool]:
+def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None) -> str | None:
     expected = expected_public_key.strip() if expected_public_key and expected_public_key.strip() else None
     length = len(mpp_file)
-    if length < ZIP_EOCD_SIZE:
-        return None, bool(expected)
-    tail_start = max(0, length - (ZIP_EOCD_SIZE + ZIP_MAX_COMMENT_SIZE))
     comment_offset = None
-    for position in range(length - ZIP_EOCD_SIZE, tail_start - 1, -1):
-        if mpp_file[position : position + len(ZIP_EOCD_SIGNATURE)] == ZIP_EOCD_SIGNATURE:
-            comment_length = int.from_bytes(
-                mpp_file[position + ZIP_EOCD_SIZE - ZIP_COMMENT_LENGTH_BYTES : position + ZIP_EOCD_SIZE],
-                "little",
-            )
-            if position + ZIP_EOCD_SIZE + comment_length == length:
-                comment_offset = position + ZIP_EOCD_SIZE
-                break
-    if comment_offset is None:
-        return None, bool(expected)
-    comment = mpp_file[comment_offset:]
-    if not comment.startswith(MORPHE_SIGNATURE_MAGIC + b" "):
-        return None, bool(expected)
+    if length >= ZIP_EOCD_SIZE:
+        tail_start = max(0, length - (ZIP_EOCD_SIZE + ZIP_MAX_COMMENT_SIZE))
+        for position in range(length - ZIP_EOCD_SIZE, tail_start - 1, -1):
+            if mpp_file[position : position + len(ZIP_EOCD_SIGNATURE)] == ZIP_EOCD_SIGNATURE:
+                comment_length = int.from_bytes(
+                    mpp_file[position + ZIP_EOCD_SIZE - ZIP_COMMENT_LENGTH_BYTES : position + ZIP_EOCD_SIZE],
+                    "little",
+                )
+                if position + ZIP_EOCD_SIZE + comment_length == length:
+                    comment_offset = position + ZIP_EOCD_SIZE
+                    break
+    if comment_offset is None or not mpp_file[comment_offset:].startswith(MORPHE_SIGNATURE_MAGIC + b" "):
+        if expected:
+            raise ValueError("Invalid bundle signature")
+        return None
     try:
-        parts = comment.decode("ascii").split(" ")
+        parts = mpp_file[comment_offset:].decode("ascii").split(" ")
         if len(parts) != MORPHE_SIGNATURE_PARTS:
-            return None, True
+            raise ValueError("Invalid bundle signature")
         public_key_b64, signature_b64 = parts[1], parts[2]
         if expected and public_key_b64 != expected:
-            return None, True
+            raise ValueError("Invalid bundle signature")
         public_key_bytes = base64.b64decode(public_key_b64, validate=True)
         signature_bytes = base64.b64decode(signature_b64, validate=True)
         digest = hashlib.sha256(
             mpp_file[: comment_offset - ZIP_COMMENT_LENGTH_BYTES] + bytes(ZIP_COMMENT_LENGTH_BYTES)
         ).digest()
         Ed25519PublicKey.from_public_bytes(public_key_bytes).verify(signature_bytes, MORPHE_SIGNATURE_MAGIC + digest)
-    except (UnicodeDecodeError, ValueError, InvalidSignature):
-        return None, True
+    except (UnicodeDecodeError, ValueError, InvalidSignature) as error:
+        raise ValueError("Invalid bundle signature") from error
     hex_digest = hashlib.sha256(public_key_bytes).hexdigest()[:SIGNING_KEY_HEX_LENGTH]
     return " ".join(
         hex_digest[index : index + SIGNING_KEY_GROUP_SIZE]
         for index in range(0, SIGNING_KEY_HEX_LENGTH, SIGNING_KEY_GROUP_SIZE)
-    ), False
+    )
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
@@ -217,7 +215,6 @@ class BranchFetchResult:
     needs_parse: bool = False
     bundle_name: str | None = None
     signing_key: str | None = None
-    signature_invalid: bool = False
     error_message: str | None = None
     error_category: str | None = None
     verification_url: str | None = None
@@ -326,6 +323,7 @@ def process_repo_branch(
 
     try:
         mpp_content = (bundle_downloads or BundleDownloads()).download(mpp_url)
+        signing_key = verify_mpp_signature(mpp_content, bundle_data.get("public_key"))
     except httpx2.HTTPStatusError as error:
         return failed(
             str(error),
@@ -337,7 +335,6 @@ def process_repo_branch(
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
         return failed(str(error), "bundle")
     bundle_name = extract_mpp_name(mpp_content)
-    signing_key, signature_invalid = verify_mpp_signature(mpp_content, bundle_data.get("public_key"))
 
     patches_url = build_raw_url(source, repo, branch, "patches-list.json")
     assert patches_url is not None
@@ -370,7 +367,6 @@ def process_repo_branch(
         needs_parse=patches_content is None,
         bundle_name=bundle_name,
         signing_key=signing_key,
-        signature_invalid=signature_invalid,
         bundle_data=bundle_data,
         patches_content=patches_content,
         mpp_content=mpp_content,
@@ -617,25 +613,13 @@ def apply_branch_results(discovered: dict, results: list[BranchFetchResult]) -> 
     return updated_count
 
 
-def _apply_signature_state(metadata: dict, signing_key: str | None, signature_invalid: bool) -> None:
-    if signing_key:
-        metadata["signingKey"] = signing_key
-        metadata.pop("signatureInvalid", None)
-    elif signature_invalid:
-        metadata["signatureInvalid"] = True
-        metadata.pop("signingKey", None)
-    else:
-        metadata.pop("signingKey", None)
-        metadata.pop("signatureInvalid", None)
-
-
 def update_bundle_metadata(
     discovered: dict,
     previous_discovered: dict,
     repos_data: dict,
     results: list[BranchFetchResult],
     downloads: BundleDownloads,
-) -> list[str]:
+) -> None:
     previous_preferred: dict[str, str] = {}
     for entry in previous_discovered.values():
         repo_id = entry.get("id")
@@ -656,7 +640,7 @@ def update_bundle_metadata(
             and not result.error_message
         ):
             grouped.setdefault(repo_id, []).append(result)
-    signature_warnings = []
+    backfill_targets: list[tuple[str, BranchFetchResult, bool, str | None]] = []
     for repo_id, targets in grouped.items():
         metadata = repos_data[repo_id]
         canonical = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
@@ -665,36 +649,64 @@ def update_bundle_metadata(
             key=lambda result: (_branch_priority(result.branch), result.repo_url != canonical, result.repo_url),
         )
         expected_public_key = chosen.bundle_data.get("public_key") if chosen.bundle_data else None
-        needs_name = metadata.get("name") is None
-        branch_changed = previous_preferred.get(repo_id) != chosen.branch
-        needs_signature = bool(
-            expected_public_key
-            and expected_public_key.strip()
-            and "signingKey" not in metadata
-            and not metadata.get("signatureInvalid")
+        needs_name = not chosen.bundle_name and (
+            metadata.get("name") is None or previous_preferred.get(repo_id) != chosen.branch
         )
+        needs_signature = bool(expected_public_key and expected_public_key.strip() and "signingKey" not in metadata)
         if chosen.bundle_name:
             metadata["name"] = chosen.bundle_name
         if chosen.mpp_content is not None:
             metadata.setdefault("name", "")
-            _apply_signature_state(metadata, chosen.signing_key, chosen.signature_invalid)
-        elif (not chosen.bundle_name and (needs_name or branch_changed)) or needs_signature:
-            path = MPP_DIR / f"{chosen.target_name}.mpp"
-            try:
-                content = (
-                    path.read_bytes()
-                    if path.is_file()
-                    else downloads.download(load_json(BUNDLES_DIR / f"{chosen.target_name}.json")["download_url"])
-                )
-                if not chosen.bundle_name and (needs_name or branch_changed):
-                    metadata["name"] = extract_mpp_name(content) or ""
-                signing_key, signature_invalid = verify_mpp_signature(content, expected_public_key)
-                _apply_signature_state(metadata, signing_key, signature_invalid)
-            except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-                print(f"[warning] {chosen.repo_url}: Failed to read bundle metadata: {error}")
-        if metadata.get("signatureInvalid"):
-            signature_warnings.append(f"{chosen.repo_url}: Invalid bundle signature")
-    return signature_warnings
+            if chosen.signing_key:
+                metadata["signingKey"] = chosen.signing_key
+            else:
+                metadata.pop("signingKey", None)
+        elif needs_name or needs_signature:
+            backfill_targets.append((repo_id, chosen, needs_name, expected_public_key))
+    if not backfill_targets:
+        return
+
+    def read_metadata(
+        item: tuple[str, BranchFetchResult, bool, str | None],
+    ) -> tuple[str, BranchFetchResult, str | None, str | None, str | None] | None:
+        repo_id, chosen, needs_name, expected_public_key = item
+        path = MPP_DIR / f"{chosen.target_name}.mpp"
+        try:
+            content = (
+                path.read_bytes()
+                if path.is_file()
+                else downloads.download(load_json(BUNDLES_DIR / f"{chosen.target_name}.json")["download_url"])
+            )
+        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+            print(f"[warning] {chosen.repo_url}: Failed to read bundle metadata: {error}")
+            return None
+        try:
+            signing_key = verify_mpp_signature(content, expected_public_key)
+        except ValueError as error:
+            return repo_id, chosen, None, None, str(error)
+        name = extract_mpp_name(content) or "" if needs_name else None
+        return repo_id, chosen, name, signing_key, None
+
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        for item in executor.map(read_metadata, backfill_targets):
+            if item is None:
+                continue
+            repo_id, chosen, name, signing_key, signature_error = item
+            metadata = repos_data[repo_id]
+            if signature_error:
+                chosen.new_sha = None
+                chosen.status_changed = True
+                chosen.error_message = signature_error
+                chosen.error_category = "bundle"
+                discovered[chosen.repo_url].setdefault("branchHashes", {})[chosen.branch] = None
+                metadata.pop("signingKey", None)
+                continue
+            if name is not None:
+                metadata["name"] = name
+            if signing_key:
+                metadata["signingKey"] = signing_key
+            else:
+                metadata.pop("signingKey", None)
 
 
 def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
@@ -873,7 +885,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
-    signature_warnings = update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
+    update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     active_ids = {
         entry["id"]
@@ -887,7 +899,6 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)
     errors = collect_fetch_errors(results)
-    errors["bundle"].extend(signature_warnings)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
     total_repo_count = len({result.repo_url for result in results})

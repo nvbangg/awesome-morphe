@@ -889,14 +889,14 @@ def test_verify_mpp_signature_handles_unsigned_valid_tampered_and_mismatched_key
     expected_hex = hashlib.sha256(public_bytes).hexdigest()[:16]
     expected_fingerprint = " ".join(expected_hex[i : i + 4] for i in range(0, 16, 4))
 
-    assert bundle_fetch.verify_mpp_signature(unsigned_zip) == (None, False)
-    assert bundle_fetch.verify_mpp_signature(unsigned_zip, public_key_b64) == (None, True)
-    assert bundle_fetch.verify_mpp_signature(signed_zip) == (expected_fingerprint, False)
-    assert bundle_fetch.verify_mpp_signature(signed_zip, public_key_b64) == (expected_fingerprint, False)
-    assert bundle_fetch.verify_mpp_signature(signed_zip, base64.b64encode(b"\x00" * 32).decode("ascii")) == (
-        None,
-        True,
-    )
+    assert bundle_fetch.verify_mpp_signature(unsigned_zip) is None
+    assert bundle_fetch.verify_mpp_signature(signed_zip) == expected_fingerprint
+    assert bundle_fetch.verify_mpp_signature(signed_zip, public_key_b64) == expected_fingerprint
+    with pytest.raises(ValueError):
+        bundle_fetch.verify_mpp_signature(unsigned_zip, public_key_b64)
+    with pytest.raises(ValueError):
+        bundle_fetch.verify_mpp_signature(signed_zip, base64.b64encode(b"\x00" * 32).decode("ascii"))
     tampered = bytearray(signed_zip)
     tampered[0] ^= 1
-    assert bundle_fetch.verify_mpp_signature(bytes(tampered), public_key_b64) == (None, True)
+    with pytest.raises(ValueError):
+        bundle_fetch.verify_mpp_signature(bytes(tampered), public_key_b64)

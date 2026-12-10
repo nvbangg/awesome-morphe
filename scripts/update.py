@@ -60,8 +60,6 @@ def prepare_bundle_sources(
             source_entry["donate"] = donate
         if signing_key := repo_metadata.get("signingKey"):
             source_entry["signingKey"] = signing_key
-        elif repo_metadata.get("signatureInvalid"):
-            source_entry["signatureInvalid"] = True
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
@@ -162,8 +160,6 @@ def build_catalog(
             ordered_bundle["donate"] = donate
         if signing_key := bundle.get("signingKey"):
             ordered_bundle["signingKey"] = signing_key
-        elif bundle.get("signatureInvalid"):
-            ordered_bundle["signatureInvalid"] = True
         if key in official_repositories:
             ordered_bundle["isOfficial"] = True
         if bundle.get("isArchived"):

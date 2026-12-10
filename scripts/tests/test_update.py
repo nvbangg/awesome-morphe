@@ -612,7 +612,6 @@ class TestBundleUpdate:
                 "signingKey": "ed33 f353 1409 3731",
             }
         )
-        repos[repo_key("owner/beta")]["signatureInvalid"] = True
         repos[repo_key("owner/alpha", "gitlab")].update({"stars": 5, "description": "GitLab"})
         self.save_repos(repos)
         save_json(
@@ -640,14 +639,11 @@ class TestBundleUpdate:
         assert bundles[("github", "owner/alpha")]["isOfficial"]
         assert bundles[("github", "owner/alpha")]["donate"] == "https://ko-fi.com/alpha"
         assert bundles[("github", "owner/alpha")]["signingKey"] == "ed33 f353 1409 3731"
-        assert "signatureInvalid" not in bundles[("github", "owner/alpha")]
         assert bundles[("github", "owner/beta")]["donate"] == "https://buymeacoffee.com/beta"
-        assert bundles[("github", "owner/beta")]["signatureInvalid"] is True
         assert "signingKey" not in bundles[("github", "owner/beta")]
         assert "isOfficial" not in bundles[("gitlab", "owner/alpha")]
         assert "donate" not in bundles[("gitlab", "owner/alpha")]
         assert "signingKey" not in bundles[("gitlab", "owner/alpha")]
-        assert "signatureInvalid" not in bundles[("gitlab", "owner/alpha")]
         assert bundles[("github", "owner/alpha")]["stars"] == 100
         assert bundles[("gitlab", "owner/alpha")]["stars"] == 5
         assert bundles[("github", "owner/alpha")]["isArchived"]
