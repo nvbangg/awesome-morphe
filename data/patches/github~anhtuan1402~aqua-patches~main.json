@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "Allow screenshots & bypass Profile Picture Guard",
@@ -373,6 +373,50 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Custom Google Maps API key",
+      "description": "Replaces Zalo's Google Maps API key with your own so Maps and live location sharing keep working after the app is re-signed. Create a Maps SDK for Android key in Google Cloud Console and restrict it to package com.zing.zalo with the SHA-1 of the key that signs your patched app (Morphe Manager shows it), or leave the key unrestricted. Does nothing while the key is empty.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "apiKey",
+          "title": "Google Maps API key",
+          "description": "Your own Maps SDK for Android API key (starts with \"AIza\"). Leave empty to keep Zalo's key.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Disable feed auto-refresh",
@@ -1026,33 +1070,6 @@
     },
     {
       "name": "Keep recalled messages",
-      "description": "Keep and restore unsent/recalled Messenger messages (including E2EE chats and messages recalled before opening the thread) with a recalled label when enabled in Aqua Settings.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.facebook.orca",
-          "name": "Messenger",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#0084FF",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "589.0.0.118.98",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 28,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Keep recalled messages",
       "description": "Keep and restore received messages (including live and offline/deferred recalls) with a clear recalled badge beside the sent time when enabled in Aqua Settings.",
       "default": true,
       "category": null,
@@ -1087,7 +1104,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Transforms Facebook's navigation tab bar into a floating translucent Liquid Glass crystal capsule with specular sheen. Supports live toggling in Aqua Settings.",
+      "description": "Moves Facebook's navigation tab bar to the bottom and renders a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet) with auto-hide on scroll and live Aqua Settings toggles.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1114,7 +1131,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Transforms Messenger's bottom navigation bar into a floating translucent Liquid Glass capsule with live backdrop blur and adds a matching specular rim to the chat preview card. Supports live toggling in Settings.",
+      "description": "Replaces Messenger's bottom tab bar with a real-time GPU Liquid Glass floating bar (AGSL refraction, color-adapting edge light, spring capsule, magnifying press droplet). Supports live toggling in Aqua Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1297,7 +1314,7 @@
     },
     {
       "name": "Preview chat on long press",
-      "description": "Unlocks Messenger's long-press chat preview in Inbox, E2EE, and Message Requests with iPhone-style Peek & Pop blur, haptics, and spring animations.",
+      "description": "Unlocks Messenger's long-press chat preview in Inbox, E2EE, and Message Requests with authentic iPhone Peek & Pop physics, blur, haptics, and a scrollable iOS context menu.",
       "default": true,
       "category": null,
       "compatiblePackages": [
