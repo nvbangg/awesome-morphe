@@ -40,6 +40,7 @@ def discover() -> tuple[list[str], str | None]:
             url = response.links.get("next", {}).get("url")
     except (httpx2.HTTPError, httpx2.InvalidURL) as error:
         return discovered, str(error)
-    except ValueError:
+    except ValueError as error:
+        print(f"[warning] [gitlab] Invalid provider data: {error}")
         return discovered, "Invalid provider data"
     return discovered, None

@@ -376,27 +376,49 @@ class TestBundleFetch:
         for path, content in old_contents.items():
             assert path.read_bytes() == content
 
-    def test_collect_fetch_errors_only_reports_when_all_branches_fail(self) -> None:
-        with patch.object(bundle_fetch, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
-            partial = [
-                bundle_fetch.BranchFetchResult(
-                    "github", "owner/alpha", "main", "main-old", error_category="metadata", error_message="fail"
-                ),
-                bundle_fetch.BranchFetchResult("github", "owner/alpha", "dev", "dev-new"),
-            ]
-            assert not any(bundle_fetch.collect_fetch_errors(partial).values())
-
-            both_failed = [
-                bundle_fetch.BranchFetchResult(
-                    "github", "owner/alpha", "main", None, error_category="bundle", error_message="fail"
-                ),
-                bundle_fetch.BranchFetchResult(
-                    "github", "owner/alpha", "dev", None, error_category="bundle", error_message="fail"
-                ),
-            ]
-            errors = bundle_fetch.collect_fetch_errors(both_failed)
-            assert len(errors["bundle"]) == 1
-            assert "https://github.com/owner/alpha" in errors["bundle"][0]
+    def test_split_fetch_errors_separates_expected_from_summary_issues(self) -> None:
+        results = [
+            bundle_fetch.BranchFetchResult("github", "owner/alpha", "main", "main-sha"),
+            bundle_fetch.BranchFetchResult(
+                "github",
+                "owner/alpha",
+                "dev",
+                None,
+                status_changed=True,
+                error_category="metadata",
+                error_message="404",
+            ),
+            bundle_fetch.BranchFetchResult(
+                "github",
+                "owner/beta",
+                "main",
+                None,
+                status_changed=True,
+                error_category="bundle",
+                error_message="bad sig",
+            ),
+            bundle_fetch.BranchFetchResult(
+                "github", "owner/gamma", "dev", "dev-sha", error_category="metadata", error_message="503"
+            ),
+            bundle_fetch.BranchFetchResult(
+                "github",
+                "owner/delta",
+                "main",
+                None,
+                status_changed=True,
+                error_category="patch_list",
+                error_message="parser failed",
+            ),
+        ]
+        ignored, issues = bundle_fetch.split_fetch_errors(results)
+        assert ignored == [
+            "https://github.com/owner/alpha (dev): 404",
+            "https://github.com/owner/beta (main): bad sig",
+        ]
+        assert issues == [
+            "https://github.com/owner/gamma (dev): 503",
+            "https://github.com/owner/delta (main): parser failed",
+        ]
 
     def test_partial_parser_batch_publishes_only_successful_target(self) -> None:
         for branch in DEFAULT_BRANCHES:

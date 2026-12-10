@@ -195,7 +195,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
         if source == "github":
             details["etag"] = response.headers.get("etag")
         return details
-    except ValidationError:
+    except ValidationError as error:
+        print(f"[warning] {repo_url}: Invalid repository data: {error}")
         return {"error": "Invalid repository data"}
     except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         details: dict[str, str | bool] = {"error": str(error)}

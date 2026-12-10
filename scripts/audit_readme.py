@@ -9,16 +9,15 @@ from common.constants import (
 )
 from common.files import load_json
 from common.http import check_link_status
+from common.log import append_step_summary, format_summary_section
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
-from common.summary import append_step_summary, format_summary_section
 
 
 def run() -> None:
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
     repo_urls = projects["readmeRepos"]
     link_urls = projects["readmeLinks"]
-    print(f"Auditing {len(repo_urls)} repositories and {len(link_urls)} links from README...")
 
     issues: list[str] = []
     other_errors: list[str] = []
@@ -51,7 +50,9 @@ def run() -> None:
             elif status.get("error"):
                 other_errors.append(f"{url}: {status['error']}")
 
-    print(f"Audited {len(repo_urls)} repositories and {len(link_urls)} links.")
+    print(
+        f"[audit] Checked {len(repo_urls)} repos and {len(link_urls)} links ({len(issues) + len(other_errors)} issues)"
+    )
 
     summary_sections = ["\n".join(f"- {issue}" for issue in sorted(issues))] if issues else []
     if other_errors:

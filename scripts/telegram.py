@@ -52,7 +52,7 @@ def run(title: str | None, filepath: Path) -> None:
     title = title if title is not None else f"🔔 What's New ({formatted_date})"
 
     if not filepath.exists() or not (content := filepath.read_text(encoding="utf-8").strip()):
-        print(f"File {filepath} not found or empty, skipping notification.")
+        print(f"[telegram] {filepath} not found or empty, skipped")
         return
 
     lines = [line.lstrip("# ") if line.startswith("#") else line for line in content.splitlines()]
@@ -75,7 +75,7 @@ def run(title: str | None, filepath: Path) -> None:
                 "disable_web_page_preview": "true",
             },
         )
-        print("Telegram notification sent successfully.")
+        print("[telegram] Notification sent")
     except httpx2.HTTPStatusError as error:
         error_message = f"HTTP {error.response.status_code}: {error.response.reason_phrase}"
         try:

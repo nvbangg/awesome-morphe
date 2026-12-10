@@ -4,8 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
+from common.log import append_step_summary, log_group
 from common.models import REPOSITORY_REGISTRY
-from common.summary import append_step_summary, format_summary_section
 from discovery import codeberg, github, gitlab, official
 
 PROVIDER_MODULES = {
@@ -21,6 +21,7 @@ def run() -> None:
     REPOSITORY_REGISTRY.validate_python(registry)
     sources = registry["sources"]
     warnings = []
+    counts = []
     with ThreadPoolExecutor(max_workers=len(PROVIDER_MODULES)) as executor:
         futures = {name: executor.submit(module.discover) for name, module in PROVIDER_MODULES.items()}
         for name, future in futures.items():
@@ -30,26 +31,15 @@ def run() -> None:
                 added_count = len(urls - sources.keys())
                 for url in sorted(urls):
                     sources.setdefault(url, {})
-                print(f"[{name}] Found {len(urls)} sources; added {added_count} new sources")
+                counts.append(f"{name}: {len(urls)} (+{added_count})")
             if error is not None or not discovered:
-                warning_message = f"[{name}]: {error or 'No sources found'}"
-                print(f"[warning] {warning_message}")
-                warnings.append(warning_message)
-    print()
-
-    summary_sections = ["## 🔎 Discovery:"]
-    if warnings:
-        summary_sections.append(
-            format_summary_section(
-                "Bundle sources",
-                "\n".join(f"- {warning}" for warning in sorted(warnings)),
-                len(warnings),
-                display="details-open",
-            )
-        )
+                warnings.append(f"[{name}]: {error or 'No sources found'}")
 
     registry["sources"] = dict(sorted(sources.items()))
     save_json(REPOS_JSON_PATH, registry)
-    print(f"Discovery completed: {len(sources)} repositories.")
-    if len(summary_sections) > 1:
-        append_step_summary("\n\n".join(summary_sections))
+    details = f"{', '.join(counts)} -> " if counts else ""
+    print(f"[discover] {details}{len(sources)} total")
+    if warnings:
+        sorted_warnings = sorted(warnings)
+        log_group("[discover] Issues", sorted_warnings)
+        append_step_summary("## 🔎 Discovery\n\n" + "\n".join(f"- {warning}" for warning in sorted_warnings))

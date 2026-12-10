@@ -101,7 +101,7 @@ export function ControlBar({
 					value={globalSearchQuery}
 					onChange={onSearchQueryChange}
 					placeholder={
-						activeTab === "apps" ? "Search apps…" : "Search bundles…"
+						activeTab === "apps" ? "Search apps..." : "Search bundles..."
 					}
 					className="flex-1 min-w-0"
 				/>

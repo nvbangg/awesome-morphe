@@ -49,6 +49,7 @@ def discover() -> tuple[list[str], str | None]:
                         time.sleep(min(delay, MAX_RATE_LIMIT_WAIT_SECONDS))
     except (httpx2.HTTPError, httpx2.InvalidURL) as error:
         return list(discovered), str(error)
-    except ValueError:
+    except ValueError as error:
+        print(f"[warning] [github] Invalid provider data: {error}")
         return list(discovered), "Invalid provider data"
     return list(discovered), warning

@@ -14,7 +14,7 @@ export function ModalSearchBar({
 	onChange,
 	count,
 	label,
-	placeholder = "Search patches…",
+	placeholder = "Search patches...",
 }: ModalSearchBarProps) {
 	const pluralSuffix = count === 1 ? "" : label.endsWith("s") ? "es" : "s";
 	const displayLabel = `${count} ${label}${pluralSuffix}`;
