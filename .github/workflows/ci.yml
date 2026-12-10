@@ -51,6 +51,10 @@ jobs:
           distribution: "temurin"
           java-version: "21"
           cache: "gradle"
+          cache-dependency-path: |
+            scripts/bundle-parser/**/*.gradle*
+            scripts/bundle-parser/gradle/libs.versions.toml
+            scripts/bundle-parser/gradle/wrapper/gradle-wrapper.properties
 
       - name: Sync data
         id: sync
