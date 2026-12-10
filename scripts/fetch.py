@@ -55,6 +55,7 @@ from common.repositories import (
     build_repo_url,
     bundle_file_stem,
     fetch_repo_details,
+    get_disabled_ids,
     get_repo_branches,
     parse_repo_url,
 )
@@ -388,8 +389,17 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
 
 
-def verify_bundle_downloads(results: list[BranchFetchResult], downloads: BundleDownloads) -> None:
-    targets = [result for result in results if result.verification_url]
+def verify_bundle_downloads(
+    results: list[BranchFetchResult],
+    downloads: BundleDownloads,
+    repo_group: int | None = None,
+) -> None:
+    targets = [
+        result
+        for result in results
+        if result.verification_url
+        and (repo_group is None or zlib.crc32(result.repo_url.encode()) % REPO_GROUPS == repo_group)
+    ]
     if not targets:
         return
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -525,7 +535,7 @@ def refresh_repo_metadata(
         if existing.get(entry.get("id"), {}).get("repo")
     }
     warnings = []
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         prefetched_details: dict[str, dict] = {}
         futures = {}
@@ -567,10 +577,13 @@ def refresh_repo_metadata(
                 else:
                     entry.pop("etag", None)
             if not details.get("not_modified"):
+                avatar_url = normalize_image_url(details.get("avatar_url"))
+                if not metadata.get("image") and avatar_url != metadata.get("avatarUrl"):
+                    metadata.pop("accentColor", None)
                 metadata.update(
                     repo=details["full_name"],
                     description=details.get("description") or "",
-                    avatarUrl=normalize_image_url(details.get("avatar_url")),
+                    avatarUrl=avatar_url,
                     stars=details.get("stars", 0),
                 )
                 default_branch = details.get("default_branch")
@@ -709,10 +722,23 @@ def update_bundle_metadata(
                 metadata.pop("signingKey", None)
 
 
-def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
+def refresh_bundle_images(
+    repos_data: dict,
+    repo_ids: Iterable[str],
+    repo_group: int | None = None,
+    existing: dict | None = None,
+) -> tuple[list[str], int]:
     updated_count = 0
     image_errors = []
-    image_ids = list(repo_ids)
+    image_ids = [
+        repo_id
+        for repo_id in repo_ids
+        if repo_group is None
+        or not (existing and "image" in existing.get(repo_id, {}))
+        or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
+    ]
+    if not image_ids:
+        return [], 0
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         futures = [
             executor.submit(
@@ -727,6 +753,7 @@ def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[li
             image_sha, error = future.result()
             if image_sha != repos_data[repo_id].get("image"):
                 repos_data[repo_id]["image"] = image_sha
+                repos_data[repo_id].pop("accentColor", None)
                 updated_count += 1
             if error:
                 image_errors.append(error)
@@ -814,7 +841,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
@@ -832,6 +859,13 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                 processed.add(url)
                 entry = discovered[url]
                 if entry.get("disabled") is True or entry.get("id") in disabled_ids:
+                    continue
+                if (
+                    repo_group is not None
+                    and "branchHashes" in entry
+                    and not any(entry["branchHashes"].values())
+                    and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group
+                ):
                     continue
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
@@ -877,7 +911,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                     source, repo = parse_repo_url(url)
                     if source is not None and repo is not None:
                         tasks.append((source, repo, default_branch, None))
-    verify_bundle_downloads(results, downloads)
+    verify_bundle_downloads(results, downloads, repo_group)
     results.sort(key=lambda result: (result.repo_url, _branch_priority(result.branch)))
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
@@ -886,7 +920,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
     update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     active_ids = {
         entry["id"]
         for entry in discovered.values()
@@ -894,7 +928,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         and entry["id"] not in disabled_ids
         and any(entry.get("branchHashes", {}).values())
     }
-    image_errors, updated_images = refresh_bundle_images(repos_data, active_ids)
+    image_errors, updated_images = refresh_bundle_images(repos_data, active_ids, repo_group, initial_repos)
     updated_count += updated_images + refresh_github_funding_links(repos_data, active_ids, repo_group, initial_repos)
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)

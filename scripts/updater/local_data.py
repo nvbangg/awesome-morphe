@@ -24,6 +24,7 @@ from common.repositories import build_raw_url, build_repo_url, bundle_file_stem,
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
 )
+APP_HASH_LENGTH = 16
 
 
 def parse_timestamp(timestamp: Any) -> int:
@@ -322,7 +323,7 @@ def process(
         for package_name in source_entry["appFirstSeen"]:
             sorted_patches = sorted(raw_app_patches_map.get(package_name, []), key=lambda patch: patch["name"])
             content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
-            cur_hash = hashlib.md5(content).hexdigest()[:16]
+            cur_hash = hashlib.md5(content).hexdigest()[:APP_HASH_LENGTH]
             new_repo_hashes[package_name] = cur_hash
             prev_hash = repo_hashes.get(package_name)
 

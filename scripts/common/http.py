@@ -6,12 +6,17 @@ from typing import Any
 
 import httpx2
 
-from common.constants import DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
+from common.constants import CONCURRENCY, DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
 HTTP_TIMEOUT_SECONDS = 15
-HTTP_CLIENT = httpx2.Client(follow_redirects=True, timeout=HTTP_TIMEOUT_SECONDS)
+HTTP_MAX_CONNECTIONS = 100
+HTTP_CLIENT = httpx2.Client(
+    follow_redirects=True,
+    timeout=HTTP_TIMEOUT_SECONDS,
+    limits=httpx2.Limits(max_connections=HTTP_MAX_CONNECTIONS, max_keepalive_connections=CONCURRENCY),
+)
 
 
 class _RateLimiter:

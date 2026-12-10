@@ -143,70 +143,33 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
 
 
 @pytest.mark.parametrize(
-    "url,authenticated",
+    "url,header,expected",
     (
-        ("https://api.github.com/repos/owner/repo", True),
-        ("https://raw.githubusercontent.com/owner/repo/main/file.json", False),
-        ("https://github.com/owner/repo", False),
-        ("http://api.github.com/repos/owner/repo", False),
-        ("https://api.github.com.evil.example/repos/owner/repo", False),
+        ("https://api.github.com/repos/owner/repo", "Authorization", "Bearer core-token"),
+        ("https://api.github.com/search/code?q=patches", "Authorization", "Bearer search-token"),
+        ("https://raw.githubusercontent.com/owner/repo/main/file.json", "Authorization", None),
+        ("https://github.com/owner/repo", "Authorization", None),
+        ("http://api.github.com/repos/owner/repo", "Authorization", None),
+        ("http://api.github.com/search/code", "Authorization", None),
+        ("https://api.github.com.evil.example/repos/owner/repo", "Authorization", None),
+        ("https://gitlab.com/api/v4/projects/owner%2Frepo", "PRIVATE-TOKEN", "gitlab-token"),
+        ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", "PRIVATE-TOKEN", None),
+        ("http://gitlab.com/api/v4/projects/123", "PRIVATE-TOKEN", None),
+        ("https://gitlab.com.evil.example/api/v4/projects/123", "PRIVATE-TOKEN", None),
+        ("https://codeberg.org/api/v1/repos/search?q=morphe", "Authorization", "token codeberg-token"),
+        ("https://codeberg.org/owner/repo/raw/branch/main/file.json", "Authorization", None),
+        ("http://codeberg.org/api/v1/repos/search", "Authorization", None),
+        ("https://codeberg.org.evil.example/api/v1/repos/search", "Authorization", None),
     ),
 )
-def test_github_token_is_only_attached_to_https_api(url, authenticated, block_network) -> None:
-    with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token"}):
+def test_auth_tokens_are_only_attached_to_matching_https_apis(url, header, expected, block_network) -> None:
+    env = {
+        "GITHUB_TOKEN": "core-token",
+        "GH_SEARCH_TOKEN": "search-token",
+        "GITLAB_TOKEN": "gitlab-token",
+        "CODEBERG_TOKEN": "codeberg-token",
+    }
+    with patch.dict(os.environ, env):
         block_network.side_effect = None
         http.request(url)
-    headers = block_network.call_args.args[0].headers
-    assert ("Authorization" in headers) == authenticated
-
-
-@pytest.mark.parametrize(
-    "url,expected_token",
-    (
-        ("https://api.github.com/search/code?q=patches", "search-token"),
-        ("https://api.github.com/repos/owner/repo", "core-token"),
-        ("https://raw.githubusercontent.com/owner/repo/main/file.json", None),
-        ("http://api.github.com/search/code", None),
-    ),
-)
-def test_search_token_is_only_used_for_https_github_search(url, expected_token, block_network, monkeypatch):
-    monkeypatch.setenv("GITHUB_TOKEN", "core-token")
-    monkeypatch.setenv("GH_SEARCH_TOKEN", "search-token")
-    block_network.side_effect = None
-    http.request(url)
-    authorization = block_network.call_args.args[0].headers.get("Authorization")
-    assert authorization == (f"Bearer {expected_token}" if expected_token else None)
-
-
-@pytest.mark.parametrize(
-    "url,authenticated",
-    (
-        ("https://gitlab.com/api/v4/projects/owner%2Frepo", True),
-        ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", False),
-        ("http://gitlab.com/api/v4/projects/123", False),
-        ("https://gitlab.com.evil.example/api/v4/projects/123", False),
-    ),
-)
-def test_gitlab_token_is_only_attached_to_gitlab_api(url, authenticated, block_network) -> None:
-    with patch.dict(os.environ, {"GITLAB_TOKEN": "test-token"}):
-        block_network.side_effect = None
-        http.request(url)
-    headers = block_network.call_args.args[0].headers
-    assert headers.get("PRIVATE-TOKEN") == ("test-token" if authenticated else None)
-
-
-@pytest.mark.parametrize(
-    "url,authenticated",
-    (
-        ("https://codeberg.org/api/v1/repos/search?q=morphe", True),
-        ("https://codeberg.org/owner/repo/raw/branch/main/file.json", False),
-        ("http://codeberg.org/api/v1/repos/search", False),
-        ("https://codeberg.org.evil.example/api/v1/repos/search", False),
-    ),
-)
-def test_codeberg_token_is_only_attached_to_https_api(url, authenticated, block_network) -> None:
-    with patch.dict(os.environ, {"CODEBERG_TOKEN": "test-token"}):
-        block_network.side_effect = None
-        http.request(url)
-    headers = block_network.call_args.args[0].headers
-    assert headers.get("Authorization") == ("token test-token" if authenticated else None)
+    assert block_network.call_args.args[0].headers.get(header) == expected

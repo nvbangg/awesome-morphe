@@ -24,7 +24,11 @@ def run() -> None:
     other_errors: list[str] = []
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        for url, details in zip(repo_urls, executor.map(fetch_repo_details, repo_urls)):
+        repo_futures = [(url, executor.submit(fetch_repo_details, url)) for url in repo_urls]
+        link_futures = [(url, executor.submit(check_link_status, url)) for url in link_urls]
+
+        for url, future in repo_futures:
+            details = future.result()
             if details.get("is_404"):
                 issues.append(f"{url}: 404 Not Found")
             elif details.get("is_451"):
@@ -38,7 +42,8 @@ def run() -> None:
             elif details.get("error"):
                 other_errors.append(f"{url}: {details['error']}")
 
-        for url, status in zip(link_urls, executor.map(check_link_status, link_urls)):
+        for url, future in link_futures:
+            status = future.result()
             if status.get("is_dead") or status.get("status_code") in UNAVAILABLE_HTTP_CODES:
                 issues.append(f"{url}: {status.get('error', 'Dead')}")
             elif status.get("is_redirect"):
