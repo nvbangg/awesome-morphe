@@ -149,16 +149,15 @@ uv run pytest
 flowchart TD
     Mode["ci.yml: Select mode"] --> Discover["Discover bundle sources"]
     Discover --> Fetch["Fetch bundle data"]
-    Fetch --> Update["Update catalog and app metadata"]
-    Update --> WhatsNew["Generate What's New & update history (daily only)"]
-    WhatsNew --> Audit["Audit README repositories and links (daily only)"]
-    Audit --> Projects["Find new projects (daily only)"]
-    Projects --> Commit["Commit and push"]
-    Commit --> Daily{"Daily?"}
-    Daily -->|Yes| Telegram["Send Telegram notification"]
-    Telegram --> Cleanup["Clean old workflow runs"]
-    Cleanup --> Done(["Complete"])
-    Daily -->|No| Done
+    Fetch --> Update["Update catalog & app metadata"]
+    Update --> Daily1{"Daily?"}
+    Daily1 -->|Yes| DailyTasks["Generate What's New, audit README & find projects"]
+    DailyTasks --> Commit["Commit and push"]
+    Daily1 -->|No| Commit
+    Commit --> Daily2{"Daily?"}
+    Daily2 -->|Yes| Notify["Send Telegram notification & clean old workflow runs"]
+    Notify --> Done(["Complete"])
+    Daily2 -->|No| Done
 ```
 
 ## <a id="script-logic"></a> 🛠️ Script Logic
@@ -243,67 +242,56 @@ Fetch and Update apply this configuration and `excludedRepos` independently of D
 
 ```mermaid
 flowchart TD
-    Sources["data/repos.json: sources"] --> Manifest["Check main/dev manifests by URL"]
-    Manifest --> Source{"Download repo matches or cannot be identified?"}
-    Source -->|Yes| Changed{"Manifest changed?"}
-    Source -->|No| Reject["Exclude branch & queue download repository"]
+    Sources["data/repos.json: sources"] --> Manifest["Check main, dev & defaultBranch manifests (inactive sources rotate by group)"]
+    Manifest --> Probe{"New repo with 404/451?"}
+    Probe -->|Yes| DefaultBranch["Probe API once for defaultBranch"]
+    DefaultBranch --> Manifest
+    Probe -->|No| Source{"Download repo matches source?"}
+    Source -->|No| Reject["Exclude branch & queue download repo"]
     Reject --> Manifest
-    Changed -->|Yes| Download["Download .mpp & read bundle name"]
+    Source -->|Yes| Changed{"Manifest changed?"}
+    Changed -->|Yes| Download["Download .mpp, verify Ed25519 signature & read name"]
     Download --> PatchList["Fetch patches-list.json"]
-    PatchList --> Valid{"Readable JSON & version matches manifest?"}
-    Valid -->|No| Parser["Generate patch lists with Kotlin parser"]
-    Valid -->|Yes| Metadata["Refresh source and download repository metadata"]
-    Changed -->|No| Verify["Check .mpp availability"]
-    Verify --> Metadata
-    Parser --> Metadata
-    Metadata --> CheckImages["Check bundle images by repository ID"]
-    CheckImages --> State["Save URL cache and repository metadata"]
+    PatchList --> Valid{"Valid JSON & version matches?"}
+    Valid -->|No| Parser["Generate patch list with Kotlin parser"]
+    Valid -->|Yes| Refresh
+    Parser --> Refresh
+    Changed -->|No| Verify["Verify .mpp availability (by group)"]
+    Verify --> Refresh
+    Refresh["Refresh repo metadata, bundle images & GitHub funding (new immediately, cached by group)"] --> State["Save cache & repository metadata"]
 ```
 
-Every fetch checks `.mpp` availability and bundle image hashes. Only `.mpp` downloads are accepted, using the response filename when the URL does not identify a file. Recognizable download repository URLs must match the source, ignoring case, even if they share an ID. URLs without a recognizable repository name, including numeric GitLab project URLs and external hosts, remain allowed. Disabled URLs and known disabled repository IDs are skipped.
-
-`data/repos.json` stores repository metadata and bundle names by ID in `repositories`, accumulated URLs and their fetch cache in `sources`, and manual exclusions in `excludedRepos`. Unavailable or invalid bundles stay in `sources`. Local manifest and patch-list files use names such as `github~owner~repo~main.json`. Metadata is requested after bundle files are ready. All hosts use refresh groups based on CRC32 of the URL; URLs without an ID do not wait for a group. GitHub ETags remain in use.
-
-Repository URLs found in download links are added to `sources` and queued in the same fetch.
-
-Temporary request errors keep complete saved data; unavailable branches and parser failures are excluded. Patch list request errors trigger the parser. Incomplete replacements are not exposed to Update. Patch contents are checked during update.
+- Disabled URLs, disabled owners, and known disabled repository IDs are skipped.
+- Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
+- Temporary request errors keep saved data, while unavailable branches, invalid signatures, and parser failures exclude that branch without deleting cached files.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 
 ```mermaid
 flowchart TD
-    Local["Read URL cache, repository metadata and local data"] --> Validate["Validate patches"]
-    Validate --> Select["Select valid aliases for each ID and branch"]
-    Select --> Branch{"Valid dev is newer or no valid main?"}
-    Branch -->|Yes| Dev["Use dev"]
-    Branch -->|No| Main["Use main"]
-    Dev --> Prepare["Process selected patches & mark prereleases"]
-    Main --> Prepare
-    Prepare --> Daily{"--daily?"}
-    Daily -->|Yes| Refresh["Refresh all Google Play app metadata"]
-    Daily -->|No| Missing["Fetch missing Google Play app metadata"]
-    Refresh --> Official["Apply app metadata from data/official-bundles.json"]
-    Missing --> Official
-    Official --> Catalog["Write web/public/bundles.json"]
-    Catalog --> Changelog{"--daily?"}
-    Changelog -->|Yes| News["Generate What's New content"]
-    News --> State["Save app hashes & history to data/state.json"]
+    Local["Read local manifests, patch lists & repo metadata"] --> Select["Validate patches & pick newest branch (main, dev, or defaultBranch)"]
+    Select --> Daily{"--daily?"}
+    Daily -->|Yes| RefreshAll["Refresh all Google Play apps, bundle colors & missing app colors"]
+    Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & new/changed colors"]
+    RefreshAll --> Official["Apply official overrides & write web/public/bundles.json"]
+    RefreshNeeded --> Official
+    Official --> Cleanup["Clean orphan cache files"]
+    Cleanup --> Changelog{"--daily?"}
+    Changelog -->|Yes| News["Generate What's New & update history"]
+    News --> State["Save data/state.json"]
     Changelog -->|No| State
 ```
 
-Disabled repositories and bundles without valid branch data are skipped.
-
-Bundle names use `main`, then `dev`. Bundles without valid `main` data and dev-only patches are prereleases; apps are prerelease only if all their patches are.
-
-_History and exported bundle data use repository IDs to preserve data and prevent duplicate announcements when repositories are renamed or bundles return._
+- Only `main` is stable; `dev`, `defaultBranch`, and non-`main` patches are marked prerelease (apps are prerelease only if all their patches are).
+- History and exported bundle data key by repository ID to preserve data across renames.
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
 
-Reports unavailable or archived repositories, repository renames, and broken or redirected links from [`data/projects.json`](./data/projects.json) for review.
+Runs during daily sync (or standalone) to check [`data/projects.json`](./data/projects.json) for unavailable/archived/renamed repositories and broken or redirected links.
 
 ### Find new projects ([find_projects.py](./scripts/find_projects.py))
 
-Finds standalone Morphe projects on GitHub and saves candidates with a README to `newRepos` in [`data/projects.json`](./data/projects.json) for review. Skips repositories in `readmeRepos`, `excludedRepos`, or `sources` in [`data/repos.json`](./data/repos.json), without checking bundle manifests.
+Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README and append candidates to `newRepos` in [`data/projects.json`](./data/projects.json), skipping known README, excluded, and bundle repositories.
 
 ### Send Telegram notification ([telegram.py](./scripts/telegram.py))
 

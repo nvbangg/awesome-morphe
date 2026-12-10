@@ -18,7 +18,13 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
 from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState
-from common.repositories import apply_source_config, build_raw_url, build_repo_url, build_source_links
+from common.repositories import (
+    apply_source_config,
+    build_raw_url,
+    build_repo_url,
+    build_source_links,
+    get_disabled_ids,
+)
 from common.summary import append_step_summary, format_summary_section
 from updater import gplay_scrape, local_data, whats_new
 
@@ -33,7 +39,7 @@ def prepare_bundle_sources(
     repos_data: dict[str, RepositoryState], existing_bundles: dict, discovered: dict
 ) -> dict[str, dict[str, Any]]:
     bundle_sources: dict[str, dict[str, Any]] = {}
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     grouped: dict[str, list[tuple[str, dict]]] = {}
     for url, entry in discovered.items():
         if entry.get("id") in repos_data:
@@ -49,14 +55,16 @@ def prepare_bundle_sources(
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
                 source_entry[field] = existing[field]
-        source_entry["stars"] = repo_metadata.get("stars", 0) - entries[-1][1].get("revancedStars", 0)
+        source_entry["stars"] = repo_metadata.get("stars", 0) - max(
+            (entry.get("revancedStars", 0) for _, entry in entries), default=0
+        )
         source_entry["repoDescription"] = repo_metadata.get("description") or ""
         source_entry["avatarUrl"] = (
             build_raw_url(source, repo, "main", "patches-bundle.png")
             if repo_metadata.get("image")
             else repo_metadata.get("avatarUrl") or ""
         )
-        if color := repo_metadata.get("accentColor"):
+        if source_entry["avatarUrl"] and (color := repo_metadata.get("accentColor")):
             source_entry["accentColor"] = color
         if donate := repo_metadata.get("donate"):
             source_entry["donate"] = donate
@@ -316,8 +324,18 @@ def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
             apps[package_name].pop("accentColor", None)
 
 
-def refresh_bundle_colors(bundle_sources: dict, repos_data: dict) -> bool:
-    targets = {repo_id: bundle["avatarUrl"] for repo_id, bundle in bundle_sources.items() if bundle.get("avatarUrl")}
+def refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundles: dict, daily: bool) -> bool:
+    targets = {
+        repo_id: bundle["avatarUrl"]
+        for repo_id, bundle in bundle_sources.items()
+        if bundle.get("avatarUrl")
+        and (
+            daily
+            or repo_id not in existing_bundles
+            or bundle["avatarUrl"] != existing_bundles[repo_id].get("avatarUrl")
+            or (not bundle.get("accentColor") and bool(existing_bundles[repo_id].get("accentColor")))
+        )
+    }
     colors = fetch_icon_colors(targets.values())
     changed = False
     for repo_id, url in targets.items():
@@ -367,7 +385,7 @@ def run(daily: bool = False) -> None:
     }
     official_data = load_json(OFFICIAL_BUNDLES_PATH)
     with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
-        colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data)
+        colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)
         gplay_future = executor.submit(gplay_scrape.process, active_metadata, official_data.get("store", {}), daily)
         gplay_future.result()
         if colors_future.result():

@@ -55,6 +55,7 @@ from common.repositories import (
     build_repo_url,
     bundle_file_stem,
     fetch_repo_details,
+    get_disabled_ids,
     get_repo_branches,
     parse_repo_url,
 )
@@ -534,7 +535,7 @@ def refresh_repo_metadata(
         if existing.get(entry.get("id"), {}).get("repo")
     }
     warnings = []
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         prefetched_details: dict[str, dict] = {}
         futures = {}
@@ -576,10 +577,13 @@ def refresh_repo_metadata(
                 else:
                     entry.pop("etag", None)
             if not details.get("not_modified"):
+                avatar_url = normalize_image_url(details.get("avatar_url"))
+                if not metadata.get("image") and avatar_url != metadata.get("avatarUrl"):
+                    metadata.pop("accentColor", None)
                 metadata.update(
                     repo=details["full_name"],
                     description=details.get("description") or "",
-                    avatarUrl=normalize_image_url(details.get("avatar_url")),
+                    avatarUrl=avatar_url,
                     stars=details.get("stars", 0),
                 )
                 default_branch = details.get("default_branch")
@@ -749,6 +753,7 @@ def refresh_bundle_images(
             image_sha, error = future.result()
             if image_sha != repos_data[repo_id].get("image"):
                 repos_data[repo_id]["image"] = image_sha
+                repos_data[repo_id].pop("accentColor", None)
                 updated_count += 1
             if error:
                 image_errors.append(error)
@@ -836,7 +841,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
@@ -854,6 +859,13 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                 processed.add(url)
                 entry = discovered[url]
                 if entry.get("disabled") is True or entry.get("id") in disabled_ids:
+                    continue
+                if (
+                    repo_group is not None
+                    and "branchHashes" in entry
+                    and not any(entry["branchHashes"].values())
+                    and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group
+                ):
                     continue
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
@@ -908,7 +920,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
     update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
-    disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_ids = get_disabled_ids(discovered)
     active_ids = {
         entry["id"]
         for entry in discovered.values()

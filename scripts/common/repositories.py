@@ -19,6 +19,10 @@ from common.models import (
 SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
 
 
+def get_disabled_ids(discovered: dict) -> set[str]:
+    return {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
+
+
 def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceConfig]) -> set[str]:
     sources = registry["sources"]
     excluded_repos = {url.lower() for url in registry["excludedRepos"]}
@@ -76,11 +80,10 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
         if not path.startswith("repos/"):
             return None, None
         path = path.removeprefix("repos/")
-    elif api in ("github", "gitea") and path.startswith("api/"):
-        prefix = "api/v3/repos/" if api == "github" else "api/v1/repos/"
-        if not path.startswith(prefix):
+    elif api == "gitea" and path.startswith("api/"):
+        if not path.startswith("api/v1/repos/"):
             return None, None
-        path = path.removeprefix(prefix)
+        path = path.removeprefix("api/v1/repos/")
     elif api == "gitea" and path.startswith(("attachments/", "avatars/")):
         return None, None
     if api == "gitlab":
@@ -117,10 +120,8 @@ def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | 
         return None
     host = GIT_HOSTS[source]["host"]
     api = GIT_HOSTS[source]["api"]
-    if host == "github.com":
-        return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
     if api == "github":
-        return f"https://{host}/{repo}/raw/{branch}/{file_path}"
+        return f"https://raw.githubusercontent.com/{repo}/{branch}/{file_path}"
     if api == "gitea":
         return f"https://{host}/api/v1/repos/{repo}/raw/{file_path}?ref={urllib.parse.quote(branch, safe='')}"
     encoded_repo = urllib.parse.quote(repo, safe="")
@@ -160,8 +161,6 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
     api = GIT_HOSTS[source]["api"]
     api_url = (
         f"https://api.github.com/repos/{repo}"
-        if host == "github.com"
-        else f"https://{host}/api/v3/repos/{repo}"
         if api == "github"
         else f"https://{host}/api/v1/repos/{repo}"
         if api == "gitea"

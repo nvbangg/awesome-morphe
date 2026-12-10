@@ -569,7 +569,7 @@ class TestBundleFetch:
             bundle_fetch.fetch_all_repos(1)
             assert {c.args[0] for c in mock_lookup.call_args_list} == {custom_url, dead_url}
             mock_lookup.reset_mock()
-            bundle_fetch.fetch_all_repos(1)
+            bundle_fetch.fetch_all_repos(zlib.crc32(dead_url.encode()) % bundle_fetch.REPO_GROUPS)
             assert dead_url not in {c.args[0] for c in mock_lookup.call_args_list}
 
         registry = load_json(self.repos_path)
@@ -646,10 +646,45 @@ class TestBundleFetch:
         bundle_fetch.fetch_all_repos()
         assert load_json(self.repos_path)["repositories"]["github:1"]["image"] == "image-old"
 
+        registry = load_json(self.repos_path)
+        registry["repositories"]["github:1"]["accentColor"] = "#518cfc"
+        save_json(self.repos_path, registry)
         self.image_hash.side_effect = None
         self.image_hash.return_value = "image-new"
         bundle_fetch.fetch_all_repos()
-        assert load_json(self.repos_path)["repositories"]["github:1"]["image"] == "image-new"
+        updated = load_json(self.repos_path)["repositories"]["github:1"]
+        assert updated["image"] == "image-new"
+        assert "accentColor" not in updated
+
+    def test_inactive_sources_rotate_by_group_while_new_and_active_always_fetch(self) -> None:
+        active_url = "https://github.com/owner/alpha"
+        new_url = "https://github.com/owner/new"
+        inactive_urls = [f"https://github.com/owner/dead-{index}" for index in range(1, 9)]
+        registry = {
+            "excludedRepos": [],
+            "repositories": self.initial_repos,
+            "sources": {
+                active_url: {"id": "github:1", "branchHashes": {"main": "main-old"}},
+                new_url: {},
+                **{url: {"branchHashes": {"main": None}} for url in inactive_urls},
+            },
+        }
+        seen_inactive: list[str] = []
+        requested: set[str] = set()
+
+        def record(source: str, repo: str, branch: str, sha: str | None, **_kwargs: object):
+            requested.add(f"https://github.com/{repo}")
+            return bundle_fetch.BranchFetchResult(source, repo, branch, sha)
+
+        for group in range(bundle_fetch.REPO_GROUPS):
+            save_json(self.repos_path, registry)
+            requested.clear()
+            with patch.object(bundle_fetch, "process_repo_branch", side_effect=record):
+                bundle_fetch.fetch_all_repos(group)
+            assert {active_url, new_url} <= requested
+            seen_inactive.extend(requested & set(inactive_urls))
+        assert len(seen_inactive) == len(inactive_urls)
+        assert set(seen_inactive) == set(inactive_urls)
 
 
 class TestRepositoryMetadataRefresh:
