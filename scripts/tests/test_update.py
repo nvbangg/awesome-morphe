@@ -92,7 +92,7 @@ class TestBundleUpdate:
             )
         )
         self.fetch_app = self.patch_context.enter_context(
-            patch.object(gplay_scrape, "fetch_app_details", return_value=(None, False))
+            patch.object(gplay_scrape, "fetch_app_details", return_value=(None, False, None))
         )
         self.patch_context.enter_context(patch.object(bundle_update, "append_step_summary"))
 
@@ -686,11 +686,13 @@ def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> Non
             raise ExtraHTTPError("HTTP 503")
         return {"title": "Working app", "realInstalls": 1234}
 
+    errors: list[str] = []
     with patch.object(gplay_scrape, "gplay_app", side_effect=fetch_app):
-        gplay_scrape.process(apps, {}, True)
+        gplay_scrape.process(apps, {}, True, errors)
     assert apps["com.test.failed"] == saved_app
     assert apps["com.test.working"]["name"] == "Working app"
     assert apps["com.test.working"]["installs"] == 1234
+    assert errors == ["`com.test.failed`: HTTP 503"]
 
 
 @pytest.mark.parametrize("mode", ("default", "daily"))
@@ -705,7 +707,7 @@ def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
             }
         }
     }
-    with patch.object(gplay_scrape, "fetch_app_details", return_value=({"name": "Real app"}, False)) as request:
+    with patch.object(gplay_scrape, "fetch_app_details", return_value=({"name": "Real app"}, False, None)) as request:
         gplay_scrape.process(apps, official["store"], mode == "daily")
     request.assert_called_once_with("com.test.app")
     assert apps[PACKAGE_UNIVERSAL] == official["store"][PACKAGE_UNIVERSAL]

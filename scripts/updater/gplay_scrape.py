@@ -10,28 +10,31 @@ from common.constants import CONCURRENCY, PACKAGE_UNIVERSAL
 from common.images import normalize_image_url
 
 
-def fetch_app_details(package_name: str) -> tuple[dict | None, bool]:
+def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]:
     try:
         result = gplay_app(package_name, lang="en", country="us")
         if not result:
-            return None, False
+            return None, False, None
         categories = result.get("categories") or []
         category = result.get("genre") or (categories[0].get("name") if categories else "") or ""
-        return {
-            "name": result.get("title"),
-            "iconUrl": normalize_image_url(result.get("icon")),
-            "description": result.get("summary") or "",
-            "installs": result.get("realInstalls") or 0,
-            "category": category,
-        }, False
+        return (
+            {
+                "name": result.get("title"),
+                "iconUrl": normalize_image_url(result.get("icon")),
+                "description": result.get("summary") or "",
+                "installs": result.get("realInstalls") or 0,
+                "category": category,
+            },
+            False,
+            None,
+        )
     except NotFoundError:
-        return None, True
+        return None, True, None
     except (OSError, HTTPException, ValueError, GooglePlayScraperException) as error:
-        print(f"[warning] Google Play fetch failed for {package_name}: {error}")
-        return None, False
+        return None, False, str(error)
 
 
-def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
+def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: list[str] | None = None) -> None:
     apps_to_scrape = [
         package_name
         for package_name, app_data in apps_dict.items()
@@ -53,7 +56,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
     if apps_to_scrape:
         print(f"[update] Scraping Google Play for {len(apps_to_scrape)} apps...")
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-            for package_name, (details, is_404) in zip(
+            for package_name, (details, is_404, error) in zip(
                 apps_to_scrape,
                 executor.map(fetch_app_details, apps_to_scrape),
             ):
@@ -64,6 +67,8 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
                     current_app["installs"] = 0
                     current_app["category"] = ""
                 else:
+                    if error and errors is not None:
+                        errors.append(f"`{package_name}`: {error}")
                     continue
                 for field in ("name", "iconUrl", "description"):
                     if current_app.get(field) is None:

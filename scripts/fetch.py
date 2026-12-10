@@ -58,7 +58,7 @@ from common.repositories import (
     get_repo_branches,
     parse_repo_url,
 )
-from common.summary import append_step_summary, format_summary_section
+from common.summary import append_step_summary, format_summary_section, log_group
 
 BUNDLE_PARSER_DIR = SCRIPTS_DIR / "bundle-parser"
 MPP_DIR = BUNDLE_PARSER_DIR / "mpp"
@@ -66,13 +66,6 @@ UPDATED_FILES_PATH = BUNDLE_PARSER_DIR / "updated_files.txt"
 PARSED_FILES_PATH = BUNDLE_PARSER_DIR / "parsed_files.txt"
 GRADLE_EXECUTABLE_NAME = "gradlew.bat" if sys.platform == "win32" else "gradlew"
 GRADLE_EXECUTABLE_PATH = BUNDLE_PARSER_DIR / GRADLE_EXECUTABLE_NAME
-FETCH_ERROR_SECTIONS = {
-    "metadata": "Bundle metadata",
-    "bundle": "Bundle download",
-    "patch_list": "Patch list",
-    "repo_metadata": "Repository metadata",
-    "image": "Bundle image",
-}
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 REPO_GROUPS = 4
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
@@ -472,35 +465,18 @@ def _branch_priority(branch: str) -> tuple[int, str]:
     return (len(DEFAULT_BRANCHES), branch)
 
 
-def collect_fetch_errors(results: Iterable[BranchFetchResult]) -> dict[str, list[str]]:
-    errors = {category: [] for category in FETCH_ERROR_SECTIONS}
-    grouped_results: dict[tuple[str, str], list[BranchFetchResult]] = {}
+def split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:
+    ignored: list[str] = []
+    issues: list[str] = []
     for result in results:
-        grouped_results.setdefault((result.source, result.repo), []).append(result)
-    expected_branches = set(DEFAULT_BRANCHES)
-    for (source, repo), branch_results in grouped_results.items():
-        if not expected_branches.issubset({result.branch for result in branch_results}) or any(
-            not result.error_message for result in branch_results
-        ):
+        if not result.error_message:
             continue
-        repo_url = build_repo_url(source, repo)
-        first_result = branch_results[0]
-        assert first_result.error_category is not None
-        if all(
-            (result.error_category, result.error_message) == (first_result.error_category, first_result.error_message)
-            for result in branch_results
-        ):
-            errors[first_result.error_category].append(f"{repo_url}: {first_result.error_message}")
+        entry = f"{result.repo_url} ({result.branch}): {result.error_message}"
+        if result.status_changed and result.error_category != "patch_list":
+            ignored.append(entry)
         else:
-            category_errors: dict[str, list[str]] = {}
-            for result in sorted(branch_results, key=lambda result: _branch_priority(result.branch)):
-                assert result.error_category is not None
-                category_errors.setdefault(result.error_category, []).append(
-                    f"({result.branch}) {result.error_message}"
-                )
-            for category, reasons in category_errors.items():
-                errors[category].append(f"{repo_url}: {'; '.join(reasons)}")
-    return errors
+            issues.append(entry)
+    return ignored, issues
 
 
 def add_download_repositories(
@@ -631,6 +607,7 @@ def update_bundle_metadata(
     repos_data: dict,
     results: list[BranchFetchResult],
     downloads: BundleDownloads,
+    errors: list[str] | None = None,
 ) -> None:
     previous_preferred: dict[str, str] = {}
     for entry in previous_discovered.values():
@@ -680,7 +657,7 @@ def update_bundle_metadata(
 
     def read_metadata(
         item: tuple[str, BranchFetchResult, bool, str | None],
-    ) -> tuple[str, BranchFetchResult, str | None, str | None, str | None] | None:
+    ) -> tuple[str, BranchFetchResult, str | None, str | None, str | None, str | None]:
         repo_id, chosen, needs_name, expected_public_key = item
         path = MPP_DIR / f"{chosen.target_name}.mpp"
         try:
@@ -690,20 +667,22 @@ def update_bundle_metadata(
                 else downloads.download(load_json(BUNDLES_DIR / f"{chosen.target_name}.json")["download_url"])
             )
         except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-            print(f"[warning] {chosen.repo_url}: Failed to read bundle metadata: {error}")
-            return None
+            return repo_id, chosen, None, None, None, f"{chosen.repo_url}: Failed to read bundle metadata: {error}"
         try:
             signing_key = verify_mpp_signature(content, expected_public_key)
         except ValueError as error:
-            return repo_id, chosen, None, None, str(error)
+            return repo_id, chosen, None, None, str(error), None
         name = extract_mpp_name(content) or "" if needs_name else None
-        return repo_id, chosen, name, signing_key, None
+        return repo_id, chosen, name, signing_key, None, None
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        for item in executor.map(read_metadata, backfill_targets):
-            if item is None:
+        for repo_id, chosen, name, signing_key, signature_error, read_error in executor.map(
+            read_metadata, backfill_targets
+        ):
+            if read_error:
+                if errors is not None:
+                    errors.append(read_error)
                 continue
-            repo_id, chosen, name, signing_key, signature_error = item
             metadata = repos_data[repo_id]
             if signature_error:
                 chosen.new_sha = None
@@ -764,6 +743,7 @@ def refresh_github_funding_links(
     repo_ids: Iterable[str],
     repo_group: int | None = None,
     existing: dict | None = None,
+    errors: list[str] | None = None,
 ) -> int:
     if not os.environ.get("GITHUB_TOKEN"):
         return 0
@@ -781,7 +761,7 @@ def refresh_github_funding_links(
     if not github_repos:
         return 0
 
-    def fetch_batch(batch: tuple[tuple[str, str], ...]) -> dict[str, str | None]:
+    def fetch_batch(batch: tuple[tuple[str, str], ...]) -> tuple[dict[str, str | None], str | None]:
         fields = " ".join(
             f"r{index}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ fundingLinks {{ platform url }} }}"
             for index, (_, repo) in enumerate(batch)
@@ -796,8 +776,7 @@ def refresh_github_funding_links(
                 ).json()
             )["data"]
         except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-            print(f"[warning] Failed to refresh GitHub funding links: {error}")
-            return {}
+            return {}, f"Failed to refresh GitHub funding links: {error}"
         results: dict[str, str | None] = {}
         for index, (repo_id, _) in enumerate(batch):
             repository = data.get(f"r{index}")
@@ -813,11 +792,13 @@ def refresh_github_funding_links(
                     if parsed.hostname == "github.com" and path and "/" not in path:
                         donate_url = f"https://github.com/sponsors/{path}"
             results[repo_id] = donate_url
-        return results
+        return results, None
 
     updated_count = 0
     with ThreadPoolExecutor(max_workers=GITHUB_FUNDING_CONCURRENCY) as executor:
-        for batch_results in executor.map(fetch_batch, batched(github_repos, GITHUB_FUNDING_BATCH_SIZE)):
+        for batch_results, error in executor.map(fetch_batch, batched(github_repos, GITHUB_FUNDING_BATCH_SIZE)):
+            if error and errors is not None:
+                errors.append(error)
             for repo_id, donate_url in batch_results.items():
                 metadata = repos_data[repo_id]
                 if donate_url != metadata.get("donate"):
@@ -917,7 +898,8 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"[fetch] Refreshing metadata ({scope})...")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
-    update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
+    backfill_errors: list[str] = []
+    update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads, backfill_errors)
     disabled_ids = get_disabled_ids(discovered)
     active_ids = {
         entry["id"]
@@ -927,33 +909,24 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         and any(entry.get("branchHashes", {}).values())
     }
     image_errors, updated_images = refresh_bundle_images(repos_data, active_ids, repo_group, initial_repos)
-    updated_count += updated_images + refresh_github_funding_links(repos_data, active_ids, repo_group, initial_repos)
+    funding_errors: list[str] = []
+    updated_count += updated_images + refresh_github_funding_links(
+        repos_data, active_ids, repo_group, initial_repos, funding_errors
+    )
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)
-    errors = collect_fetch_errors(results)
-    errors["image"].extend(image_errors)
-    errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
-    total_repo_count = len({result.repo_url for result in results})
-    successful_repo_count = len(
-        {
-            result.repo_url
-            for result in results
-            if discovered[result.repo_url].get("branchHashes", {}).get(result.branch) and not result.error_message
-        }
-    )
-    summary_sections = [f"## 📥 Fetch ({successful_repo_count}/{total_repo_count}):"]
-    for category, title in FETCH_ERROR_SECTIONS.items():
-        if not errors[category]:
-            continue
-        sorted_errors = sorted(errors[category], key=str.lower)
-        print(f"[warning] {title}: {len(sorted_errors)} repositories with issues")
-        content = "\n".join(f"- {error}" for error in sorted_errors)
-        summary_sections.append(
-            format_summary_section(
-                title, content, len(sorted_errors), display="details-open" if category == "patch_list" else "details"
-            )
-        )
-    append_step_summary("\n\n".join(summary_sections))
+    ignored, issues = split_fetch_errors(results)
+    issues.extend(backfill_errors)
+    issues.extend(image_errors)
+    issues.extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
+    issues.extend(funding_errors)
+    ignored = sorted(ignored, key=str.lower)
+    issues = sorted(dict.fromkeys(issues), key=str.lower)
+    log_group("[fetch] Ignored errors", ignored)
+    log_group("[fetch] Issues", issues)
+    title = "📥 Fetch" if repo_group is None else f"📥 Fetch — Group {repo_group + 1}/{REPO_GROUPS}"
+    summary_body = "\n".join(f"- {issue}" for issue in issues) if issues else "No issues found."
+    append_step_summary(format_summary_section(title, summary_body, len(issues), heading_level=2))
     print(f"[fetch] Done: {updated_count} targets updated")
 
 

@@ -25,7 +25,7 @@ from common.repositories import (
     build_source_links,
     get_disabled_ids,
 )
-from common.summary import append_step_summary, format_summary_section
+from common.summary import append_step_summary, format_summary_section, log_group
 from updater import gplay_scrape, local_data, whats_new
 
 BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
@@ -267,25 +267,27 @@ def build_catalog(
 
 def write_summary(
     patch_list_errors: list[str],
+    gplay_errors: list[str],
     incomplete_apps: list[tuple[bool, str]],
-    successful_repo_count: int,
-    total_repo_count: int,
+    bundle_count: int,
+    app_count: int,
 ) -> None:
+    log_group("[update] Ignored patch list errors", sorted(patch_list_errors, key=str.lower))
+    sorted_gplay_errors = sorted(gplay_errors, key=str.lower)
+    log_group("[update] Google Play errors", sorted_gplay_errors)
+    sorted_incomplete_apps = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
+    log_group("[update] Incomplete Apps", [line.removeprefix("- ") for line in sorted_incomplete_apps])
+
     summary_sections = []
-    if patch_list_errors:
-        sorted_errors = sorted(patch_list_errors, key=str.lower)
-        print(f"[warning] Patch list: {len(sorted_errors)} repositories with issues")
+    if sorted_gplay_errors:
         summary_sections.append(
             format_summary_section(
-                "Patch list",
-                "\n".join(f"- {error}" for error in sorted_errors),
-                len(sorted_errors),
+                "Google Play",
+                "\n".join(f"- {error}" for error in sorted_gplay_errors),
+                len(sorted_gplay_errors),
             )
         )
-
-    if incomplete_apps:
-        sorted_incomplete_apps = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
-        print(f"[warning] App metadata: {len(sorted_incomplete_apps)} apps missing a name or icon")
+    if sorted_incomplete_apps:
         summary_sections.append(
             format_summary_section(
                 "Incomplete Apps",
@@ -293,15 +295,15 @@ def write_summary(
                 len(sorted_incomplete_apps),
             )
         )
-
-    append_step_summary(
-        "\n\n".join(
-            [
-                f"## 🔄 Update ({successful_repo_count}/{total_repo_count}):",
-                *summary_sections,
-            ]
+    if summary_sections:
+        append_step_summary(
+            "\n\n".join(
+                [
+                    f"## 🔄 Update ({bundle_count} bundles · {app_count} apps)",
+                    *summary_sections,
+                ]
+            )
         )
-    )
 
 
 def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
@@ -367,7 +369,6 @@ def run(daily: bool = False) -> None:
     apps_dict = existing_bundles_data.get("store", {})
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
     bundle_sources = prepare_bundle_sources(repos_data, existing_bundles, discovered)
-    total_repo_count = len(bundle_sources)
 
     patch_list_errors: list[str] = []
     local_hashes = local_data.process(
@@ -378,15 +379,17 @@ def run(daily: bool = False) -> None:
         patch_list_errors,
         existing_bundles,
     )
-    successful_repo_count = len(local_hashes)
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
     official_data = load_json(OFFICIAL_BUNDLES_PATH)
+    gplay_errors: list[str] = []
     with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
         colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)
-        gplay_future = executor.submit(gplay_scrape.process, active_metadata, official_data.get("store", {}), daily)
+        gplay_future = executor.submit(
+            gplay_scrape.process, active_metadata, official_data.get("store", {}), daily, gplay_errors
+        )
         gplay_future.result()
         if colors_future.result():
             save_json(REPOS_JSON_PATH, registry)
@@ -397,7 +400,7 @@ def run(daily: bool = False) -> None:
     save_json(BUNDLES_JSON_PATH, catalog)
     local_data.cleanup_orphan_files(discovered)
     print(f"[update] Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps")
-    write_summary(patch_list_errors, incomplete_apps, successful_repo_count, total_repo_count)
+    write_summary(patch_list_errors, gplay_errors, incomplete_apps, len(catalog["bundles"]), len(catalog["store"]))
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
