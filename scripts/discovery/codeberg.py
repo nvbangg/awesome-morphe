@@ -4,7 +4,6 @@ import urllib.parse
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import CODEBERG_SEARCH_RESULT
 
@@ -27,7 +26,7 @@ def discover() -> tuple[list[str], str | None]:
     discovered = []
     try:
         while url:
-            response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
+            response = request(url)
             result = CODEBERG_SEARCH_RESULT.validate_python(response.json())
             for repository in result["data"]:
                 if not repository["fork"]:

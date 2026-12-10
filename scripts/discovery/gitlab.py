@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import GITLAB_SEARCH_PROJECTS
 
@@ -33,7 +32,7 @@ def discover() -> tuple[list[str], str | None]:
     discovered = []
     try:
         while url:
-            response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
+            response = request(url)
             projects = GITLAB_SEARCH_PROJECTS.validate_python(response.json())
             for project in projects:
                 if not project.get("forked_from_project") and "mr_default_target_self" not in project:

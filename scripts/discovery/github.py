@@ -6,7 +6,6 @@ import urllib.parse
 
 import httpx2
 
-from common.constants import BUNDLE_SEARCH_TIMEOUT_SECONDS
 from common.http import request
 from common.models import GITHUB_SEARCH_RESULT
 
@@ -30,7 +29,7 @@ def discover() -> tuple[list[str], str | None]:
             params = {"q": f"{SEARCH_QUERY} {size_filter}", "per_page": PAGE_SIZE}
             url: str | None = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
             while url:
-                response = request(url, timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS)
+                response = request(url)
                 result = GITHUB_SEARCH_RESULT.validate_python(response.json())
                 if result["incomplete_results"]:
                     warning = "GitHub returned incomplete search results"
