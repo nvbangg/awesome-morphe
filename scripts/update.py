@@ -399,8 +399,9 @@ def run(daily: bool = False) -> None:
     )
     save_json(BUNDLES_JSON_PATH, catalog)
     local_data.cleanup_orphan_files(discovered)
-    print(f"[update] Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps")
-    write_summary(patch_list_errors, gplay_errors, incomplete_apps, len(catalog["bundles"]), len(catalog["store"]))
+    app_count = len(active_metadata)
+    print(f"[update] Saved {len(catalog['bundles'])} bundles and {app_count} apps")
+    write_summary(patch_list_errors, gplay_errors, incomplete_apps, len(catalog["bundles"]), app_count)
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
