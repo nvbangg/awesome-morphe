@@ -1,12 +1,555 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.2",
+  "version": "1.4.0",
   "patches": [
     {
-      "name": "Bypass forced updates",
-      "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds.",
+      "name": "AMOLED dark theme",
+      "description": "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultPalette",
+          "title": "Default dark palette",
+          "description": "Initial dark theme preset when Dark mode is active (can also be switched live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "amoled",
+          "values": {
+            "AMOLED Black (#000000)": "amoled",
+            "Midnight Navy (#0b1120)": "midnight",
+            "Nord (#2e3440)": "nord",
+            "Catppuccin Mocha (#1e1e2e)": "catppuccin",
+            "Gruvbox Dark (#1d2021)": "gruvbox"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Akira patches menu",
+      "description": "Adds an \"Akira patches\" menu in Profile -> Settings, matching the app UI, to turn installed runtime patches and sub-options on/off grouped by category, plus Export/Import backup and Debug info.",
       "default": true,
-      "category": null,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "startEnabled",
+          "title": "Start with patches enabled",
+          "description": "Initial state of the master switch on first launch. Set to false to boot with runtime patches disabled until turned on inside Settings.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "menuTitle",
+          "title": "Menu title",
+          "description": "Label displayed on the Settings row and modal header (1-32 characters).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Akira patches",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Allow screen rotation",
+      "description": "Removes the portrait orientation lock on MainActivity in AndroidManifest.xml so W3Schools can rotate to landscape and display its responsive side navigation. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "rotationMode",
+          "title": "Rotation mode",
+          "description": "Android screenOrientation value applied to MainActivity.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "unspecified",
+          "values": {
+            "Follow system Auto-Rotate (Recommended)": "unspecified",
+            "Force 4-way sensor rotation": "fullSensor"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bypass forced updates",
+      "description": "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> Akira patches.",
+      "default": true,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean top bar",
+      "description": "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Initial defaults can be toggled live in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideXp",
+          "title": "Hide XP",
+          "description": "Initial default for hiding the XP pill in the top bar (can also be toggled live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hideStreak",
+          "title": "Hide Streak",
+          "description": "Initial default for hiding the Streak pill in the top bar (can also be toggled live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideEnergy",
+          "title": "Hide Energy",
+          "description": "Initial default for hiding the Energy pill in the top bar (can also be toggled live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Code syntax theme",
+      "description": "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "defaultPalette",
+          "title": "Default syntax palette",
+          "description": "Initial code-block syntax theme when Code syntax theme is enabled (can be switched live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "dracula",
+          "values": {
+            "Dracula (Default)": "dracula",
+            "Tokyo Night": "tokyo-night",
+            "One Dark": "one-dark",
+            "Monokai": "monokai",
+            "GitHub Dark": "github-dark"
+          }
+        },
+        {
+          "key": "defaultFontSize",
+          "title": "Default code font size",
+          "description": "Initial font size for lesson and quiz code blocks (can be switched live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "13",
+          "values": {
+            "12px (Compact)": "12",
+            "13px (Default)": "13",
+            "14px (Comfortable)": "14",
+            "15px (Large)": "15",
+            "16px (Extra Large)": "16"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Copy code button",
+      "description": "Adds a one-tap Copy button to lesson and quiz code blocks so snippets copy cleanly on mobile. Can be toggled on/off in Settings -> Akira patches.",
+      "default": true,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom font",
+      "description": "Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Can be switched live in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "uiFont",
+          "title": "UI & heading font",
+          "description": "Initial font family for OverPixel headings and buttons (can also be switched live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "sans",
+          "values": {
+            "Clean Sans (Default)": "sans",
+            "JetBrains Mono": "mono",
+            "Keep OverPixel": "pixel"
+          }
+        },
+        {
+          "key": "codeFont",
+          "title": "Code & body font",
+          "description": "Initial font family for code blocks and monospace body text (can also be switched live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "jetbrains",
+          "values": {
+            "JetBrains Mono (Default)": "jetbrains",
+            "System Monospace": "sysmono",
+            "Clean Sans": "sans"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Custom text size",
+      "description": "Enables Android's native Capacitor TextZoom plugin (85%, 100%, 115%, 130%, or System font size) with live switching in Settings -> Akira patches. Note: fixed-height pixel buttons may clip at 130%.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "textScale",
+          "title": "Text scale",
+          "description": "Initial WebView text scale (can also be adjusted live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "1.15",
+          "values": {
+            "85% (Compact)": "0.85",
+            "100% (Default)": "1",
+            "115% (Large)": "1.15",
+            "130% (Extra large)": "1.3",
+            "System font size": "system"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customize navigation bar",
+      "description": "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Initial choices can be toggled live in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideClashAndQuests",
+          "title": "Hide Code Clash & Quests",
+          "description": "Initial default for hiding Code Clash and Weekly Quests tabs (can also be toggled live in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideLeaderboard",
+          "title": "Hide Leaderboard / League",
+          "description": "Initial default for hiding Leaderboard / League tabs while preserving Weekly Quests access if Code Clash & Quests stay visible.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideCertificates",
+          "title": "Hide Certificates (tablet/landscape)",
+          "description": "Initial default for hiding the external Certificates link in the tablet/landscape side navigation.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Default start tab",
+      "description": "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Can be changed in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "startTab",
+          "title": "Start tab",
+          "description": "Initial tab opened on cold launch when signed in (can also be changed in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "/home",
+          "values": {
+            "Home (Default)": "/home",
+            "Code Duel": "/duel",
+            "Daily Quests": "/daily-quests",
+            "League": "/league",
+            "Profile": "/profile",
+            "Advent": "/advent"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched W3Schools, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable push notification prompts",
+      "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -33,9 +576,9 @@
     },
     {
       "name": "Disable tracking and analytics",
-      "description": "Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, and RevenueCat diagnostic telemetry while preserving login and billing.",
+      "description": "Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, RevenueCat diagnostic telemetry, and WebView Google Tag Manager while preserving login and billing. Applied at APK build time (not runtime-toggleable).",
       "default": true,
-      "category": null,
+      "category": "Privacy",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -58,13 +601,124 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "disableMetaSdk",
+          "title": "Disable Meta AppEvents & AdServices",
+          "description": "Stubs Meta/Facebook AppEvents, AAID/InstallReferrer harvesting, manifest auto-logging flags, and AdServices attribution config.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableRevenueCatTelemetry",
+          "title": "Disable RevenueCat diagnostics & events",
+          "description": "Stubs RevenueCat DiagnosticsTracker and EventsManager telemetry while preserving billing purchases.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableGoogleTagManager",
+          "title": "Disable Google Tag Manager",
+          "description": "Blocks WebView Google Tag Manager (googletagmanager.com/gtm.js) initialization in RootLayout.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Enable developer tools",
-      "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings without switching away from production APIs.",
+      "description": "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> Akira patches.",
       "default": false,
-      "category": null,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapDebugOverlay",
+          "title": "Phaser map debug overlay",
+          "description": "Enable W3Schools' built-in w3s-map-debug Phaser telemetry overlay on the curriculum map (off by default; can be toggled in Settings -> Akira patches).",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Enable pinch-to-zoom",
+      "description": "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "maxZoomScale",
+          "title": "Max zoom scale",
+          "description": "Initial maximum zoom multiplier (3x, 5x, 8x, or 10x). Can also be adjusted live in Settings -> Akira patches.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "5",
+          "values": {
+            "3x": "3",
+            "5x (Default)": "5",
+            "8x": "8",
+            "10x": "10"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fast startup",
+      "description": "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -91,9 +745,110 @@
     },
     {
       "name": "Hide upgrade prompts",
-      "description": "Hides the Explore plans upsell card on the Streak screen and the Go unlimited link in Code Duel.",
+      "description": "Hides the Explore plans upsell card on Streak, Go unlimited in Code Duel, Unlock quests in Daily Quests, and the Billing row in Settings. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
-      "category": null,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "High refresh rate",
+      "description": "Requests the highest supported Display.Mode matching the current resolution in BridgeActivity.onResume so W3Schools runs at 90Hz/120Hz+ instead of OEM 60Hz throttling. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": "System",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "refreshMode",
+          "title": "Refresh rate mode",
+          "description": "Target refresh rate ceiling requested on supported high-refresh-rate displays.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "max",
+          "values": {
+            "Max available (Default)": "max",
+            "120 Hz": "120",
+            "90 Hz": "90"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Instant dialogue",
+      "description": "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen awake",
+      "description": "Adds WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON in BridgeActivity.onResume so the screen stays awake while reading lessons and code examples. Applied at APK build time (not runtime-toggleable).",
+      "default": false,
+      "category": "System",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -120,9 +875,52 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (app.revanced.android.gms) with package and signature spoofing so Google Sign-In works on re-signed builds.",
+      "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",
       "default": false,
-      "category": null,
+      "category": "Integrations",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "gmsCoreVendorGroupId",
+          "title": "GmsCore vendor group ID",
+          "description": "Package prefix of the installed GmsCore / MicroG provider (e.g. app.revanced -> app.revanced.android.gms).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.revanced",
+          "values": {
+            "MicroG-RE (app.revanced)": "app.revanced",
+            "Vanced microG (com.mgoogle)": "com.mgoogle",
+            "Upstream microG (org.microg)": "org.microg"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mute Code Duel music",
+      "description": "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -148,10 +946,204 @@
       "options": []
     },
     {
-      "name": "Unlimited energy",
-      "description": "Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI.",
+      "name": "Quiz study helper",
+      "description": "Adds Fill answer and Learn why controls before submitting and unlocks Show answer across all quiz question types when you get stuck. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reduce motion",
+      "description": "Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Can be toggled live in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "instantMapSnap",
+          "title": "Instant Lynx map snap",
+          "description": "Teleport Lynx straight to the target lesson on the Phaser map instead of walking when Reduce motion is active.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remember lesson position",
+      "description": "Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
-      "category": null,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip completion screens",
+      "description": "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip onboarding tours",
+      "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "skipLeagueWelcome",
+          "title": "Skip League join screen",
+          "description": "Return directly to /home after finishing a lesson instead of redirecting to /curriculum/league-welcome.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Unlimited energy",
+      "description": "Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> Akira patches.",
+      "default": true,
+      "category": "Learning",
+      "compatiblePackages": [
+        {
+          "packageName": "com.w3schools.app.prod",
+          "name": "W3Schools",
+          "description": "Learn to code with W3Schools.",
+          "apkFileType": "APKS",
+          "appIconColor": "#04AA6D",
+          "signatures": [
+            "bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Lynx Advent calendar",
+      "description": "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Can be toggled on/off in Settings -> Akira patches.",
+      "default": false,
+      "category": "Interface",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",
@@ -178,9 +1170,9 @@
     },
     {
       "name": "Unlock curriculum map",
-      "description": "Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners.",
+      "description": "Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners. Can be toggled on/off in Settings -> Akira patches.",
       "default": true,
-      "category": null,
+      "category": "Learning",
       "compatiblePackages": [
         {
           "packageName": "com.w3schools.app.prod",

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0-dev.1",
   "patches": [
     {
       "name": "Block Membership Web Pages",
@@ -2283,7 +2283,7 @@
     },
     {
       "name": "Remove Unused Languages",
-      "description": "Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations.",
+      "description": "Removes translations except the selected languages, keeping default resources.",
       "default": true,
       "category": "Cleanup",
       "compatiblePackages": [
@@ -2426,7 +2426,30 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "keptLocales",
+          "title": "Languages to keep",
+          "description": "Android language qualifiers to keep, e.g. zh-rCN, en-rUS, ja or b+zh+Hans. Default resources are always kept.",
+          "required": true,
+          "type": "java.util.List<java.lang.String> (Kotlin reflection is not available)",
+          "default": [
+            "zh",
+            "zh-rCN",
+            "zh-rTW",
+            "b+zh",
+            "b+zh+CN",
+            "b+zh+TW",
+            "b+zh+Hans",
+            "b+zh+Hans+CN",
+            "b+zh+Hans+TW",
+            "b+zh+Hant",
+            "b+zh+Hant+CN",
+            "b+zh+Hant+TW"
+          ],
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove Unused SDKs",
