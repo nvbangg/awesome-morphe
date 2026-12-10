@@ -11,6 +11,7 @@ RepositoryId = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*
 class BundleManifest(TypedDict):
     download_url: NonEmptyString
     created_at: NotRequired[int | float | str | None]
+    public_key: NotRequired[str | None]
 
 
 @with_config(strict=True, extra="allow")
@@ -129,6 +130,8 @@ class RepositoryState(TypedDict, total=False):
     avatarUrl: str
     accentColor: str
     donate: str
+    signingKey: str
+    signatureInvalid: bool
     stars: int
     isArchived: bool
 

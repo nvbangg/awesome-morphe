@@ -1,5 +1,6 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+import base64
 import contextlib
 import hashlib
 import io
@@ -20,6 +21,8 @@ from itertools import batched
 from threading import Lock
 
 import httpx2
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from common.constants import (
     BUNDLE_SEARCH_TIMEOUT_SECONDS,
@@ -75,6 +78,57 @@ REPO_GROUPS = 4
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
 GITHUB_FUNDING_BATCH_SIZE = 50
 GITHUB_FUNDING_CONCURRENCY = 4
+MORPHE_SIGNATURE_MAGIC = b"MorpheSig1"
+MORPHE_SIGNATURE_PARTS = 3
+ZIP_EOCD_SIGNATURE = b"PK\x05\x06"
+ZIP_EOCD_SIZE = 22
+ZIP_MAX_COMMENT_SIZE = 0xFFFF
+ZIP_COMMENT_LENGTH_BYTES = 2
+SIGNING_KEY_HEX_LENGTH = 16
+SIGNING_KEY_GROUP_SIZE = 4
+
+
+def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None) -> tuple[str | None, bool]:
+    expected = expected_public_key.strip() if expected_public_key and expected_public_key.strip() else None
+    length = len(mpp_file)
+    if length < ZIP_EOCD_SIZE:
+        return None, bool(expected)
+    tail_start = max(0, length - (ZIP_EOCD_SIZE + ZIP_MAX_COMMENT_SIZE))
+    comment_offset = None
+    for position in range(length - ZIP_EOCD_SIZE, tail_start - 1, -1):
+        if mpp_file[position : position + len(ZIP_EOCD_SIGNATURE)] == ZIP_EOCD_SIGNATURE:
+            comment_length = int.from_bytes(
+                mpp_file[position + ZIP_EOCD_SIZE - ZIP_COMMENT_LENGTH_BYTES : position + ZIP_EOCD_SIZE],
+                "little",
+            )
+            if position + ZIP_EOCD_SIZE + comment_length == length:
+                comment_offset = position + ZIP_EOCD_SIZE
+                break
+    if comment_offset is None:
+        return None, bool(expected)
+    comment = mpp_file[comment_offset:]
+    if not comment.startswith(MORPHE_SIGNATURE_MAGIC + b" "):
+        return None, bool(expected)
+    try:
+        parts = comment.decode("ascii").split(" ")
+        if len(parts) != MORPHE_SIGNATURE_PARTS:
+            return None, True
+        public_key_b64, signature_b64 = parts[1], parts[2]
+        if expected and public_key_b64 != expected:
+            return None, True
+        public_key_bytes = base64.b64decode(public_key_b64, validate=True)
+        signature_bytes = base64.b64decode(signature_b64, validate=True)
+        digest = hashlib.sha256(
+            mpp_file[: comment_offset - ZIP_COMMENT_LENGTH_BYTES] + bytes(ZIP_COMMENT_LENGTH_BYTES)
+        ).digest()
+        Ed25519PublicKey.from_public_bytes(public_key_bytes).verify(signature_bytes, MORPHE_SIGNATURE_MAGIC + digest)
+    except (UnicodeDecodeError, ValueError, InvalidSignature):
+        return None, True
+    hex_digest = hashlib.sha256(public_key_bytes).hexdigest()[:SIGNING_KEY_HEX_LENGTH]
+    return " ".join(
+        hex_digest[index : index + SIGNING_KEY_GROUP_SIZE]
+        for index in range(0, SIGNING_KEY_HEX_LENGTH, SIGNING_KEY_GROUP_SIZE)
+    ), False
 
 
 def extract_mpp_name(mpp_file: bytes) -> str | None:
@@ -162,6 +216,8 @@ class BranchFetchResult:
     status_changed: bool = False
     needs_parse: bool = False
     bundle_name: str | None = None
+    signing_key: str | None = None
+    signature_invalid: bool = False
     error_message: str | None = None
     error_category: str | None = None
     verification_url: str | None = None
@@ -281,6 +337,7 @@ def process_repo_branch(
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
         return failed(str(error), "bundle")
     bundle_name = extract_mpp_name(mpp_content)
+    signing_key, signature_invalid = verify_mpp_signature(mpp_content, bundle_data.get("public_key"))
 
     patches_url = build_raw_url(source, repo, branch, "patches-list.json")
     assert patches_url is not None
@@ -312,6 +369,8 @@ def process_repo_branch(
         status_changed=True,
         needs_parse=patches_content is None,
         bundle_name=bundle_name,
+        signing_key=signing_key,
+        signature_invalid=signature_invalid,
         bundle_data=bundle_data,
         patches_content=patches_content,
         mpp_content=mpp_content,
@@ -558,13 +617,25 @@ def apply_branch_results(discovered: dict, results: list[BranchFetchResult]) -> 
     return updated_count
 
 
-def update_bundle_names(
+def _apply_signature_state(metadata: dict, signing_key: str | None, signature_invalid: bool) -> None:
+    if signing_key:
+        metadata["signingKey"] = signing_key
+        metadata.pop("signatureInvalid", None)
+    elif signature_invalid:
+        metadata["signatureInvalid"] = True
+        metadata.pop("signingKey", None)
+    else:
+        metadata.pop("signingKey", None)
+        metadata.pop("signatureInvalid", None)
+
+
+def update_bundle_metadata(
     discovered: dict,
     previous_discovered: dict,
     repos_data: dict,
     results: list[BranchFetchResult],
     downloads: BundleDownloads,
-) -> None:
+) -> list[str]:
     previous_preferred: dict[str, str] = {}
     for entry in previous_discovered.values():
         repo_id = entry.get("id")
@@ -585,6 +656,7 @@ def update_bundle_names(
             and not result.error_message
         ):
             grouped.setdefault(repo_id, []).append(result)
+    signature_warnings = []
     for repo_id, targets in grouped.items():
         metadata = repos_data[repo_id]
         canonical = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
@@ -592,11 +664,21 @@ def update_bundle_names(
             targets,
             key=lambda result: (_branch_priority(result.branch), result.repo_url != canonical, result.repo_url),
         )
+        expected_public_key = chosen.bundle_data.get("public_key") if chosen.bundle_data else None
+        needs_name = metadata.get("name") is None
+        branch_changed = previous_preferred.get(repo_id) != chosen.branch
+        needs_signature = bool(
+            expected_public_key
+            and expected_public_key.strip()
+            and "signingKey" not in metadata
+            and not metadata.get("signatureInvalid")
+        )
         if chosen.bundle_name:
             metadata["name"] = chosen.bundle_name
-        elif chosen.mpp_content is not None:
+        if chosen.mpp_content is not None:
             metadata.setdefault("name", "")
-        elif metadata.get("name") is None or previous_preferred.get(repo_id) != chosen.branch:
+            _apply_signature_state(metadata, chosen.signing_key, chosen.signature_invalid)
+        elif (not chosen.bundle_name and (needs_name or branch_changed)) or needs_signature:
             path = MPP_DIR / f"{chosen.target_name}.mpp"
             try:
                 content = (
@@ -604,9 +686,15 @@ def update_bundle_names(
                     if path.is_file()
                     else downloads.download(load_json(BUNDLES_DIR / f"{chosen.target_name}.json")["download_url"])
                 )
-                metadata["name"] = extract_mpp_name(content) or ""
+                if not chosen.bundle_name and (needs_name or branch_changed):
+                    metadata["name"] = extract_mpp_name(content) or ""
+                signing_key, signature_invalid = verify_mpp_signature(content, expected_public_key)
+                _apply_signature_state(metadata, signing_key, signature_invalid)
             except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-                print(f"[warning] {chosen.repo_url}: Failed to read bundle name: {error}")
+                print(f"[warning] {chosen.repo_url}: Failed to read bundle metadata: {error}")
+        if metadata.get("signatureInvalid"):
+            signature_warnings.append(f"{chosen.repo_url}: Invalid bundle signature")
+    return signature_warnings
 
 
 def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
@@ -785,7 +873,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
     print(f"Refreshing repository metadata: {scope}.")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
-    update_bundle_names(discovered, initial_sources, repos_data, results, downloads)
+    signature_warnings = update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
     disabled_ids = {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
     active_ids = {
         entry["id"]
@@ -799,6 +887,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)
     errors = collect_fetch_errors(results)
+    errors["bundle"].extend(signature_warnings)
     errors["image"].extend(image_errors)
     errors["repo_metadata"].extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
     total_repo_count = len({result.repo_url for result in results})

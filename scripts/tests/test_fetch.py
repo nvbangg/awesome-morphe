@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import io
 import json
@@ -10,6 +11,8 @@ from unittest.mock import MagicMock, call, patch
 
 import httpx2
 import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 import fetch as bundle_fetch
 from common.constants import DEFAULT_BRANCHES
@@ -868,3 +871,32 @@ def test_refresh_github_funding_links_updates_normalizes_and_preserves_on_failur
     assert repos_data["github:1"]["donate"] == "https://ko-fi.com/new"
     assert repos_data["github:2"]["donate"] == "https://ko-fi.com/grouped"
     assert repos_data["github:3"]["donate"] == "https://ko-fi.com/keep"
+
+
+def test_verify_mpp_signature_handles_unsigned_valid_tampered_and_mismatched_key() -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("META-INF/MANIFEST.MF", "Name: Signed Bundle\n")
+    unsigned_zip = buffer.getvalue()
+
+    private_key = Ed25519PrivateKey.generate()
+    public_bytes = private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    public_key_b64 = base64.b64encode(public_bytes).decode("ascii")
+    digest = hashlib.sha256(unsigned_zip).digest()
+    signature_b64 = base64.b64encode(private_key.sign(bundle_fetch.MORPHE_SIGNATURE_MAGIC + digest)).decode("ascii")
+    comment = f"MorpheSig1 {public_key_b64} {signature_b64}".encode("ascii")
+    signed_zip = unsigned_zip[:-2] + len(comment).to_bytes(2, "little") + comment
+    expected_hex = hashlib.sha256(public_bytes).hexdigest()[:16]
+    expected_fingerprint = " ".join(expected_hex[i : i + 4] for i in range(0, 16, 4))
+
+    assert bundle_fetch.verify_mpp_signature(unsigned_zip) == (None, False)
+    assert bundle_fetch.verify_mpp_signature(unsigned_zip, public_key_b64) == (None, True)
+    assert bundle_fetch.verify_mpp_signature(signed_zip) == (expected_fingerprint, False)
+    assert bundle_fetch.verify_mpp_signature(signed_zip, public_key_b64) == (expected_fingerprint, False)
+    assert bundle_fetch.verify_mpp_signature(signed_zip, base64.b64encode(b"\x00" * 32).decode("ascii")) == (
+        None,
+        True,
+    )
+    tampered = bytearray(signed_zip)
+    tampered[0] ^= 1
+    assert bundle_fetch.verify_mpp_signature(bytes(tampered), public_key_b64) == (None, True)
