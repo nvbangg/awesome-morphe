@@ -3,6 +3,7 @@
 import html
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from common.constants import (
@@ -25,6 +26,7 @@ BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
 
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
+PARALLEL_UPDATE_TASKS = 2
 
 
 def prepare_bundle_sources(
@@ -359,14 +361,17 @@ def run(daily: bool = False) -> None:
         existing_bundles,
     )
     successful_repo_count = len(local_hashes)
-    if refresh_bundle_colors(bundle_sources, repos_data):
-        save_json(REPOS_JSON_PATH, registry)
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
     official_data = load_json(OFFICIAL_BUNDLES_PATH)
-    gplay_scrape.process(active_metadata, official_data.get("store", {}), daily)
+    with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
+        colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data)
+        gplay_future = executor.submit(gplay_scrape.process, active_metadata, official_data.get("store", {}), daily)
+        gplay_future.result()
+        if colors_future.result():
+            save_json(REPOS_JSON_PATH, registry)
     refresh_app_colors(active_metadata, previous_icons, daily)
     catalog, current_history, incomplete_apps = build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily

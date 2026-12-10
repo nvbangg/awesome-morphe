@@ -388,8 +388,17 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
 
 
-def verify_bundle_downloads(results: list[BranchFetchResult], downloads: BundleDownloads) -> None:
-    targets = [result for result in results if result.verification_url]
+def verify_bundle_downloads(
+    results: list[BranchFetchResult],
+    downloads: BundleDownloads,
+    repo_group: int | None = None,
+) -> None:
+    targets = [
+        result
+        for result in results
+        if result.verification_url
+        and (repo_group is None or zlib.crc32(result.repo_url.encode()) % REPO_GROUPS == repo_group)
+    ]
     if not targets:
         return
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -709,10 +718,23 @@ def update_bundle_metadata(
                 metadata.pop("signingKey", None)
 
 
-def refresh_bundle_images(repos_data: dict, repo_ids: Iterable[str]) -> tuple[list[str], int]:
+def refresh_bundle_images(
+    repos_data: dict,
+    repo_ids: Iterable[str],
+    repo_group: int | None = None,
+    existing: dict | None = None,
+) -> tuple[list[str], int]:
     updated_count = 0
     image_errors = []
-    image_ids = list(repo_ids)
+    image_ids = [
+        repo_id
+        for repo_id in repo_ids
+        if repo_group is None
+        or not (existing and "image" in existing.get(repo_id, {}))
+        or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
+    ]
+    if not image_ids:
+        return [], 0
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         futures = [
             executor.submit(
@@ -877,7 +899,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                     source, repo = parse_repo_url(url)
                     if source is not None and repo is not None:
                         tasks.append((source, repo, default_branch, None))
-    verify_bundle_downloads(results, downloads)
+    verify_bundle_downloads(results, downloads, repo_group)
     results.sort(key=lambda result: (result.repo_url, _branch_priority(result.branch)))
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
@@ -894,7 +916,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
         and entry["id"] not in disabled_ids
         and any(entry.get("branchHashes", {}).values())
     }
-    image_errors, updated_images = refresh_bundle_images(repos_data, active_ids)
+    image_errors, updated_images = refresh_bundle_images(repos_data, active_ids, repo_group, initial_repos)
     updated_count += updated_images + refresh_github_funding_links(repos_data, active_ids, repo_group, initial_repos)
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)

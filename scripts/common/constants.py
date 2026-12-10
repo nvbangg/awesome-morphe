@@ -28,7 +28,7 @@ DEFAULT_BRANCHES = ("main", "dev")
 PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 
-CONCURRENCY = 16
+CONCURRENCY = 24
 BUNDLE_SEARCH_TIMEOUT_SECONDS = 30
 PROJECT_USER_AGENT = "AwesomeMorphe/1.0 (+https://github.com/nvbangg/awesome-morphe)"
 
