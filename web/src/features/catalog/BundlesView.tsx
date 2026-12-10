@@ -27,7 +27,7 @@ export function BundlesView() {
 					className="font-semibold text-primary hover:underline hover:opacity-80 transition-opacity"
 					rel="noopener"
 				>
-					Submit Bundle
+					Submit bundle
 				</a>
 			</div>
 			<BundleGrid
