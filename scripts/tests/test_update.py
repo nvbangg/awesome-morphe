@@ -686,19 +686,17 @@ def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
 
 
 @pytest.mark.parametrize("daily", (False, True))
-def test_app_colors_refresh_same_urls_daily_and_distinguish_failed_downloads(daily) -> None:
+def test_app_colors_retry_missing_daily_and_skip_saved_unchanged_urls(daily) -> None:
     apps = {
         "changed": {"iconUrl": "https://example.org/new.png", "accentColor": "#123456"},
         "saved": {"iconUrl": "https://example.org/saved.png", "accentColor": "#518cfc"},
         "missing": {"iconUrl": "https://example.org/missing.png"},
-        "neutral": {"iconUrl": "https://example.org/neutral.png", "accentColor": "#123456"},
-        "failed": {"iconUrl": "https://example.org/failed.png", "accentColor": "#123456"},
+        "failed": {"iconUrl": "https://example.org/failed.png"},
     }
     previous = {
         "changed": "https://example.org/old.png",
         "saved": apps["saved"]["iconUrl"],
         "missing": apps["missing"]["iconUrl"],
-        "neutral": apps["neutral"]["iconUrl"],
         "failed": apps["failed"]["iconUrl"],
     }
     requested = []
@@ -706,7 +704,7 @@ def test_app_colors_refresh_same_urls_daily_and_distinguish_failed_downloads(dai
     def colors(urls):
         requested.extend(urls)
         return {
-            url: "#dc3c28" if url.endswith(("missing.png", "saved.png")) else None
+            url: "#dc3c28" if url.endswith("missing.png") else None
             for url in requested
             if not url.endswith("failed.png")
         }
@@ -715,13 +713,12 @@ def test_app_colors_refresh_same_urls_daily_and_distinguish_failed_downloads(dai
         bundle_update.refresh_app_colors(apps, previous, daily)
     assert requested == [
         "https://example.org/new.png",
-        *([f"https://example.org/{name}.png" for name in ("saved", "missing", "neutral", "failed")] if daily else []),
+        *([f"https://example.org/{name}.png" for name in ("missing", "failed")] if daily else []),
     ]
     assert "accentColor" not in apps["changed"]
-    assert apps["saved"]["accentColor"] == ("#dc3c28" if daily else "#518cfc")
+    assert apps["saved"]["accentColor"] == "#518cfc"
     assert apps["missing"].get("accentColor") == ("#dc3c28" if daily else None)
-    assert apps["neutral"].get("accentColor") == (None if daily else "#123456")
-    assert apps["failed"]["accentColor"] == "#123456"
+    assert "accentColor" not in apps["failed"]
 
 
 def test_bundle_color_download_failure_keeps_saved_color() -> None:

@@ -151,8 +151,8 @@ flowchart TD
     Discover --> Fetch["Fetch bundle data"]
     Fetch --> Update["Update catalog and app metadata"]
     Update --> WhatsNew["Generate What's New & update history (daily only)"]
-    WhatsNew --> Audit["Audit README repositories and links"]
-    Audit --> Projects["Find new projects"]
+    WhatsNew --> Audit["Audit README repositories and links (daily only)"]
+    Audit --> Projects["Find new projects (daily only)"]
     Projects --> Commit["Commit and push"]
     Commit --> Daily{"Daily?"}
     Daily -->|Yes| Telegram["Send Telegram notification"]

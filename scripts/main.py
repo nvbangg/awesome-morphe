@@ -90,10 +90,9 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     fetch.run()
     update.run(daily)
 
-    audit_readme.run()
-    find_projects.run()
-
     if daily:
+        audit_readme.run()
+        find_projects.run()
         state = load_json(STATE_PATH)
         state["lastDaily"] = today
         save_json(STATE_PATH, state)

@@ -304,7 +304,7 @@ def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
             metadata.pop("accentColor", None)
             if icon_url:
                 targets[package_name] = icon_url
-        elif daily and icon_url:
+        elif daily and icon_url and not metadata.get("accentColor"):
             targets[package_name] = icon_url
     colors = fetch_icon_colors(targets.values())
     for package_name, url in targets.items():

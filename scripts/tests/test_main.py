@@ -56,13 +56,10 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         state["lastDaily"] = last_daily
     save_json(sync.STATE_PATH, state)
     assert sync.main(arguments) == 0
-    assert tasks.mock_calls == [
-        call.discover(),
-        call.fetch(),
-        call.update(daily),
-        call.audit(),
-        call.find_projects(),
-    ]
+    expected_calls = [call.discover(), call.fetch(), call.update(daily)]
+    if daily:
+        expected_calls.extend([call.audit(), call.find_projects()])
+    assert tasks.mock_calls == expected_calls
     output = dict(line.split("=", 1) for line in (tmp_path / "output").read_text(encoding="utf-8").splitlines())
     assert output["mode"] == ("daily" if daily else "normal")
     assert output["commit_message"]
