@@ -90,11 +90,7 @@ def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
     }
     save_json(output_path, saved)
     with (
-        patch.multiple(
-            find_projects,
-            ROOT_DIR=tmp_path,
-            PROJECTS_JSON_PATH=output_path,
-        ),
+        patch.object(find_projects, "PROJECTS_JSON_PATH", output_path),
         patch.object(
             find_projects,
             "is_valid_candidate",

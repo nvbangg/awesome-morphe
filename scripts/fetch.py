@@ -431,7 +431,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         encoding="utf-8",
     )
     PARSED_FILES_PATH.unlink(missing_ok=True)
-    print(f"\nParsing {len(targets)} bundles...")
+    print(f"[fetch] Parsing {len(targets)} bundles...")
     subprocess.run(
         [str(GRADLE_EXECUTABLE_PATH), "run", "--args=updated_files.txt"],
         cwd=str(BUNDLE_PARSER_DIR),
@@ -871,7 +871,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                 default_branch = initial_repos.get(entry.get("id"), {}).get("defaultBranch")
                 for branch in get_repo_branches(default_branch, DEFAULT_BRANCHES):
                     tasks.append((source, repo, branch, entry.get("branchHashes", {}).get(branch)))
-            print(f"Processing {len(tasks)} branch targets...")
+            print(f"[fetch] Checking {len(tasks)} branch targets...")
             futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
             batch = [future.result() for future in as_completed(futures)]
             tasks = []
@@ -915,7 +915,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
     scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
-    print(f"Refreshing repository metadata: {scope}.")
+    print(f"[fetch] Refreshing metadata ({scope})...")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
     update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads)
     disabled_ids = get_disabled_ids(discovered)
@@ -954,7 +954,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
             )
         )
     append_step_summary("\n\n".join(summary_sections))
-    print(f"Fetch completed. Updated {updated_count} targets.")
+    print(f"[fetch] Done: {updated_count} targets updated")
 
 
 def run() -> None:

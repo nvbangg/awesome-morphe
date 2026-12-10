@@ -24,7 +24,8 @@ def discover() -> tuple[list[str], str | None]:
         catalog = OFFICIAL_CATALOG.validate_python(data)
     except (httpx2.HTTPError, httpx2.InvalidURL) as error:
         return [], str(error)
-    except ValueError:
+    except ValueError as error:
+        print(f"[warning] [official] Invalid provider data: {error}")
         return [], "Invalid provider data"
 
     discovered = [url for bundle in catalog["bundles"] if (url := build_repo_url(bundle["source"], bundle["repo"]))]

@@ -396,7 +396,7 @@ def run(daily: bool = False) -> None:
     )
     save_json(BUNDLES_JSON_PATH, catalog)
     local_data.cleanup_orphan_files(discovered)
-    print(f"Update completed. Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps.")
+    print(f"[update] Saved {len(catalog['bundles'])} bundles and {len(catalog['store'])} apps")
     write_summary(patch_list_errors, incomplete_apps, successful_repo_count, total_repo_count)
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])

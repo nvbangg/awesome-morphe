@@ -21,6 +21,7 @@ def run() -> None:
     REPOSITORY_REGISTRY.validate_python(registry)
     sources = registry["sources"]
     warnings = []
+    counts = []
     with ThreadPoolExecutor(max_workers=len(PROVIDER_MODULES)) as executor:
         futures = {name: executor.submit(module.discover) for name, module in PROVIDER_MODULES.items()}
         for name, future in futures.items():
@@ -30,12 +31,11 @@ def run() -> None:
                 added_count = len(urls - sources.keys())
                 for url in sorted(urls):
                     sources.setdefault(url, {})
-                print(f"[{name}] Found {len(urls)} sources; added {added_count} new sources")
+                counts.append(f"{name}: {len(urls)} (+{added_count})")
             if error is not None or not discovered:
                 warning_message = f"[{name}]: {error or 'No sources found'}"
                 print(f"[warning] {warning_message}")
                 warnings.append(warning_message)
-    print()
 
     summary_sections = ["## 🔎 Discovery:"]
     if warnings:
@@ -50,6 +50,7 @@ def run() -> None:
 
     registry["sources"] = dict(sorted(sources.items()))
     save_json(REPOS_JSON_PATH, registry)
-    print(f"Discovery completed: {len(sources)} repositories.")
+    details = f"{', '.join(counts)} -> " if counts else ""
+    print(f"[discover] {details}{len(sources)} total")
     if len(summary_sections) > 1:
         append_step_summary("\n\n".join(summary_sections))

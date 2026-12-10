@@ -320,7 +320,7 @@ def generate(
 
     if not json_diff:
         info_message = "No changes detected in patch bundles. Skipping What's New generation."
-        print(f"[-] {info_message}")
+        print(f"[whats-new] {info_message}")
         append_step_summary(f"## 🆕 What's New:\n\n- {info_message}")
         return old_history
 
@@ -329,10 +329,11 @@ def generate(
         warning_message = (
             f"Date '{today_str}' already exists in `{WHATS_NEW_JSON_PATH.name}`. Skipping What's New generation."
         )
-        print(f"[-] {warning_message}")
+        print(f"[whats-new] {warning_message}")
         append_step_summary(f"## 🆕 What's New:\n\n- {warning_message}")
         return old_history
 
+    generated_markdown = False
     if markdown_str := generate_markdown(
         json_diff,
         old_history,
@@ -343,10 +344,9 @@ def generate(
     ):
         WHATS_NEW_PATH.parent.mkdir(parents=True, exist_ok=True)
         WHATS_NEW_PATH.write_text(markdown_str + "\n", encoding="utf-8")
-        print(f"Generated {WHATS_NEW_PATH.name}")
+        generated_markdown = True
     else:
         info_message = f"No new patches or apps to announce. Skipped `{WHATS_NEW_PATH.name}` generation."
-        print(f"[-] {info_message}")
         append_step_summary(f"## 🆕 What's New:\n\n- {info_message}")
 
     whats_new_data.insert(
@@ -357,6 +357,7 @@ def generate(
         },
     )
     save_json(WHATS_NEW_JSON_PATH, whats_new_data[:WHATS_NEW_MAX_ENTRIES])
-    print(f"Updated {WHATS_NEW_JSON_PATH.name}")
+    suffix = f", generated {WHATS_NEW_PATH.name}" if generated_markdown else " (no new announcements)"
+    print(f"[whats-new] Updated {WHATS_NEW_JSON_PATH.name}{suffix}")
 
     return {**old_history, **new_bundles}

@@ -184,7 +184,6 @@ def process(
     now_ms = int(time.time() * 1000)
     all_new_hashes: dict[str, dict[str, str]] = {}
 
-    print(f"\nParsing local patches and bundles for {len(bundle_sources)} sources...")
     for repo_id, source_entry in bundle_sources.items():
         source = repo_id.split(":", 1)[0]
         repo = source_entry["repo"]

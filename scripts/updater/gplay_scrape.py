@@ -27,7 +27,7 @@ def fetch_app_details(package_name: str) -> tuple[dict | None, bool]:
     except NotFoundError:
         return None, True
     except (OSError, HTTPException, ValueError, GooglePlayScraperException) as error:
-        print(f"[-] Error fetching Google Play details for {package_name}: {error}")
+        print(f"[warning] Google Play fetch failed for {package_name}: {error}")
         return None, False
 
 
@@ -51,7 +51,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
         )
     ]
     if apps_to_scrape:
-        print(f"\nScraping Google Play for {len(apps_to_scrape)} apps (daily: {daily})...")
+        print(f"[update] Scraping Google Play for {len(apps_to_scrape)} apps...")
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
             for package_name, (details, is_404) in zip(
                 apps_to_scrape,
@@ -68,7 +68,6 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False) -> None:
                 for field in ("name", "iconUrl", "description"):
                     if current_app.get(field) is None:
                         current_app[field] = ""
-    print(f"\nSyncing with official store data ({len(official_store)} apps in store)...")
     for package_name, app_data in apps_dict.items():
         official_app = official_store.get(package_name)
         if official_app:

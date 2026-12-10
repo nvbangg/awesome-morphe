@@ -124,7 +124,7 @@ def run() -> None:
     )
     issues = [issue for issue in (github_api(f"/{repo_slug}/issues?{query}") or []) if "pull_request" not in issue]
     if not issues:
-        print("No open add-bundle issues found.")
+        print("[add-bundle] No open issues found")
         return
 
     custom: dict[str, dict[str, Any]] = load_json(CUSTOM_JSON_PATH)
@@ -197,7 +197,7 @@ def run() -> None:
         added.append((repo, issue_number, has_comments))
 
     if not added:
-        print("No new bundles added.")
+        print("[add-bundle] No new bundles added")
         return
 
     save_json(CUSTOM_JSON_PATH, custom)
@@ -211,7 +211,7 @@ def run() -> None:
             )
     closes = ", ".join(f"closes #{number}" for _, number, _ in added)
     commit_message = f"Add {added[0][0]} ({closes})" if len(added) == 1 else f"Add {len(added)} bundles ({closes})"
-    print(f"Prepared commit: {commit_message}")
+    print(f"[add-bundle] Prepared commit: {commit_message}")
     if output_path := os.environ.get("GITHUB_OUTPUT"):
         with Path(output_path).open("a", encoding="utf-8") as file:
             file.write(f"commit_message={commit_message}\n")

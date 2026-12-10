@@ -13,7 +13,6 @@ from common.constants import (
     DEAD_LINK_HTTP_CODES,
     PROJECTS_JSON_PATH,
     REPOS_JSON_PATH,
-    ROOT_DIR,
 )
 from common.files import load_json, save_json
 from common.http import request
@@ -76,9 +75,9 @@ def is_valid_candidate(repo: dict) -> bool:
         return True
     except httpx2.HTTPStatusError as error:
         if error.response.status_code not in DEAD_LINK_HTTP_CODES:
-            print(f"[-] Failed to check {readme_url}: {error}")
+            print(f"[warning] Failed to check {readme_url}: {error}")
     except (httpx2.RequestError, httpx2.InvalidURL, ValueError) as error:
-        print(f"[-] Failed to check {readme_url}: {error}")
+        print(f"[warning] Failed to check {readme_url}: {error}")
     return False
 
 
@@ -111,7 +110,6 @@ def search_repos(queries: list[str] | None = None) -> list[dict]:
     unique_repos: dict[int, dict] = {}
 
     for query in queries if queries is not None else build_queries():
-        print(f"\nSearching GitHub: {query}")
         encoded_query = urllib.parse.quote(query)
         page = 1
 
@@ -120,7 +118,7 @@ def search_repos(queries: list[str] | None = None) -> list[dict]:
             try:
                 page_data = request(url).json()
             except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-                print(f"Failed to fetch page {page}: {error}")
+                print(f"[warning] GitHub search failed (page {page}): {error}")
                 break
 
             items = page_data.get("items", []) if isinstance(page_data, dict) else []
@@ -128,7 +126,6 @@ def search_repos(queries: list[str] | None = None) -> list[dict]:
                 break
 
             total_count = page_data.get("total_count", 0)
-            print(f"Fetched page {page} ({len(items)} items, total: {total_count})")
 
             for repo in items:
                 repo_id = repo.get("id")
@@ -145,18 +142,14 @@ def search_repos(queries: list[str] | None = None) -> list[dict]:
 
 def filter_repos(repos: list[dict]) -> list[dict]:
     if not repos:
-        print("Repository list is empty. Skipping filter step.")
         return []
 
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
     sources = REPOSITORY_REGISTRY.validate_python(load_json(REPOS_JSON_PATH))["sources"]
     readme_repos = {(parse_repo_url(link)[1] or link).lower() for link in projects["readmeRepos"]}
     excluded_ids = set(projects["excludedRepos"]) | {entry["id"] for entry in sources.values() if entry.get("id")}
-    print(
-        f"Loaded {len(readme_repos)} README repositories, {len(projects['excludedRepos'])} excluded IDs, and {len(sources)} bundle sources"
-    )
 
-    candidates = [
+    return [
         repo
         for repo in repos
         if f"github:{repo['id']}" not in excluded_ids
@@ -164,19 +157,15 @@ def filter_repos(repos: list[dict]) -> list[dict]:
         and repo.get("html_url", "").lower() not in sources
         and matches_filter_criteria(repo)
     ]
-    print(f"Filtered {len(candidates)} candidate repositories (excluded {len(repos) - len(candidates)} repositories).")
-
-    return candidates
 
 
-def verify_and_export_repos(candidates: list[dict], queries: list[str] | None = None) -> str:
+def verify_and_export_repos(
+    candidates: list[dict], queries: list[str] | None = None, scanned_count: int | None = None
+) -> str:
     valid_repos = []
     if candidates:
-        print(f"Checking {len(candidates)} candidates for README...\n")
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
             valid_repos = list(compress(candidates, executor.map(is_valid_candidate, candidates)))
-    else:
-        print("Candidate list is empty. Skipping verification.")
 
     repos = [
         {
@@ -223,9 +212,12 @@ def verify_and_export_repos(candidates: list[dict], queries: list[str] | None = 
         if updated_new_repos != projects["newRepos"]:
             projects["newRepos"] = updated_new_repos
             save_json(PROJECTS_JSON_PATH, projects)
-        print(
-            f"Saved {len(repos)} URLs to {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} (excluded {len(candidates) - len(repos)} without README)"
-        )
+    counts = (
+        f"{scanned_count} scanned, {len(candidates)} candidates"
+        if scanned_count is not None
+        else f"{len(candidates)} candidates"
+    )
+    print(f"[projects] Found {len(repos)} new projects ({counts})")
     return format_summary_section(
         "🧭 New Projects",
         "\n\n".join(summary_sections),
@@ -238,5 +230,5 @@ def run() -> None:
     queries = build_queries()
     raw_repos = search_repos(queries)
     candidates = filter_repos(raw_repos)
-    summary = verify_and_export_repos(candidates, queries)
+    summary = verify_and_export_repos(candidates, queries, len(raw_repos))
     append_step_summary(summary)
