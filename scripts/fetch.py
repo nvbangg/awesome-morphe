@@ -25,7 +25,6 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from common.constants import (
-    BUNDLE_SEARCH_TIMEOUT_SECONDS,
     BUNDLES_DIR,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
@@ -794,7 +793,6 @@ def refresh_github_funding_links(
                     GITHUB_GRAPHQL_URL,
                     method="POST",
                     json={"query": f"query {{ {fields} }}"},
-                    timeout=BUNDLE_SEARCH_TIMEOUT_SECONDS,
                 ).json()
             )["data"]
         except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
