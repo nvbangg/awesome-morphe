@@ -1,0 +1,33 @@
+name: Add Bundle
+description: Add a patch source to the website
+title: "[Add Bundle] "
+labels: ["add-bundle"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a bundle repository URL. It will be added automatically and synced on the next scheduled run.
+  - type: input
+    id: repo-url
+    attributes:
+      label: Repository URL
+      description: URL of the bundle repository
+      placeholder: https://github.com/owner/morphe-patches
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      placeholder: Describe the bundle
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: The bundle works in [Morphe Manager](https://github.com/MorpheApp/morphe-manager)
+          required: true
+        - label: The repository is hosted on a supported platform (GitHub, GitLab, Codeberg, Gitea, or Gitdab). If not, please [request platform support](https://github.com/nvbangg/awesome-morphe/issues/new) first
+          required: true
