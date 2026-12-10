@@ -601,21 +601,44 @@ class TestBundleUpdate:
     def test_official_status_and_metadata_do_not_leak_across_hosts(self) -> None:
         self.add_target()
         self.add_target(source="gitlab")
+        self.add_target(repo="owner/beta")
         repos = load_json(self.repos_path)["repositories"]
-        repos[repo_key("owner/alpha")].update({"stars": 100, "description": "GitHub", "isArchived": True})
+        repos[repo_key("owner/alpha")].update(
+            {"stars": 100, "description": "GitHub", "isArchived": True, "donate": "https://ko-fi.com/alpha"}
+        )
         repos[repo_key("owner/alpha", "gitlab")].update({"stars": 5, "description": "GitLab"})
         self.save_repos(repos)
         save_json(
             self.official_path,
-            {"bundles": [{"id": repo_key("owner/alpha"), "source": "github", "repo": "owner/alpha", "hotRank": 0}]},
+            {
+                "bundles": [
+                    {
+                        "id": repo_key("owner/alpha"),
+                        "source": "github",
+                        "repo": "owner/alpha",
+                        "hotRank": 0,
+                        "donate": "https://buymeacoffee.com/fallback",
+                    },
+                    {
+                        "id": repo_key("owner/beta"),
+                        "source": "github",
+                        "repo": "owner/beta",
+                        "hotRank": 1,
+                        "donate": "https://buymeacoffee.com/beta",
+                    },
+                ]
+            },
         )
-        bundles = {bundle["source"]: bundle for bundle in self.run_update()["bundles"]}
-        assert bundles["github"]["isOfficial"]
-        assert "isOfficial" not in bundles["gitlab"]
-        assert bundles["github"]["stars"] == 100
-        assert bundles["gitlab"]["stars"] == 5
-        assert bundles["github"]["isArchived"]
-        assert "isArchived" not in bundles["gitlab"]
+        bundles = {(bundle["source"], bundle["repo"]): bundle for bundle in self.run_update()["bundles"]}
+        assert bundles[("github", "owner/alpha")]["isOfficial"]
+        assert bundles[("github", "owner/alpha")]["donate"] == "https://ko-fi.com/alpha"
+        assert bundles[("github", "owner/beta")]["donate"] == "https://buymeacoffee.com/beta"
+        assert "isOfficial" not in bundles[("gitlab", "owner/alpha")]
+        assert "donate" not in bundles[("gitlab", "owner/alpha")]
+        assert bundles[("github", "owner/alpha")]["stars"] == 100
+        assert bundles[("gitlab", "owner/alpha")]["stars"] == 5
+        assert bundles[("github", "owner/alpha")]["isArchived"]
+        assert "isArchived" not in bundles[("gitlab", "owner/alpha")]
 
 
 def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> None:

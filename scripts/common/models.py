@@ -3,6 +3,7 @@ from typing import Annotated, Literal, NotRequired, TypedDict
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
 
 NonEmptyString = Annotated[str, Field(min_length=1)]
+HttpUrlString = Annotated[str, Field(pattern=r"^https?://\S+$")]
 RepositoryId = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*$")]
 
 
@@ -127,6 +128,7 @@ class RepositoryState(TypedDict, total=False):
     description: str
     avatarUrl: str
     accentColor: str
+    donate: str
     stars: int
     isArchived: bool
 
@@ -187,6 +189,22 @@ class GitLabRepository(TypedDict):
     default_branch: NotRequired[str | None]
 
 
+@with_config(strict=True)
+class GitHubFundingLink(TypedDict):
+    platform: str
+    url: HttpUrlString
+
+
+@with_config(strict=True)
+class GitHubFundingRepository(TypedDict):
+    fundingLinks: list[OnErrorOmit[GitHubFundingLink]]
+
+
+@with_config(strict=True)
+class GitHubFundingResponse(TypedDict):
+    data: dict[str, GitHubFundingRepository | None]
+
+
 BUNDLE_MANIFEST = TypeAdapter(BundleManifest)
 PATCH_LIST = TypeAdapter(PatchList)
 SOURCES = TypeAdapter(dict[str, SourceConfig])
@@ -200,3 +218,4 @@ UPDATE_STATE = TypeAdapter(UpdateState)
 GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITEA_REPOSITORY = TypeAdapter(GiteaRepository)
 GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)
+GITHUB_FUNDING_RESPONSE = TypeAdapter(GitHubFundingResponse)

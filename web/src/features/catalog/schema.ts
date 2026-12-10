@@ -61,6 +61,7 @@ export const bundleMetadataSchema = z.object({
 	accentColor: accentColorSchema,
 	releasesUrl: z.url(),
 	changelogUrl: z.url(),
+	donate: z.url().optional(),
 	isOfficial: z.boolean().optional(),
 	isArchived: z.boolean().optional(),
 	isPreRelease: z.boolean().optional(),
