@@ -7,12 +7,18 @@ registries:
     username: nvbangg
     password: ${{ secrets.PAT_TOKEN }}
 
-updates:
-  - package-ecosystem: "gradle"
-    directory: "/scripts/bundle-parser"
+multi-ecosystem-groups:
+  dependencies:
     schedule:
       interval: "weekly"
       day: "sunday"
+
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/scripts/bundle-parser"
+    multi-ecosystem-group: "dependencies"
+    patterns:
+      - "app.morphe:*"
     registries:
       - morphe-packages
     allow:
@@ -23,30 +29,18 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/web"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-    groups:
-      npm-dependencies:
-        patterns:
-          - "*"
+    multi-ecosystem-group: "dependencies"
+    patterns:
+      - "*"
 
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-    groups:
-      actions-dependencies:
-        patterns:
-          - "*"
+    multi-ecosystem-group: "dependencies"
+    patterns:
+      - "*"
 
   - package-ecosystem: "uv"
     directory: "/scripts"
-    schedule:
-      interval: "weekly"
-      day: "sunday"
-    groups:
-      python-dependencies:
-        patterns:
-          - "*"
+    multi-ecosystem-group: "dependencies"
+    patterns:
+      - "*"
