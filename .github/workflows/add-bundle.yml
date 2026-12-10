@@ -28,6 +28,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/add_bundle.py
+            scripts/common/
+            data/custom.json
+            data/repos.json
 
       - name: Process add-bundle issues
         id: add_bundle
