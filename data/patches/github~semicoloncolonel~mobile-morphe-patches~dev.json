@@ -1,5 +1,5 @@
 {
-    "version": "1.4.0-dev.20",
+    "version": "1.4.0-dev.23",
     "patches": [
         {
             "name": "Auto-skip",
@@ -1145,14 +1145,6 @@
             "options": []
         },
         {
-            "name": "Block Adjust",
-            "description": "Stops the Adjust attribution SDK from starting or sending events, in any app that uses it.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": null,
-            "options": []
-        },
-        {
             "name": "Block Advanced Security telemetry",
             "description": "Stops Advanced Security from uploading the websites it checked and your network changes.",
             "default": false,
@@ -1200,22 +1192,6 @@
                     ]
                 }
             ],
-            "options": []
-        },
-        {
-            "name": "Block AppsFlyer",
-            "description": "Stops the AppsFlyer attribution SDK from starting or sending events, in any app that uses it.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": null,
-            "options": []
-        },
-        {
-            "name": "Block Kochava",
-            "description": "Stops the Kochava attribution SDK from starting, in any app that uses it.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": null,
             "options": []
         },
         {
@@ -6955,22 +6931,18 @@
                             "isExperimental": false,
                             "minSdk": 29,
                             "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
                         }
                     ]
                 }
             ],
+            "options": []
+        },
+        {
+            "name": "Block attribution trackers",
+            "description": "Stops the SDKs that tell ad networks which ad led to an install (AppsFlyer, Adjust, and Kochava). Apps without them are left unchanged.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": null,
             "options": []
         },
         {
@@ -9357,7 +9329,7 @@
         },
         {
             "name": "Disable Pairip VM protection",
-            "description": "Lets the re-signed app start by skipping the Pairip license check, SignatureCheck, and VM. Full string/method restore is 9.46.1 only.",
+            "description": "Lets the re-signed app start by restoring the strings and methods the native Pairip VM hid, then skipping the VM.",
             "default": true,
             "category": "Setup",
             "compatiblePackages": [
@@ -9376,18 +9348,6 @@
                                 "ARMEABI_V7A": 94600100,
                                 "X86_64": 94600100,
                                 "X86": 94600100
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
                             },
                             "isExperimental": false,
                             "minSdk": 29,
@@ -9864,18 +9824,6 @@
                                 "ARMEABI_V7A": 94600100,
                                 "X86_64": 94600100,
                                 "X86": 94600100
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
                             },
                             "isExperimental": false,
                             "minSdk": 29,
@@ -14860,18 +14808,6 @@
                             "isExperimental": false,
                             "minSdk": 29,
                             "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
                         }
                     ]
                 }
@@ -16913,24 +16849,8 @@
             "options": []
         },
         {
-            "name": "Hide Airship in-app messages",
-            "description": "Hides the marketing pop-ups that apps show through Airship, in any app that uses Airship. Push notifications still arrive.",
-            "default": false,
-            "category": "Interface",
-            "compatiblePackages": null,
-            "options": []
-        },
-        {
-            "name": "Hide Braze in-app messages",
-            "description": "Hides the marketing pop-ups that apps show through Braze, in any app that uses Braze. Push notifications still arrive.",
-            "default": false,
-            "category": "Interface",
-            "compatiblePackages": null,
-            "options": []
-        },
-        {
             "name": "Hide Google Play rating prompt",
-            "description": "Stops Google Play's rate-this-app sheet in any app that asks for a rating through Google Play.",
+            "description": "Stops Google Play's rate-this-app sheet in any app that asks for a rating through Google Play. Apps that do not are left unchanged.",
             "default": false,
             "category": "Interface",
             "compatiblePackages": null,
@@ -17992,6 +17912,73 @@
                     "values": null
                 }
             ]
+        },
+        {
+            "name": "Hide content advisory",
+            "description": "Hides the maturity / content advisory overlay at the start of a title.",
+            "default": false,
+            "category": "Interface",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.netflix.mediaclient",
+                    "name": "Netflix",
+                    "description": "The Netflix app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#E50914",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.92.0 build 9 74772",
+                            "versionCodes": {
+                                "ARM64_V8A": 74772,
+                                "ARMEABI_V7A": 74772,
+                                "X86_64": 74772,
+                                "X86": 74772
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.93.0 build 8 74808",
+                            "versionCodes": {
+                                "ARM64_V8A": 74808,
+                                "ARMEABI_V7A": 74808,
+                                "X86_64": 74808,
+                                "X86": 74808
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.94.0 build 2 74816",
+                            "versionCodes": {
+                                "ARM64_V8A": 74816,
+                                "ARMEABI_V7A": 74816,
+                                "X86_64": 74816,
+                                "X86": 74816
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.95.0 build 3 74836",
+                            "versionCodes": {
+                                "ARM64_V8A": 74836,
+                                "ARMEABI_V7A": 74836,
+                                "X86_64": 74836,
+                                "X86": 74836
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
         },
         {
             "name": "Hide creator videos",
@@ -21928,18 +21915,6 @@
                             "isExperimental": false,
                             "minSdk": 29,
                             "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
                         }
                     ]
                 },
@@ -22440,6 +22415,14 @@
             "options": []
         },
         {
+            "name": "Hide marketing pop-ups",
+            "description": "Hides the marketing pop-ups that apps show through Braze or Airship. Push notifications still arrive. Apps without them are left unchanged.",
+            "default": false,
+            "category": "Interface",
+            "compatiblePackages": null,
+            "options": []
+        },
+        {
             "name": "Hide membership upsell",
             "description": "Hides the \"Add to membership\" shelf on the home screen and in search results.",
             "default": false,
@@ -22584,6 +22567,73 @@
                         {
                             "version": "7.18.1",
                             "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Hide pause ads",
+            "description": "Stops the pause screen from showing an ad.",
+            "default": false,
+            "category": "Ads",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.netflix.mediaclient",
+                    "name": "Netflix",
+                    "description": "The Netflix app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#E50914",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.92.0 build 9 74772",
+                            "versionCodes": {
+                                "ARM64_V8A": 74772,
+                                "ARMEABI_V7A": 74772,
+                                "X86_64": 74772,
+                                "X86": 74772
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.93.0 build 8 74808",
+                            "versionCodes": {
+                                "ARM64_V8A": 74808,
+                                "ARMEABI_V7A": 74808,
+                                "X86_64": 74808,
+                                "X86": 74808
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.94.0 build 2 74816",
+                            "versionCodes": {
+                                "ARM64_V8A": 74816,
+                                "ARMEABI_V7A": 74816,
+                                "X86_64": 74816,
+                                "X86": 74816
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.95.0 build 3 74836",
+                            "versionCodes": {
+                                "ARM64_V8A": 74836,
+                                "ARMEABI_V7A": 74836,
+                                "X86_64": 74836,
+                                "X86": 74836
+                            },
                             "isExperimental": false,
                             "minSdk": null,
                             "description": null
@@ -29853,18 +29903,6 @@
                             "isExperimental": false,
                             "minSdk": 29,
                             "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
                         }
                     ]
                 }
@@ -31072,6 +31110,37 @@
             ]
         },
         {
+            "name": "Opt out of Huq data collection",
+            "description": "Skips the Huq data collection screen, answers it with an opt-out, and stops the Huq SDK.",
+            "default": true,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "net.zedge.android",
+                    "name": "Zedge Wallpapers & Ringtones",
+                    "description": "The Zedge wallpapers and ringtones app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#1BC0A4",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.46.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 94600100,
+                                "ARMEABI_V7A": 94600100,
+                                "X86_64": 94600100,
+                                "X86": 94600100
+                            },
+                            "isExperimental": false,
+                            "minSdk": 29,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
             "name": "Picture-in-Picture always on",
             "description": "Keeps picture-in-picture available even when Netflix turns it off for your device.",
             "default": false,
@@ -31281,16 +31350,8 @@
             ]
         },
         {
-            "name": "Reject OneTrust consent",
-            "description": "Answers the OneTrust cookie and privacy banner with \"Reject all\" before it is shown, in any app that uses OneTrust. Choices made later in the app's privacy settings are kept.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": null,
-            "options": []
-        },
-        {
-            "name": "Reject Sourcepoint consent",
-            "description": "Answers the Sourcepoint cookie and privacy message with \"Reject all\" before it is shown, in any app that uses Sourcepoint. Choices made later in the app's privacy settings are kept.",
+            "name": "Reject cookie consent",
+            "description": "Answers the cookie and privacy banner with \"Reject all\" before it is shown, in apps that use OneTrust or Sourcepoint. Choices made later in the app's privacy settings are kept. Apps without them are left unchanged.",
             "default": false,
             "category": "Privacy",
             "compatiblePackages": null,
@@ -31334,6 +31395,73 @@
                                 "ARMEABI_V7A": 3584,
                                 "X86_64": 3584,
                                 "X86": 3584
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Remove bitrate cap",
+            "description": "Forces the player bitrate cap to a high value.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.netflix.mediaclient",
+                    "name": "Netflix",
+                    "description": "The Netflix app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#E50914",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "9.92.0 build 9 74772",
+                            "versionCodes": {
+                                "ARM64_V8A": 74772,
+                                "ARMEABI_V7A": 74772,
+                                "X86_64": 74772,
+                                "X86": 74772
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.93.0 build 8 74808",
+                            "versionCodes": {
+                                "ARM64_V8A": 74808,
+                                "ARMEABI_V7A": 74808,
+                                "X86_64": 74808,
+                                "X86": 74808
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.94.0 build 2 74816",
+                            "versionCodes": {
+                                "ARM64_V8A": 74816,
+                                "ARMEABI_V7A": 74816,
+                                "X86_64": 74816,
+                                "X86": 74816
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "9.95.0 build 3 74836",
+                            "versionCodes": {
+                                "ARM64_V8A": 74836,
+                                "ARMEABI_V7A": 74836,
+                                "X86_64": 74836,
+                                "X86": 74836
                             },
                             "isExperimental": false,
                             "minSdk": null,
@@ -38086,18 +38214,6 @@
                                 "ARMEABI_V7A": 94600100,
                                 "X86_64": 94600100,
                                 "X86": 94600100
-                            },
-                            "isExperimental": false,
-                            "minSdk": 29,
-                            "description": null
-                        },
-                        {
-                            "version": "9.48.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 94800000,
-                                "ARMEABI_V7A": 94800000,
-                                "X86_64": 94800000,
-                                "X86": 94800000
                             },
                             "isExperimental": false,
                             "minSdk": 29,

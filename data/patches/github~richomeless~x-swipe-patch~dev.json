@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.7",
+  "version": "1.5.8",
   "patches": [
     {
       "name": "Ambient mode",
       "description": "Soft glow around the video in the X video viewer, using the video's own colours (like Glass Player). Works on its own, without the swipe patch.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -32,7 +32,7 @@
     {
       "name": "Bypass country withheld restrictions",
       "description": "Routes X API traffic through an optional in-app SOCKS5/HTTP proxy without a system VPN, falls back to a relay API for withheld TweetTombstone notices, and clears client-side withheld_in_countries metadata.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -58,10 +58,10 @@
         {
           "key": "apiRelayUrl",
           "title": "Serverless API relay URL (no VPN)",
-          "description": "HTTPS relay URL (e.g. AWS Lambda Function URL / Deno Deploy) to route api.x.com without any VPN or proxy. Set to NONE to disable.",
+          "description": "HTTPS relay URL (e.g. AWS Lambda Function URL / Deno Deploy) to route api.x.com without any VPN or proxy. Leave empty to disable.",
           "required": false,
           "type": "kotlin.String",
-          "default": "https://6bxpcgnmpqgtwnixgtj2rynzj40emqjq.lambda-url.us-east-1.on.aws",
+          "default": "",
           "values": null
         },
         {
@@ -145,7 +145,7 @@
     {
       "name": "Follow device rotation",
       "description": "Fullscreen landscape follows how the phone is held: with the right side of the phone down the video enters reverse landscape, and flipping the phone 180 degrees in fullscreen flips the video with it, both ways. Works together with \"Swipe to fullscreen\".",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -172,7 +172,7 @@
     {
       "name": "Keep audio playing",
       "description": "X videos no longer take audio focus from other apps and no longer stop when another app plays audio, so X can play together with music, other players or MixedAudio.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -226,7 +226,7 @@
     {
       "name": "Swipe Patches settings",
       "description": "Adds a \"Swipe Patches\" section to Piko's settings (Piko NewX) with a switch for each Swipe Patches feature: swipe to fullscreen, haptic feedback, ambient mode, follow device rotation and keep audio playing. Needs the Piko NewX settings patch in the same build.",
-      "default": false,
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
