@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0-dev.1",
+  "version": "1.8.0-dev.2",
   "patches": [
     {
       "name": "Bypass signature check",
@@ -38,7 +38,7 @@
     },
     {
       "name": "Community",
-      "description": "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "description": "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -72,7 +72,7 @@
     },
     {
       "name": "Conscious gate",
-      "description": "Gives the home feed, Reels, Explore and stories a daily time budget. In the last 15 seconds they frost over and can only be scrolled, then a gate closes them until the next day. Searching for people, messages and profiles keep working. Off until you switch it on in the settings.",
+      "description": "Gives the home feed, Reels, Explore, stories and post feeds a daily time budget. In the last 15 seconds they frost over and can only be scrolled, then a gate closes them until the next day. Messages, searching for people and profiles keep working. Off until you switch it on in the settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -106,7 +106,7 @@
     },
     {
       "name": "Disable Reels",
-      "description": "Removes reels from the home feed and Explore, and stops scrolling from one reel to the next. Each part is off until you switch it on in the settings.",
+      "description": "Removes reels from the home feed and Explore, stops scrolling from one reel to the next, and can keep reels from opening at all. Each part is off until you switch it on in the settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -159,13 +159,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -191,13 +184,6 @@
               "version": "9.46.51",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -227,13 +213,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -242,7 +221,7 @@
     },
     {
       "name": "Hide Home shelves",
-      "description": "Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Only Home is touched, and the titles are in the app's language, so changing the language lists them again. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -261,13 +240,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -276,7 +248,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings.",
+      "description": "Removes sponsored posts, stories and reels, and ad units in the home feed. Each part can be switched off in the settings. It can also hide the share sheet's group chat button.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -363,13 +335,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -378,7 +343,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Turns the bottom tab bar into a floating iOS 26 style Liquid Glass pill with live background blur and edge refraction. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill.",
+      "description": "Turns the bottom tab bar into a floating bar: a plain Solid pill, the default on a fresh install, or an iOS 26 style Liquid Glass pill with live background blur and edge refraction, picked in the settings. Refraction needs Android 13+, blur needs Android 12+, older versions get a tinted pill.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -412,20 +377,20 @@
         {
           "key": "blurRadius",
           "title": "Blur radius",
-          "description": "Blur applied to content behind the bar, in dp.",
+          "description": "Blur applied to content behind the bar, in dp. Sets where the in-app setting starts; a value changed in the app stays.",
           "required": true,
           "type": "kotlin.Int",
           "default": 4,
           "values": {
             "Clear": 2,
             "Default": 4,
-            "Frosted": 12
+            "Frosted": 16
           }
         },
         {
           "key": "refractionStrength",
-          "title": "Refraction strength",
-          "description": "How strongly the glass edge bends the content behind it, from 0 to 100.",
+          "title": "Refraction",
+          "description": "How strongly the glass edge bends the content behind it, from 0 to 100. Sets where the in-app setting starts; a value changed in the app stays.",
           "required": true,
           "type": "kotlin.Int",
           "default": 60,
@@ -438,8 +403,8 @@
         },
         {
           "key": "extendContentBehindBar",
-          "title": "Extend content behind bar",
-          "description": "Lets feeds scroll underneath the bar so there is something to see through the glass. Turn off if the last item of a list ends up hidden.",
+          "title": "Content behind bar",
+          "description": "Lets feeds scroll underneath the bar so there is something to see through the glass. Turn off if the last item of a list ends up hidden. Sets where the in-app setting starts; a value changed in the app stays.",
           "required": true,
           "type": "kotlin.Boolean",
           "default": true,
@@ -468,13 +433,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -496,21 +454,21 @@
         {
           "key": "refractionStrength",
           "title": "Refraction strength",
-          "description": "How strongly the glass edge bends the content behind it, from 0 to 100.",
+          "description": "How strongly the glass edge bends the content behind it, from 0 to 100. Off turns refraction off everywhere, on the bar, the drop and the player's buttons.",
           "required": true,
           "type": "kotlin.Int",
-          "default": 100,
+          "default": 60,
           "values": {
             "Off": 0,
             "Subtle": 30,
-            "Medium": 60,
-            "Default": 100
+            "Default": 60,
+            "Strong": 100
           }
         },
         {
           "key": "southstar21Style",
           "title": "southstar21 style",
-          "description": "Thicker glass, and a press swells the selection into a magnifying drop of glass that wobbles and stretches as you drag it.",
+          "description": "Thicker glass, and a press swells the selection into a drop of clear glass that bends what's under its rim outward and wobbles and stretches as you drag it.",
           "required": true,
           "type": "kotlin.Boolean",
           "default": true,
@@ -539,13 +497,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -554,7 +505,7 @@
     },
     {
       "name": "Look",
-      "description": "Gives Instagram one accent color of your choice across its buttons, links and Compose screens, and your chat bubbles if you like. Pick a whole look in one tap, or set the font, button and picture shapes, spacing, Home header and a glow behind posts yourself. Needs Android 11 or newer, and a restart to apply. Each part is applied once as a screen or post appears.",
+      "description": "Gives Instagram one accent color of your choice across its buttons, links and Compose screens, and your chat bubbles if you like. Pick a whole look in one tap, or set the font, button and picture shapes, spacing, Home header and a glow behind posts yourself. Needs Android 11 or newer, and a restart to apply. Each part is applied once as a screen or post appears. Off until you pick a look in the settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -622,7 +573,7 @@
     },
     {
       "name": "Notification tweaks",
-      "description": "Puts the repeat button in the playback notification where the like button was, and can leave the album art out of the notification and the lock screen, with a plain color in its place. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Puts the repeat button in the playback notification where the like button was (Android 13 and up), and can leave the album art out of the notification and the lock screen, with a plain color in its place. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -639,13 +590,6 @@
               "version": "9.46.51",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -675,13 +619,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
             }
           ]
         }
@@ -690,7 +627,7 @@
     },
     {
       "name": "Remove build expired popup",
-      "description": "Removes the popup that appears after a while, when the app version ages.",
+      "description": "Removes the popup Instagram shows once the installed version has aged, asking you to update.",
       "default": true,
       "category": null,
       "compatiblePackages": [
