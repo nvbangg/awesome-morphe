@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "patches": [
     {
       "name": "Change app name",
-      "description": "Changes the app name and optionally the package name for side-by-side (clone) installation.",
+      "description": "Renames the app, and can change the package name so it installs alongside the official Reddit app.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -19,10 +19,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -31,7 +36,7 @@
         {
           "key": "app-name",
           "title": "App name",
-          "description": "Choose 'Reddit (RIF)', keep the original 'Reddit', or enter a custom name.",
+          "description": "Pick 'Reddit (RIF)', keep 'Reddit', or type your own name.",
           "required": true,
           "type": "kotlin.String",
           "default": "Reddit (RIF)",
@@ -43,7 +48,7 @@
         {
           "key": "package-name",
           "title": "Package name",
-          "description": "Set a custom package name to install side-by-side alongside stock Reddit, or leave empty to update in place.",
+          "description": "Use a different package name to install alongside the official Reddit app, or leave empty to replace it.",
           "required": false,
           "type": "kotlin.String",
           "default": "com.reddit.frontpage.rif",
@@ -56,7 +61,7 @@
     },
     {
       "name": "Compact feed density",
-      "description": "Defaults new installs to Classic (compact) feed density while keeping Reddit's Default view switcher working, and keeps your chosen view (e.g. Card) in Incognito and logged-out sessions.",
+      "description": "Makes Classic (compact) the default feed view on new installs. Reddit's own view switcher still works, and the view you pick is kept in Incognito and when logged out.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -71,10 +76,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -83,7 +93,7 @@
         {
           "key": "feed-density",
           "title": "Feed density",
-          "description": "Choose Classic (RIF-style, recommended for Compose UI) or Compact (experimental).",
+          "description": "Classic (RIF-style, recommended) or Compact (experimental).",
           "required": true,
           "type": "kotlin.String",
           "default": "CLASSIC",
@@ -96,7 +106,7 @@
     },
     {
       "name": "Disable ad telemetry",
-      "description": "Disables ad analytics dispatchers, ad tracking pixels, and incognito telemetry noise (opt-in when stacking with MorpheApp/morphe-patches).",
+      "description": "Stops ad analytics events and ad tracking pixels, and turns off Incognito analytics. Off by default because MorpheApp/morphe-patches has its own version.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -111,10 +121,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -123,7 +138,7 @@
     },
     {
       "name": "Disable auto-refresh and back-to-exit refresh",
-      "description": "Prevents automatic feed refreshes on resume and disables scroll/refresh-on-back exit behavior (opt-in when stacking with MorpheApp/morphe-patches).",
+      "description": "Stops the Home feed refreshing by itself when you return to the app, and makes Back exit normally instead of scrolling to the top and refreshing first. Off by default because MorpheApp/morphe-patches has its own version.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -138,10 +153,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -150,7 +170,7 @@
     },
     {
       "name": "Disable video autoplay",
-      "description": "Disables video and GIF autoplay at runtime across feeds and post detail pages.",
+      "description": "Stops videos and GIF previews playing by themselves in feeds and on post pages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -165,10 +185,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -177,7 +202,7 @@
     },
     {
       "name": "Hide UI clutter",
-      "description": "Suppresses Games on Reddit, Reddit Pro, and Recently Visited clutter from the community drawer.",
+      "description": "Removes the Games on Reddit and Recently Visited sections from the community drawer. Can be switched off in redditpatch settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -192,10 +217,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -204,7 +234,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Hides promoted feed posts and in-thread comment ads (opt-in when stacking with MorpheApp/morphe-patches).",
+      "description": "Hides promoted posts in feeds and ads between comments. Off by default because MorpheApp/morphe-patches has its own version.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -219,10 +249,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -231,7 +266,7 @@
     },
     {
       "name": "Hide navigation clutter",
-      "description": "Hides Games tab eligibility and Reddit Answers navigation clutter for a cleaner RIF-style bar.",
+      "description": "Hides the Games tab and Reddit Answers, and adds RIF-style Refresh and Incognito buttons to the bottom bar (the buttons can be switched off in redditpatch settings).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -246,10 +281,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -258,7 +298,7 @@
     },
     {
       "name": "Log exceptions",
-      "description": "Captures uncaught crashes and extension exceptions locally for viewing in Morphe Settings.",
+      "description": "Saves crashes and errors on the device so you can read them in redditpatch settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -273,10 +313,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -285,7 +330,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a redditpatch page with every runtime toggle and a crash log viewer, inside Morphe settings when MorpheApp/morphe-patches is applied, otherwise as its own screen.",
+      "description": "Adds a redditpatch page with its switches and a crash log viewer: inside Morphe's settings when MorpheApp/morphe-patches is applied, otherwise as its own screen.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -300,10 +345,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -327,10 +377,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -339,7 +394,7 @@
     },
     {
       "name": "Quick anonymous toggle",
-      "description": "Removes Anonymous (Incognito) NUX confirmation friction and wires a one-tap quick toggle bridge.",
+      "description": "Skips Reddit's Anonymous (Incognito) intro and confirmation screens, so Incognito turns on and off in one tap, including from the bottom bar's Incognito button.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -354,10 +409,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -381,10 +441,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
@@ -421,7 +486,7 @@
     },
     {
       "name": "Sanitize share links",
-      "description": "Strips tracking parameters and bypasses /s/ share redirect wrappers (opt-in when stacking with MorpheApp/morphe-patches).",
+      "description": "Shares the full post link with tracking parameters removed, instead of a reddit.com/.../s/ short link. Off by default because MorpheApp/morphe-patches has its own version.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -436,10 +501,15 @@
           "targets": [
             {
               "version": "2026.49.0",
-              "versionCodes": null,
+              "versionCodes": {
+                "ARM64_V8A": 2649050,
+                "ARMEABI_V7A": 2649050,
+                "X86_64": 2649050,
+                "X86": 2649050
+              },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
+              "description": "Needs build 2649050: the APKMirror \"3arch, 6dpi\" bundle. Other 2026.49.0 builds, such as 2649001, won't patch."
             }
           ]
         }
