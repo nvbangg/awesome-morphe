@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.30.3",
+  "version": "0.31.0",
   "patches": [
     {
       "name": "AI DJ - Signature Experience",
@@ -1077,7 +1077,7 @@
     },
     {
       "name": "CPU and battery optimization",
-      "description": "Optimizes YouTube startup, rendering overhead, and background wakeups via the centralized PatchLab Performance Engine profiles while preserving notifications and playback stability.",
+      "description": "Adjusts Cronet network thread priority based on the active PatchLab performance profile (Battery Saver / Balanced / Performance) to reduce background CPU wakeups while keeping playback responsive.",
       "default": true,
       "category": "Performance",
       "compatiblePackages": [
@@ -1740,7 +1740,7 @@
     },
     {
       "name": "Download videos & music",
-      "description": "Adds in-app downloads: the Download button opens a PatchLab quality sheet with every stream YouTube offers for the video — video + audio (MP4), video only (VP9/AV1) and audio only (M4A/Opus) — each with size and codec. Files are saved to Downloads/PatchLab with a live progress notification. Includes a Wi-Fi-only gate and a default-quality preference in PatchLab settings.",
+      "description": "Adds in-app downloads: the Download button opens a native PatchLab quality sheet with muxed video + audio (MP4 H.264/AV1 + AAC, WebM VP9 + Opus up to 4K) and audio-only (M4A/Opus) options with codec and size info. Files save to Download/PatchLab with live progress notifications, Wi-Fi-only gate, and default quality setting.",
       "default": true,
       "category": "Downloads",
       "compatiblePackages": [
@@ -3006,7 +3006,7 @@
     },
     {
       "name": "Memory optimization",
-      "description": "Scales YouTube's Glide image memory cache and bitmap pool budgets according to the active PatchLab performance profile (Balanced default) and handles Android onTrimMemory events to lower RAM usage.",
+      "description": "Scales YouTube's Glide image memory cache and bitmap pool budgets according to the active PatchLab performance profile (Balanced default) and trims PatchLab runtime caches on Android onTrimMemory events.",
       "default": true,
       "category": "Performance",
       "compatiblePackages": [
@@ -3099,7 +3099,7 @@
     },
     {
       "name": "Network optimization",
-      "description": "Adds configurable QUIC control on YouTube's CronetEngine, strips ad/telemetry QUIC preconnect hints, and monitors connectivity transitions via PatchLab Performance Engine.",
+      "description": "Adds configurable QUIC control on YouTube's CronetEngine, skips ad/telemetry QUIC preconnect hints cleanly without passing empty hosts to Cronet, and monitors connectivity transitions.",
       "default": true,
       "category": "Performance",
       "compatiblePackages": [
@@ -3399,7 +3399,7 @@
     },
     {
       "name": "PatchLab Advanced Audio Engine",
-      "description": "Integrates native Android 5-to-10 band Equalizer, BassBoost, LoudnessEnhancer normalization with anti-clipping protection, stereo balance, audio profiles, and Bluetooth awareness directly onto YouTube's ExoPlayer AudioSessionId. Performs zero processing when disabled.",
+      "description": "Integrates native Android 5-to-10 band Equalizer, BassBoost, LoudnessEnhancer normalization with anti-clipping protection, live hardware stereo balance, audio profiles, and Bluetooth awareness directly onto YouTube's ExoPlayer AudioTrack/AudioSessionId. Performs zero processing when disabled.",
       "default": true,
       "category": "Audio",
       "compatiblePackages": [
@@ -3738,7 +3738,7 @@
     },
     {
       "name": "PatchLab settings",
-      "description": "Adds an in-app PatchLab settings menu inside YouTube Settings to toggle SponsorBlock, Shorts hiding, ad blocking, and player/privacy enhancements.",
+      "description": "Adds an in-app PatchLab settings menu inside YouTube Settings to toggle SponsorBlock, Shorts hiding, ad blocking, downloads, RYD, audio, and player/privacy enhancements.",
       "default": true,
       "category": "Misc",
       "compatiblePackages": [
