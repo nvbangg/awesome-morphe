@@ -1,5 +1,5 @@
 import os
-from collections.abc import Generator, Iterable
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -15,29 +15,37 @@ def log_block(title: str) -> Generator[None]:
             print("::endgroup::", flush=True)
 
 
-def log_group(title: str, lines: Iterable[str]) -> None:
-    items = list(lines)
-    if not items:
+def log_group(title: str, lines: Sequence[str]) -> None:
+    if not lines:
         return
     prefix = "" if os.environ.get("GITHUB_ACTIONS") == "true" else "  "
-    with log_block(f"{title} ({len(items)})"):
-        for line in items:
-            print(f"{prefix}{line}")
+    with log_block(f"{title} ({len(lines)})"):
+        print("\n".join(f"{prefix}{line}" for line in lines))
 
 
-def format_summary_section(
+def format_summary(
     title: str,
     content: str,
-    result_count: int | None = None,
-    heading_level: int | None = 2,
-    details: bool = False,
+    count: int = 0,
+    *,
+    heading: bool = True,
 ) -> str:
-    label = title if result_count is None else f"{title} ({result_count})"
-    if heading_level is not None:
-        label = f"<h{heading_level}>{label}</h{heading_level}>" if details else f"{'#' * heading_level} {label}"
-    if details:
-        return f"<details>\n<summary>{label}</summary>\n\n{content}\n\n</details>"
-    return f"{label}\n\n{content}"
+    content = content.strip()
+    if not content:
+        return ""
+    if count:
+        title = f"{title} ({count})"
+    if heading:
+        return f"## {title}\n\n{content}"
+    return f"<details>\n<summary>{title}</summary>\n\n{content}\n\n</details>"
+
+
+def report_group(stage: str, title: str, lines: Sequence[str], *, details: bool = False) -> str:
+    if not lines:
+        return ""
+    log_group(f"[{stage}] {title}", lines)
+    content = "\n".join(f"- {line}" for line in lines)
+    return format_summary(title, content, len(lines), heading=False) if details else content
 
 
 def append_step_summary(markdown_content: str) -> None:

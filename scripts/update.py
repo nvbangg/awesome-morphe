@@ -17,7 +17,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
-from common.log import append_step_summary, format_summary_section, log_group
+from common.log import append_step_summary, format_summary, log_group, report_group
 from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState
 from common.repositories import (
     apply_source_config,
@@ -255,7 +255,7 @@ def build_catalog(
                 incomplete_apps.append(
                     (
                         bool(name),
-                        f"- `{package_name}`{display_name}: {', '.join(issues)}",
+                        f"`{package_name}`{display_name}: {', '.join(issues)}",
                     )
                 )
     return (
@@ -263,49 +263,6 @@ def build_catalog(
         current_history,
         incomplete_apps,
     )
-
-
-def write_summary(
-    patch_list_errors: list[str],
-    gplay_errors: list[str],
-    incomplete_apps: list[tuple[bool, str]],
-    bundle_count: int,
-    app_count: int,
-) -> None:
-    log_group("[update] Ignored patch list errors", sorted(patch_list_errors, key=str.lower))
-    sorted_gplay_errors = sorted(gplay_errors, key=str.lower)
-    log_group("[update] Google Play errors", sorted_gplay_errors)
-    sorted_incomplete_apps = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
-    log_group("[update] Incomplete Apps", [line.removeprefix("- ") for line in sorted_incomplete_apps])
-
-    summary_sections = []
-    if sorted_gplay_errors:
-        summary_sections.append(
-            format_summary_section(
-                "Google Play",
-                "\n".join(f"- {error}" for error in sorted_gplay_errors),
-                len(sorted_gplay_errors),
-                heading_level=None,
-                details=True,
-            )
-        )
-    if sorted_incomplete_apps:
-        summary_sections.append(
-            format_summary_section(
-                "Incomplete Apps",
-                "\n".join(sorted_incomplete_apps),
-                len(sorted_incomplete_apps),
-                heading_level=None,
-                details=True,
-            )
-        )
-    if summary_sections:
-        append_step_summary(
-            format_summary_section(
-                "🔄 Update",
-                "\n\n".join([f"{bundle_count} bundles, {app_count} apps", *summary_sections]),
-            )
-        )
 
 
 def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
@@ -403,7 +360,12 @@ def run(daily: bool = False) -> None:
     local_data.cleanup_orphan_files(discovered)
     app_count = len(active_metadata)
     print(f"[update] Saved {len(catalog['bundles'])} bundles and {app_count} apps")
-    write_summary(patch_list_errors, gplay_errors, incomplete_apps, len(catalog["bundles"]), app_count)
+    errors_summary = report_group("update", "Errors", sorted(gplay_errors, key=str.lower))
+    app_issues = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
+    apps_summary = report_group("update", "Incomplete Apps", app_issues, details=True)
+    log_group("[update] Ignored logs", sorted(patch_list_errors, key=str.lower))
+    summary_body = "\n\n".join(filter(None, (errors_summary, apps_summary)))
+    append_step_summary(format_summary("🔄 Update", summary_body, len(gplay_errors)))
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
