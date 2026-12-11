@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.19.0",
+  "version": "2.20.0",
   "patches": [
     {
       "name": "AdBlocker turbo & userscript bundle",
@@ -60,6 +60,40 @@
       ]
     },
     {
+      "name": "Add fullscreen back button",
+      "description": "Adds a fullscreen back button and hides the embedded back arrow along with the player controls.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.fctv77.app",
+          "name": "FCTV33",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.324",
+              "versionCodes": {
+                "ARM64_V8A": 324,
+                "ARMEABI_V7A": 324,
+                "X86_64": 324,
+                "X86": 324
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Allow patched install",
       "description": "Lets the app open after it has been re-signed. Without this it closes itself on the splash screen.",
       "default": true,
@@ -67,14 +101,14 @@
       "compatiblePackages": [
         {
           "packageName": "com.fctv77.app",
-          "name": "fctv33",
+          "name": "FCTV33",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#1B5E20",
           "signatures": [
             "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
           ],
-          "formFactor": "TV",
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "3.0.324",
@@ -270,7 +304,7 @@
     },
     {
       "name": "Disable AdGuard Mini analytics",
-      "description": "Forces the crash-reporting and telemetry settings off at the storage layer and neuters the Sentry client, init provider and NDK entry points. Optional — the unlock patch works fine without it.",
+      "description": "Disables crash-reporting and telemetry settings and Sentry entry points. Optional.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -303,8 +337,42 @@
       "options": []
     },
     {
+      "name": "Enable player swipe controls",
+      "description": "Swipe vertically on the left for brightness or the right for volume. Live-stream seeking remains disabled.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.fctv77.app",
+          "name": "FCTV33",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.324",
+              "versionCodes": {
+                "ARM64_V8A": 324,
+                "ARMEABI_V7A": 324,
+                "X86_64": 324,
+                "X86": 324
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Enable premium",
-      "description": "Unlocks Daylio's local premium state. Account- or server-dependent features (restore purchase, cloud entitlements) still behave as they do on a free account; this is not a purchase.",
+      "description": "Unlocks local premium features. Server-dependent purchases and cloud entitlements are unchanged.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -330,6 +398,40 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": "APKM (arm64-v8a / armeabi-v7a / x86 / x86_64, 480-640 dpi, Android 8.0+), build 291"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fit or stretch video in fullscreen",
+      "description": "The expansion button switches between fit and stretch without cropping. Stretch may distort the picture.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.fctv77.app",
+          "name": "FCTV33",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.324",
+              "versionCodes": {
+                "ARM64_V8A": 324,
+                "ARMEABI_V7A": 324,
+                "X86_64": 324,
+                "X86": 324
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
             }
           ]
         }
@@ -372,7 +474,7 @@
     },
     {
       "name": "Google Drive backup via MicroG RE",
-      "description": "Makes the Google Drive backup sign-in work on a re-signed Daylio by signing in as the original app, and stops the \"won't run without Google Play services\" dialog. Needs MicroG RE installed with a Google account added. Daylio's local journal and every other feature are unaffected.",
+      "description": "Enables Google Drive backup sign-in on re-signed Daylio. Requires MicroG RE with a Google account.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -434,7 +536,7 @@
     },
     {
       "name": "Google sign-in via MicroG RE",
-      "description": "Makes Google sign-in work on a re-signed WPS by signing in as the original app. Needs MicroG RE installed with a Google account added. WPS account login is unaffected.",
+      "description": "Enables Google sign-in on re-signed WPS using MicroG RE. A Google account is required.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -598,16 +700,16 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "7.3",
+              "version": "7.4",
               "versionCodes": {
-                "ARM64_V8A": 10,
-                "ARMEABI_V7A": 10,
-                "X86_64": 10,
-                "X86": 10
+                "ARM64_V8A": 11,
+                "ARMEABI_V7A": 11,
+                "X86_64": 11,
+                "X86": 11
               },
               "isExperimental": false,
               "minSdk": 23,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 11"
             }
           ]
         }
@@ -802,16 +904,16 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "7.3",
+              "version": "7.4",
               "versionCodes": {
-                "ARM64_V8A": 10,
-                "ARMEABI_V7A": 10,
-                "X86_64": 10,
-                "X86": 10
+                "ARM64_V8A": 11,
+                "ARMEABI_V7A": 11,
+                "X86_64": 11,
+                "X86": 11
               },
               "isExperimental": false,
               "minSdk": 23,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 11"
             }
           ]
         }
@@ -922,7 +1024,7 @@
     },
     {
       "name": "Neutralize Quick Rename Pairip license check",
-      "description": "No-ops the Pairip Play licence check and kills every exit path (paywall/error doors, System.exit action, 30-scheduled shutdown) so the re-signed build boots and runs. Mirrors the audited community PairIP bypass.",
+      "description": "Bypasses the local Pairip license check and related shutdown paths on re-signed builds.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -988,7 +1090,7 @@
     },
     {
       "name": "Pin favourite categories to the top",
-      "description": "Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something.",
+      "description": "Long-press categories to pin, reorder or unpin them. Your order is saved.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1022,7 +1124,7 @@
     },
     {
       "name": "Pin favourite categories to the top",
-      "description": "Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something.",
+      "description": "Long-press categories to pin, reorder or unpin them. Your order is saved.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1056,7 +1158,7 @@
     },
     {
       "name": "Pin favourite categories to the top",
-      "description": "Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something.",
+      "description": "Long-press categories to pin, reorder or unpin them. Your order is saved.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1072,16 +1174,16 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "7.3",
+              "version": "7.4",
               "versionCodes": {
-                "ARM64_V8A": 10,
-                "ARMEABI_V7A": 10,
-                "X86_64": 10,
-                "X86": 10
+                "ARM64_V8A": 11,
+                "ARMEABI_V7A": 11,
+                "X86_64": 11,
+                "X86": 11
               },
               "isExperimental": false,
               "minSdk": 23,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 11"
             }
           ]
         }
@@ -1090,7 +1192,7 @@
     },
     {
       "name": "Pin favourite categories to the top",
-      "description": "Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something.",
+      "description": "Long-press categories to pin, reorder or unpin them. Your order is saved.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1124,7 +1226,7 @@
     },
     {
       "name": "Pin favourite categories to the top",
-      "description": "Long-press a category to pin it to the top of the Category list. Long-press a pinned category to reorder it. On Android TV the menu offers Arrange to move several in one go, Move to top, Move left and Move right one place, and Move up and Move down a whole row. On a phone it offers Move left, Move right, Move to top and Unpin, one place at a time. The order you choose is the order you get, and it survives a restart. Nothing moves until you pin something.",
+      "description": "Long-press categories to pin, reorder or unpin them. Your order is saved.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1158,7 +1260,7 @@
     },
     {
       "name": "Pin favourite categories to the top",
-      "description": "Long-press a category to pin it above the rest; long-press a pinned one to reorder it. The order survives restarts and reloads. Experimental, and it needs the bundled playfy extension. Off by default.",
+      "description": "Long-press categories to pin, reorder or unpin them. Your order is saved.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1443,7 +1545,7 @@
     },
     {
       "name": "Remove ads & restrictions",
-      "description": "Removes ads, promo popups, and tracking, and keeps channels working after patching.",
+      "description": "Reduces ads and promo popups and offers optional restriction and debloat controls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1459,16 +1561,16 @@
           "formFactor": "TV",
           "targets": [
             {
-              "version": "7.3",
+              "version": "7.4",
               "versionCodes": {
-                "ARM64_V8A": 10,
-                "ARMEABI_V7A": 10,
-                "X86_64": 10,
-                "X86": 10
+                "ARM64_V8A": 11,
+                "ARMEABI_V7A": 11,
+                "X86_64": 11,
+                "X86": 11
               },
               "isExperimental": false,
               "minSdk": 23,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 11"
             }
           ]
         }
@@ -1486,7 +1588,7 @@
         {
           "key": "removePushNotifications",
           "title": "Remove push notifications",
-          "description": "Disables PushService and Firebase Cloud Messaging, skips Android 13+ notification permission prompts, and removes notification permissions and receivers.",
+          "description": "Disables the app push service and notification delivery, skips Android 13+ notification permission prompts, and removes notification permissions and receivers.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -1513,7 +1615,7 @@
         {
           "key": "stripNativeAndTelemetryBloat",
           "title": "Strip native & telemetry bloat",
-          "description": "Deletes unused libraries and tracking components to save space. Not needed for ad removal.",
+          "description": "Removes selected native libraries and telemetry components. Firebase providers remain for compatibility.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
@@ -1804,7 +1906,7 @@
     },
     {
       "name": "Remove promos & partner ads",
-      "description": "Removes Daylio's built-in advertising: the BetterHelp partner offer, the cross-promotion cards for the developer's other apps, and the \"More Great Apps\" row that opens a screen of their app catalogue. Daylio has no ad network; the journal, statistics and backups are untouched.",
+      "description": "Removes the partner offer, cross-promotions and More Great Apps row.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1863,14 +1965,14 @@
       "compatiblePackages": [
         {
           "packageName": "com.fctv77.app",
-          "name": "fctv33",
+          "name": "FCTV33",
           "description": null,
           "apkFileType": "APK",
           "appIconColor": "#1B5E20",
           "signatures": [
             "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
           ],
-          "formFactor": "TV",
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "3.0.324",
@@ -1891,7 +1993,7 @@
     },
     {
       "name": "Remove tracking & marketing",
-      "description": "Daylio ships no ad SDK - this build has none to block. It does ship Firebase Analytics, Tag Manager, Crashlytics and the advertising-ID permissions; this turns those off. Every part is switchable.",
+      "description": "Disables selected analytics, tracking and crash reporting. Each part is configurable.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1962,7 +2064,7 @@
     },
     {
       "name": "Spoof Xodo APK signature",
-      "description": "Hooks PackageManager so every signature query observes Xodo's original certificate (bytecode-only replica of the mod's ApkSignatureKillerEx, no dex additions). Optional — the Pro unlock works without it on 11.4.0.",
+      "description": "Makes Xodo signature queries return the original certificate. Optional on version 11.4.0.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1994,7 +2096,7 @@
     },
     {
       "name": "Unlock AdGuard Mini Premium",
-      "description": "Unlocks the paid features by forging the locally-built license models into a valid lifetime Premium subscription. No purchase screens, no upsell, no license-expiration notifications. Filtering, DNS protection and billing are left untouched.",
+      "description": "Unlocks local Premium features and suppresses license and upgrade prompts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2062,7 +2164,7 @@
     },
     {
       "name": "Unlock Quick Rename Pro",
-      "description": "Forces the DataStore-backed Pro entitlement flow (pro_owned || reviewer_pro) to always resolve true, unlocking Smart Rename and every Pro-gated feature without touching the billing stack.",
+      "description": "Unlocks local Pro features, including Smart Rename, without changing billing.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2094,7 +2196,7 @@
     },
     {
       "name": "Unlock Xodo PDF Pro",
-      "description": "Forces XodoProStatus.isPro() to always return true, exactly like the audited 11.4.0 mod, and neuters the hidden self-signature check that would otherwise natively crash the re-signed app seconds after launch. Pro feature gates unlock; signing, billing and every other component stay stock.",
+      "description": "Unlocks local Pro features and bypasses the self-signature check that can crash re-signed builds.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2158,7 +2260,7 @@
     },
     {
       "name": "Unlock premium features",
-      "description": "Opens the paid tools - PDF, export, editing, fonts and templates - by answering the app's payment checks. Every part has its own switch, so you choose what is unlocked. Sign in first: signed out, WPS reports no membership at all.",
+      "description": "Unlocks selected local premium tools. Sign in first; options let you choose which tools to enable.",
       "default": true,
       "category": null,
       "compatiblePackages": [
