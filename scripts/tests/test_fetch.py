@@ -415,11 +415,9 @@ class TestBundleFetch:
         assert ignored == [
             "https://github.com/owner/alpha (dev): 404",
             "https://github.com/owner/beta (main): bad sig",
-        ]
-        assert issues == [
-            "https://github.com/owner/gamma (dev): 503",
             "https://github.com/owner/delta (main): parser failed",
         ]
+        assert issues == ["https://github.com/owner/gamma (dev): 503"]
 
     def test_partial_parser_batch_publishes_only_successful_target(self) -> None:
         for branch in DEFAULT_BRANCHES:

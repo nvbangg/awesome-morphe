@@ -39,7 +39,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
-from common.log import append_step_summary, format_summary_section, log_block, log_group
+from common.log import append_step_summary, format_summary_section, log_block, log_group, report_group
 from common.models import (
     BUNDLE_MANIFEST,
     GITHUB_FUNDING_RESPONSE,
@@ -68,6 +68,7 @@ GRADLE_EXECUTABLE_NAME = "gradlew.bat" if sys.platform == "win32" else "gradlew"
 GRADLE_EXECUTABLE_PATH = BUNDLE_PARSER_DIR / GRADLE_EXECUTABLE_NAME
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 REPO_GROUPS = 4
+ARCHIVED_REPOSITORY_MESSAGE = "Repository is archived"
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
 GITHUB_FUNDING_BATCH_SIZE = 50
 GITHUB_FUNDING_CONCURRENCY = 4
@@ -474,7 +475,7 @@ def split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str],
         if not result.error_message:
             continue
         entry = f"{result.repo_url} ({result.branch}): {result.error_message}"
-        if result.status_changed and result.error_category != "patch_list":
+        if result.status_changed or result.error_category == "patch_list":
             ignored.append(entry)
         else:
             issues.append(entry)
@@ -573,7 +574,7 @@ def refresh_repo_metadata(
                 else:
                     metadata.pop("isArchived", None)
             if metadata.get("isArchived"):
-                warnings.append((url, "Repository is archived"))
+                warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE))
     active_ids = {entry.get("id") for entry in discovered.values()}
     repositories = {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in active_ids}
     for entry in discovered.values():
@@ -588,7 +589,9 @@ def refresh_repo_metadata(
         (url, message)
         for url, message in warnings
         if discovered[url].get("id") not in disabled_ids
-        and (message != "Repository is archived" or repositories.get(discovered[url].get("id"), {}).get("isArchived"))
+        and (
+            message != ARCHIVED_REPOSITORY_MESSAGE or repositories.get(discovered[url].get("id"), {}).get("isArchived")
+        )
     ]
     return repositories, warnings
 
@@ -915,16 +918,16 @@ def fetch_all_repos(repo_group: int) -> None:
     ignored, issues = split_fetch_errors(results)
     issues.extend(backfill_errors)
     issues.extend(image_errors)
-    issues.extend(f"{url}: {message}" for url, message in dict.fromkeys(repository_warnings))
+    for url, message in dict.fromkeys(repository_warnings):
+        target = ignored if message == ARCHIVED_REPOSITORY_MESSAGE else issues
+        target.append(f"{url}: {message}")
     issues.extend(funding_errors)
     ignored = sorted(ignored, key=str.lower)
     issues = sorted(dict.fromkeys(issues), key=str.lower)
-    log_group("[fetch] Ignored errors", ignored)
-    log_group("[fetch] Issues", issues)
-    title = f"Group {repo_group + 1}/{REPO_GROUPS}"
-    summary_body = "\n".join(f"- {issue}" for issue in issues) if issues else "No issues found."
-    group_summary = format_summary_section(title, summary_body, len(issues), heading_level=None, details=True)
-    append_step_summary(format_summary_section("📥 Fetch", group_summary))
+    log_group("[fetch] Ignored logs", ignored)
+    summary_body = report_group("fetch", "Errors", issues) or "No issues found."
+    title = f"📥 Fetch group {repo_group + 1}/{REPO_GROUPS}"
+    append_step_summary(format_summary_section(title, summary_body, len(issues), details=True))
     print(f"[fetch] Done: {updated_count} targets updated")
 
 

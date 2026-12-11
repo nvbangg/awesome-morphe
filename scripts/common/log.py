@@ -40,6 +40,17 @@ def format_summary_section(
     return f"{label}\n\n{content}"
 
 
+def report_group(stage: str, title: str, lines: Iterable[str], *, details: bool = False) -> str:
+    items = list(lines)
+    if not items:
+        return ""
+    log_group(f"[{stage}] {title}", items)
+    content = "\n".join(f"- {item}" for item in items)
+    if details:
+        return format_summary_section(title, content, len(items), heading_level=None, details=True)
+    return content
+
+
 def append_step_summary(markdown_content: str) -> None:
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path and (content := markdown_content.strip()):

@@ -16,7 +16,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import request
-from common.log import append_step_summary, format_summary_section
+from common.log import append_step_summary, format_summary_section, log_group
 from common.models import PROJECTS, REPOSITORY_REGISTRY
 from common.repositories import build_raw_url, parse_repo_url
 
@@ -189,7 +189,8 @@ def verify_and_export_repos(
         reverse=True,
     )
 
-    query_lines = "\n".join(f"- `{query}`" for query in (queries if queries is not None else build_queries()))
+    queries = queries if queries is not None else build_queries()
+    query_lines = "\n".join(f"- `{query}`" for query in queries)
     excluded_keywords = ", ".join(EXCLUDED_KEYWORDS)
     if excluded_keywords:
         query_lines += f"\n\nExcluded keywords: {excluded_keywords}"
@@ -204,7 +205,9 @@ def verify_and_export_repos(
                 f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
             )
 
-    summary_sections.append(format_summary_section("Search queries", query_lines, heading_level=None, details=True))
+    summary_sections.append(
+        format_summary_section("Search queries", query_lines, len(queries), heading_level=None, details=True)
+    )
     if repos:
         projects = load_json(PROJECTS_JSON_PATH)
         PROJECTS.validate_python(projects)
@@ -218,6 +221,7 @@ def verify_and_export_repos(
         else f"{len(candidates)} candidates"
     )
     print(f"[projects] Found {len(repos)} new projects ({counts})")
+    log_group("[projects] Search queries", queries)
     return format_summary_section(
         "🧭 New Projects",
         "\n\n".join(summary_sections),

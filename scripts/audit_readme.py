@@ -9,7 +9,7 @@ from common.constants import (
 )
 from common.files import load_json
 from common.http import check_link_status
-from common.log import append_step_summary, format_summary_section
+from common.log import append_step_summary, format_summary_section, report_group
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
 
@@ -54,22 +54,12 @@ def run() -> None:
         f"[audit] Checked {len(repo_urls)} repos and {len(link_urls)} links ({len(issues) + len(other_errors)} issues)"
     )
 
-    summary_sections = ["\n".join(f"- {issue}" for issue in sorted(issues))] if issues else []
-    if other_errors:
-        summary_sections.append(
-            format_summary_section(
-                "Other errors",
-                "\n".join(f"- {error}" for error in sorted(other_errors)),
-                heading_level=None,
-                details=True,
-            )
-        )
-    if not issues and not other_errors:
-        summary_sections.append("All repositories and links are active.")
-
+    errors_summary = report_group("audit", "Errors", sorted(issues))
+    other_summary = report_group("audit", "Other errors", sorted(other_errors), details=True)
+    summary_body = "\n\n".join(filter(None, (errors_summary, other_summary)))
     summary = format_summary_section(
         "📋 README Audit",
-        "\n\n".join(summary_sections),
+        summary_body or "All repositories and links are active.",
         len(issues) + len(other_errors),
     )
     append_step_summary(summary)
