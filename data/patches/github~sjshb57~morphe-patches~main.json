@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "Block Membership Web Pages",
@@ -183,6 +183,38 @@
     },
     {
       "name": "Clean Manifest",
+      "description": "Removes selected advertising, analytics, billing and unused integration declarations. May affect related features.",
+      "default": true,
+      "category": "Cleanup",
+      "compatiblePackages": [
+        {
+          "packageName": "com.PixelStudio",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.57",
+              "versionCodes": {
+                "ARM64_V8A": 557,
+                "ARMEABI_V7A": 557,
+                "X86_64": 557,
+                "X86": 557
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Clean Manifest",
       "description": "Removes selected telemetry, advertising and unused integration declarations. May affect purchases, WeChat and background tasks.",
       "default": true,
       "category": "Cleanup",
@@ -267,38 +299,6 @@
                 "ARMEABI_V7A": 21,
                 "X86_64": 21,
                 "X86": 21
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Clean Manifest",
-      "description": "Removes selected advertising, analytics, billing and unused integration declarations. May affect related features.",
-      "default": true,
-      "category": "Cleanup",
-      "compatiblePackages": [
-        {
-          "packageName": "com.PixelStudio",
-          "name": "Pixel Studio",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "5.57",
-              "versionCodes": {
-                "ARM64_V8A": 557,
-                "ARMEABI_V7A": 557,
-                "X86_64": 557,
-                "X86": 557
               },
               "isExperimental": false,
               "minSdk": null,
@@ -736,6 +736,38 @@
       "options": []
     },
     {
+      "name": "Disable Feed Ads",
+      "description": "Prevents feed ad insertion and filters existing ad posts.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable IronSource",
       "description": "Disables selected IronSource calls to prevent errors when opening the About page.",
       "default": true,
@@ -789,6 +821,38 @@
                 "ARMEABI_V7A": 21,
                 "X86_64": 21,
                 "X86": 21
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Splash Ads",
+      "description": "Disables splash ads on cold and warm starts.",
+      "default": true,
+      "category": "Ads",
+      "compatiblePackages": [
+        {
+          "packageName": "com.weico.international",
+          "name": "微博国际版",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 7000,
+                "ARMEABI_V7A": 7000,
+                "X86_64": 7000,
+                "X86": 7000
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2283,7 +2347,7 @@
     },
     {
       "name": "Remove Unused Languages",
-      "description": "Keeps default resources and selected Simplified and Traditional Chinese translations, removing other translations.",
+      "description": "Removes translations except the selected languages, keeping default resources.",
       "default": true,
       "category": "Cleanup",
       "compatiblePackages": [
@@ -2426,7 +2490,30 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "keptLocales",
+          "title": "Languages to keep",
+          "description": "Android language qualifiers to keep, e.g. zh-rCN, en-rUS, ja or b+zh+Hans. Default resources are always kept.",
+          "required": true,
+          "type": "java.util.List<java.lang.String> (Kotlin reflection is not available)",
+          "default": [
+            "zh",
+            "zh-rCN",
+            "zh-rTW",
+            "b+zh",
+            "b+zh+CN",
+            "b+zh+TW",
+            "b+zh+Hans",
+            "b+zh+Hans+CN",
+            "b+zh+Hans+TW",
+            "b+zh+Hant",
+            "b+zh+Hant+CN",
+            "b+zh+Hant+TW"
+          ],
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove Unused SDKs",

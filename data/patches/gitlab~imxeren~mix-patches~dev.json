@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.0-dev.3",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "2.1.0-dev.5",
   "patches": [
     {
       "name": "Add Best post sort",
@@ -264,7 +264,7 @@
           "title": "Package name",
           "description": "Package name to use for the cloned app.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Default",
           "values": {
             "Default": "Default"
@@ -275,7 +275,7 @@
           "title": "Update permissions",
           "description": "Update custom permissions declared by the app. Enabling this can fix installation conflicts, but this can also break features in certain apps.",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         },
@@ -284,7 +284,7 @@
           "title": "Update providers",
           "description": "Update provider names declared by the app. Enabling this can fix installation conflicts, but this can also break features in certain apps.",
           "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
+          "type": "kotlin.Boolean",
           "default": false,
           "values": null
         }
@@ -523,8 +523,62 @@
       "options": []
     },
     {
+      "name": "Fix Glide decode fallback",
+      "description": "Lets Glide report a missing decoder and try another image source.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix Image Post Selftext",
       "description": "Fixes selftext in image posts to properly render Markdown.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.laurencedawson.reddit_sync",
+          "name": "Sync for Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "v23.06.30-13:39",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fix OAuth rate-limit date parsing",
+      "description": "Reads Reddit's rate-limit response dates on devices using non-English locales.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1236,7 +1290,7 @@
           "title": "Certificate hash",
           "description": "The SHA-1 hash of the app's package certificate.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": null,
           "values": null
         }
@@ -1273,7 +1327,7 @@
           "title": "Default client ID",
           "description": null,
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Default",
           "values": null
         },
@@ -1282,7 +1336,7 @@
           "title": "Default redirect URI",
           "description": null,
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "redreader://rr_oauth_redir",
           "values": null
         },
@@ -1291,7 +1345,7 @@
           "title": "Default User-Agent",
           "description": null,
           "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "org.quantumbadger.redreader/1.25.1",
           "values": null
         }
@@ -1309,7 +1363,7 @@
           "title": "Package name",
           "description": "The package name of the app, if modified. This must match the package name defined when the 'Change package name' patch is selected or as defined in the AndroidManifest.xml.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Default",
           "values": {
             "Default": "Default"
@@ -1320,7 +1374,7 @@
           "title": "Base64-encoded signature",
           "description": "The base64-encoded signature from the original, unmodified APK. This extracts the certificate/signature in the APK by default if blank.",
           "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
+          "type": "kotlin.String",
           "default": "Default",
           "values": {
             "Default": "Default"
