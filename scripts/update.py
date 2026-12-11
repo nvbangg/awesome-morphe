@@ -302,8 +302,8 @@ def write_summary(
     if summary_sections:
         append_step_summary(
             format_summary_section(
-                f"🔄 Update ({bundle_count} bundles, {app_count} apps)",
-                "\n\n".join(summary_sections),
+                "🔄 Update",
+                "\n\n".join([f"{bundle_count} bundles, {app_count} apps", *summary_sections]),
             )
         )
 
