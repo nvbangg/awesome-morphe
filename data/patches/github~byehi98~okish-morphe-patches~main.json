@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.55.0",
+  "version": "1.56.0",
   "patches": [
     {
       "name": "AD Instant Rewards",
@@ -3253,7 +3253,7 @@
     },
     {
       "name": "Play Offline",
-      "description": "Skips the Google Play Games cloud-save login that can never succeed on a re-signed build: the title screen shows the game's own \"tap to play\" button instead of a RETRY dead-end. Local progress is kept; only cloud sync is absent.",
+      "description": "Skips the Google Play Games login that can never succeed on a re-signed build and starts on the local guest save instead: stage 1 is unlocked and later stages unlock one by one as you clear them, exactly like the regular game. The title screen shows the game's own \"tap to play\" button instead of a RETRY dead-end; local progress is kept, only cloud sync is absent.",
       "default": true,
       "dependencies": [],
       "compatiblePackages": [
@@ -4123,6 +4123,58 @@
       "options": []
     },
     {
+      "name": "Suppress Duel internet dialog",
+      "description": "Suppresses the Duel popup \"You need an internet connection to fight in a Duel\" by making its dialog factory return immediately (native libil2cpp.so, arm64-v8a + armeabi-v7a). Online play stays unchanged/unsupported and the rest of the game is untouched.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.shadowfight",
+          "name": "Shadow Fight 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E03A2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress VOLCANO raid popup",
+      "description": "Stops the VOLCANO raid-intro dialog (\"You opened the Gates…\", MORE button) that the forced Raids tutorial re-queues on map load and after every match on an offline build. The boot-time quest registration is NOPed, and the shared `AddQuestToStack` entry is hooked by a name guard that vetoes only \"StartRaidTutorialAndDownloadBundles\". Challenges, zone scripts, promos, stories and every other dialogue are untouched (native libil2cpp.so, arm64-v8a + armeabi-v7a).",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.shadowfight",
+          "name": "Shadow Fight 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E03A2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Swamp Attack 2: Instant Rewarded Ads",
       "description": "Watch-ad offers grant their reward instantly with no ad. Forced interstitials stay gone.",
       "default": true,
@@ -4761,35 +4813,6 @@
       "options": []
     },
     {
-      "name": "Unlimited Currency",
-      "description": "Gems, gold, stamina and keys are never spent: the CharacterStats DecreaseGem/DecreaseKey/DecreaseKeyRare/ConsumeStamina/ConsumeGold methods are no-ops. Normal increases and all free grant patches keep working.",
-      "default": true,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.bpg.ninjaarashi3",
-          "name": "Ninja Arashi 3",
-          "description": null,
-          "apkFileType": "APKS",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "1.7",
-              "versionCodes": {
-                "ARM64_V8A": 10,
-                "ARMEABI_V7A": 10
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Unlimited Energy",
       "description": "Keeps energy full: the native clamp in libil2cpp.so always stores the maximum value through the game's real setter, so spending never drains energy (arm64-v8a + armeabi-v7a).",
       "default": true,
@@ -5284,6 +5307,34 @@
           "targets": [
             {
               "version": "3.50.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "[Experimental] Play Games via MicroG-RE",
+      "description": "[EXPERIMENTAL / BAN RISK] Routes only the Play Games sign-in and Games API clients to MicroG-RE (app.revanced.android.gms) and spoofs the original Nekki signing certificate, so a re-signed build can authenticate to the game's online backend. The game's servers will see a valid Google identity for a modified app, which breaks the game's terms of service and can get the account banned — use a throwaway account only. Requires MicroG-RE installed and signed in. Ads and Firebase stay on real Google Play Services. Not needed for offline play.",
+      "default": false,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.shadowfight",
+          "name": "Shadow Fight 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E03A2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.46.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
