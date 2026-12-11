@@ -384,13 +384,12 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
 def verify_bundle_downloads(
     results: list[BranchFetchResult],
     downloads: BundleDownloads,
-    repo_group: int | None = None,
+    repo_group: int,
 ) -> None:
     targets = [
         result
         for result in results
-        if result.verification_url
-        and (repo_group is None or zlib.crc32(result.repo_url.encode()) % REPO_GROUPS == repo_group)
+        if result.verification_url and zlib.crc32(result.repo_url.encode()) % REPO_GROUPS == repo_group
     ]
     if not targets:
         return
@@ -504,7 +503,7 @@ def add_download_repositories(
 def refresh_repo_metadata(
     discovered: dict,
     existing: dict,
-    repo_group: int | None = None,
+    repo_group: int,
     prefetched: dict[str, dict] | None = None,
 ) -> tuple[dict, list[tuple[str, str]]]:
     repositories = {
@@ -529,7 +528,7 @@ def refresh_repo_metadata(
                 prefetched_details[url] = prefetched[url]
                 continue
             cached = existing.get(repo_id, {})
-            if repo_group is not None and cached.get("repo") and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
+            if cached.get("repo") and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
                 continue
             etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
             futures[url] = executor.submit(fetch_repo_details, url, etag)
@@ -706,7 +705,7 @@ def update_bundle_metadata(
 def refresh_bundle_images(
     repos_data: dict,
     repo_ids: Iterable[str],
-    repo_group: int | None = None,
+    repo_group: int,
     existing: dict | None = None,
 ) -> tuple[list[str], int]:
     updated_count = 0
@@ -714,8 +713,7 @@ def refresh_bundle_images(
     image_ids = [
         repo_id
         for repo_id in repo_ids
-        if repo_group is None
-        or not (existing and "image" in existing.get(repo_id, {}))
+        if not (existing and "image" in existing.get(repo_id, {}))
         or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
     ]
     if not image_ids:
@@ -744,7 +742,7 @@ def refresh_bundle_images(
 def refresh_github_funding_links(
     repos_data: dict,
     repo_ids: Iterable[str],
-    repo_group: int | None = None,
+    repo_group: int,
     existing: dict | None = None,
     errors: list[str] | None = None,
 ) -> int:
@@ -756,8 +754,7 @@ def refresh_github_funding_links(
         if repo_id.startswith("github:")
         and "/" in repos_data[repo_id].get("repo", "")
         and (
-            repo_group is None
-            or not (existing and existing.get(repo_id, {}).get("repo"))
+            not (existing and existing.get(repo_id, {}).get("repo"))
             or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
         )
     )
@@ -813,9 +810,8 @@ def refresh_github_funding_links(
     return updated_count
 
 
-def fetch_all_repos(repo_group: int | None = None) -> None:
-    if repo_group is not None:
-        repo_group %= REPO_GROUPS
+def fetch_all_repos(repo_group: int) -> None:
+    repo_group %= REPO_GROUPS
     registry = load_json(REPOS_JSON_PATH)
     initial_sources = REPOSITORY_REGISTRY.validate_python(registry)["sources"]
     discovered = registry["sources"]
@@ -843,8 +839,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
                 if entry.get("disabled") is True or entry.get("id") in disabled_ids:
                     continue
                 if (
-                    repo_group is not None
-                    and "branchHashes" in entry
+                    "branchHashes" in entry
                     and not any(entry["branchHashes"].values())
                     and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group
                 ):
@@ -898,8 +893,7 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
-    scope = "all groups" if repo_group is None else f"group {repo_group + 1}/{REPO_GROUPS}"
-    print(f"[fetch] Refreshing metadata ({scope})...")
+    print(f"[fetch] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, probed_details)
     backfill_errors: list[str] = []
     update_bundle_metadata(discovered, initial_sources, repos_data, results, downloads, backfill_errors)
@@ -927,9 +921,10 @@ def fetch_all_repos(repo_group: int | None = None) -> None:
     issues = sorted(dict.fromkeys(issues), key=str.lower)
     log_group("[fetch] Ignored errors", ignored)
     log_group("[fetch] Issues", issues)
-    title = "📥 Fetch" if repo_group is None else f"📥 Fetch - Group {repo_group + 1}/{REPO_GROUPS}"
+    title = f"Group {repo_group + 1}/{REPO_GROUPS}"
     summary_body = "\n".join(f"- {issue}" for issue in issues) if issues else "No issues found."
-    append_step_summary(format_summary_section(title, summary_body, len(issues), details=True))
+    group_summary = format_summary_section(title, summary_body, len(issues), heading_level=None, details=True)
+    append_step_summary(format_summary_section("📥 Fetch", group_summary))
     print(f"[fetch] Done: {updated_count} targets updated")
 
 
