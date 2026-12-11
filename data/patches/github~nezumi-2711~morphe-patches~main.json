@@ -1,10 +1,64 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
       "description": "Use true-black backgrounds in Zalo's dark mode, with slightly lifted popups, sheets and chat bubbles, and a dimmed call screen that can be made true black in Nezumi's Settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Auto skin smoothing in video calls",
+      "description": "Turns on Zalo's skin smoothing (\"Mịn da\") automatically when a 1-1 video call starts, so you don't have to switch it on from the call menu every time. Can be turned off in Nezumi's Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Backup frequency",
+      "description": "Adds an auto-backup frequency option to Nezumi Settings (every 1, 2, 6 or 12 hours) for chat and media backups. Zalo's own interval is used when it is shorter.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -85,7 +139,7 @@
     },
     {
       "name": "Call recording",
-      "description": "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be recorded with picture as mp4 in Movies/ZaloRecordings. A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
+      "description": "Adds a record button to the Zalo call screen for 1-1 and group calls, with options to auto-record voice, video and/or group calls and to auto-send each 1-1 recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in Music/ZaloRecordings; video calls (1-1, and group calls while a camera is on) can be recorded with picture as mp4 in Movies/ZaloRecordings, optionally without your own camera. A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -238,6 +292,33 @@
       ]
     },
     {
+      "name": "Conversation folders",
+      "description": "Adds a liquid glass tab bar to the top of Messages: All, Focused, Other, Unread, Personal, Groups and your own folders. Long-press a conversation to add it to folders. Configurable in Nezumi Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Custom accent color",
       "description": "Choose Zalo's accent color and light header gradient in Nezumi's Settings (Android 11+). Buttons, links, tabs, checkmarks and the header follow it, with white or black text picked for contrast. Applied after restarting Zalo.",
       "default": false,
@@ -265,8 +346,8 @@
       "options": []
     },
     {
-      "name": "Custom app icon",
-      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset.",
+      "name": "Custom app icon and name",
+      "description": "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset. An optional alternate app name can be switched there too; when one is supplied, App info, notifications and the share sheet always show it. Text inside Zalo is not changed.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -330,6 +411,15 @@
           "key": "customBackgroundColor",
           "title": "Custom icon: background color",
           "description": "Solid adaptive icon background. Set this or the background image, not both.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "alternateAppName",
+          "title": "Alternate app name",
+          "description": "Optional second launcher name (up to 30 characters), switchable in Nezumi's Settings. When set, App info, notifications and the share sheet always show it.",
           "required": false,
           "type": "kotlin.String",
           "default": null,
@@ -419,8 +509,8 @@
       "options": []
     },
     {
-      "name": "Drive backup via microG",
-      "description": "Enable Google Drive photo backup and use microG for Drive accounts and authentication.",
+      "name": "Export chat history",
+      "description": "Adds an Export chat row to chat info that saves the messages and photos stored on this device as a ZIP file with a chat-style HTML page.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -745,7 +835,34 @@
     {
       "name": "Liquid glass navigation bar",
       "description": "Turn the main-screen tab bar into a floating glass pill that content scrolls behind. Can be switched off in Nezumi Settings.",
-      "default": false,
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lock chats",
+      "description": "Lock individual chats behind your fingerprint or screen lock. Locked chats open only after you authenticate, and stay open until you leave the app or turn the screen off (optionally a few minutes longer). Adds a Lock chat row to chat info and a Locked chats list to Nezumi's Settings.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -878,6 +995,33 @@
       "options": []
     },
     {
+      "name": "Notification keyword filter",
+      "description": "Hides notifications whose content contains one of your keywords. Messages that mention you are still notified. Keywords are set in Nezumi Settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open links in external browser",
       "description": "Applies Zalo's \"Mở bằng trình duyệt web\" choice (Settings > Privacy > Chọn cách mở link) to all links, including link-preview video cards, feed and comment links, group board/My Cloud links and scanned QR links. Zalo's own links (zalo.me) still open in Zalo. You must select \"Mở bằng trình duyệt web\" in that setting; with the default \"Mở bằng Zalo\" nothing changes.",
       "default": true,
@@ -908,6 +1052,33 @@
       "name": "Passcode relock grace",
       "description": "Adds 5, 10 and 30 minute options to Zalo's passcode lock timeout, plus a \"When app closes or screen turns off\" option that keeps Zalo unlocked while you switch apps and locks it when the screen turns off or Zalo is closed.",
       "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Replace Google services via microG",
+      "description": "Use microG for Google Drive photo backup and Google Maps. Requires microG (app.revanced.android.gms).",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -988,6 +1159,33 @@
     {
       "name": "Send photos in original quality",
       "description": "Unlocks Zalo's native original-photo quality option and selects it by default while preserving its normal quality picker.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.11.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Share sheet pinned chats",
+      "description": "Adds a Pinned section at the top of the share and forward sheet with your pinned chats (Zalo's own pins plus chats you pin by hand). Adds a Pin to share sheet switch to chat info.",
       "default": true,
       "category": null,
       "compatiblePackages": [
