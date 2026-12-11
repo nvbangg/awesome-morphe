@@ -39,7 +39,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import request
 from common.images import normalize_image_url
-from common.log import append_step_summary, format_summary_section, log_block, log_group, report_group
+from common.log import append_step_summary, format_summary, log_block, log_group, report_group
 from common.models import (
     BUNDLE_MANIFEST,
     GITHUB_FUNDING_RESPONSE,
@@ -468,7 +468,7 @@ def _branch_priority(branch: str) -> tuple[int, str]:
     return (len(DEFAULT_BRANCHES), branch)
 
 
-def split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:
+def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:
     ignored: list[str] = []
     issues: list[str] = []
     for result in results:
@@ -915,7 +915,7 @@ def fetch_all_repos(repo_group: int) -> None:
     )
     registry["repositories"] = dict(sorted(repos_data.items()))
     save_json(REPOS_JSON_PATH, registry)
-    ignored, issues = split_fetch_errors(results)
+    ignored, issues = _split_fetch_errors(results)
     issues.extend(backfill_errors)
     issues.extend(image_errors)
     for url, message in dict.fromkeys(repository_warnings):
@@ -924,10 +924,9 @@ def fetch_all_repos(repo_group: int) -> None:
     issues.extend(funding_errors)
     ignored = sorted(ignored, key=str.lower)
     issues = sorted(dict.fromkeys(issues), key=str.lower)
+    summary_body = report_group("fetch", "Errors", issues)
     log_group("[fetch] Ignored logs", ignored)
-    summary_body = report_group("fetch", "Errors", issues) or "No issues found."
-    title = f"📥 Fetch group {repo_group + 1}/{REPO_GROUPS}"
-    append_step_summary(format_summary_section(title, summary_body, len(issues), details=True))
+    append_step_summary(format_summary("📥 Fetch", summary_body, len(issues)))
     print(f"[fetch] Done: {updated_count} targets updated")
 
 

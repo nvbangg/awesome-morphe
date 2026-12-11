@@ -411,7 +411,7 @@ class TestBundleFetch:
                 error_message="parser failed",
             ),
         ]
-        ignored, issues = bundle_fetch.split_fetch_errors(results)
+        ignored, issues = bundle_fetch._split_fetch_errors(results)
         assert ignored == [
             "https://github.com/owner/alpha (dev): 404",
             "https://github.com/owner/beta (main): bad sig",

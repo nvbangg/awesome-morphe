@@ -9,7 +9,7 @@ from common.constants import (
 )
 from common.files import load_json
 from common.http import check_link_status
-from common.log import append_step_summary, format_summary_section, report_group
+from common.log import append_step_summary, format_summary, report_group
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
 
@@ -57,9 +57,5 @@ def run() -> None:
     errors_summary = report_group("audit", "Errors", sorted(issues))
     other_summary = report_group("audit", "Other errors", sorted(other_errors), details=True)
     summary_body = "\n\n".join(filter(None, (errors_summary, other_summary)))
-    summary = format_summary_section(
-        "📋 README Audit",
-        summary_body or "All repositories and links are active.",
-        len(issues) + len(other_errors),
-    )
+    summary = format_summary("📋 README Audit", summary_body, len(issues))
     append_step_summary(summary)

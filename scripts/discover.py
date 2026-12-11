@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
-from common.log import append_step_summary, format_summary_section, report_group
+from common.log import append_step_summary, format_summary, report_group
 from common.models import REPOSITORY_REGISTRY
 from discovery import codeberg, github, gitlab, official
 
@@ -39,5 +39,5 @@ def run() -> None:
     save_json(REPOS_JSON_PATH, registry)
     details = f"{', '.join(counts)} -> " if counts else ""
     print(f"[discover] {details}{len(sources)} total")
-    if summary := report_group("discover", "Errors", sorted(warnings)):
-        append_step_summary(format_summary_section("🔎 Discovery", summary))
+    summary = report_group("discover", "Errors", sorted(warnings))
+    append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))

@@ -16,7 +16,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import request
-from common.log import append_step_summary, format_summary_section, log_group
+from common.log import append_step_summary, format_summary, log_block
 from common.models import PROJECTS, REPOSITORY_REGISTRY
 from common.repositories import build_raw_url, parse_repo_url
 
@@ -159,9 +159,7 @@ def filter_repos(repos: list[dict]) -> list[dict]:
     ]
 
 
-def verify_and_export_repos(
-    candidates: list[dict], queries: list[str] | None = None, scanned_count: int | None = None
-) -> str:
+def verify_and_export_repos(candidates: list[dict], scanned_count: int | None = None) -> str:
     valid_repos = []
     if candidates:
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -189,25 +187,14 @@ def verify_and_export_repos(
         reverse=True,
     )
 
-    queries = queries if queries is not None else build_queries()
-    query_lines = "\n".join(f"- `{query}`" for query in queries)
-    excluded_keywords = ", ".join(EXCLUDED_KEYWORDS)
-    if excluded_keywords:
-        query_lines += f"\n\nExcluded keywords: {excluded_keywords}"
     summary_sections = []
-    if not repos:
-        summary_sections.append("No new standalone repositories found.")
-    else:
-        for repo in repos:
-            desc = f"\n  - Description: {repo['description']}" if repo["description"] else ""
-            summary_sections.append(
-                f"- [{repo['full_name']}]({repo['url']}) | ⭐ {repo['stars']}\n"
-                f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
-            )
+    for repo in repos:
+        desc = f"\n  - Description: {repo['description']}" if repo["description"] else ""
+        summary_sections.append(
+            f"- [{repo['full_name']}]({repo['url']}) | ⭐ {repo['stars']}\n"
+            f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
+        )
 
-    summary_sections.append(
-        format_summary_section("Search queries", query_lines, len(queries), heading_level=None, details=True)
-    )
     if repos:
         projects = load_json(PROJECTS_JSON_PATH)
         PROJECTS.validate_python(projects)
@@ -221,18 +208,17 @@ def verify_and_export_repos(
         else f"{len(candidates)} candidates"
     )
     print(f"[projects] Found {len(repos)} new projects ({counts})")
-    log_group("[projects] Search queries", queries)
-    return format_summary_section(
-        "🧭 New Projects",
-        "\n\n".join(summary_sections),
-        len(repos),
-        details=True,
-    )
+    return format_summary("🧭 New Projects", "\n\n".join(summary_sections), len(repos))
 
 
 def run() -> None:
     queries = build_queries()
+    if queries:
+        with log_block("[projects] Search queries"):
+            print("\n".join(queries))
+            if EXCLUDED_KEYWORDS:
+                print(f"\nExcluded keywords: {', '.join(EXCLUDED_KEYWORDS)}")
     raw_repos = search_repos(queries)
     candidates = filter_repos(raw_repos)
-    summary = verify_and_export_repos(candidates, queries, len(raw_repos))
+    summary = verify_and_export_repos(candidates, len(raw_repos))
     append_step_summary(summary)
