@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.4",
+  "version": "1.16.1",
   "patches": [
     {
       "name": "Assistant autoplay",
@@ -44,7 +44,7 @@
     },
     {
       "name": "Assistant button",
-      "description": "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, while the assistant app is installed.",
+      "description": "Maps' own Gemini button opens the BYD Destroyer Assistant. Maps shows that button, in its Gemini look, while the assistant app is installed. It is the last of Maps' round buttons, below the compass.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -131,6 +131,97 @@
       "options": []
     },
     {
+      "name": "Live card: Now playing",
+      "description": "Shows the song playing in YouTube Music on the map, with its buttons and lyrics. Also patch YouTube Music with \"Live card: Now playing support\".",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "lyrics",
+          "title": "Lyrics",
+          "description": "Show the song's lyrics on the large card.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "position",
+          "title": "Start at",
+          "description": "Where the card first shows. You can drag it up or down later.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "top-right",
+          "values": {
+            "Top": "top-right",
+            "Bottom": "bottom-right"
+          }
+        },
+        {
+          "key": "musicApps",
+          "title": "Music apps",
+          "description": "Leave empty for YouTube Music. For other apps, type their package names (not their names), separated by commas, e.g. com.google.android.apps.youtube.music, com.spotify.music. With more than one, the card shows the app that is playing.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Live card: Now playing support",
+      "description": "Lets Google Maps Automotive show YouTube Music's song on its \"Live card: Now playing\". Nothing changes in YouTube Music itself.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0000",
+          "signatures": [
+            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
+            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "MicroG-RE support",
       "description": "Lets Files by Google run without Google Play services, using MicroG-RE (app.revanced.android.gms) instead. MicroG-RE must be installed.",
       "default": true,
@@ -202,88 +293,6 @@
             "eSpeak NG": "com.reecedunn.espeak",
             "Google Speech Services (no change)": "maps"
           }
-        }
-      ]
-    },
-    {
-      "name": "Now playing card",
-      "description": "Google Maps Automotive shows a card with the song YouTube Music is playing: previous, play/pause, next, a seek bar and the song's lyrics, scrolling as it plays (from Morphe's Third-party lyrics). In YouTube Music it only lets Maps connect, so it does nothing on its own: use it with Google Maps Automotive patched with this same patch from darkfakinaway69's patches. Select it for both apps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.google.android.apps.maps",
-          "name": "Google Maps Automotive",
-          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#4285F4",
-          "signatures": [
-            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
-            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
-          ],
-          "formFactor": "AUTOMOTIVE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.google.android.apps.youtube.music",
-          "name": "YouTube Music",
-          "description": null,
-          "apkFileType": "APK_REQUIRED",
-          "appIconColor": "#FF0000",
-          "signatures": [
-            "6a2f65ec694a6a632acdcb5080912a565f903d4b8d83f0eb8e44fbdf2660d8e1",
-            "a2a1ad7ba7f41dfca4514e2afeb90691719af6d0fdbed4b09bbf0ed897701ceb"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "9.35.54",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "lyrics",
-          "title": "Lyrics",
-          "description": "Show the song's lyrics on the card, scrolling with the song (Maps). The card's lyrics button can still hide them. The lyrics come from Morphe's \"Third-party lyrics\" patch in YouTube Music, which must be applied there too.",
-          "required": false,
-          "type": "boolean (Kotlin reflection is not available)",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "position",
-          "title": "Card position",
-          "description": "Where the card starts: top or bottom (Maps). Drag it up or down to move it. Its side is away from Maps' own controls (navigation card, search box, buttons).",
-          "required": true,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "top-right",
-          "values": {
-            "Top": "top-right",
-            "Bottom": "bottom-right"
-          }
-        },
-        {
-          "key": "musicApp",
-          "title": "Music app",
-          "description": "Empty: YouTube Music (a renamed, patched one first). Or the package name of another music app whose player accepts Maps (Maps).",
-          "required": false,
-          "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "",
-          "values": null
         }
       ]
     },
