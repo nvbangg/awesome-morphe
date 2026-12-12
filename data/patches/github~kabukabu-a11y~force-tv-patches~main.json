@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "Force TV mode (UiModeManager check)",
@@ -20,7 +20,7 @@
     },
     {
       "name": "Force TV mode for Zangetsu",
-      "description": "Makes Zangetsu treat the device as an Android TV, so the regular phone build shows its TV interface on any device, without the yellow focus box phones draw.",
+      "description": "Makes Zangetsu treat the device as an Android TV, so the regular phone build shows its TV interface on any device, without the yellow focus box phones draw, in fullscreen.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -42,6 +42,41 @@
             },
             {
               "version": "2.3.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Fullscreen (hide status and navigation bars)",
+      "description": "Universal: hides the status bar (clock) and navigation bar, like a TV that has neither. Swipe from the screen edge to show them briefly. Use together with a Force TV patch.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Gboard TV",
+      "description": "Apply to the leanback (Android TV) build of Gboard (version ending in -tv_release), not the phone build: makes its TV keyboard UI installable and usable on phones and tablets, renamed to \"Gboard TV\". The package name stays the same, so it replaces the regular Gboard unless combined with the Clone app patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.inputmethod.latin",
+          "name": "Gboard",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4888F4",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.5.08.646428777-tv_release-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
