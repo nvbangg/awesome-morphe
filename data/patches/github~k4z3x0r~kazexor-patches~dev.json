@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.115.1",
+  "version": "1.117.0",
   "patches": [
     {
       "name": "1-Tap Child Player Touch Lock",
@@ -181,7 +181,34 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "refreshRateMode",
+          "title": "Display refresh rate mode",
+          "description": "Preferred display refresh rate requested for Locket's window.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "max",
+          "values": {
+            "Maximum Hz (120Hz / 144Hz)": "max",
+            "Balanced (90Hz cap)": "hz90",
+            "Battery saver (60Hz cap)": "hz60"
+          }
+        },
+        {
+          "key": "defaultStartTab",
+          "title": "Default start tab",
+          "description": "Tab opened on a plain cold launch from the launcher.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "camera",
+          "values": {
+            "Camera (Stock)": "camera",
+            "History feed": "history",
+            "Chat": "chat"
+          }
+        }
+      ]
     },
     {
       "name": "120Hz Refresh Rate Lock",
@@ -360,7 +387,50 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "maxLines",
+          "title": "Max caption lines",
+          "description": "Maximum vertical lines in caption composer (4–30).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 12,
+          "values": {
+            "4 lines (Stock)": 4,
+            "8 lines": 8,
+            "12 lines (Default)": 12,
+            "20 lines": 20
+          }
+        },
+        {
+          "key": "maxMultilineChars",
+          "title": "Max multiline caption length",
+          "description": "Character limit for multiline text captions (200–5000).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 1000,
+          "values": {
+            "200 chars (Stock)": 200,
+            "500 chars": 500,
+            "1000 chars (Default)": 1000,
+            "2500 chars": 2500
+          }
+        },
+        {
+          "key": "maxSingleLineChars",
+          "title": "Max single-line caption length",
+          "description": "Character limit for single-line overlay captions (36–1000).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 240,
+          "values": {
+            "36 chars (Stock)": 36,
+            "120 chars": 120,
+            "240 chars (Default)": 240,
+            "500 chars": 500
+          }
+        }
+      ]
     },
     {
       "name": "35mm Half-Frame Diptych & 4-Shot Photobooth",
@@ -4758,7 +4828,7 @@
     },
     {
       "name": "Global Custom .ttf/.otf Font Studio",
-      "description": "Applies custom .ttf/.otf fonts and adjustable bold weight cleanly across Locket UI and captions.",
+      "description": "Applies 8 curated fonts or imported .ttf/.otf files, bold weight, and 85%–125% UI text scaling live across Locket Compose 2.2.3+ UI, widgets, and captions.",
       "default": true,
       "category": "Gold & Appearance",
       "compatiblePackages": [
@@ -4788,7 +4858,52 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "defaultFont",
+          "title": "Default global app font",
+          "description": "Initial font family (also live-previewable and customizable with .ttf/.otf files in Font Studio).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "system",
+          "values": {
+            "Locket Default (Off)": "system",
+            "Elegant Serif": "serif",
+            "Tech Monospace": "monospace",
+            "Condensed Sans": "sans_condensed",
+            "Casual Rounded": "casual",
+            "Thin Editorial": "sans_thin",
+            "Handwritten Cursive": "cursive",
+            "Modern Light": "sans_light",
+            "Bold Display": "sans_black"
+          }
+        },
+        {
+          "key": "boldWeight",
+          "title": "Crisp bold weight",
+          "description": "Applies bolder weight across the active custom font for higher legibility.",
+          "required": false,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "fontScalePct",
+          "title": "UI text size scale (%)",
+          "description": "Scales Jetpack Compose text size across Locket (85–125%; live adjustable in Font Studio).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 100,
+          "values": {
+            "85% (Compact)": 85,
+            "92% (Slightly Smaller)": 92,
+            "100% (Default)": 100,
+            "108% (Comfort)": 108,
+            "115% (Large)": 115,
+            "125% (Extra Large)": 125
+          }
+        }
+      ]
     },
     {
       "name": "GmsCore / MicroG-RE support",
@@ -4842,7 +4957,7 @@
     },
     {
       "name": "Gold Accent Palette, AMOLED & Backdrop Blur",
-      "description": "Customizes Locket Gold 8-color WCAG accents, true-black AMOLED & curated backdrops, frosted backdrop blur, and local self star badge.",
+      "description": "Live Native 2.2.3+ Jetpack Compose & RN theming: 12 WCAG Gold/accent swatches + custom #HEX, true-black AMOLED + 10 curated dark backdrops, 5 card/chat surface styles, Android 12+ backdrop blur, and local self star badge.",
       "default": true,
       "category": "Gold & Appearance",
       "compatiblePackages": [
@@ -4872,7 +4987,65 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "backdropThemePreset",
+          "title": "Dark backdrop theme (or #RRGGBB)",
+          "description": "Live dark surface palette (or any custom #RRGGBB hex) applied across Compose 2.2.3+ & RN screens.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "amoled_black",
+          "values": {
+            "AMOLED Pure Black (#000000)": "amoled_black",
+            "Midnight Navy (#070D19)": "midnight_navy",
+            "Obsidian Dark (#111216)": "obsidian_gray",
+            "Rose Noir (#170910)": "rose_noir",
+            "Emerald Night (#07140E)": "emerald_night",
+            "Warm Espresso (#160F0A)": "warm_espresso",
+            "Royal Indigo (#0E0A1D)": "royal_indigo",
+            "Cyber Violet (#120822)": "cyber_violet",
+            "Cherry Velvet (#1A080D)": "cherry_velvet",
+            "Deep Teal (#061518)": "deep_teal"
+          }
+        },
+        {
+          "key": "backdropSurfaceStyle",
+          "title": "Card & chat surface style",
+          "description": "Controls how elevated cards, sheets, pills & chat bubbles blend over your dark backdrop.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "auto",
+          "values": {
+            "Auto Tonal (Default)": "auto",
+            "Flat Pure OLED": "flat_oled",
+            "Accent Tinted Glow": "accent_tinted",
+            "Frosted Dark Glass": "frosted_glass",
+            "High Contrast": "high_contrast"
+          }
+        },
+        {
+          "key": "goldColor",
+          "title": "Gold & brand accent color (or #RRGGBB)",
+          "description": "Live WCAG-safe accent color (12 presets or any custom #RRGGBB hex) for Compose Gold UI, badges, rings & Studio.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "#FFD871",
+          "values": {
+            "Locket Gold (#FFD871)": "#FFD871",
+            "Hot Pink (#FF2D65)": "#FF2D65",
+            "Cyber Cyan (#19F1FF)": "#19F1FF",
+            "Neon Lime (#88FF6A)": "#88FF6A",
+            "Royal Lavender (#EAAAFF)": "#EAAAFF",
+            "Pure Amber (#FFB800)": "#FFB800",
+            "Pearl White (#FFFFFF)": "#FFFFFF",
+            "Obsidian Black (#000000)": "#000000",
+            "Sakura Blush (#FF7EB6)": "#FF7EB6",
+            "Electric Violet (#A855F7)": "#A855F7",
+            "Mint Aurora (#34D399)": "#34D399",
+            "Sunset Coral (#FF6B4A)": "#FF6B4A"
+          }
+        }
+      ]
     },
     {
       "name": "Google Photos Picker Redirect",
@@ -5603,7 +5776,65 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "imageSizePx",
+          "title": "Photo upload size (px)",
+          "description": "Square photo resolution uploaded to Locket (1020–2160 px; editable live in Settings).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 2160,
+          "values": {
+            "1020 px (Stock)": 1020,
+            "1440 px (HD+)": 1440,
+            "1920 px (Full HD)": 1920,
+            "2160 px (4K XL — Default)": 2160
+          }
+        },
+        {
+          "key": "imageQualityPct",
+          "title": "Photo JPEG quality (%)",
+          "description": "Compression quality for photo uploads (80–100%).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 92,
+          "values": {
+            "83% (Stock)": 83,
+            "90% (Safe 4K)": 90,
+            "92% (Default)": 92,
+            "95% (High)": 95,
+            "100% (Max)": 100
+          }
+        },
+        {
+          "key": "videoResolutionPx",
+          "title": "Video recording resolution",
+          "description": "Target square video resolution (720–2160p).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 1080,
+          "values": {
+            "720p (Stock)": 720,
+            "1080p (Default)": 1080,
+            "1440p (2K)": 1440,
+            "2160p (4K)": 2160
+          }
+        },
+        {
+          "key": "maxRecordingSec",
+          "title": "Max video recording length (s)",
+          "description": "Max duration in seconds (3–10 s on Native 2.2.3+ parser cap; 3–60 s on legacy RN).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 15,
+          "values": {
+            "10 s (Stock Gold)": 10,
+            "15 s (Default)": 15,
+            "30 s": 30,
+            "60 s": 60
+          }
+        }
+      ]
     },
     {
       "name": "High-Contrast Turn Cards & Orientation/Immersive Lock",
@@ -5649,7 +5880,7 @@
     },
     {
       "name": "History Emoji Reactions & Custom Quick-React",
-      "description": "Restores history emoji reactions, preserves smooth reaction particle animations, and lets you customize your pinned quick-react emoji bar.",
+      "description": "Restores history emoji reactions, preserves smooth reaction particle animations on Native 2.2.3+ & RN, and lets you customize your pinned quick-react emoji bar.",
       "default": true,
       "category": "Feed & Privacy",
       "compatiblePackages": [
@@ -5679,7 +5910,21 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "quickReactionsEmojis",
+          "title": "Custom quick-react emojis",
+          "description": "1–9 emojis pinned on the Moment quick-reaction bar.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "❤️ 🔥 😂 😭 💀",
+          "values": {
+            "Classic (❤️ 🔥 😂 😭 💀)": "❤️ 🔥 😂 😭 💀",
+            "Warm (❤️ 🥰 ✨ 🔥 😂)": "❤️ 🥰 ✨ 🔥 😂",
+            "Hype (🔥 💀 😭 💯 🫶)": "🔥 💀 😭 💯 🫶"
+          }
+        }
+      ]
     },
     {
       "name": "Hold-to-Torch LED & Viewfinder Mic Mute",
@@ -5747,7 +5992,37 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "widgetRefreshMinutes",
+          "title": "Widget sync interval (min)",
+          "description": "Background refresh interval in minutes (0 = manual only, 1–720 min; live editable in Settings).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 15,
+          "values": {
+            "Manual only (0 min)": 0,
+            "5 min (Alarm)": 5,
+            "15 min (Default)": 15,
+            "30 min": 30,
+            "60 min": 60
+          }
+        },
+        {
+          "key": "vipWidgetFrame",
+          "title": "VIP Widget frame style",
+          "description": "Decorative border painted around your home-screen widget photo.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "none",
+          "values": {
+            "None (Clean)": "none",
+            "Gold Glow Border": "gold_glow",
+            "Neon Cyber Glow": "neon_cyber",
+            "Classic Polaroid VIP": "polaroid"
+          }
+        }
+      ]
     },
     {
       "name": "Horizontal Swipe-to-Seek Scrubbing",
@@ -6030,7 +6305,23 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "zoomStops",
+          "title": "Zoom tap stops",
+          "description": "Comma-separated optical zoom tap cycle (2–8 stops, 0.5–10).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "0.5, 1, 2, 3",
+          "values": {
+            "0.5× · 1× · 2×": "0.5, 1, 2",
+            "0.5× · 1× · 3×": "0.5, 1, 3",
+            "0.5× · 1× · 2× · 3× (Default)": "0.5, 1, 2, 3",
+            "0.5× · 1× · 2× · 3× · 5×": "0.5, 1, 2, 3, 5",
+            "1× · 2× · 3× (No ultrawide)": "1, 2, 3"
+          }
+        }
+      ]
     },
     {
       "name": "Interactive Sticker & PNG Cutout Editor",
@@ -7952,7 +8243,7 @@
     },
     {
       "name": "Offline Map Cache Expiry Guard",
-      "description": "Better Offline Maps: recursively refreshes local offline tile/database caches and extends OfflineManifest SQLite expiration timestamps (+10 years) so downloaded areas never expire prematurely.",
+      "description": "Better Offline Maps: lifts max selectable offline download area (12x larger region box, up to ~1.5M km²), recursively refreshes local offline tile/database caches, and extends OfflineManifest SQLite expiration timestamps (+10 years).",
       "default": true,
       "category": "Cockpit HUD & Road-Trip",
       "compatiblePackages": [
@@ -9171,7 +9462,48 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "cameraFilterPreset",
+          "title": "Default live camera filter",
+          "description": "Initial GPU film color filter (live switchable from the viewfinder drawer).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "none",
+          "values": {
+            "Original (Off)": "none",
+            "iOS Vivid": "ios_vivid",
+            "Fuji Classic": "fuji_classic",
+            "Golden Hour": "golden_hour",
+            "Cool Tokyo": "cool_tokyo",
+            "B&W Noir": "bw_noir",
+            "Pastel Dream": "pastel_dream",
+            "Kodak 90s": "kodak_90s",
+            "Moody Night": "moody_night",
+            "Peach Glow": "peach_glow",
+            "CPM35 Film": "cpm35",
+            "D Classic": "d_classic",
+            "GRD R": "grd_r",
+            "Soft Pink": "soft_pink",
+            "CineTeal": "cine_teal",
+            "Disposable 98": "disposable"
+          }
+        },
+        {
+          "key": "cameraFilterIntensityPct",
+          "title": "Filter blend intensity (%)",
+          "description": "Strength of the active GPU color filter (20–100%).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 100,
+          "values": {
+            "25% (Subtle)": 25,
+            "50% (Balanced)": 50,
+            "75% (Strong)": 75,
+            "100% (Full — Default)": 100
+          }
+        }
+      ]
     },
     {
       "name": "Rear Camera Default & Unmirrored Selfie",
@@ -9527,7 +9859,51 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "dateStampStyle",
+          "title": "Date stamp style",
+          "description": "Retro quartz date imprint format (live switchable in Settings).",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "film_yy_mm_dd",
+          "values": {
+            "Retro '26 12 06 (Default)": "film_yy_mm_dd",
+            "Film 06.12.26": "film_dd_mm_yy",
+            "Full '26 12 06  20:30": "film_datetime",
+            "Minimal White 2026.12.06": "minimal_white"
+          }
+        },
+        {
+          "key": "dateStampPosition",
+          "title": "Date stamp corner",
+          "description": "Photo corner for the retro date imprint.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "bottom_right",
+          "values": {
+            "Bottom-right (Default)": "bottom_right",
+            "Bottom-left": "bottom_left",
+            "Top-right": "top_right",
+            "Top-left": "top_left"
+          }
+        },
+        {
+          "key": "dateStampColor",
+          "title": "Date stamp LED color",
+          "description": "Quartz LED glow color for retro date stamps.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "amber",
+          "values": {
+            "Classic Amber Orange (Default)": "amber",
+            "Golden Yellow": "gold",
+            "Crisp White": "white",
+            "Vintage Red": "red",
+            "Neon Cyan": "cyan"
+          }
+        }
+      ]
     },
     {
       "name": "Rich Text Toolbar, Inline VN Calculator & Quick Replies",
@@ -11382,7 +11758,37 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "volumeKeyAction",
+          "title": "Volume rocker action",
+          "description": "Action mapped to hardware Volume Up/Down while the camera viewfinder is open.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "zoom_stops",
+          "values": {
+            "Zoom stops (Default)": "zoom_stops",
+            "Smooth zoom (±0.5×)": "zoom_smooth",
+            "Stock shutter": "shutter",
+            "System volume": "system"
+          }
+        },
+        {
+          "key": "selfTimerSec",
+          "title": "Default self-timer (s)",
+          "description": "Initial camera countdown timer in seconds (0–60 s; toggleable live on the viewfinder).",
+          "required": false,
+          "type": "int (Kotlin reflection is not available)",
+          "default": 0,
+          "values": {
+            "Off (0 s)": 0,
+            "2 seconds": 2,
+            "3 seconds": 3,
+            "5 seconds": 5,
+            "10 seconds": 10
+          }
+        }
+      ]
     },
     {
       "name": "WCAG AA Subtitle Backdrop Box",

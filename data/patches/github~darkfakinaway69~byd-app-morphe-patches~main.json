@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.16.15",
+  "version": "1.16.19",
   "patches": [
     {
       "name": "Android 10 support",
@@ -200,7 +200,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1",
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -229,7 +229,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1",
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -387,7 +387,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1",
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -400,7 +400,7 @@
     },
     {
       "name": "MicroG-RE support",
-      "description": "Lets Google Maps Automotive run without Google Play services, using MicroG-RE (app.revanced.android.gms) for sign-in, location and traffic. The app becomes app.morphe.android.apps.maps, so it installs next to stock Maps. MicroG-RE must be installed.",
+      "description": "Lets Google Maps Automotive run without Google Play services, using MicroG-RE (app.revanced.android.gms) for sign-in, location and traffic. The app becomes app.morphe.android.apps.maps by default, so it installs next to stock Maps (Package name option). MicroG-RE must be installed.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -437,6 +437,18 @@
           "values": {
             "Maps": "Maps",
             "Google Maps": "Google Maps"
+          }
+        },
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Renamed (app.morphe.android.apps.maps, the default, the way Morphe renames YouTube Music): installs next to stock Maps. Original (com.google.android.apps.maps): replaces it; uninstall Google's Maps first, as the signature differs.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "app.morphe.android.apps.maps",
+          "values": {
+            "app.morphe.android.apps.maps (renamed, default)": "app.morphe.android.apps.maps",
+            "com.google.android.apps.maps (original)": "com.google.android.apps.maps"
           }
         }
       ]
@@ -526,16 +538,90 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1",
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.8.2987",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
+    },
+    {
+      "name": "Rename Spotify",
+      "description": "Renames Spotify to app.morphe.spotify.music (as Morphe renames YouTube Music), so it installs next to the original Spotify instead of replacing it, and optionally the name under its icon. Live card: Now playing and the BYD Destroyer Assistant find it either way.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#1DB954",
+          "signatures": [
+            "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.8.2987",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Renamed (app.morphe.spotify.music, the default, the way Morphe renames YouTube Music): installs next to the original Spotify. Original (com.spotify.music): replaces it; uninstall the original Spotify first, as the signature differs.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "app.morphe.spotify.music",
+          "values": {
+            "app.morphe.spotify.music (renamed, default)": "app.morphe.spotify.music",
+            "com.spotify.music (original)": "com.spotify.music"
+          }
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name under the app's icon. The default keeps Spotify's own name; another name tells the patched Spotify apart from the original one when both are installed.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "Spotify",
+          "values": {
+            "Spotify (original, default)": "Spotify",
+            "Spotify Morphe": "Spotify Morphe"
+          }
+        }
+      ]
     },
     {
       "name": "Saved Home and Work",
@@ -585,7 +671,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.13298.1030499603.1",
+              "version": "1.13298.1030499603.1-release",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
