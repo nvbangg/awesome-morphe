@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.56.1-dev.3",
+  "version": "1.57.0-dev.1",
   "patches": [
     {
       "name": "AD Instant Rewards",
@@ -994,6 +994,32 @@
       "options": []
     },
     {
+      "name": "Force Enchant Button",
+      "description": "Un-greys the enchant/forge APPLY button and lets the craft request through, by replacing the prologues of both client-side gates (GGLKHCAIGDI.DDAKFOBLNJL -> true, GGLKHCAIGDI.EJOADHBJICP -> true, native libil2cpp.so, arm64-v8a + armeabi-v7a). Verified working on device: enchanting completes and the item's timer starts even when the real Shadow Orbs balance is below the quoted price. It grants no orbs itself and sends the normal price list.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.shadowfight",
+          "name": "Shadow Fight 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E03A2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.46.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Free Ad Rewards",
       "description": "The \"watch a video\" buttons give you the reward straight away. Tap one and the cash, gold or bonus is yours — no video, no waiting, and the buttons are always ready to use.",
       "default": true,
@@ -1178,6 +1204,32 @@
           "targets": [
             {
               "version": "10.8.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Free Enchanting (Shadow Orbs)",
+      "description": "BROKEN — do not enable: it empties the enchant tier list, which is also the data source for RecipePriceUI.RefreshMaterials, so the enchant panel renders with no options at all. Kept disabled for reference; use \"Force Enchant Button\" instead (native libil2cpp.so, arm64-v8a + armeabi-v7a).",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.shadowfight",
+          "name": "Shadow Fight 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E03A2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.46.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -4906,6 +4958,32 @@
           "targets": [
             {
               "version": "4.6.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited Shadow Orbs (Display)",
+      "description": "Shows 9999 for every wallet currency read through the descriptor getter — all three Shadow Orbs, forge materials and raid currency. Cosmetic only: it does not create or grant orbs and does not change craft outcomes (use Force Enchant Button for that), and the inflated values can be written back into the save; the server re-syncs on login (native libil2cpp.so, arm64-v8a + armeabi-v7a). On by default — turn it off if a shop price or a cheat detector complains about the 9999.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.nekki.shadowfight",
+          "name": "Shadow Fight 2",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E03A2F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.46.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

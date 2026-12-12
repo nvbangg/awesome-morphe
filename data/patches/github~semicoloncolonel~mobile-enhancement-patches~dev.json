@@ -1,5 +1,5 @@
 {
-    "version": "1.4.0-dev.31",
+    "version": "1.4.0-dev.33",
     "patches": [
         {
             "name": "Auto-skip",
@@ -608,7 +608,7 @@
         },
         {
             "name": "Auto-skip intro and recap (experimental)",
-            "description": "Automatically presses Skip Intro and Skip Recap. Each can be turned off on its own. Experimental and not yet confirmed on a device.",
+            "description": "Automatically presses Skip Intro, Skip Recap, and the Skip button on the promos HBO Max plays before a title. Each can be turned off on its own. Experimental.",
             "default": false,
             "category": "Playback",
             "compatiblePackages": [
@@ -731,6 +731,15 @@
                     "key": "skipRecaps",
                     "title": "Skip recaps",
                     "description": "Automatically presses Skip Recap.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": true,
+                    "values": null
+                },
+                {
+                    "key": "skipPromos",
+                    "title": "Skip promos",
+                    "description": "Automatically skips the promos for other HBO Max titles that play before a movie or episode.",
                     "required": true,
                     "type": "boolean (Kotlin reflection is not available)",
                     "default": true,
@@ -14652,6 +14661,90 @@
                     ]
                 }
             ],
+            "options": [
+                {
+                    "key": "serverLimits",
+                    "title": "Remove the server's limits",
+                    "description": "Experimental. Removes the resolution and bitrate limits that Paramount+ sets for each phone model, so titles can play above 1080p where your plan and screen allow.",
+                    "required": false,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": false,
+                    "values": null
+                }
+            ]
+        },
+        {
+            "name": "Force highest quality",
+            "description": "Asks Peacock for 4K and HDR10 where a title has them, instead of HD and SDR. Experimental: turn it off if videos fail to play.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.peacocktv.peacockandroid",
+                    "name": "Peacock",
+                    "description": "The Peacock phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#000000",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "7.11.11",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071111,
+                                "ARMEABI_V7A": 124071111,
+                                "X86_64": 124071111,
+                                "X86": 124071111
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.11.22",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071122,
+                                "ARMEABI_V7A": 124071122,
+                                "X86_64": 124071122,
+                                "X86": 124071122
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.11.25",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071125,
+                                "ARMEABI_V7A": 124071125,
+                                "X86_64": 124071125,
+                                "X86": 124071125
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.12.12",
+                            "versionCodes": {
+                                "ARM64_V8A": 124071212,
+                                "ARMEABI_V7A": 124071212,
+                                "X86_64": 124071212,
+                                "X86": 124071212
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "7.10.30",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
             "options": []
         },
         {
@@ -25312,7 +25405,7 @@
         },
         {
             "name": "Hide rating prompt",
-            "description": "Stops Google Play's rate-this-app sheet.",
+            "description": "Stops Google Play's rate-this-app sheet, and the \"Enjoying the app?\" prompts and surveys of the Apptentive feedback service.",
             "default": true,
             "category": "Interface",
             "compatiblePackages": [
@@ -36281,7 +36374,7 @@
         },
         {
             "name": "Skip ads",
-            "description": "Blocks HBO Max's ad servers, so videos play without ads.",
+            "description": "Removes the ads and promos that HBO Max stitches into its videos, and keeps full quality.",
             "default": true,
             "category": "Ads",
             "compatiblePackages": [
@@ -36390,7 +36483,17 @@
                     ]
                 }
             ],
-            "options": []
+            "options": [
+                {
+                    "key": "useBackupStream",
+                    "title": "Use the backup stream",
+                    "description": "When the ads in a title cannot be removed, plays HBO Max's backup stream without them. The backup stream has stereo audio and a lower resolution, as low as 534p.",
+                    "required": true,
+                    "type": "boolean (Kotlin reflection is not available)",
+                    "default": false,
+                    "values": null
+                }
+            ]
         },
         {
             "name": "Skip ads",
@@ -39874,6 +39977,230 @@
         },
         {
             "name": "Strip tracking from shared links (experimental)",
+            "description": "Removes campaign tracking tags from links you share or copy. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.espn.score_center",
+                    "name": "ESPN",
+                    "description": "The phone app, not the Android TV app.",
+                    "apkFileType": "APK",
+                    "appIconColor": "#CC0000",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "8.31.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 27743,
+                                "ARMEABI_V7A": 27743,
+                                "X86_64": 27743,
+                                "X86": 27743
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "8.30.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 27339,
+                                "ARMEABI_V7A": 27339,
+                                "X86_64": 27339,
+                                "X86": 27339
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "8.30.1",
+                            "versionCodes": {
+                                "ARM64_V8A": 27731,
+                                "ARMEABI_V7A": 27731,
+                                "X86_64": 27731,
+                                "X86": 27731
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "8.29.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "8.27.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 26169,
+                                "ARMEABI_V7A": 26169,
+                                "X86_64": 26169,
+                                "X86": 26169
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Strip tracking from shared links (experimental)",
+            "description": "Removes campaign tracking tags from links you share or copy. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.gotv.nflgamecenter.us.lite",
+                    "name": "NFL",
+                    "description": "The NFL phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#013369",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "61.0.19",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "61.0.21",
+                            "versionCodes": {
+                                "ARM64_V8A": 1357073,
+                                "ARMEABI_V7A": 1357073,
+                                "X86_64": 1357073,
+                                "X86": 1357073
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "61.0.22",
+                            "versionCodes": {
+                                "ARM64_V8A": 1357188,
+                                "ARMEABI_V7A": 1357188,
+                                "X86_64": 1357188,
+                                "X86": 1357188
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "61.0.23",
+                            "versionCodes": {
+                                "ARM64_V8A": 1357266,
+                                "ARMEABI_V7A": 1357266,
+                                "X86_64": 1357266,
+                                "X86": 1357266
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "61.0.24",
+                            "versionCodes": {
+                                "ARM64_V8A": 1357416,
+                                "ARMEABI_V7A": 1357416,
+                                "X86_64": 1357416,
+                                "X86": 1357416
+                            },
+                            "isExperimental": true,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "61.0.18",
+                            "versionCodes": {
+                                "ARM64_V8A": 1356680,
+                                "ARMEABI_V7A": 1356680,
+                                "X86_64": 1356680,
+                                "X86": 1356680
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Strip tracking from shared links (experimental)",
+            "description": "Removes campaign tags and the share identifier from links you share or copy. Experimental and not yet confirmed on a device.",
+            "default": false,
+            "category": "Privacy",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.google.android.apps.youtube.unplugged",
+                    "name": "YouTube TV",
+                    "description": "The phone app, not the Android TV app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#FF0000",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "10.49.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 210490010,
+                                "ARMEABI_V7A": 210490010,
+                                "X86_64": 210490010,
+                                "X86": 210490010
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.46.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.47.0",
+                            "versionCodes": {
+                                "ARM64_V8A": 210470010,
+                                "ARMEABI_V7A": 210470010,
+                                "X86_64": 210470010,
+                                "X86": 210470010
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.45.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        },
+                        {
+                            "version": "10.44.0",
+                            "versionCodes": null,
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Strip tracking from shared links (experimental)",
             "description": "Removes the share attribution tags from links you share or copy. Experimental and not yet confirmed on a device.",
             "default": false,
             "category": "Privacy",
@@ -40133,230 +40460,6 @@
                                 "X86_64": 74836,
                                 "X86": 74836
                             },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": []
-        },
-        {
-            "name": "Strip tracking from shared links (experimental)",
-            "description": "Removes campaign tracking tags from links you share or copy. Experimental and not yet confirmed on a device.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": [
-                {
-                    "packageName": "com.espn.score_center",
-                    "name": "ESPN",
-                    "description": "The phone app, not the Android TV app.",
-                    "apkFileType": "APK",
-                    "appIconColor": "#CC0000",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "8.31.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 27743,
-                                "ARMEABI_V7A": 27743,
-                                "X86_64": 27743,
-                                "X86": 27743
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "8.30.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 27339,
-                                "ARMEABI_V7A": 27339,
-                                "X86_64": 27339,
-                                "X86": 27339
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "8.30.1",
-                            "versionCodes": {
-                                "ARM64_V8A": 27731,
-                                "ARMEABI_V7A": 27731,
-                                "X86_64": 27731,
-                                "X86": 27731
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "8.29.0",
-                            "versionCodes": null,
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "8.27.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 26169,
-                                "ARMEABI_V7A": 26169,
-                                "X86_64": 26169,
-                                "X86": 26169
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": []
-        },
-        {
-            "name": "Strip tracking from shared links (experimental)",
-            "description": "Removes campaign tracking tags from links you share or copy. Experimental and not yet confirmed on a device.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": [
-                {
-                    "packageName": "com.gotv.nflgamecenter.us.lite",
-                    "name": "NFL",
-                    "description": "The NFL phone app.",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#013369",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "61.0.19",
-                            "versionCodes": null,
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "61.0.21",
-                            "versionCodes": {
-                                "ARM64_V8A": 1357073,
-                                "ARMEABI_V7A": 1357073,
-                                "X86_64": 1357073,
-                                "X86": 1357073
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "61.0.22",
-                            "versionCodes": {
-                                "ARM64_V8A": 1357188,
-                                "ARMEABI_V7A": 1357188,
-                                "X86_64": 1357188,
-                                "X86": 1357188
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "61.0.23",
-                            "versionCodes": {
-                                "ARM64_V8A": 1357266,
-                                "ARMEABI_V7A": 1357266,
-                                "X86_64": 1357266,
-                                "X86": 1357266
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "61.0.24",
-                            "versionCodes": {
-                                "ARM64_V8A": 1357416,
-                                "ARMEABI_V7A": 1357416,
-                                "X86_64": 1357416,
-                                "X86": 1357416
-                            },
-                            "isExperimental": true,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "61.0.18",
-                            "versionCodes": {
-                                "ARM64_V8A": 1356680,
-                                "ARMEABI_V7A": 1356680,
-                                "X86_64": 1356680,
-                                "X86": 1356680
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": []
-        },
-        {
-            "name": "Strip tracking from shared links (experimental)",
-            "description": "Removes campaign tags and the share identifier from links you share or copy. Experimental and not yet confirmed on a device.",
-            "default": false,
-            "category": "Privacy",
-            "compatiblePackages": [
-                {
-                    "packageName": "com.google.android.apps.youtube.unplugged",
-                    "name": "YouTube TV",
-                    "description": "The phone app, not the Android TV app.",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#FF0000",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "10.49.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 210490010,
-                                "ARMEABI_V7A": 210490010,
-                                "X86_64": 210490010,
-                                "X86": 210490010
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "10.46.0",
-                            "versionCodes": null,
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "10.47.0",
-                            "versionCodes": {
-                                "ARM64_V8A": 210470010,
-                                "ARMEABI_V7A": 210470010,
-                                "X86_64": 210470010,
-                                "X86": 210470010
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "10.45.0",
-                            "versionCodes": null,
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        },
-                        {
-                            "version": "10.44.0",
-                            "versionCodes": null,
                             "isExperimental": false,
                             "minSdk": null,
                             "description": null
