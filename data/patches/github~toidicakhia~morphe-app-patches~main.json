@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.3",
+  "version": "1.14.4",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -46,6 +46,40 @@
           }
         }
       ]
+    },
+    {
+      "name": "Account data export",
+      "description": "Enables Locket's built-in account data export in Privacy settings. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Allow screen rotation",
@@ -348,6 +382,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass reCAPTCHA gates",
+      "description": "Skips client-side reCAPTCHA for signup, friend requests, group membership, username actions and account export. Server-side verification may still apply. Applies after restart.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -1811,7 +1879,7 @@
     },
     {
       "name": "Gold colour",
-      "description": "Changes the Gold theme accent to another colour from Locket's own palette.",
+      "description": "Changes the Gold theme accent to another colour from Locket's own palette. Choose the colour in Locket Extra. Applies after restart.",
       "default": false,
       "category": "Appearance",
       "compatiblePackages": [
@@ -1841,26 +1909,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "goldColor",
-          "title": "Gold colour",
-          "description": "Accent colour used by the Gold theme, badge and profile.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "#FFD871",
-          "values": {
-            "Locket yellow": "#FFD871",
-            "Hot pink": "#FF2D65",
-            "Cyan": "#19F1FF",
-            "Lime": "#88FF6A",
-            "Lavender": "#EAAAFF",
-            "Amber": "#FFB800",
-            "White": "#FFFFFF",
-            "Black": "#000000"
-          }
-        }
-      ]
+      "options": []
     },
     {
       "name": "Hide Locket in recents",
@@ -2380,6 +2429,40 @@
       "description": "Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.",
       "default": true,
       "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": {
+                "ARM64_V8A": 661,
+                "ARMEABI_V7A": 661,
+                "X86_64": 661,
+                "X86": 661
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Monthly Rewind 24/7",
+      "description": "Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart.",
+      "default": true,
+      "category": "History",
       "compatiblePackages": [
         {
           "packageName": "com.locket.Locket",
@@ -3011,7 +3094,7 @@
     },
     {
       "name": "Skip redundant video crop",
-      "description": "Copies a video that already matches the crop size instead of re-encoding it, and caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit.",
+      "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and allows videos up to a maximum length. Video size and max length can be changed in Locket Extra.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -3041,25 +3124,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "videoSize",
-          "title": "Video size",
-          "description": "Square size used for camera and gallery videos, up to 720x720. Auto shrinks long clips so they stay under Locket's 6 MiB Storage limit; forcing 720x720 keeps the highest quality but may make long clips fail to upload.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "auto",
-          "values": {
-            "Auto (fit 6 MiB)": "auto",
-            "720x720": "720",
-            "576x576": "576",
-            "480x480": "480",
-            "368x368": "368",
-            "256x256": "256",
-            "176x176": "176"
-          }
-        }
-      ]
+      "options": []
     },
     {
       "name": "Spoof Firebase signing certificate",
@@ -3822,7 +3887,7 @@
     },
     {
       "name": "Widget refresh interval",
-      "description": "Changes how often the home-screen widget polls for new Lockets.",
+      "description": "Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart.",
       "default": false,
       "category": "Widget",
       "compatiblePackages": [
@@ -3852,17 +3917,7 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "widgetRefreshMinutes",
-          "title": "Refresh interval (minutes)",
-          "description": "How often the widget asks Locket for new Lockets, from 1 to 60 minutes.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "8",
-          "values": null
-        }
-      ]
+      "options": []
     }
   ]
 }

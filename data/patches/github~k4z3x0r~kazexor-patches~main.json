@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.117.0",
+  "version": "1.120.0-dev.1",
   "patches": [
     {
       "name": "1-Tap Child Player Touch Lock",
@@ -66,7 +66,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -290,7 +290,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -766,7 +766,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -941,7 +941,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1063,7 +1063,7 @@
     },
     {
       "name": "Adaptive Launcher Icon Studio",
-      "description": "[13+ Presets] • 9 Adaptive Icons + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
+      "description": "[15+ Presets] • 11 Adaptive Icons (incl. Black Classic & Black Inverted) + Live Disguise Aliases (Notes, Calculator, Calendar & optional Alternate App Name) + Custom Icon Import • Live switching in Aurora v5.0 Hub without re-patching",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1332,7 +1332,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1615,7 +1615,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1775,7 +1775,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -1935,7 +1935,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2453,7 +2453,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2631,7 +2631,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -2943,7 +2943,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -3636,7 +3636,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -4104,7 +4104,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -4591,7 +4591,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -4633,7 +4633,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -4675,7 +4675,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -4907,8 +4907,8 @@
     },
     {
       "name": "GmsCore / MicroG-RE support",
-      "description": "[Opt-In] • Routes Google Play Services bindings, permissions, push actions & signature checks through MicroG-RE for non-root installs and preserves active MicroG account across cold restarts",
-      "default": false,
+      "description": "[2 Features] • Routes Google Play Services accounts, auth, Phenotype/MDD, push actions & signature checks through MicroG-RE / Morphe GmsCore for non-root sign-in • Preserves active MicroG account across cold restarts & guards Android 16–17 Dynamite certificate crashes",
+      "default": true,
       "category": "MicroG & System",
       "compatiblePackages": [
         {
@@ -4953,7 +4953,21 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microgVariant",
+          "title": "MicroG runtime variant",
+          "description": "Choose MicroG-RE (app.revanced.android.gms) or Morphe GmsCore (app.morphe.android.gms) for non-root phones, or Original MicroG on signature-spoofing custom ROMs.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "microg_re",
+          "values": {
+            "MicroG-RE / ReVanced GmsCore (Non-Root — Recommended)": "microg_re",
+            "Morphe GmsCore (app.morphe.android.gms)": "morphe_gms",
+            "Original MicroG ROM (Signature-Spoofing ROMs)": "original_microg"
+          }
+        }
+      ]
     },
     {
       "name": "Gold Accent Palette, AMOLED & Backdrop Blur",
@@ -5118,7 +5132,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -5863,7 +5877,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -6181,7 +6195,7 @@
     },
     {
       "name": "Install beside stock Photos (Clone)",
-      "description": "[Opt-In] • Renames package, all provider authorities (Samsung media-sync, Locked Folder, CleanShare), permissions, task affinities & DEX literals for side-by-side install",
+      "description": "[Opt-In] • Renames package, all provider authorities (Samsung media-sync, Locked Folder, CleanShare), permissions, task affinities & DEX literals for side-by-side install (requires GmsCore / MicroG-RE support)",
       "default": false,
       "category": "MicroG & System",
       "compatiblePackages": [
@@ -6647,7 +6661,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -6739,7 +6753,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -6951,7 +6965,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7167,7 +7181,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7209,7 +7223,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7266,7 +7280,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7336,7 +7350,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7392,7 +7406,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7434,7 +7448,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7486,7 +7500,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7769,7 +7783,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7848,7 +7862,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -7958,7 +7972,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8192,7 +8206,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8268,7 +8282,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8310,7 +8324,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8352,7 +8366,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8394,7 +8408,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8578,7 +8592,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -8982,7 +8996,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -9089,7 +9103,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -10830,7 +10844,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -10956,7 +10970,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -11045,7 +11059,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -11258,7 +11272,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -11534,7 +11548,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -11660,7 +11674,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -11941,7 +11955,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -12017,7 +12031,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
@@ -12103,7 +12117,7 @@
                 "X86": 1068916962
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             },
             {
