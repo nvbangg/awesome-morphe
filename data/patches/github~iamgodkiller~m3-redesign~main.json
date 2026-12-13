@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.248",
+  "version": "1.0.249",
   "patches": [
     {
       "name": "Audio stream info",
@@ -173,6 +173,95 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Hide status bar",
+      "description": "Hides the Android status bar in Brave Browser while keeping the navigation bar visible, reclaiming the top status-bar area and drawing cleanly around display cutouts. Swipe down from the top edge anytime to temporarily reveal the status bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.brave.browser",
+          "name": "Brave",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FB542B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hideStatusBarEnabled",
+          "title": "Hide status bar",
+          "description": "Hides the Android status bar across Brave Browser. Set to Disabled to leave Brave unmodified.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "displayCutoutMode",
+          "title": "Display cutout mode",
+          "description": "Controls how Brave extends into the camera cutout area when the status bar is hidden.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "short_edges",
+          "values": {
+            "Draw into cutout (short edges)": "short_edges",
+            "Always draw into cutout (Android 11+)": "always",
+            "Keep system cutout behavior": "default"
+          }
+        },
+        {
+          "key": "reclaimTopSpace",
+          "title": "Reclaim top status bar space",
+          "description": "Suppresses the system status-bar scrim and residual top padding so Brave's toolbar and web pages use the full screen height.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "hideInCustomTabs",
+          "title": "Hide in Custom Tabs",
+          "description": "Also hides the status bar when opening links inside Brave Custom Tabs.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        },
+        {
+          "key": "hideInSettings",
+          "title": "Hide in Brave Settings",
+          "description": "Also hides the status bar inside Brave Settings screens to avoid layout jumps when switching back to tabs.",
+          "required": false,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "true",
+          "values": {
+            "Enabled": "true",
+            "Disabled": "false"
+          }
+        }
+      ]
     },
     {
       "name": "M3 Redesign addon",
