@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "patches": [
     {
-      "name": "Add CLEO script support",
-      "description": "Adds CLEO Android 2.0.1, which runs CLEO scripts with the swipe-down CLEO menu. Installs 14 GTA SA scripts in Android/data/com.rockstargames.gtasa.de/cleo/; the .csa ones, such as invincibility and regeneration, always run, so delete the ones you don't want.",
+      "name": "CLEO",
+      "description": "CLEO Android 2.0.1 with the swipe-down script menu. Installs 14 SA scripts in Android/data/com.rockstargames.gtasa.de/cleo/; the .csa ones (invincibility, regeneration and more) always run, so delete those you don't want.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -30,8 +30,8 @@
       "options": []
     },
     {
-      "name": "Add CLEO script support",
-      "description": "CLEO Android ported to 2.11: runs .csa and .csi scripts from modloader/CLEO/, with the swipe-down CLEO menu. Adds the car spawner and cheats menu scripts.",
+      "name": "CLEO",
+      "description": "CLEO Android for 2.11 with CLEO 4, CLEO 5 and CLEO+ opcodes: runs .csa, .csi and PC .cs scripts from modloader/CLEO/. Swipe down for the script menu. Includes 14 ported SA scripts: cheats, car spawn, jetpack, flying, mission selector and more.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -57,8 +57,89 @@
       "options": []
     },
     {
-      "name": "Add PS2 graphics",
-      "description": "Adds SkyGfx: PS2 colours and timecyc, radiosity, distant lamp coronas and post effects, the PC graphics settings the phone menu hides (draw distance, shadows, anti-aliasing and more), a 60 FPS / unlimited frame rate option and AMD FSR 1 upscaling.",
+      "name": "CTW Menu",
+      "description": "A MOD button with a cheat menu: god mode, infinite ammo, never wanted, one-hit kills, money, weapons, vehicle spawner, nitro, time, weather, density, mission timer freeze and waypoint teleport.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtactw",
+          "name": "GTA: Chinatown Wars",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.243",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "CTW Packs",
+      "description": "Loads texture packs (DXT.bin, CTWHD.bin) and radio stations (radio/*.mp3, names.txt, logos) from Android/data/com.rockstargames.gtactw/files/. CTW Menu's Packs tab imports stations, converting PSP .AT3 files. No music included.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtactw",
+          "name": "GTA: Chinatown Wars",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.243",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "CTW Packs: HD textures",
+      "description": "Offers to download the HD texture pack (965 MB, AI-upscaled world and 2D art) when it is missing. Downloads resume.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtactw",
+          "name": "GTA: Chinatown Wars",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#C8102E",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.243",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "GTA Prop Fix",
+      "description": "Original game physics for knocked-over props: lamp posts, traffic lights, signs, bins and hydrants fall and roll with collision, and broken pieces stop falling through the map.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -84,8 +165,8 @@
       "options": []
     },
     {
-      "name": "Add PS2 graphics",
-      "description": "SkyGFX: PS2 shaders, lighting, sun, colour filter and glow. Filter and glow need Effects on High.",
+      "name": "Limit Adjuster",
+      "description": "Open Limit Adjuster: PC \"unlimited\" pool sizes, so big map and vehicle mods don't crash.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -111,9 +192,144 @@
       "options": []
     },
     {
-      "name": "Add benchmark mode",
-      "description": "At every start, flies the player from Grove Street to San Fierro and shows average FPS, 1% low and stutters. Results go to PerfOverlay/Benchmark.txt.",
-      "default": false,
+      "name": "Mod Loader",
+      "description": "Loads mods from folders in GTASA/modloader/ in internal storage (asks for All files access) or Android/data/com.rockstargames.gtasa/files/modloader/. Manage them in Options, Mod Loader.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "ModMenu",
+      "description": "In-game menu that changes the other mods' settings while playing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PC Loading Screen",
+      "description": "PC-style loading screens: the game's pictures in a random order, crossfading.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PS2 Timecyc",
+      "description": "PS2 1.03 time cycle (sky, light, fog and water colours) and seabed. Made for SkyGFX.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pak Loader",
+      "description": "Loads Unreal .pak mods from Android/data/com.rockstargames.gtasa.de/paks/ above the game's own, so PC Definitive Edition pak mods work as-is.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "PerfBoost: 60 FPS",
+      "description": "Stops the game dropping to 30 FPS after a few minutes under 50 FPS.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -137,410 +353,23 @@
       ],
       "options": [
         {
-          "key": "speed",
-          "title": "Speed",
-          "description": "Faster tests streaming harder.",
+          "key": "frameLimiter",
+          "title": "Frame limiter",
+          "description": "Off: up to 60 FPS. On: 30 FPS. The game decides: as unpatched.",
           "required": false,
           "type": "kotlin.Int",
-          "default": 40,
+          "default": 0,
           "values": {
-            "Driving: 40 m/s, 144 km/h": 40,
-            "Fast: 80 m/s": 80,
-            "Walking pace: 10 m/s": 10
+            "Off: up to 60 FPS": 0,
+            "On: 30 FPS, cooler and longer battery": 1,
+            "The game decides": -1
           }
-        },
-        {
-          "key": "delay",
-          "title": "Start delay",
-          "description": "Seconds before the flight starts.",
-          "required": false,
-          "type": "kotlin.Int",
-          "default": 15,
-          "values": null
         }
       ]
     },
     {
-      "name": "Add blowing litter",
-      "description": "Adds Rubbish-DE by H4V3NART: loose litter on the streets that blows around when vehicles pass. Builds its model pak from the game's own files at the first start, so no game files are shipped.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add cheat menu",
-      "description": "Adds a MOD button that opens a cheat menu over the running game: god mode, infinite ammo, never wanted, one-hit kills, money, weapons, a vehicle spawner sorted by class, indestructible vehicle, nitro, time, weather, traffic and pedestrian density, freezing mission timers and teleporting to the map waypoint.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtactw",
-          "name": "GTA: Chinatown Wars",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C8102E",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "4.4.243",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add distant lights",
-      "description": "Project2DFX: lamps and traffic lights visible to the horizon, longer view and draw distance. Costs FPS: the game and render threads are about 20% busier; lower the distances in SALodLights.ini for more FPS.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa",
-          "name": "GTA: SA (classic)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.11.311",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add extra map props",
-      "description": "Adds about 16,000 map props from Project Props 4 by user-grinch. Downloads the placements from github.com/user-grinch/Project-Props while patching, so it needs internet.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add extra map props",
-      "description": "Project Props 4: thousands of props across the map. Downloads 90 MB while patching, so it needs internet. Needs Raise game limits.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa",
-          "name": "GTA: SA (classic)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.11.311",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add mod loader",
-      "description": "Mod Loader (port of thelink2012's modloader). Put mods in folders under Android/data/com.rockstargames.gtasa/files/modloader/; manage them in Options, Mod Loader.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa",
-          "name": "GTA: SA (classic)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.11.311",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add mod menu",
-      "description": "Adds ModMenu, an in-game menu that changes the settings of the other mods while playing.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add online co-op",
-      "description": "Adds SA:COOP DE, which lets two to four players play the story together over the network. A phone joins a PC or phone host and hosts other phones; the SA:COOP button at the top of the screen opens it. Installs its animation packs in Android/data/com.rockstargames.gtasa.de/coop/packs/.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Add quality-of-life tools",
-      "description": "Adds QoL: save anywhere, teleport to the map waypoint, keep weapons after death or arrest, auto-reload when switching weapons, a HUD toggle for screenshots and pedestrian and traffic density, and skips the startup logos, legal and privacy screens. Its settings are on the pause menu's mods page.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Download HD texture pack",
-      "description": "The first time the game opens without the HD textures, offers to download them (965 MB, AI-upscaled 3D world and 2D art, from github.com/RAZORRZR0/ctw-packs). Interrupted downloads resume.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtactw",
-          "name": "GTA: Chinatown Wars",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C8102E",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "4.4.243",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fix prop physics",
-      "description": "Adds GTA Prop Fix, which restores the original game's physics for knocked-over props: lamp posts, traffic lights, signs, bins and hydrants fall and roll with world and car collision instead of DE's physics, and broken pieces land on the ground instead of falling through the map.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Load pak mods",
-      "description": "Loads Unreal .pak mod files from Android/data/com.rockstargames.gtasa.de/paks/ when the game starts, above the game's own paks, so PC Definitive Edition pak mods work as-is. Copy the .pak files there and restart the game.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Load texture and radio packs",
-      "description": "Loads texture packs (DXT.bin, CTWHD.bin) and radio stations (radio/*.mp3, names.txt, station logos) from Android/data/com.rockstargames.gtactw/files/ when the game starts. With the cheat menu, its Packs tab imports radio stations from a zip or folder, converting the PSP version's .AT3 files on the phone; the GTA IV radio mod for the PSP version also gets its station names and logos. No music is included.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtactw",
-          "name": "GTA: Chinatown Wars",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#C8102E",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "4.4.243",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Play loading screen music",
-      "description": "Plays one of the game's eight loading-screen themes while a save loads, like the PC SALoadingMusic mod.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa.de",
-          "name": "GTA: SA",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.87.0",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Raise CPU clocks for late frames",
-      "description": "Asks Android (13+) to raise CPU clocks when frames run late.",
+      "name": "PerfBoost: CPU boost",
+      "description": "Asks Android 13+ to raise CPU clocks when frames run late.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -580,8 +409,8 @@
       ]
     },
     {
-      "name": "Raise game limits",
-      "description": "Open Limit Adjuster: raises the game's pools to PC \"unlimited\" sizes, so big map and vehicle mods don't crash.",
+      "name": "PerfBoost: Fast rendering",
+      "description": "Lock-free render queue, bulk RwIm3D drawing, car reflections every second frame. Benchmark: 41.7 to 68.8 FPS average.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -607,8 +436,8 @@
       "options": []
     },
     {
-      "name": "Show performance overlay",
-      "description": "RTSS-style overlay: FPS, frame time, lows, graph, CPU, RAM, battery, temperature. Edit PerfOverlay.ini to change it.",
+      "name": "PerfOverlay",
+      "description": "RTSS-style overlay: FPS, frame time, lows, graph, CPU, GPU, RAM, battery and temperatures. Settings in PerfOverlay.ini.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -680,8 +509,85 @@
       ]
     },
     {
-      "name": "Speed up rendering",
-      "description": "Lock-free render queue and no redundant eglMakeCurrent. Benchmark: 41.7 to 68.8 FPS average.",
+      "name": "PerfOverlay: Benchmark",
+      "description": "At every start, flies from Grove Street to San Fierro and shows average FPS, 1% low and stutters. Saved to PerfOverlay/Benchmark.txt.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "speed",
+          "title": "Speed",
+          "description": "Faster tests streaming harder.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 40,
+          "values": {
+            "Driving: 40 m/s, 144 km/h": 40,
+            "Fast: 80 m/s": 80,
+            "Walking pace: 10 m/s": 10
+          }
+        },
+        {
+          "key": "delay",
+          "title": "Start delay",
+          "description": "Seconds before the flight starts.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 15,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Project Props",
+      "description": "About 16,000 map props from Project Props 4 by user-grinch, downloaded from GitHub while patching (needs internet).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Project Props",
+      "description": "Project Props 4: thousands of props across the map. Downloads 90 MB while patching (needs internet). Needs Limit Adjuster.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -707,8 +613,197 @@
       "options": []
     },
     {
-      "name": "Unlock 60 FPS",
-      "description": "Stops the game from locking itself to 30 FPS after a few minutes under 50 FPS.",
+      "name": "Project2DFX",
+      "description": "Lamps and traffic lights visible to the horizon and a longer draw distance. Costs about 20% CPU; lower the distances in SALodLights.ini for more FPS.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "QoL",
+      "description": "Save anywhere, teleport to waypoint, keep weapons after death or arrest, auto-reload, HUD toggle, ped and traffic density, skip startup logos. Settings on the pause menu's mods page.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Real Traffic Fix",
+      "description": "Traffic with real physics: slows for cars, walls and slopes ahead, speeds up on free roads, honks less and keeps slow vehicles in the slow lane.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa",
+          "name": "GTA: SA (classic)",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.11.311",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Rubbish-DE",
+      "description": "Litter by H4V3NART that blows around when vehicles pass. Builds its pak from the game's own files at the first start.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SA:COOP DE",
+      "description": "Two to four players play the story together online. A phone joins a PC or phone host, or hosts phones; open it with the SA:COOP button at the top of the screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SALoadingMusic",
+      "description": "Plays one of the game's eight loading-screen themes while a save loads, as the PC mod does.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SkyGFX",
+      "description": "PS2 colours and timecyc, radiosity, distant lamp coronas and post effects, the hidden PC graphics settings (draw distance, shadows, anti-aliasing), 60 FPS or unlimited frame rate and AMD FSR 1.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.rockstargames.gtasa.de",
+          "name": "GTA: SA",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B1B1B",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.87.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SkyGFX",
+      "description": "PS2 shaders, lighting, sun, colour filter and glow (filter and glow need Effects on High). Settings in SkyGFX/skygfx.ini.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -733,46 +828,15 @@
       ],
       "options": [
         {
-          "key": "frameLimiter",
-          "title": "Frame limiter",
-          "description": "Off: up to 60 FPS. On: 30 FPS. The game decides: as unpatched.",
+          "key": "experimentalShadows",
+          "title": "Experimental shadows",
+          "description": "Real-time sun and moon shadows, and street lamps that light the world and cast shadows. Heavy on the GPU: lower FPS, more heat and battery drain, and a hot phone throttles. Needs OpenGL ES 3.",
           "required": false,
-          "type": "kotlin.Int",
-          "default": 0,
-          "values": {
-            "Off: up to 60 FPS": 0,
-            "On: 30 FPS, cooler and longer battery": 1,
-            "The game decides": -1
-          }
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
-    },
-    {
-      "name": "Use PS2 weather colours",
-      "description": "PS2 1.03 time cycle (sky, light, fog, water colours) and seabed. Made for Add PS2 graphics.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.rockstargames.gtasa",
-          "name": "GTA: SA (classic)",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#1B1B1B",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.11.311",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     }
   ]
 }

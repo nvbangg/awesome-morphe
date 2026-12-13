@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.7.7",
+  "version": "2.7.8",
   "patches": [
     {
       "name": "01 Signature Killer",
@@ -220,7 +220,7 @@
     },
     {
       "name": "09 Remove ads",
-      "description": "Отключает загрузку промо-данных: getPromoData (Luo8.W) переписывается в return-void, спонсорские сообщения не запрашиваются; ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1).",
+      "description": "Отключает загрузку и отправку спонсорских сообщений: getPromoData (to8.W) и отправка (to8.U3) переписываются в return-void, спонсорские сообщения не запрашиваются и не отправляются; ответ TL_messages_sponsoredMessages всегда игнорируется (проверка isEmpty → const 0x1).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -246,7 +246,61 @@
       "options": []
     },
     {
-      "name": "10 Replace resources",
+      "name": "10 Disable root & update checks",
+      "description": "Отключает проверку root-доступа (строка «su» → «/no_su» в 6 местах: b33.m, gae.<clinit>, wff.<init> ×2, uy5.<init> ×2) и проверку обновления приложения (qac.I → всегда «обновление не нужно»).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "11 Restore forwarding",
+      "description": "Восстанавливает пересылку сообщений и снимает ограничения: поля noforwards, restricted, contact_require_premium, sponsored_enabled, premium_required, restricted_sponsored всегда считаются ложными (const/4 0x0 после каждого iget-boolean); секретные сообщения не блокируют пересылку (ag8.q4 → 0).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.plus",
+          "name": "Plus Messenger",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2AA3E6",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "13.4.6.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "12 Replace resources",
       "description": "Заменяет ресурсы файлами из Resources.zip: иконки (mipmap-*), drawable, colors.xml, assets/localization_ru.bin и assets/audience_network.dex. Автор: Айфона нет (4PDA).",
       "default": true,
       "category": null,
@@ -273,7 +327,7 @@
       "options": []
     },
     {
-      "name": "11 Ukrainian to Russian language",
+      "name": "13 Ukrainian to Russian language",
       "description": "При выбранном украинском языке загружает русский словарь: localization_uk.bin заменяется на localization_ru.bin в mgk.a(Locale).",
       "default": true,
       "category": null,
@@ -300,7 +354,7 @@
       "options": []
     },
     {
-      "name": "12 Premium (local)",
+      "name": "14 Premium (local)",
       "description": "Локальный премиум: поле TLRPC$User.premium фиксируется в true, локальный флаг блокировки премиум (premiumLocked) никогда не записывается — аккаунт считается премиумом без подключения к реальным премиум-сервисам.",
       "default": true,
       "category": null,
