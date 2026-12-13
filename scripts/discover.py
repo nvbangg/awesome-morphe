@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
 from common.log import append_step_summary, format_summary, report_group
-from common.models import REPOSITORY_REGISTRY
+from common.models import REPOSITORY_REGISTRY, RepositoryRegistry
 from discovery import codeberg, github, gitlab, official
 
 PROVIDER_MODULES = {
@@ -16,9 +16,10 @@ PROVIDER_MODULES = {
 }
 
 
-def run() -> None:
-    registry = load_json(REPOS_JSON_PATH)
-    REPOSITORY_REGISTRY.validate_python(registry)
+def run(registry: RepositoryRegistry | None = None) -> None:
+    if registry is None:
+        registry = load_json(REPOS_JSON_PATH)
+        REPOSITORY_REGISTRY.validate_python(registry)
     sources = registry["sources"]
     warnings = []
     counts = []

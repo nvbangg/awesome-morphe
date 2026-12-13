@@ -121,7 +121,8 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 | `uv run main.py audit-readme`   | Audit README repositories and links                |
 | `uv run main.py find-projects`  | Find new projects                                  |
 | `uv run main.py discover`       | Discover bundle sources                            |
-| `uv run main.py fetch`          | Fetch bundle data                                  |
+| `uv run main.py fetch-bundles`  | Fetch and save branch data                         |
+| `uv run main.py refresh-repos`  | Refresh repository metadata                        |
 | `uv run main.py update`         | Update catalog and app metadata                    |
 | `uv run main.py update --daily` | Update with daily refresh and changelog generation |
 | `uv run main.py telegram`       | Send Telegram notification                         |
@@ -149,7 +150,8 @@ uv run pytest
 flowchart TD
     Mode["ci.yml: Select mode"] --> Discover["Discover bundle sources"]
     Discover --> Fetch["Fetch bundle data"]
-    Fetch --> Update["Update catalog & app metadata"]
+    Fetch --> Repos["Refresh repository metadata"]
+    Repos --> Update["Update catalog & app metadata"]
     Update --> Daily1{"Daily?"}
     Daily1 -->|Yes| DailyTasks["Generate What's New, audit README & find projects"]
     DailyTasks --> Commit["Commit and push"]
@@ -194,7 +196,8 @@ Core automation scripts are written in Python under [`scripts/`](./scripts/), wi
 scripts/
 ├── main.py                 # Run sync tasks
 ├── discover.py             # Discover bundle sources
-├── fetch.py                # Fetch bundle data
+├── fetch_bundles.py        # Fetch bundle data
+├── refresh_repos.py        # Refresh repository metadata
 ├── update.py               # Update catalog and app metadata
 ├── audit_readme.py         # Audit README repositories and links
 ├── find_projects.py        # Find new projects
@@ -242,15 +245,12 @@ Fetch and Update apply this configuration and `excludedRepos` independently of D
 }
 ```
 
-### Fetch bundle data ([fetch.py](./scripts/fetch.py))
+### Fetch bundle data ([fetch_bundles.py](./scripts/fetch_bundles.py))
 
 ```mermaid
 flowchart TD
     Sources["data/repos.json: sources"] --> Manifest["Check main, dev & defaultBranch manifests (inactive sources rotate by group)"]
-    Manifest --> Probe{"New repo with 404/451?"}
-    Probe -->|Yes| DefaultBranch["Probe API once for defaultBranch"]
-    DefaultBranch --> Manifest
-    Probe -->|No| Source{"Download repo matches source?"}
+    Manifest --> Source{"Download repo matches source?"}
     Source -->|No| Reject["Exclude branch & queue download repo"]
     Reject --> Manifest
     Source -->|Yes| Changed{"Manifest changed?"}
@@ -258,16 +258,20 @@ flowchart TD
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Valid JSON & version matches?"}
     Valid -->|No| Parser["Generate patch list with Kotlin parser"]
-    Valid -->|Yes| Refresh
-    Parser --> Refresh
+    Valid -->|Yes| Save
+    Parser --> Save
     Changed -->|No| Verify["Verify .mpp availability (by group)"]
-    Verify --> Refresh
-    Refresh["Refresh repo metadata, bundle images & GitHub funding (new immediately, cached by group)"] --> State["Save cache & repository metadata"]
+    Verify --> Save["Save branch files and state"]
 ```
 
-- Disabled URLs, disabled owners, and known disabled repository IDs are skipped.
+- Bundle downloads skip disabled URLs, disabled owners, and known disabled repository IDs.
+- A branch in `sources[].branches` stores its manifest hash and bundle name. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
 - Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
 - Temporary request errors keep saved data, while unavailable branches, invalid signatures, and parser failures exclude that branch without deleting cached files.
+
+### Refresh repository metadata ([refresh_repos.py](./scripts/refresh_repos.py))
+
+Refreshes enabled sources in the current group and those missing an ID or metadata, then checks bundle images and GitHub funding. Newly discovered default branches are checked by the next `fetch-bundles` run without waiting for their group. The two commands advance their groups independently.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 
@@ -287,6 +291,7 @@ flowchart TD
 ```
 
 - Only `main` is stable; `dev`, `defaultBranch`, and non-`main` patches are marked prerelease (apps are prerelease only if all their patches are).
+- The selected branch supplies the bundle name and signing key alongside its patch list.
 - History and exported bundle data key by repository ID to preserve data across renames.
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))

@@ -9,7 +9,11 @@ from common.models import SOURCES, RepositoryRegistry, RepositorySource
 
 def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
     saved = "https://github.com/owner/saved"
-    cache: RepositorySource = {"id": "github:1", "etag": '"saved"', "branchHashes": {"main": "hash", "dev": None}}
+    cache: RepositorySource = {
+        "id": "github:1",
+        "etag": '"saved"',
+        "branches": {"main": {"hash": "hash", "name": ""}, "dev": None},
+    }
     registry: RepositoryRegistry = {
         "repositories": {},
         "sources": {
@@ -35,7 +39,7 @@ def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
 
 def test_excluded_repositories_preserve_identity_and_can_be_restored() -> None:
     url = "https://github.com/owner/saved"
-    cache: RepositorySource = {"id": "github:1", "branchHashes": {"main": "hash"}}
+    cache: RepositorySource = {"id": "github:1", "branches": {"main": {"hash": "hash", "name": ""}}}
     registry: RepositoryRegistry = {"repositories": {}, "sources": {url: cache.copy()}, "excludedRepos": [url.upper()]}
     repositories.apply_source_config(registry, {url: {"disabled": False}})
     assert registry["sources"][url] == {**cache, "disabled": True}

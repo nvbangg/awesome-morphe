@@ -92,7 +92,7 @@ class TestDiscover:
         entry = {
             "id": "github:1",
             "etag": '"saved"',
-            "branchHashes": {"main": "saved", "dev": None},
+            "branches": {"main": {"hash": "saved", "name": ""}, "dev": None},
             "disabled": True,
             "revancedStars": 5,
         }
