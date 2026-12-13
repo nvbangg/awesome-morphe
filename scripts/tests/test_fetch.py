@@ -419,6 +419,20 @@ class TestBundleFetch:
         ]
         assert issues == ["https://github.com/owner/gamma (dev): 503"]
 
+    @pytest.mark.parametrize("status,is_ignored", ((404, True), (451, True), (503, False)))
+    def test_repository_metadata_errors_use_the_correct_log_group(self, status, is_ignored) -> None:
+        message = f"HTTP Error {status}"
+        details = {"error": message, f"is_{status}": True}
+        with (
+            patch.object(bundle_fetch, "fetch_repo_details", return_value=details),
+            patch.object(bundle_fetch, "log_group") as ignored_logs,
+            patch.object(bundle_fetch, "report_group", return_value="") as errors,
+        ):
+            bundle_fetch.fetch_all_repos(self.repo_group)
+        line = f"https://github.com/owner/alpha: {message}"
+        assert (line in ignored_logs.call_args.args[1]) is is_ignored
+        assert (line in errors.call_args.args[2]) is not is_ignored
+
     def test_partial_parser_batch_publishes_only_successful_target(self) -> None:
         for branch in DEFAULT_BRANCHES:
             patch_url = self.url(branch, "patches-list.json")

@@ -505,7 +505,7 @@ def refresh_repo_metadata(
     discovered: dict,
     existing: dict,
     repo_group: int,
-) -> tuple[dict, list[tuple[str, str]]]:
+) -> tuple[dict, list[tuple[str, str, bool]]]:
     repositories = {
         entry["id"]: dict(existing[entry["id"]])
         for entry in discovered.values()
@@ -530,8 +530,9 @@ def refresh_repo_metadata(
             if details.get("not_modified"):
                 details["id"] = entry["id"]
             if details.get("error") or not details.get("id"):
-                warnings.append((url, details.get("error") or "Invalid repository data"))
-                if details.get("is_404") or details.get("is_451"):
+                unavailable = bool(details.get("is_404") or details.get("is_451"))
+                warnings.append((url, details.get("error") or "Invalid repository data", unavailable))
+                if unavailable:
                     branch_hashes = entry.setdefault("branchHashes", {})
                     branch_hashes.update({branch: None for branch in (*DEFAULT_BRANCHES, *branch_hashes)})
                 continue
@@ -563,7 +564,7 @@ def refresh_repo_metadata(
                 else:
                     metadata.pop("isArchived", None)
             if metadata.get("isArchived"):
-                warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE))
+                warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE, True))
     active_ids = {entry.get("id") for entry in discovered.values()}
     repositories = {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in active_ids}
     for entry in discovered.values():
@@ -576,8 +577,8 @@ def refresh_repo_metadata(
                 del branch_hashes[branch]
     disabled_ids = get_disabled_ids(discovered)
     warnings = [
-        (url, message)
-        for url, message in warnings
+        (url, message, is_ignored)
+        for url, message, is_ignored in warnings
         if discovered[url].get("id") not in disabled_ids
         and (
             message != ARCHIVED_REPOSITORY_MESSAGE or repositories.get(discovered[url].get("id"), {}).get("isArchived")
@@ -875,8 +876,8 @@ def fetch_all_repos(repo_group: int) -> None:
     ignored, issues = _split_fetch_errors(results)
     issues.extend(backfill_errors)
     issues.extend(image_errors)
-    for url, message in dict.fromkeys(repository_warnings):
-        target = ignored if message == ARCHIVED_REPOSITORY_MESSAGE else issues
+    for url, message, is_ignored in dict.fromkeys(repository_warnings):
+        target = ignored if is_ignored else issues
         target.append(f"{url}: {message}")
     issues.extend(funding_errors)
     ignored = sorted(ignored, key=str.lower)
