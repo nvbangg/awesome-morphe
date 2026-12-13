@@ -1,5 +1,5 @@
 {
-    "version": "1.4.0-dev.34",
+    "version": "1.4.0-dev.35",
     "patches": [
         {
             "name": "Auto-skip",
@@ -14357,129 +14357,6 @@
             "options": []
         },
         {
-            "name": "Force decode capability (experimental)",
-            "description": "Reports video as decodable at every size and frame rate, so the app can request the highest rendition. Experimental: can stutter or fail on a device that cannot decode it. Pair with Video quality set to 2160p.",
-            "default": false,
-            "category": "Playback",
-            "compatiblePackages": [
-                {
-                    "packageName": "com.wbd.hbomax",
-                    "name": "HBO Max",
-                    "description": "The HBO Max phone app.",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#002BE7",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "22.2.1.2",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800030442,
-                                "ARMEABI_V7A": 1800030442,
-                                "X86_64": 1800030442,
-                                "X86": 1800030442
-                            },
-                            "isExperimental": true,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.1.0.340",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800027770,
-                                "ARMEABI_V7A": 1800027770,
-                                "X86_64": 1800027770,
-                                "X86": 1800027770
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.0.0.321",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800026515,
-                                "ARMEABI_V7A": 1800026515,
-                                "X86_64": 1800026515,
-                                "X86": 1800026515
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "7.14.0.530",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800025444,
-                                "ARMEABI_V7A": 1800025444,
-                                "X86_64": 1800025444,
-                                "X86": 1800025444
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                },
-                {
-                    "packageName": "com.wbd.stream",
-                    "name": "HBO Max",
-                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#002BE7",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "22.2.1.2",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800030442,
-                                "ARMEABI_V7A": 1800030442,
-                                "X86_64": 1800030442,
-                                "X86": 1800030442
-                            },
-                            "isExperimental": true,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.1.0.340",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800027770,
-                                "ARMEABI_V7A": 1800027770,
-                                "X86_64": 1800027770,
-                                "X86": 1800027770
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.0.0.321",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800026515,
-                                "ARMEABI_V7A": 1800026515,
-                                "X86_64": 1800026515,
-                                "X86": 1800026515
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": [
-                {
-                    "key": "aggressive",
-                    "title": "Aggressive",
-                    "description": "Also report every format as fully supported, not just its size and frame rate. Only for a device that under-reports codec support; more likely to break playback.",
-                    "required": false,
-                    "type": "boolean (Kotlin reflection is not available)",
-                    "default": false,
-                    "values": null
-                }
-            ]
-        },
-        {
             "name": "Force highest quality",
             "description": "Plays the highest quality your device and plan allow, instead of lowering it to match the measured connection speed. Turn it off if videos buffer.",
             "default": false,
@@ -14659,6 +14536,147 @@
                 }
             ],
             "options": []
+        },
+        {
+            "name": "Force highest quality",
+            "description": "Plays the resolution you choose instead of letting the app pick one. Videos can buffer if your connection is too slow for it.",
+            "default": false,
+            "category": "Playback",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.wbd.hbomax",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app (version 22.0.0.321).",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.2.1.2",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800030442,
+                                "ARMEABI_V7A": 1800030442,
+                                "X86_64": 1800030442,
+                                "X86": 1800030442
+                            },
+                            "isExperimental": true,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "7.14.0.530",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800025444,
+                                "ARMEABI_V7A": 1800025444,
+                                "X86_64": 1800025444,
+                                "X86": 1800025444
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.wbd.stream",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.2.1.2",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800030442,
+                                "ARMEABI_V7A": 1800030442,
+                                "X86_64": 1800030442,
+                                "X86": 1800030442
+                            },
+                            "isExperimental": true,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": [
+                {
+                    "key": "resolution",
+                    "title": "Resolution",
+                    "description": "The resolution to play. When a title does not have it, the closest lower one plays.",
+                    "required": true,
+                    "type": "java.lang.String (Kotlin reflection is not available)",
+                    "default": "2160",
+                    "values": {
+                        "480p": "480",
+                        "720p": "720",
+                        "1080p": "1080",
+                        "2160p (4K)": "2160"
+                    }
+                },
+                {
+                    "key": "decodeCheck",
+                    "title": "Decode check (experimental)",
+                    "description": "Makes the app treat video as decodable so it can request higher renditions. Size and frame rate keeps the codec checks. All formats is for a device that under-reports codec support and is more likely to break playback.",
+                    "required": true,
+                    "type": "java.lang.String (Kotlin reflection is not available)",
+                    "default": "none",
+                    "values": {
+                        "Off": "none",
+                        "Size and frame rate": "sizeRate",
+                        "All formats": "all"
+                    }
+                }
+            ]
         },
         {
             "name": "Force highest quality",
@@ -32481,6 +32499,119 @@
         },
         {
             "name": "Remove social sign-in",
+            "description": "Keeps Sign in with Google turned off.",
+            "default": true,
+            "category": "Interface",
+            "compatiblePackages": [
+                {
+                    "packageName": "com.wbd.hbomax",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app.",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.2.1.2",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800030442,
+                                "ARMEABI_V7A": 1800030442,
+                                "X86_64": 1800030442,
+                                "X86": 1800030442
+                            },
+                            "isExperimental": true,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "7.14.0.530",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800025444,
+                                "ARMEABI_V7A": 1800025444,
+                                "X86_64": 1800025444,
+                                "X86": 1800025444
+                            },
+                            "isExperimental": false,
+                            "minSdk": null,
+                            "description": null
+                        }
+                    ]
+                },
+                {
+                    "packageName": "com.wbd.stream",
+                    "name": "HBO Max",
+                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
+                    "apkFileType": "APKM",
+                    "appIconColor": "#002BE7",
+                    "signatures": null,
+                    "targets": [
+                        {
+                            "version": "22.2.1.2",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800030442,
+                                "ARMEABI_V7A": 1800030442,
+                                "X86_64": 1800030442,
+                                "X86": 1800030442
+                            },
+                            "isExperimental": true,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.1.0.340",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800027770,
+                                "ARMEABI_V7A": 1800027770,
+                                "X86_64": 1800027770,
+                                "X86": 1800027770
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        },
+                        {
+                            "version": "22.0.0.321",
+                            "versionCodes": {
+                                "ARM64_V8A": 1800026515,
+                                "ARMEABI_V7A": 1800026515,
+                                "X86_64": 1800026515,
+                                "X86": 1800026515
+                            },
+                            "isExperimental": false,
+                            "minSdk": 32,
+                            "description": null
+                        }
+                    ]
+                }
+            ],
+            "options": []
+        },
+        {
+            "name": "Remove social sign-in",
             "description": "Removes the Google and Apple sign-in buttons and the Google sign-in sheet at startup.",
             "default": true,
             "category": "Interface",
@@ -32727,119 +32858,6 @@
                             },
                             "isExperimental": false,
                             "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": []
-        },
-        {
-            "name": "Remove social sign-in (phone)",
-            "description": "Keeps Sign in with Google turned off. The Android TV app has no such option, so this does nothing there.",
-            "default": true,
-            "category": "Interface",
-            "compatiblePackages": [
-                {
-                    "packageName": "com.wbd.hbomax",
-                    "name": "HBO Max",
-                    "description": "The HBO Max phone app.",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#002BE7",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "22.2.1.2",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800030442,
-                                "ARMEABI_V7A": 1800030442,
-                                "X86_64": 1800030442,
-                                "X86": 1800030442
-                            },
-                            "isExperimental": true,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.1.0.340",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800027770,
-                                "ARMEABI_V7A": 1800027770,
-                                "X86_64": 1800027770,
-                                "X86": 1800027770
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.0.0.321",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800026515,
-                                "ARMEABI_V7A": 1800026515,
-                                "X86_64": 1800026515,
-                                "X86": 1800026515
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "7.14.0.530",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800025444,
-                                "ARMEABI_V7A": 1800025444,
-                                "X86_64": 1800025444,
-                                "X86": 1800025444
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                },
-                {
-                    "packageName": "com.wbd.stream",
-                    "name": "HBO Max",
-                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#002BE7",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "22.2.1.2",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800030442,
-                                "ARMEABI_V7A": 1800030442,
-                                "X86_64": 1800030442,
-                                "X86": 1800030442
-                            },
-                            "isExperimental": true,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.1.0.340",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800027770,
-                                "ARMEABI_V7A": 1800027770,
-                                "X86_64": 1800027770,
-                                "X86": 1800027770
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.0.0.321",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800026515,
-                                "ARMEABI_V7A": 1800026515,
-                                "X86_64": 1800026515,
-                                "X86": 1800026515
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
                             "description": null
                         }
                     ]
@@ -41497,134 +41515,6 @@
                 }
             ],
             "options": []
-        },
-        {
-            "name": "Video quality",
-            "description": "Plays the video resolution you choose instead of letting the app pick one. Videos can buffer if your connection is too slow for it.",
-            "default": false,
-            "category": "Playback",
-            "compatiblePackages": [
-                {
-                    "packageName": "com.wbd.hbomax",
-                    "name": "HBO Max",
-                    "description": "The HBO Max phone app (version 22.0.0.321).",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#002BE7",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "22.2.1.2",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800030442,
-                                "ARMEABI_V7A": 1800030442,
-                                "X86_64": 1800030442,
-                                "X86": 1800030442
-                            },
-                            "isExperimental": true,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.1.0.340",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800027770,
-                                "ARMEABI_V7A": 1800027770,
-                                "X86_64": 1800027770,
-                                "X86": 1800027770
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.0.0.321",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800026515,
-                                "ARMEABI_V7A": 1800026515,
-                                "X86_64": 1800026515,
-                                "X86": 1800026515
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "7.14.0.530",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800025444,
-                                "ARMEABI_V7A": 1800025444,
-                                "X86_64": 1800025444,
-                                "X86": 1800025444
-                            },
-                            "isExperimental": false,
-                            "minSdk": null,
-                            "description": null
-                        }
-                    ]
-                },
-                {
-                    "packageName": "com.wbd.stream",
-                    "name": "HBO Max",
-                    "description": "The HBO Max phone app as the Play Store installs it (version 22.0.0.321).",
-                    "apkFileType": "APKM",
-                    "appIconColor": "#002BE7",
-                    "signatures": null,
-                    "targets": [
-                        {
-                            "version": "22.2.1.2",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800030442,
-                                "ARMEABI_V7A": 1800030442,
-                                "X86_64": 1800030442,
-                                "X86": 1800030442
-                            },
-                            "isExperimental": true,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.1.0.340",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800027770,
-                                "ARMEABI_V7A": 1800027770,
-                                "X86_64": 1800027770,
-                                "X86": 1800027770
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        },
-                        {
-                            "version": "22.0.0.321",
-                            "versionCodes": {
-                                "ARM64_V8A": 1800026515,
-                                "ARMEABI_V7A": 1800026515,
-                                "X86_64": 1800026515,
-                                "X86": 1800026515
-                            },
-                            "isExperimental": false,
-                            "minSdk": 32,
-                            "description": null
-                        }
-                    ]
-                }
-            ],
-            "options": [
-                {
-                    "key": "resolution",
-                    "title": "Resolution",
-                    "description": "The resolution to play. When a title does not have it, the closest lower one plays.",
-                    "required": true,
-                    "type": "java.lang.String (Kotlin reflection is not available)",
-                    "default": "2160",
-                    "values": {
-                        "480p": "480",
-                        "720p": "720",
-                        "1080p": "1080",
-                        "2160p (4K)": "2160"
-                    }
-                }
-            ]
         },
         {
             "name": "Volume and brightness sliders",
