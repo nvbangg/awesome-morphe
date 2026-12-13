@@ -1,12 +1,12 @@
 {
-  "version": "v0.27.0",
+  "version": "v0.28.0",
   "appNames": {
     "com.facebook.katana": "Facebook"
   },
   "patches": [
     {
       "name": "AMOLED black theme",
-      "description": "Makes Facebook's dark mode black, or a dark color you pick, instead of dark gray, which can save battery on OLED screens. Cards and menus stay a shade lighter than the page. Turn on Black cards in Hushfacebook settings > Appearance to make them black too, and Lines between posts there for a thin gray line between posts in the feed. Light background color there gives light mode a soft color in place of white. Turn on dark mode in Facebook first. It isn't selected by default because undoing it means patching again. Turn on Expert mode in Manager to pick it.",
+      "description": "Makes Facebook's dark mode black, or a dark color you pick, instead of dark gray, which can save battery on OLED screens. Cards and menus stay a shade lighter than the page. Turn on Black cards in Hushfacebook settings > Appearance to make them black too, and Lines between posts there for a thin gray line between posts in the feed. Light background color there gives light mode a soft color in place of white. Turn on dark mode in Facebook first. A switch there turns the black off without patching again on Android 11 and newer. It isn't selected by default because it turns dark mode black as soon as it's patched in. Turn on Expert mode in Manager to pick it.",
       "category": "Theme",
       "use": false,
       "dependencies": [
@@ -132,6 +132,44 @@
       "name": "Ask before a like",
       "description": "Switches that make a tap on Like under a post, beside a reel or under a comment, on Follow in a post or beside a reel, on Add friend, Follow or Like at the top of a profile or Page, or on a reaction at the bottom of a story, ask first, and only Continue goes ahead, so a stray tap doesn't like, follow, add or react. The story waits while the question is up. All seven start off. Turn them on in Hushfacebook settings > News feed, Reels and Watch, Stories, and Comments and writing.",
       "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Audio delay",
+      "description": "Plays the sound of videos and reels later or earlier than the picture, by the number of milliseconds you type, for videos whose sound doesn't match the picture. Starts off. Turn it on in Hushfacebook settings > Video and audio.",
+      "category": "Playback",
       "use": true,
       "dependencies": [
         "Hushfacebook settings",
@@ -507,7 +545,7 @@
     },
     {
       "name": "Clean up Reels",
-      "description": "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
+      "description": "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -641,7 +679,7 @@
     },
     {
       "name": "Comment sheet options",
-      "description": "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose finger stopped the scrolling feed, hide the GIF and sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you scroll, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in Hushfacebook settings > Comments and writing.",
+      "description": "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose finger stopped the scrolling feed, hide the GIF and sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in Hushfacebook settings > Comments and writing.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -1962,7 +2000,7 @@
     },
     {
       "name": "Hide sponsored Marketplace listings",
-      "description": "Removes ads and boosted listings from Marketplace's feed and search results, so you see more of what people are selling. Listings people post stay. It also reads rules typed into Marketplace search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps listings in that place, and an Adv. Filters button writes them for you. The search rules, the button and a switch that hides the whole feed are off until you turn them on in Hushfacebook settings > Marketplace.",
+      "description": "Removes ads and boosted listings from Marketplace's feed and search results, so you see more of what people are selling. Listings people post stay. It also reads rules typed into Marketplace search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps listings in that place, and an Adv. Filters button writes them for you. The search rules, the button and the switches that hide the whole feed, listings that only ship or eBay listings are off until you turn them on in Hushfacebook settings > Marketplace.",
       "category": "Ads",
       "use": true,
       "dependencies": [
@@ -2568,7 +2606,7 @@
     },
     {
       "name": "Hold a reel for 2x",
-      "description": "Hold a reel to play it at double speed, and let go to go back to normal. Handy for skimming. The reel's more button still opens Facebook's long-press menu. A second switch does the same for videos playing in the feed and in Watch, and a third keeps the plain 2x pill without Facebook's \"Pull down to lock 2x speed\" hint. All start off. Turn them on in Hushfacebook settings > Reels and Watch.",
+      "description": "Hold a reel to play it at double speed, and let go to go back to normal. Handy for skimming. The reel's more button still opens Facebook's long-press menu. A second switch does the same for videos playing in the feed and in Watch, and a third keeps the plain 2x pill without Facebook's \"Pull down to lock 2x speed\" hint. All start off. Turn them on in Hushfacebook settings > Reels and Watch. Hold a video story for 2x, under Stories, does it for the right side of a video story.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -2682,7 +2720,7 @@
     },
     {
       "name": "Hushfacebook in the Menu",
-      "description": "Adds a Hushfacebook settings row to Facebook's Menu, at the end of Settings and privacy, so the settings are easy to find. A Saved row joins it while the Saved shortcut switch is on, a Watch history row while the Watch history shortcut switch is, a Recently watched row while Recently watched in the Menu is, and a Free stuff row, Marketplace's free listings, while the Free stuff shortcut switch under Marketplace is. On by default. Turn it off with Settings row in Menu in Hushfacebook settings > Menu, unless it's the last way into the settings still on.",
+      "description": "Adds a Hushfacebook settings row to Facebook's Menu, at the end of Settings and privacy, so the settings are easy to find. A Saved row joins it while the Saved shortcut switch is on, a Watch history row while the Watch history shortcut switch is, a Likes and reactions row while the Likes and reactions shortcut switch is, a Recently watched row while Recently watched in the Menu is, and a Free stuff row, Marketplace's free listings, while the Free stuff shortcut switch under Marketplace is. On by default. Turn it off with Settings row in Menu in Hushfacebook settings > Menu, unless it's the last way into the settings still on.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -3495,7 +3533,7 @@
     },
     {
       "name": "Pick the app icon",
-      "description": "Lets you change the icon on your home screen without patching again. In Hushfacebook settings > Appearance > App icon, pick the one you chose when patching (your own picture, if you gave Icon picture one), Facebook's own, Hushfacebook's logo in color, white on black or black on white, or Facebook's \"f\" in white on black or black on white. The new icon shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. Until you pick one, you keep the icon you patched with.",
+      "description": "Lets you change the icon on your home screen without patching again. In Hushfacebook settings > Appearance > App icon, pick the one you chose when patching (your own picture, if you gave Icon picture one), Facebook's own, Hushfacebook's logo in color, white on black or black on white, or Facebook's \"f\" in white on black or black on white. The new icon shows once you leave Facebook, and you may need to add it to your home screen again from the app drawer. Until you pick one, you keep the icon you patched with. App icon in recent apps, under it, puts that icon on Facebook's card in the recent apps screen too, in place of Facebook's gray logo.",
       "category": "Theme",
       "use": true,
       "dependencies": [
@@ -3570,7 +3608,7 @@
     },
     {
       "name": "Pinch to zoom",
-      "description": "Pinch a story, a video in your feed, or a photo on someone's profile or in Photo carousel to zoom in, like you can on other photos in the feed. It goes back when you let go, unless you turn on Stay zoomed under it, which keeps the zoom until you tap or press Back. Keep videos playing while zoomed, another switch under it, lets a video play on while you zoom, stories included, and with Stay zoomed you press and hold to pause it. Starts off. Turn it on in Hushfacebook settings > Stories.",
+      "description": "Pinch a story, a video in your feed, or a photo on someone's profile or in Photo carousel to zoom in, like you can on other photos in the feed. It goes back when you let go, unless you turn on Stay zoomed under it, which keeps the zoom until you tap or press Back. Keep videos playing while zoomed, another switch under it, lets a video play on while you zoom, stories included, and with Stay zoomed you press and hold to pause it. Pinch to zoom reels zooms a reel on the Reels tab or open full screen while it plays. Starts off. Turn it on in Hushfacebook settings > Stories.",
       "category": "Stories",
       "use": true,
       "dependencies": [
@@ -3645,7 +3683,7 @@
     },
     {
       "name": "Post menu items",
-      "description": "Lets you hide rows you never use from the three-dot menu of posts and reels, such as Interested, Not interested or Cast, so you can't tap them by accident. Nothing is hidden until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
+      "description": "Lets you hide rows you never use from the three-dot menu of posts and reels, such as Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most on top. Nothing changes until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -3721,7 +3759,7 @@
     },
     {
       "name": "Restore screens on re-signed builds",
-      "description": "Fixes profiles, photos, posts and some Settings pages that won't open on a patched Facebook, lets a Messenger or Facebook Lite patched in the same Manager sign in through it, and opens Instagram and Threads links in a patched Instagram or Threads. Root Mount installs don't need it. Works as soon as you patch it in, with no switch.",
+      "description": "Lets a Messenger or Facebook Lite patched in the same Manager sign in through a patched Facebook, and opens Instagram and Threads links in a patched Instagram or Threads, a copy of Instagram under another package name included (pick it under Links and sharing if Android doesn't). Profiles, photos, posts and Marketplace listings open on a patched Facebook with or without it. Root Mount installs don't need it. Works as soon as you patch it in, with no switch.",
       "category": "Fixes",
       "use": true,
       "dependencies": [
@@ -3759,7 +3797,7 @@
     },
     {
       "name": "Resume long videos",
-      "description": "A video longer than two minutes picks up where you left off the next time it plays, in the feed or full screen, so you don't lose your place. Reels, live videos and ads start as usual. Remember what you watch, a second switch, keeps a list on your phone of the reels, videos and stories you watched, under Recently watched. Both start off. Turn them on in Hushfacebook settings > Video and audio. It also lets Take breaks count reels for its Also after 20 reels switch.",
+      "description": "A video longer than two minutes picks up where you left off the next time it plays, in the feed or full screen, so you don't lose your place. Reels, live videos and ads start as usual. Remember what you watch, a second switch, keeps a list on your phone of the reels, videos and stories you watched, under Recently watched. Both start off. Turn them on in Hushfacebook settings > Video and audio. It also lets Take breaks count reels for its Also break after reels switch.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -4514,7 +4552,7 @@
     },
     {
       "name": "Tab bar at the bottom",
-      "description": "Moves Facebook's tab bar to the bottom of the screen on accounts that have it at the top, where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on screen, and another switch keeps the top bar on screen. One gives tablets and unfolded phones the phone layout so the bar can move there too, and another keeps the feed in a column down the middle on those big screens. One makes the top bar and the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture of yours behind the Home feed, cut to fit and still while the posts scroll over it. Another hides the phone's status bar on the main screen until you swipe down from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With `Hide posts by words` in your build, another has that long press list the choices of Hide posts older than, so you can change it right from the feed. Three more take the Messenger button, its unread count or the Facebook logo out of the top bar. Starts off. Pick it in Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
+      "description": "Moves Facebook's tab bar to the bottom of the screen on accounts that have it at the top, where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on screen, and another switch keeps the top bar on screen. One gives tablets and unfolded phones the phone layout so the bar can move there too, and another keeps the feed in a column down the middle on those big screens. One makes the top bar and the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture of yours behind the Home feed, cut to fit and still while the posts scroll over it. `Feed behind the status bar` lets Home's posts scroll on up behind the clock and battery. Another hides the phone's status bar on the main screen until you swipe down from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With `Hide posts by words` in your build, another has that long press list the choices of Hide posts older than, so you can change it right from the feed. Three more take the Messenger button, its unread count or the Facebook logo out of the top bar. Starts off. Pick it in Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -4739,7 +4777,7 @@
     },
     {
       "name": "Turn off auto-translation",
-      "description": "Shows posts, comments and reel captions in the language they were written in, instead of Facebook's automatic translation, so you read people's own words. See translation still works, and a second switch takes that link off posts. Both start off. Turn them on in Hushfacebook settings > News feed.",
+      "description": "Shows posts, comments and reel captions in the language they were written in, instead of Facebook's automatic translation, so you read people's own words. See translation still works, and a second switch takes that link off posts and comments. Both start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
