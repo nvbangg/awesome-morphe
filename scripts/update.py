@@ -18,7 +18,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
 from common.log import append_step_summary, format_summary, log_group, report_group
-from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryState
+from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryRegistry, RepositoryState, UpdateState
 from common.repositories import (
     apply_source_config,
     build_raw_url,
@@ -46,7 +46,7 @@ def prepare_bundle_sources(
             grouped.setdefault(entry["id"], []).append((url, entry))
     for repo_id, repo_metadata in repos_data.items():
         entries = grouped.get(repo_id, [])
-        if repo_id in disabled_ids or not any(entry.get("branchHashes", {}).values() for _, entry in entries):
+        if repo_id in disabled_ids or not any(any(entry.get("branches", {}).values()) for _, entry in entries):
             continue
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]
@@ -68,8 +68,6 @@ def prepare_bundle_sources(
             source_entry["accentColor"] = color
         if donate := repo_metadata.get("donate"):
             source_entry["donate"] = donate
-        if signing_key := repo_metadata.get("signingKey"):
-            source_entry["signingKey"] = signing_key
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
@@ -312,17 +310,19 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundl
     return changed
 
 
-def run(daily: bool = False) -> None:
-    registry = load_json(REPOS_JSON_PATH)
-    REPOSITORY_REGISTRY.validate_python(registry)
+def run(daily: bool = False, registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:
+    if registry is None:
+        registry = load_json(REPOS_JSON_PATH)
+        REPOSITORY_REGISTRY.validate_python(registry)
     custom = SOURCES.validate_python(load_json(CUSTOM_JSON_PATH))
     apply_source_config(registry, custom)
     repos_data = registry["repositories"]
     discovered = registry["sources"]
-    update_state = load_json(STATE_PATH)
-    UPDATE_STATE.validate_python(update_state)
-    existing_hashes = update_state["appHashes"]
-    existing_history = update_state["history"]
+    if state is None:
+        state = load_json(STATE_PATH)
+        UPDATE_STATE.validate_python(state)
+    existing_hashes = state["appHashes"]
+    existing_history = state["history"]
     existing_bundles_data = load_json(BUNDLES_JSON_PATH)
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
     apps_dict = existing_bundles_data.get("store", {})
@@ -369,6 +369,6 @@ def run(daily: bool = False) -> None:
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
-            update_state["history"] = dict(sorted(history_data.items()))
-    update_state["appHashes"] = dict(sorted(local_hashes.items()))
-    save_json(STATE_PATH, update_state)
+            state["history"] = dict(sorted(history_data.items()))
+    state["appHashes"] = dict(sorted(local_hashes.items()))
+    save_json(STATE_PATH, state)

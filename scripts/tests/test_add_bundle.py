@@ -95,7 +95,7 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
         repos_path,
         {
             "excludedRepos": ["https://github.com/owner/excluded"],
-            "sources": {"https://github.com/owner/existing": {"branchHashes": {"main": None}}},
+            "sources": {"https://github.com/owner/existing": {"branches": {"main": None}}},
             "repositories": {},
         },
     )

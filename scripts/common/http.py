@@ -1,6 +1,8 @@
+import hashlib
 import os
 import time
 import urllib.parse
+from http import HTTPStatus
 from threading import Lock
 from typing import Any
 
@@ -9,6 +11,7 @@ import httpx2
 from common.constants import CONCURRENCY, DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
 HTTP_TIMEOUT_SECONDS = 30
 HTTP_MAX_CONNECTIONS = 100
@@ -90,6 +93,22 @@ def request(
             response=response,
         )
     return response
+
+
+def get_conditional_file(url: str, current_sha: str | None) -> tuple[str, bytes | None]:
+    headers = dict(HASH_REQUEST_HEADERS)
+    if current_sha:
+        headers["If-None-Match"] = f'"{current_sha}"'
+    try:
+        response = request(url, headers)
+        remote_hash = response.headers.get("ETag")
+        if not remote_hash:
+            remote_hash = hashlib.sha256(response.content).hexdigest()
+        return remote_hash.removeprefix("W/").strip('"'), response.content
+    except httpx2.HTTPStatusError as error:
+        if error.response.status_code == HTTPStatus.NOT_MODIFIED and current_sha:
+            return current_sha, None
+        raise
 
 
 def check_link_status(url: str) -> dict:

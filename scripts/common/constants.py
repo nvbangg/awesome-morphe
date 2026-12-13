@@ -25,6 +25,7 @@ STATE_PATH = DATA_DIR / "state.json"
 WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.md"
 
 DEFAULT_BRANCHES = ("main", "dev")
+REPO_GROUPS = 4
 PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 

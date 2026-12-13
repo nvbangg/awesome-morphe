@@ -67,6 +67,7 @@ class ProjectLists(TypedDict):
 @with_config(strict=True)
 class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
+    nextBundleGroup: NotRequired[Annotated[int, Field(ge=0)]]
     nextRepoGroup: NotRequired[Annotated[int, Field(ge=0)]]
     appHashes: dict[str, dict[str, str]]
     history: dict[str, dict[str, list[str]]]
@@ -125,14 +126,19 @@ class RepositoryState(TypedDict, total=False):
     repo: str
     defaultBranch: str
     image: str | None
-    name: str | None
     description: str
     avatarUrl: str
     accentColor: str
     donate: str
-    signingKey: str
     stars: int
     isArchived: bool
+
+
+@with_config(strict=True)
+class BranchState(TypedDict):
+    hash: NonEmptyString
+    name: str
+    signingKey: NotRequired[str]
 
 
 @with_config(strict=True)
@@ -141,7 +147,7 @@ class RepositorySource(TypedDict, total=False):
     etag: str
     disabled: bool
     revancedStars: int
-    branchHashes: dict[str, str | None]
+    branches: dict[str, BranchState | None]
 
 
 @with_config(strict=True)

@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-import fetch as bundle_fetch
+import fetch_bundles as bundle_fetch
 from common.files import save_json
 
 

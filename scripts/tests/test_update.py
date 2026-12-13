@@ -109,7 +109,9 @@ class TestBundleUpdate:
         repository_id = repo_key(repo, source)
         registry["repositories"].setdefault(repository_id, {"repo": repo})
         url = str(repositories.build_repo_url(source, repo)).lower()
-        registry["sources"].setdefault(url, {"id": repository_id}).setdefault("branchHashes", {})[branch] = sha
+        registry["sources"].setdefault(url, {"id": repository_id}).setdefault("branches", {})[branch] = (
+            {"hash": sha, "name": ""} if sha is not None else None
+        )
         save_json(self.repos_path, registry)
         prefix = repositories.bundle_file_stem(source, repo, branch)
         release_path = "-/releases" if GIT_HOSTS[source]["api"] == "gitlab" else "releases"
@@ -188,9 +190,10 @@ class TestBundleUpdate:
         repos["github:1"]["repo"] = "Owner/Renamed"
         self.save_repos(repos)
         registry = load_json(self.repos_path)
+        registry["sources"]["https://github.com/owner/alpha"]["branches"]["main"]["name"] = "Available bundle"
         registry["sources"]["https://github.com/owner/renamed"] = {
             "id": "github:1",
-            "branchHashes": {"main": "new"},
+            "branches": {"main": {"hash": "new", "name": "Unavailable bundle", "signingKey": "ed33 f353 1409 3731"}},
         }
         save_json(self.repos_path, registry)
         if not missing_manifest:
@@ -201,6 +204,8 @@ class TestBundleUpdate:
         catalog = self.run_update()
         assert len(catalog["bundles"]) == 1
         assert catalog["bundles"][0]["repo"] == "Owner/Renamed"
+        assert catalog["bundles"][0]["name"] == "Available bundle"
+        assert "signingKey" not in catalog["bundles"][0]
         assert catalog["bundles"][0]["patches"][0]["name"] == "Patch"
 
     @pytest.mark.parametrize("mode", ("default", "daily"))
@@ -360,9 +365,16 @@ class TestBundleUpdate:
             timestamp=BUNDLE_TIME_MS + 1,
             patches=[{**self.app_patch("Stable patch"), "category": None}, dev_patch],
         )
+        registry = load_json(self.repos_path)
+        branches = registry["sources"]["https://github.com/owner/alpha"]["branches"]
+        branches["main"].update(name="Stable bundle", signingKey="abcd ef01 2345 6789")
+        branches["dev"].update(name="Dev bundle", signingKey="ed33 f353 1409 3731")
+        save_json(self.repos_path, registry)
         catalog = self.run_update()
         bundle = catalog["bundles"][0]
         assert bundle["branch"] == "dev"
+        assert bundle["name"] == "Dev bundle"
+        assert bundle["signingKey"] == "ed33 f353 1409 3731"
         assert "isPreRelease" not in bundle
         patches = {patch["name"]: patch for patch in bundle["patches"]}
         assert "isPreRelease" not in patches["Stable patch"]
@@ -636,7 +648,6 @@ class TestBundleUpdate:
                 "description": "GitHub",
                 "isArchived": True,
                 "donate": "https://ko-fi.com/alpha",
-                "signingKey": "ed33 f353 1409 3731",
             }
         )
         repos[repo_key("owner/alpha", "gitlab")].update({"stars": 5, "description": "GitLab"})
@@ -665,7 +676,6 @@ class TestBundleUpdate:
         bundles = {(bundle["source"], bundle["repo"]): bundle for bundle in self.run_update()["bundles"]}
         assert bundles[("github", "owner/alpha")]["isOfficial"]
         assert bundles[("github", "owner/alpha")]["donate"] == "https://ko-fi.com/alpha"
-        assert bundles[("github", "owner/alpha")]["signingKey"] == "ed33 f353 1409 3731"
         assert bundles[("github", "owner/beta")]["donate"] == "https://buymeacoffee.com/beta"
         assert "signingKey" not in bundles[("github", "owner/beta")]
         assert "isOfficial" not in bundles[("gitlab", "owner/alpha")]
