@@ -529,7 +529,7 @@ class TestBundleFetch:
         assert self.fetch_request.call_args_list.count(call(download_url)) == 1
 
     @pytest.mark.parametrize("failure", (404, "disabled", "excluded", "cycle"))
-    def test_download_targets_without_ready_files_do_not_request_metadata(self, failure) -> None:
+    def test_download_targets_resolve_metadata_unless_disabled(self, failure) -> None:
         target_url = "https://github.com/blocked/target"
         download_url = f"{target_url}/releases/download/latest/bundle.mpp"
         manifest_url = self.url("main", "patches-bundle.json", "blocked/target")
@@ -551,19 +551,27 @@ class TestBundleFetch:
             bundle_fetch, "fetch_repo_details", return_value={"error": "404 Not Found", "is_404": True}
         ) as lookup:
             bundle_fetch.fetch_all_repos(1)
-        if failure == 404:
-            lookup.assert_called_once_with(target_url)
-        else:
+        if failure in ("disabled", "excluded"):
             lookup.assert_not_called()
+        else:
+            lookup.assert_called_once_with(target_url, None)
         assert call(download_url) not in self.fetch_request.call_args_list
         assert "id" not in load_json(self.repos_path)["sources"][target_url]
 
-    def test_new_repo_probes_default_branch_once_and_caches_branch(self) -> None:
+    @pytest.mark.parametrize("known_repo", (False, True))
+    def test_new_default_branch_is_fetched_on_the_next_run_outside_its_group(self, known_repo) -> None:
         custom_url = "https://github.com/owner/custom"
         dead_url = "https://github.com/owner/dead"
         save_json(
             self.repos_path,
-            {"sources": {custom_url: {}, dead_url: {}}, "excludedRepos": [], "repositories": {}},
+            {
+                "sources": {
+                    custom_url: {"id": "github:55", "branchHashes": {"main": "old"}} if known_repo else {},
+                    dead_url: {},
+                },
+                "excludedRepos": [],
+                "repositories": {"github:55": {"repo": "owner/custom"}} if known_repo else {},
+            },
         )
         custom_manifest = {
             **self.bundle_data,
@@ -587,11 +595,14 @@ class TestBundleFetch:
             return {"error": "404 Not Found", "is_404": True}
 
         with patch.object(bundle_fetch, "fetch_repo_details", side_effect=lookup) as mock_lookup:
-            bundle_fetch.fetch_all_repos(1)
+            bundle_fetch.fetch_all_repos(zlib.crc32(custom_url.encode()) % bundle_fetch.REPO_GROUPS)
             assert {c.args[0] for c in mock_lookup.call_args_list} == {custom_url, dead_url}
+            assert "rvx-latest" not in load_json(self.repos_path)["sources"][custom_url]["branchHashes"]
+            assert call(custom_manifest["download_url"]) not in self.fetch_request.call_args_list
             mock_lookup.reset_mock()
-            bundle_fetch.fetch_all_repos(zlib.crc32(dead_url.encode()) % bundle_fetch.REPO_GROUPS)
-            assert dead_url not in {c.args[0] for c in mock_lookup.call_args_list}
+            next_group = (zlib.crc32(custom_url.encode()) + 1) % bundle_fetch.REPO_GROUPS
+            bundle_fetch.fetch_all_repos(next_group)
+            mock_lookup.assert_called_once_with(dead_url, None)
 
         registry = load_json(self.repos_path)
         assert registry["repositories"]["github:55"]["defaultBranch"] == "rvx-latest"
@@ -652,6 +663,7 @@ class TestBundleFetch:
         with patch.object(bundle_fetch, "fetch_repo_details") as metadata:
             bundle_fetch.fetch_all_repos(self.repo_group)
         metadata.assert_not_called()
+        self.github_metadata_request.assert_not_called()
         self.fetch_request.assert_not_called()
         self.image_hash.assert_not_called()
 
@@ -770,7 +782,7 @@ class TestRepositoryMetadataRefresh:
             assert actual == existing
             assert warnings
 
-    def test_disabled_identity_skips_known_urls_and_tracks_unknown_aliases(self) -> None:
+    def test_disabled_identity_skips_known_urls_and_resolves_unknown_aliases(self) -> None:
         old_url = "https://github.com/owner/old"
         new_url = "https://github.com/owner/new"
         group = zlib.crc32(new_url.encode()) % bundle_fetch.REPO_GROUPS
@@ -783,7 +795,7 @@ class TestRepositoryMetadataRefresh:
             bundle_fetch, "fetch_repo_details", return_value={"id": "github:1", "full_name": "Owner/New"}
         ) as lookup:
             actual, warnings = bundle_fetch.refresh_repo_metadata(discovered, existing, group)
-        assert [call.args[0] for call in lookup.call_args_list] == [new_url]
+        lookup.assert_called_once_with(new_url, None)
         assert discovered[new_url]["id"] == "github:1"
         assert not warnings
         with patch.object(bundle_fetch, "fetch_repo_details") as lookup:
@@ -808,22 +820,18 @@ def test_run_rotates_groups_and_preserves_other_state(monkeypatch, tmp_path) -> 
 def test_metadata_groups_partition_cached_repos_and_always_resolve_new_urls(source, host, monkeypatch) -> None:
     groups = 4
     monkeypatch.setattr(bundle_fetch, "REPO_GROUPS", groups)
-    existing = {f"{source}:{number}": {"repo": f"owner/repo-{number}", "stars": 1} for number in range(1, 9)}
+    existing = {f"{source}:{number}": {"repo": f"owner/repo-{number}", "stars": 1} for number in range(1, 10)}
     cached_urls = {f"https://{host}/owner/repo-{number}" for number in range(1, 9)}
     new_url = f"https://{host}/owner/new"
     registry: dict[str, dict] = {
-        f"https://{host}/owner/repo-{number}": {"id": f"{source}:{number}", "branchHashes": {"main": "saved"}}
-        for number in range(1, 9)
+        f"https://{host}/owner/repo-{number}": {"id": f"{source}:{number}", "branchHashes": {"main": None}}
+        for number in range(1, 10)
     }
+    registry[f"https://{host}/owner/repo-9"]["disabled"] = True
     registry.update(
         {
             new_url: {"branchHashes": {"main": "saved"}},
             f"https://{host}/owner/invalid": {},
-            f"https://{host}/owner/disabled": {
-                "id": f"{source}:9",
-                "disabled": True,
-                "branchHashes": {"main": "saved"},
-            },
         }
     )
     seen_cached: list[str] = []
@@ -836,9 +844,9 @@ def test_metadata_groups_partition_cached_repos_and_always_resolve_new_urls(sour
         with patch.object(bundle_fetch, "fetch_repo_details", side_effect=lookup) as request:
             actual, warnings = bundle_fetch.refresh_repo_metadata(discovered, existing, group)
         requested = {call.args[0] for call in request.call_args_list}
-        assert new_url in requested
-        assert f"https://{host}/owner/invalid" not in requested
-        assert f"https://{host}/owner/disabled" not in requested
+        assert requested == {new_url, f"https://{host}/owner/invalid"} | {
+            url for url in cached_urls if zlib.crc32(url.encode()) % groups == group
+        }
         assert not warnings
         assert set(existing) <= actual.keys()
         assert discovered[new_url]["id"] == f"{source}:100"

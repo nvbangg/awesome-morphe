@@ -247,10 +247,7 @@ Fetch and Update apply this configuration and `excludedRepos` independently of D
 ```mermaid
 flowchart TD
     Sources["data/repos.json: sources"] --> Manifest["Check main, dev & defaultBranch manifests (inactive sources rotate by group)"]
-    Manifest --> Probe{"New repo with 404/451?"}
-    Probe -->|Yes| DefaultBranch["Probe API once for defaultBranch"]
-    DefaultBranch --> Manifest
-    Probe -->|No| Source{"Download repo matches source?"}
+    Manifest --> Source{"Download repo matches source?"}
     Source -->|No| Reject["Exclude branch & queue download repo"]
     Reject --> Manifest
     Source -->|Yes| Changed{"Manifest changed?"}
@@ -262,10 +259,11 @@ flowchart TD
     Parser --> Refresh
     Changed -->|No| Verify["Verify .mpp availability (by group)"]
     Verify --> Refresh
-    Refresh["Refresh repo metadata, bundle images & GitHub funding (new immediately, cached by group)"] --> State["Save cache & repository metadata"]
+    Refresh["Refresh repo metadata (enabled sources by group or missing metadata), bundle images & GitHub funding"] --> State["Save cache & repository metadata"]
 ```
 
-- Disabled URLs, disabled owners, and known disabled repository IDs are skipped.
+- Bundle downloads and repository metadata skip disabled URLs, disabled owners, and known disabled repository IDs.
+- Newly discovered default branches are checked on the next sync without waiting for their group.
 - Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
 - Temporary request errors keep saved data, while unavailable branches, invalid signatures, and parser failures exclude that branch without deleting cached files.
 
