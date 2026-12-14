@@ -300,7 +300,7 @@ Runs during daily sync (or standalone) to audit [`README.md`](./README.md) and r
 
 ### Find new projects ([find_projects.py](./scripts/find_projects.py))
 
-Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README and append candidates to `newRepos` in [`data/projects.json`](./data/projects.json), skipping known README, excluded, and bundle repositories.
+Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README, skipping known README, excluded, and bundle repositories. A successful run replaces `newRepos` in [`data/projects.json`](./data/projects.json). An incomplete search or a temporary error preserves the saved list.
 
 ### Send Telegram notification ([telegram.py](./scripts/telegram.py))
 

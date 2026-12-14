@@ -1,10 +1,8 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import re
-import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from itertools import compress
 
 import httpx2
 
@@ -29,7 +27,7 @@ EXCLUDED_KEYWORDS = []
 TARGET_USERS = ["MorpheApp", "rushiranpise"]
 
 CREATED_AFTER: str | None = "2026-01-01"
-CREATED_WITHIN_DAYS: int | None = 60
+CREATED_WITHIN_DAYS: int | None = 90
 PUSHED_WITHIN_DAYS = 30
 
 PAGE_SIZE = 100
@@ -66,19 +64,18 @@ def build_queries() -> list[str]:
     return keyword_queries + user_queries
 
 
-def is_valid_candidate(repo: dict) -> bool:
+def _check_readme(repo: dict) -> bool | None:
     readme_url = build_raw_url("github", repo.get("full_name", ""), repo.get("default_branch") or "main", "README.md")
     if readme_url is None:
         return False
     try:
         request(readme_url, method="HEAD")
         return True
-    except httpx2.HTTPStatusError as error:
-        if error.response.status_code not in DEAD_LINK_HTTP_CODES:
-            print(f"[warning] Failed to check {readme_url}: {error}")
-    except (httpx2.RequestError, httpx2.InvalidURL, ValueError) as error:
+    except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+        if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in DEAD_LINK_HTTP_CODES:
+            return False
         print(f"[warning] Failed to check {readme_url}: {error}")
-    return False
+        return None
 
 
 def matches_filter_criteria(repo: dict) -> bool:
@@ -106,36 +103,36 @@ def matches_filter_criteria(repo: dict) -> bool:
     return True
 
 
-def search_repos(queries: list[str] | None = None) -> list[dict]:
+def _search_repos(queries: list[str]) -> list[dict] | None:
     unique_repos: dict[int, dict] = {}
 
-    for query in queries if queries is not None else build_queries():
-        encoded_query = urllib.parse.quote(query)
-        page = 1
-
-        while True:
-            url = f"https://api.github.com/search/repositories?q={encoded_query}&sort=updated&per_page={PAGE_SIZE}&page={page}"
+    for query in queries:
+        for page in range(1, MAX_PAGES + 1):
             try:
-                page_data = request(url).json()
+                page_data = request(
+                    "https://api.github.com/search/repositories",
+                    params={"q": query, "sort": "updated", "per_page": PAGE_SIZE, "page": page},
+                ).json()
             except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
                 print(f"[warning] GitHub search failed (page {page}): {error}")
-                break
+                return None
 
-            items = page_data.get("items", []) if isinstance(page_data, dict) else []
+            if not isinstance(page_data, dict) or not isinstance(items := page_data.get("items"), list):
+                print(f"[warning] GitHub returned an invalid repository search response (page {page})")
+                return None
+            if page_data.get("incomplete_results"):
+                print(f"[warning] GitHub returned incomplete repository search results (page {page})")
+                return None
             if not items:
                 break
-
-            total_count = page_data.get("total_count", 0)
 
             for repo in items:
                 repo_id = repo.get("id")
                 if isinstance(repo_id, int) and not isinstance(repo_id, bool):
                     unique_repos.setdefault(repo_id, repo)
 
-            if page * PAGE_SIZE >= total_count or page >= MAX_PAGES:
+            if page * PAGE_SIZE >= page_data.get("total_count", 0):
                 break
-
-            page += 1
 
     return list(unique_repos.values())
 
@@ -159,11 +156,15 @@ def filter_repos(repos: list[dict]) -> list[dict]:
     ]
 
 
-def verify_and_export_repos(candidates: list[dict], scanned_count: int | None = None) -> str:
+def verify_and_export_repos(candidates: list[dict], scanned_count: int) -> str:
     valid_repos = []
     if candidates:
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-            valid_repos = list(compress(candidates, executor.map(is_valid_candidate, candidates)))
+            for repo, has_readme in zip(candidates, executor.map(_check_readme, candidates), strict=True):
+                if has_readme is None:
+                    return ""
+                if has_readme:
+                    valid_repos.append(repo)
 
     repos = [
         {
@@ -195,30 +196,27 @@ def verify_and_export_repos(candidates: list[dict], scanned_count: int | None = 
             f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
         )
 
-    if repos:
-        projects = load_json(PROJECTS_JSON_PATH)
-        PROJECTS.validate_python(projects)
-        updated_new_repos = {**projects["newRepos"], **{repo["id"]: repo["url"] for repo in repos}}
-        if updated_new_repos != projects["newRepos"]:
-            projects["newRepos"] = updated_new_repos
-            save_json(PROJECTS_JSON_PATH, projects)
-    counts = (
-        f"{scanned_count} scanned, {len(candidates)} candidates"
-        if scanned_count is not None
-        else f"{len(candidates)} candidates"
-    )
-    print(f"[projects] Found {len(repos)} new projects ({counts})")
+    projects = load_json(PROJECTS_JSON_PATH)
+    PROJECTS.validate_python(projects)
+    new_repos = {repo["id"]: repo["url"] for repo in repos}
+    if new_repos != projects["newRepos"]:
+        projects["newRepos"] = new_repos
+        save_json(PROJECTS_JSON_PATH, projects)
+    print(f"[projects] Found {len(repos)} new projects ({scanned_count} scanned, {len(candidates)} candidates)")
     return format_summary("🧭 New Projects", "\n\n".join(summary_sections), len(repos))
 
 
 def run() -> None:
     queries = build_queries()
-    if queries:
-        with log_block("[projects] Search queries"):
-            print("\n".join(queries))
-            if EXCLUDED_KEYWORDS:
-                print(f"\nExcluded keywords: {', '.join(EXCLUDED_KEYWORDS)}")
-    raw_repos = search_repos(queries)
+    if not queries:
+        return
+    with log_block("[projects] Search queries"):
+        print("\n".join(queries))
+        if EXCLUDED_KEYWORDS:
+            print(f"\nExcluded keywords: {', '.join(EXCLUDED_KEYWORDS)}")
+    raw_repos = _search_repos(queries)
+    if raw_repos is None:
+        return
     candidates = filter_repos(raw_repos)
     summary = verify_and_export_repos(candidates, len(raw_repos))
     append_step_summary(summary)

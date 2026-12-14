@@ -117,6 +117,8 @@ Helpers for downloading original APKs.
 [![brosssh/morphe-mcp](https://github-stats-extended.vercel.app/api/pin?username=brosssh&repo=morphe-mcp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/brosssh/morphe-mcp)
 [![jpa102/morphe_feature_flags](https://github-stats-extended.vercel.app/api/pin?username=jpa102&repo=morphe_feature_flags&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/jpa102/morphe_feature_flags)
 [![Jman-Github/Awesome-Android-Patching](https://github-stats-extended.vercel.app/api/pin?username=Jman-Github&repo=Awesome-Android-Patching&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Jman-Github/Awesome-Android-Patching)
+[![aaronmurniadi/morphe-autodetach](https://github-stats-extended.vercel.app/api/pin?username=aaronmurniadi&repo=morphe-autodetach&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/aaronmurniadi/morphe-autodetach)
+[![valonsodev/patch-tools](https://github-stats-extended.vercel.app/api/pin?username=valonsodev&repo=patch-tools&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/valonsodev/patch-tools)
 <!-- [![ngocthanhgl/morphe-audit-bot](https://github-stats-extended.vercel.app/api/pin?username=ngocthanhgl&repo=morphe-audit-bot&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/ngocthanhgl/morphe-audit-bot) -->
 
 <details>
@@ -127,6 +129,8 @@ Helpers for downloading original APKs.
 [![Jman-Github/Universal-Patch-Manager](https://github-stats-extended.vercel.app/api/pin?username=Jman-Github&repo=Universal-Patch-Manager&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Jman-Github/Universal-Patch-Manager)
 [![Xisrr1/Revancify-Xisr](https://github-stats-extended.vercel.app/api/pin?username=Xisrr1&repo=Revancify-Xisr&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Xisrr1/Revancify-Xisr)
 [![Graywizard888/Enhancify](https://github-stats-extended.vercel.app/api/pin?username=Graywizard888&repo=Enhancify&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Graywizard888/Enhancify)
+[![Okazakee/morphedeck](https://github-stats-extended.vercel.app/api/pin?username=Okazakee&repo=morphedeck&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Okazakee/morphedeck)
+[![xacnio/yamako](https://github-stats-extended.vercel.app/api/pin?username=xacnio&repo=yamako&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/xacnio/yamako)
 
 </details>
 

@@ -13,8 +13,8 @@ from common.files import load_json, save_json
     (
         (200, True),
         (404, False),
-        (403, False),
-        ("network", False),
+        (403, None),
+        ("network", None),
     ),
 )
 def test_project_checks_only_readme_on_default_branch(readme_status, expected, block_network) -> None:
@@ -26,7 +26,7 @@ def test_project_checks_only_readme_on_default_branch(readme_status, expected, b
         return httpx2.Response(readme_status)
 
     block_network.side_effect = open_url
-    assert find_projects.is_valid_candidate({"full_name": "owner/project", "default_branch": "develop"}) == expected
+    assert find_projects._check_readme({"full_name": "owner/project", "default_branch": "develop"}) == expected
     block_network.assert_called_once()
 
 
@@ -69,7 +69,8 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
     assert find_projects.filter_repos(candidates) == [candidates[-1]]
 
 
-def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
+@pytest.mark.parametrize("rejected_check", (False, None))
+def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check) -> None:
     candidates = [
         {"id": 10, "full_name": "owner/valid", "html_url": "https://github.com/owner/valid"},
         {
@@ -93,23 +94,24 @@ def test_only_verified_projects_are_exported(tmp_path: Path) -> None:
         patch.object(find_projects, "PROJECTS_JSON_PATH", output_path),
         patch.object(
             find_projects,
-            "is_valid_candidate",
-            side_effect=lambda repo: repo["full_name"] == "owner/valid",
+            "_check_readme",
+            side_effect=lambda repo: True if repo["full_name"] == "owner/valid" else rejected_check,
         ),
     ):
-        report = find_projects.verify_and_export_repos(candidates)
+        find_projects.verify_and_export_repos(candidates, len(candidates))
+    if rejected_check is None:
+        assert load_json(output_path) == saved
+        return
     assert load_json(output_path) == {
         **saved,
-        "newRepos": {
-            "github:99": "https://github.com/owner/saved-project",
-            "github:10": "https://github.com/owner/valid",
-        },
+        "newRepos": {"github:10": "https://github.com/owner/valid"},
     }
-    assert "https://github.com/owner/valid" in report
-    assert "https://github.com/owner/rejected" not in report
 
 
-def test_no_candidates_preserves_saved_project_file(tmp_path: Path) -> None:
+@pytest.mark.parametrize("search_failed", (False, True))
+def test_project_search_replaces_results_only_on_success(
+    tmp_path: Path, monkeypatch, block_network, search_failed
+) -> None:
     output_path = tmp_path / "projects.json"
     save_json(
         output_path,
@@ -120,7 +122,12 @@ def test_no_candidates_preserves_saved_project_file(tmp_path: Path) -> None:
             "excludedRepos": {},
         },
     )
-    saved_content = output_path.read_bytes()
-    with patch.object(find_projects, "PROJECTS_JSON_PATH", output_path):
-        find_projects.verify_and_export_repos([])
-    assert output_path.read_bytes() == saved_content
+    monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", output_path)
+    monkeypatch.setattr(find_projects, "build_queries", lambda: ["morphe", "user:owner"])
+    block_network.side_effect = [
+        httpx2.Response(200, json={"items": [], "total_count": 0}),
+        httpx2.Response(429) if search_failed else httpx2.Response(200, json={"items": [], "total_count": 0}),
+    ]
+    original = load_json(output_path)
+    find_projects.run()
+    assert load_json(output_path) == (original if search_failed else {**original, "newRepos": {}})
