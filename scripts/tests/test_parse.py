@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-import fetch_bundles as bundle_fetch
+import fetch_patches
 from common.files import save_json
 
 
@@ -17,10 +17,10 @@ class TestBundleParser:
         self.patches_dir.mkdir()
         self.updated_path = self.root / "updated_files.txt"
         self.parsed_path = self.root / "parsed_files.txt"
-        self.gradle_path = self.root / bundle_fetch.GRADLE_EXECUTABLE_NAME
+        self.gradle_path = self.root / fetch_patches.GRADLE_EXECUTABLE_NAME
         self.patch_context.enter_context(
             patch.multiple(
-                bundle_fetch,
+                fetch_patches,
                 BUNDLE_PARSER_DIR=self.root,
                 PATCHES_DIR=self.patches_dir,
                 UPDATED_FILES_PATH=self.updated_path,
@@ -28,12 +28,12 @@ class TestBundleParser:
                 GRADLE_EXECUTABLE_PATH=self.gradle_path,
             )
         )
-        self.run_process = self.patch_context.enter_context(patch.object(bundle_fetch.subprocess, "run"))
+        self.run_process = self.patch_context.enter_context(patch.object(fetch_patches.subprocess, "run"))
 
     def target(
         self, repo: str = "owner/alpha", branch: str = "main", source: str = "github"
-    ) -> bundle_fetch.BranchFetchResult:
-        return bundle_fetch.BranchFetchResult(
+    ) -> fetch_patches.BranchFetchResult:
+        return fetch_patches.BranchFetchResult(
             source,
             repo,
             branch,
@@ -45,7 +45,7 @@ class TestBundleParser:
 
     def complete_parser(
         self,
-        targets: list[bundle_fetch.BranchFetchResult],
+        targets: list[fetch_patches.BranchFetchResult],
     ) -> None:
 
         def run_parser(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess:
@@ -65,7 +65,7 @@ class TestBundleParser:
 
     def test_empty_queue_does_not_launch_java_or_keep_old_queue(self) -> None:
         self.updated_path.write_text("mpp/stale.mpp", encoding="utf-8")
-        bundle_fetch.run_bundle_parser([])
+        fetch_patches.run_bundle_parser([])
         self.run_process.assert_not_called()
         assert not self.updated_path.exists()
 
@@ -77,7 +77,7 @@ class TestBundleParser:
         ]
         self.parsed_path.write_text("stale.json", encoding="utf-8")
         self.complete_parser(targets)
-        bundle_fetch.run_bundle_parser(targets)
+        fetch_patches.run_bundle_parser(targets)
         self.run_process.assert_called_once()
         assert self.updated_path.read_text(encoding="utf-8").splitlines() == [
             f"mpp/{target.target_name}.mpp" for target in targets
@@ -89,13 +89,13 @@ class TestBundleParser:
         self.parsed_path.write_text(f"{target.target_name}.json", encoding="utf-8")
         self.run_process.side_effect = subprocess.CalledProcessError(1, [])
         with pytest.raises(subprocess.CalledProcessError):
-            bundle_fetch.run_bundle_parser([target])
+            fetch_patches.run_bundle_parser([target])
         assert not self.parsed_path.exists()
 
     def test_missing_success_report_stops_processing(self) -> None:
         self.run_process.return_value = subprocess.CompletedProcess([], 0)
         with pytest.raises(RuntimeError):
-            bundle_fetch.run_bundle_parser([self.target()])
+            fetch_patches.run_bundle_parser([self.target()])
 
     def test_partial_success_clears_only_failed_target_and_its_name(self) -> None:
         main_target = self.target()
@@ -105,7 +105,7 @@ class TestBundleParser:
             {"patches": [{"name": "Stale patch"}]},
         )
         self.complete_parser([main_target])
-        bundle_fetch.run_bundle_parser([main_target, dev_target])
+        fetch_patches.run_bundle_parser([main_target, dev_target])
         assert main_target.new_sha == "new-sha"
         assert main_target.bundle_name == "owner/alpha main"
         assert dev_target.new_sha is None
@@ -120,5 +120,5 @@ class TestBundleParser:
             return subprocess.CompletedProcess([], 0)
 
         self.run_process.side_effect = run_parser
-        bundle_fetch.run_bundle_parser([target])
+        fetch_patches.run_bundle_parser([target])
         assert target.new_sha is None

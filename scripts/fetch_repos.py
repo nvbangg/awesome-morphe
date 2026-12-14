@@ -15,15 +15,16 @@ from common.constants import (
     CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
     GIT_HOSTS,
+    HASH_REQUEST_HEADERS,
     REPO_GROUPS,
     REPOS_JSON_PATH,
     STATE_PATH,
     UNAVAILABLE_HTTP_CODES,
 )
 from common.files import load_json, save_json
-from common.http import HASH_REQUEST_HEADERS, get_conditional_file, request
+from common.http import get_conditional_file, request
 from common.images import normalize_image_url
-from common.log import append_step_summary, format_summary, log_group, report_group
+from common.log import report_sync_errors
 from common.models import (
     GITHUB_FUNDING_RESPONSE,
     REPOSITORY_REGISTRY,
@@ -140,7 +141,7 @@ def refresh_repo_metadata(
         branches = entry.get("branches")
         if not branches:
             continue
-        allowed = set(get_repo_branches(repositories.get(entry.get("id"), {}).get("defaultBranch"), DEFAULT_BRANCHES))
+        allowed = get_repo_branches(repositories.get(entry.get("id"), {}).get("defaultBranch"))
         for branch in list(branches):
             if branch not in allowed:
                 del branches[branch]
@@ -184,12 +185,14 @@ def refresh_bundle_images(
         ]
         for repo_id, future in zip(image_ids, futures):
             image_sha, error = future.result()
-            if image_sha != repos_data[repo_id].get("image"):
-                repos_data[repo_id]["image"] = image_sha
-                repos_data[repo_id].pop("accentColor", None)
-                updated_count += 1
             if error:
                 image_errors.append(error)
+                continue
+            metadata = repos_data[repo_id]
+            if image_sha != metadata.get("image"):
+                metadata.pop("accentColor", None)
+                updated_count += 1
+            metadata["image"] = image_sha
     return image_errors, updated_count
 
 
@@ -268,7 +271,7 @@ def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
     discovered = registry["sources"]
     apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
     initial_repos = registry["repositories"]
-    print(f"[refresh-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
+    print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
     disabled_ids = get_disabled_ids(discovered)
     active_ids = {
@@ -283,11 +286,8 @@ def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
     ignored = []
     for url, message, is_ignored in repository_warnings:
         (ignored if is_ignored else issues).append(f"{url}: {message}")
-    issues = sorted(set(issues), key=str.lower)
-    summary = report_group("refresh-repos", "Errors", issues)
-    log_group("[refresh-repos] Ignored logs", sorted(set(ignored), key=str.lower))
-    append_step_summary(format_summary("🔄 Refresh repos", summary, len(issues)))
-    print(f"[refresh-repos] Done: {updated_images} images and {updated_funding} funding links updated")
+    report_sync_errors("fetch-repos", "🔄 Fetch repos", issues, ignored)
+    print(f"[fetch-repos] Done: {updated_images} images and {updated_funding} funding links updated")
 
 
 def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:

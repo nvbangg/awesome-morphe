@@ -152,10 +152,10 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
         ("http://api.github.com/repos/owner/repo", "Authorization", None),
         ("http://api.github.com/search/code", "Authorization", None),
         ("https://api.github.com.evil.example/repos/owner/repo", "Authorization", None),
-        ("https://gitlab.com/api/v4/projects/owner%2Frepo", "PRIVATE-TOKEN", "gitlab-token"),
-        ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", "PRIVATE-TOKEN", None),
-        ("http://gitlab.com/api/v4/projects/123", "PRIVATE-TOKEN", None),
-        ("https://gitlab.com.evil.example/api/v4/projects/123", "PRIVATE-TOKEN", None),
+        ("https://gitlab.com/api/v4/projects/owner%2Frepo", "Authorization", "Bearer gitlab-token"),
+        ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", "Authorization", None),
+        ("http://gitlab.com/api/v4/projects/123", "Authorization", None),
+        ("https://gitlab.com.evil.example/api/v4/projects/123", "Authorization", None),
         ("https://codeberg.org/api/v1/repos/search?q=morphe", "Authorization", "token codeberg-token"),
         ("https://codeberg.org/owner/repo/raw/branch/main/file.json", "Authorization", None),
         ("http://codeberg.org/api/v1/repos/search", "Authorization", None),
@@ -173,3 +173,15 @@ def test_auth_tokens_are_only_attached_to_matching_https_apis(url, header, expec
         block_network.side_effect = None
         http.request(url)
     assert block_network.call_args.args[0].headers.get(header) == expected
+
+
+def test_gitlab_credentials_are_dropped_on_cross_host_redirect(block_network, monkeypatch) -> None:
+    monkeypatch.setenv("GITLAB_TOKEN", "gitlab-token")
+    block_network.side_effect = [
+        httpx2.Response(302, headers={"Location": "https://example.org/file"}),
+        httpx2.Response(200),
+    ]
+    http.request("https://gitlab.com/api/v4/projects/owner%2Frepo")
+    initial, redirected = (call.args[0] for call in block_network.call_args_list)
+    assert redirected.url.host != initial.url.host
+    assert {"authorization", "private-token"}.isdisjoint(redirected.headers)

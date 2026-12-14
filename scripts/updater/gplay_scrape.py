@@ -20,7 +20,7 @@ def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]
         return (
             {
                 "name": result.get("title"),
-                "iconUrl": normalize_image_url(result.get("icon")),
+                "iconUrl": result.get("icon") or "",
                 "description": result.get("summary") or "",
                 "installs": result.get("realInstalls") or 0,
                 "category": category,

@@ -121,8 +121,8 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 | `uv run main.py audit-readme`   | Audit README repositories and links                |
 | `uv run main.py find-projects`  | Find new projects                                  |
 | `uv run main.py discover`       | Discover bundle sources                            |
-| `uv run main.py fetch-bundles`  | Fetch and save branch data                         |
-| `uv run main.py refresh-repos`  | Refresh repository metadata                        |
+| `uv run main.py fetch-patches`  | Fetch and save branch data                         |
+| `uv run main.py fetch-repos`    | Fetch repository metadata                          |
 | `uv run main.py update`         | Update catalog and app metadata                    |
 | `uv run main.py update --daily` | Update with daily refresh and changelog generation |
 | `uv run main.py telegram`       | Send Telegram notification                         |
@@ -149,8 +149,8 @@ uv run pytest
 ```mermaid
 flowchart TD
     Mode["ci.yml: Select mode"] --> Discover["Discover bundle sources"]
-    Discover --> Fetch["Fetch bundle data"]
-    Fetch --> Repos["Refresh repository metadata"]
+    Discover --> Fetch["Fetch patch data"]
+    Fetch --> Repos["Fetch repository metadata"]
     Repos --> Update["Update catalog & app metadata"]
     Update --> Daily1{"Daily?"}
     Daily1 -->|Yes| DailyTasks["Generate What's New, audit README & find projects"]
@@ -196,8 +196,8 @@ Core automation scripts are written in Python under [`scripts/`](./scripts/), wi
 scripts/
 ├── main.py                 # Run sync tasks
 ├── discover.py             # Discover bundle sources
-├── fetch_bundles.py        # Fetch bundle data
-├── refresh_repos.py        # Refresh repository metadata
+├── fetch_patches.py        # Fetch patch data
+├── fetch_repos.py          # Fetch repository metadata
 ├── update.py               # Update catalog and app metadata
 ├── audit_readme.py         # Audit README repositories and links
 ├── find_projects.py        # Find new projects
@@ -245,7 +245,7 @@ Fetch and Update apply this configuration and `excludedRepos` independently of D
 }
 ```
 
-### Fetch bundle data ([fetch_bundles.py](./scripts/fetch_bundles.py))
+### Fetch patch data ([fetch_patches.py](./scripts/fetch_patches.py))
 
 ```mermaid
 flowchart TD
@@ -269,9 +269,9 @@ flowchart TD
 - Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
 - Temporary request errors keep saved data, while unavailable branches, invalid signatures, and parser failures exclude that branch without deleting cached files.
 
-### Refresh repository metadata ([refresh_repos.py](./scripts/refresh_repos.py))
+### Fetch repository metadata ([fetch_repos.py](./scripts/fetch_repos.py))
 
-Refreshes enabled sources in the current group and those missing an ID or metadata, then checks bundle images and GitHub funding. Newly discovered default branches are checked by the next `fetch-bundles` run without waiting for their group. The two commands advance their groups independently.
+Refreshes enabled sources in the current group and those missing an ID or metadata, then checks bundle images and GitHub funding. Newly discovered default branches are checked by the next `fetch-patches` run without waiting for their group. The two commands advance their groups independently.
 
 ### Update catalog and app metadata ([update.py](./scripts/update.py))
 

@@ -26,7 +26,6 @@ from common.constants import (
     BUNDLES_DIR,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
-    DEFAULT_BRANCHES,
     GIT_HOSTS,
     PATCHES_DIR,
     REPO_GROUPS,
@@ -37,7 +36,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import get_conditional_file, request
-from common.log import append_step_summary, format_summary, log_block, log_group, report_group
+from common.log import log_block, report_sync_errors
 from common.models import (
     BUNDLE_MANIFEST,
     REPOSITORY_REGISTRY,
@@ -64,11 +63,6 @@ UPDATED_FILES_PATH = BUNDLE_PARSER_DIR / "updated_files.txt"
 PARSED_FILES_PATH = BUNDLE_PARSER_DIR / "parsed_files.txt"
 GRADLE_EXECUTABLE_NAME = "gradlew.bat" if sys.platform == "win32" else "gradlew"
 GRADLE_EXECUTABLE_PATH = BUNDLE_PARSER_DIR / GRADLE_EXECUTABLE_NAME
-HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
-ARCHIVED_REPOSITORY_MESSAGE = "Repository is archived"
-GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
-GITHUB_FUNDING_BATCH_SIZE = 50
-GITHUB_FUNDING_CONCURRENCY = 4
 MORPHE_SIGNATURE_MAGIC = b"MorpheSig1"
 MORPHE_SIGNATURE_PARTS = 3
 ZIP_EOCD_SIGNATURE = b"PK\x05\x06"
@@ -207,7 +201,6 @@ class BranchFetchResult:
     bundle_name: str | None = None
     signing_key: str | None = None
     error_message: str | None = None
-    error_category: str | None = None
     verification_url: str | None = None
     bundle_data: BundleManifest | None = None
     patches_content: bytes | None = None
@@ -233,7 +226,7 @@ def process_repo_branch(
 ) -> BranchFetchResult:
     bundle_data: BundleManifest | None = None
 
-    def failed(message: str, category: str, unavailable: bool = False) -> BranchFetchResult:
+    def failed(message: str, unavailable: bool = False) -> BranchFetchResult:
         return BranchFetchResult(
             source,
             repo,
@@ -241,14 +234,13 @@ def process_repo_branch(
             None if unavailable else current_sha,
             status_changed=unavailable,
             error_message=message,
-            error_category=category,
             bundle_data=bundle_data,
         )
 
     bundle_file = BUNDLES_DIR / f"{bundle_file_stem(source, repo, branch)}.json"
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
     if not bundle_url:
-        return failed("Metadata hash is unavailable", "metadata", True)
+        return failed("Metadata hash is unavailable", unavailable=True)
     try:
         if GIT_HOSTS[source]["api"] in ("github", "gitea"):
             remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha)
@@ -257,13 +249,9 @@ def process_repo_branch(
             bundle_content = response.content
             remote_sha = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
     except httpx2.HTTPStatusError as error:
-        return failed(
-            str(error),
-            "metadata",
-            error.response.status_code in UNAVAILABLE_HTTP_CODES,
-        )
+        return failed(str(error), unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES)
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-        return failed(str(error), "metadata")
+        return failed(str(error))
 
     try:
         bundle_data = (
@@ -272,17 +260,18 @@ def process_repo_branch(
             else BUNDLE_MANIFEST.validate_python(load_json(bundle_file))
         )
     except ValueError:
-        return failed("Invalid data", "metadata", True)
+        return failed("Invalid data", unavailable=True)
     mpp_url = bundle_data["download_url"]
     try:
         urllib.parse.urlsplit(mpp_url)
     except ValueError:
-        return failed("Invalid `download_url`", "bundle", True)
+        return failed("Invalid `download_url`", unavailable=True)
 
     download_source, download_repo = parse_repo_url(mpp_url)
     if download_repo is not None and (download_source != source or download_repo.lower() != repo.lower()):
         return failed(
-            f"Download belongs to another repository ({build_repo_url(download_source, download_repo)})", "bundle", True
+            f"Download belongs to another repository ({build_repo_url(download_source, download_repo)})",
+            unavailable=True,
         )
 
     if remote_sha == current_sha:
@@ -292,15 +281,11 @@ def process_repo_branch(
         mpp_content = (bundle_downloads or BundleDownloads()).download(mpp_url)
         signing_key = verify_mpp_signature(mpp_content, bundle_data.get("public_key"))
     except httpx2.HTTPStatusError as error:
-        return failed(
-            str(error),
-            "bundle",
-            error.response.status_code in UNAVAILABLE_HTTP_CODES,
-        )
+        return failed(str(error), unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES)
     except ValueError as error:
-        return failed(str(error), "bundle", True)
+        return failed(str(error), unavailable=True)
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
-        return failed(str(error), "bundle")
+        return failed(str(error))
     bundle_name = extract_mpp_name(mpp_content)
 
     patches_url = build_raw_url(source, repo, branch, "patches-list.json")
@@ -351,6 +336,7 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
         save_json(BUNDLES_DIR / f"{result.target_name}.json", result.bundle_data)
         assert result.mpp_content is not None
         (MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
+        result.mpp_content = None
         if result.patches_content is not None:
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
 
@@ -379,7 +365,6 @@ def verify_bundle_downloads(
                 checks[result.verification_url].result()
             except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
                 result.error_message = str(error)
-                result.error_category = "bundle"
                 if isinstance(error, ValueError) or (
                     isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES
                 ):
@@ -396,7 +381,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         encoding="utf-8",
     )
     PARSED_FILES_PATH.unlink(missing_ok=True)
-    with log_block(f"[fetch-bundles] Parsing {len(targets)} bundles..."):
+    with log_block(f"[fetch-patches] Parsing {len(targets)} bundles..."):
         subprocess.run(
             [str(GRADLE_EXECUTABLE_PATH), "run", "--args=updated_files.txt"],
             cwd=str(BUNDLE_PARSER_DIR),
@@ -414,9 +399,8 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             continue
         target.new_sha = None
         target.bundle_name = None
-        target.error_category = "patch_list"
         target.error_message = "Failed to generate `patches-list.json`"
-    print(f"[fetch-bundles] Parsed {parsed_count}/{len(targets)} bundles")
+    print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} bundles")
 
 
 def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:
@@ -426,10 +410,7 @@ def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str]
         if not result.error_message:
             continue
         entry = f"{result.repo_url} ({result.branch}): {result.error_message}"
-        if result.status_changed or result.error_category == "patch_list":
-            ignored.append(entry)
-        else:
-            issues.append(entry)
+        (ignored if result.status_changed else issues).append(entry)
     return ignored, issues
 
 
@@ -479,7 +460,6 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
     MPP_DIR.mkdir(parents=True, exist_ok=True)
     pending = list(discovered)
     processed = set()
-    download_urls = set()
     results = []
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -501,7 +481,7 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
                     continue
-                for branch in get_repo_branches(default_branch, DEFAULT_BRANCHES):
+                for branch in get_repo_branches(default_branch):
                     tasks.append(
                         (
                             source,
@@ -510,24 +490,22 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
                             branch_state["hash"] if (branch_state := entry.get("branches", {}).get(branch)) else None,
                         )
                     )
-            print(f"[fetch-bundles] Checking {len(tasks)} branch targets...")
+            print(f"[fetch-patches] Checking {len(tasks)} branch targets...")
             futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
             batch = [future.result() for future in as_completed(futures)]
             results.extend(batch)
-            download_urls.update(add_download_repositories(registry, batch, disabled_owners))
+            download_urls = add_download_repositories(registry, batch, disabled_owners)
             pending = sorted(download_urls - processed)
     verify_bundle_downloads(results, downloads, repo_group)
+    del downloads
     results.sort(key=lambda result: (result.repo_url, result.branch))
     save_branch_files(results, registry)
     run_bundle_parser([result for result in results if result.needs_parse])
     updated_count = apply_branch_results(discovered, results)
     save_json(REPOS_JSON_PATH, registry)
     ignored, issues = _split_fetch_errors(results)
-    issues = sorted(set(issues), key=str.lower)
-    summary = report_group("fetch-bundles", "Errors", issues)
-    log_group("[fetch-bundles] Ignored logs", sorted(ignored, key=str.lower))
-    append_step_summary(format_summary("📥 Fetch bundles", summary, len(issues)))
-    print(f"[fetch-bundles] Done: {updated_count} targets updated")
+    report_sync_errors("fetch-patches", "📥 Fetch patches", issues, ignored)
+    print(f"[fetch-patches] Done: {updated_count} targets updated")
 
 
 def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:

@@ -8,10 +8,9 @@ from typing import Any
 
 import httpx2
 
-from common.constants import CONCURRENCY, DEAD_LINK_HTTP_CODES, GIT_HOSTS, PROJECT_USER_AGENT
+from common.constants import CONCURRENCY, DEAD_LINK_HTTP_CODES, GIT_HOSTS, HASH_REQUEST_HEADERS, PROJECT_USER_AGENT
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
 HTTP_TIMEOUT_SECONDS = 30
 HTTP_MAX_CONNECTIONS = 100
@@ -63,10 +62,9 @@ def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.
     elif (
         hostname == "gitlab.com"
         and parsed_url.path.startswith("/api/v4/")
-        and "private-token" not in result_headers
         and (gitlab_token := os.environ.get("GITLAB_TOKEN"))
     ):
-        result_headers["PRIVATE-TOKEN"] = gitlab_token
+        result_headers["Authorization"] = f"Bearer {gitlab_token}"
     elif (
         hostname == "codeberg.org"
         and parsed_url.path.startswith("/api/v1/")

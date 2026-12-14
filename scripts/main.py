@@ -9,9 +9,9 @@ from dotenv import load_dotenv
 
 import audit_readme
 import discover
-import fetch_bundles
+import fetch_patches
+import fetch_repos
 import find_projects
-import refresh_repos
 import telegram
 import update
 from common import http
@@ -30,37 +30,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     mode.add_argument("--normal", action="store_true", help="Run normal sync")
     mode.add_argument("--daily", action="store_true", help="Run daily sync")
     commands = parser.add_subparsers(dest="task", title="commands")
-    commands.add_parser(
-        "audit-readme",
-        help="Audit README repositories and links",
-        description="Audit README repositories and links",
-    )
-    commands.add_parser(
-        "find-projects",
-        help="Find new projects",
-        description="Find new projects",
-    )
-    commands.add_parser("discover", help="Discover bundle sources", description="Discover bundle sources")
-    commands.add_parser(
-        "fetch-bundles",
-        help="Fetch bundle data",
-        description="Fetch bundle data",
-    )
-    commands.add_parser("refresh-repos", help="Refresh repository metadata", description="Refresh repository metadata")
-    update_parser = commands.add_parser(
-        "update", help="Update catalog and app metadata", description="Update catalog and app metadata"
-    )
-    update_parser.add_argument(
+    descriptions = {
+        "audit-readme": "Audit README repositories and links",
+        "find-projects": "Find new projects",
+        "discover": "Discover bundle sources",
+        "fetch-patches": "Fetch patch data",
+        "fetch-repos": "Fetch repository metadata",
+        "update": "Update catalog and app metadata",
+        "telegram": "Send Telegram notification",
+    }
+    task_parsers = {
+        task: commands.add_parser(task, help=description, description=description)
+        for task, description in descriptions.items()
+    }
+    task_parsers["update"].add_argument(
         "--daily",
         action="store_true",
         default=argparse.SUPPRESS,
         help="Refresh all app metadata, generate What's New, and update history",
     )
-    notification = commands.add_parser(
-        "telegram",
-        help="Send Telegram notification",
-        description="Send Telegram notification",
-    )
+    notification = task_parsers["telegram"]
     notification.add_argument(
         "title", nargs="?", metavar="TITLE", help="Notification title (default: generated from the UTC date)"
     )
@@ -92,8 +81,8 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     append_step_summary(f"# Mode: {mode.title()}")
 
     discover.run(registry)
-    fetch_bundles.run(registry, state)
-    refresh_repos.run(registry, state)
+    fetch_patches.run(registry, state)
+    fetch_repos.run(registry, state)
     update.run(daily, registry, state)
 
     if daily:
@@ -120,10 +109,10 @@ def main(argv: list[str] | None = None) -> int:
                 find_projects.run()
             case "discover":
                 discover.run()
-            case "fetch-bundles":
-                fetch_bundles.run()
-            case "refresh-repos":
-                refresh_repos.run()
+            case "fetch-patches":
+                fetch_patches.run()
+            case "fetch-repos":
+                fetch_repos.run()
             case "update":
                 update.run(args.daily)
             case "telegram":

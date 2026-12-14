@@ -30,6 +30,7 @@ PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 
 CONCURRENCY = 24
+HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 PROJECT_USER_AGENT = "AwesomeMorphe/1.0 (+https://github.com/nvbangg/awesome-morphe)"
 
 UNAVAILABLE_HTTP_CODES = (404, 451)

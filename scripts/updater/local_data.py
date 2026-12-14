@@ -139,6 +139,7 @@ def parse_patches_list(
 @dataclass
 class _BundleBranch:
     manifest: dict
+    updated_at: int
     patches: list[dict]
     raw_patches: list[dict]
     app_names: dict[str, str]
@@ -149,9 +150,11 @@ def _load_branch_data(
     targets: list[tuple[str, BranchState]],
     branch: str,
     main_patch_names: set[str] | None = None,
+    *,
+    newer_than: int | None = None,
 ) -> tuple[_BundleBranch | None, str | None]:
     reasons = []
-    for file_stem, metadata in targets:
+    for index, (file_stem, metadata) in enumerate(targets, start=1):
         bundle_file = BUNDLES_DIR / f"{file_stem}.json"
         if not bundle_file.is_file():
             reasons.append("Missing `patches-bundle.json`")
@@ -161,6 +164,9 @@ def _load_branch_data(
             BUNDLE_MANIFEST.validate_python(bundle)
         except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
             continue
+        updated_at = parse_timestamp(bundle.get("created_at"))
+        if newer_than is not None and updated_at <= newer_than and index == len(targets):
+            return None, None
         list_file = PATCHES_DIR / f"{file_stem}.json"
         if not list_file.is_file():
             reasons.append("Missing `patches-list.json`")
@@ -176,7 +182,7 @@ def _load_branch_data(
             if reason:
                 reasons.append(reason)
             continue
-        return _BundleBranch(bundle, patches, raw["patches"], candidate_names, metadata), None
+        return _BundleBranch(bundle, updated_at, patches, raw["patches"], candidate_names, metadata), None
     return None, "; ".join(dict.fromkeys(reasons)) or None
 
 
@@ -201,7 +207,7 @@ def process(
         canonical_url = str(repo_url).lower()
         entries = sorted(source_entry.pop("urls"), key=lambda item: (item[0] != canonical_url, item[0]))
 
-        branches = get_repo_branches(repo_metadata.get("defaultBranch"), DEFAULT_BRANCHES)
+        branches = get_repo_branches(repo_metadata.get("defaultBranch"))
         targets: dict[str, list[tuple[str, BranchState]]] = {branch: [] for branch in branches}
         for url, entry in entries:
             url_source, url_repo = parse_repo_url(url)
@@ -215,15 +221,14 @@ def process(
         branch_errors = [("main", main_reason)] if main_reason else []
         chosen = main
         chosen_branch = "main"
-        updated_at = parse_timestamp(main.manifest.get("created_at")) if main else 0
         for branch in branches[1:]:
-            pre, pre_reason = _load_branch_data(targets[branch], branch, main_patch_names)
+            pre, pre_reason = _load_branch_data(
+                targets[branch], branch, main_patch_names, newer_than=chosen.updated_at if chosen else None
+            )
             if pre_reason:
                 branch_errors.append((branch, pre_reason))
-            if pre:
-                pre_timestamp = parse_timestamp(pre.manifest.get("created_at"))
-                if chosen is None or pre_timestamp > updated_at:
-                    chosen, chosen_branch, updated_at = pre, branch, pre_timestamp
+            if pre and (chosen is None or pre.updated_at > chosen.updated_at):
+                chosen, chosen_branch = pre, branch
         if chosen is None:
             keys_to_remove.append(repo_id)
             if branch_errors:
@@ -237,7 +242,7 @@ def process(
             continue
         source_entry["isPreRelease"] = main is None
         source_entry["branch"] = chosen_branch
-        source_entry["updatedAt"] = updated_at
+        source_entry["updatedAt"] = chosen.updated_at
         version = chosen.manifest.get("version")
         source_entry["version"] = version if isinstance(version, str) else ""
         source_entry["changelogUrl"] = build_raw_url(source, repo, chosen_branch, "CHANGELOG.md")

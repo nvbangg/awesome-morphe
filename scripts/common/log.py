@@ -53,3 +53,10 @@ def append_step_summary(markdown_content: str) -> None:
     if summary_path and (content := markdown_content.strip()):
         with Path(summary_path).open("a", encoding="utf-8") as file:
             file.write(content + "\n\n")
+
+
+def report_sync_errors(stage: str, title: str, issues: Sequence[str], ignored: Sequence[str]) -> None:
+    errors = sorted(set(issues), key=str.lower)
+    summary = report_group(stage, "Errors", errors)
+    log_group(f"[{stage}] Ignored logs", sorted(set(ignored), key=str.lower))
+    append_step_summary(format_summary(title, summary, len(errors)))

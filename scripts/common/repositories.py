@@ -51,12 +51,10 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
     return disabled_owners
 
 
-def get_repo_branches(
-    default_branch: str | None = None, base_branches: tuple[str, ...] = DEFAULT_BRANCHES
-) -> tuple[str, ...]:
-    if default_branch and default_branch not in base_branches:
-        return (*base_branches, default_branch)
-    return base_branches
+def get_repo_branches(default_branch: str | None) -> tuple[str, ...]:
+    if default_branch and default_branch not in DEFAULT_BRANCHES:
+        return (*DEFAULT_BRANCHES, default_branch)
+    return DEFAULT_BRANCHES
 
 
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:

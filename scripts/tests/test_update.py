@@ -399,17 +399,35 @@ class TestBundleUpdate:
         self.add_target(branch="dev", sha=None)
         assert self.run_update()["bundles"] == []
 
-    def test_newer_main_supplies_patches_and_app_metadata(self) -> None:
+    @pytest.mark.parametrize("main_timestamp", (BUNDLE_TIME_MS, BUNDLE_TIME_MS + 1))
+    def test_main_wins_over_older_or_equal_dev_without_reading_dev_patches(self, main_timestamp) -> None:
         main = self.app_patch("Main patch")
         main["compatiblePackages"][0]["name"] = "Stable app"
         dev = self.app_patch("Dev patch")
         dev["compatiblePackages"][0]["name"] = "Dev app"
-        self.add_target(timestamp=BUNDLE_TIME_MS + 1, patches=[main])
-        self.add_target(branch="dev", patches=[dev])
-        catalog = self.run_update()
+        self.add_target(timestamp=main_timestamp, patches=[main])
+        dev_path = self.add_target(branch="dev", patches=[dev])
+        with patch.object(local_data, "load_json", wraps=load_json) as read_json:
+            catalog = self.run_update()
+        assert dev_path not in {call.args[0] for call in read_json.call_args_list}
         assert "branch" not in catalog["bundles"][0]
         assert catalog["bundles"][0]["patches"][0]["name"] == "Main patch"
         assert catalog["store"]["com.test.app"]["name"] == "Stable app"
+
+    @pytest.mark.parametrize("canonical_patches", ([{"name": "Canonical dev"}], []))
+    def test_older_canonical_dev_has_priority_over_newer_alias_if_valid(self, canonical_patches) -> None:
+        self.add_target(patches=[self.app_patch("Main patch")])
+        self.add_target(branch="dev", timestamp=BUNDLE_TIME_MS - 1, patches=canonical_patches)
+        self.add_target(
+            repo="owner/renamed", branch="dev", timestamp=BUNDLE_TIME_MS + 1, patches=[self.app_patch("Alias dev")]
+        )
+        registry = load_json(self.repos_path)
+        alias = registry["sources"]["https://github.com/owner/renamed"]
+        registry["repositories"].pop(alias["id"])
+        alias["id"] = repo_key("owner/alpha")
+        save_json(self.repos_path, registry)
+        bundle = self.run_update()["bundles"][0]
+        assert bundle["patches"][0]["name"] == ("Main patch" if canonical_patches else "Alias dev")
 
     def test_compatibility_is_deduplicated_once_without_changing_public_schema(self) -> None:
         self.add_target(patches=[self.app_patch("Alpha patch"), {"name": "Universal patch"}])
