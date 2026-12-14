@@ -296,7 +296,7 @@ flowchart TD
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
 
-Runs during daily sync (or standalone) to check [`data/projects.json`](./data/projects.json) for unavailable/archived/renamed repositories and broken or redirected links.
+Runs during daily sync (or standalone) to audit [`README.md`](./README.md) and refresh its public repository and link lists in [`data/projects.json`](./data/projects.json). Hidden links that are reachable appear separately in the summary.
 
 ### Find new projects ([find_projects.py](./scripts/find_projects.py))
 

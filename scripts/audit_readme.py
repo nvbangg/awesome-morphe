@@ -1,61 +1,164 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
+from urllib.parse import urldefrag, urlsplit
+
+from markdown_it import MarkdownIt
 
 from common.constants import (
     CONCURRENCY,
+    GIT_HOSTS,
     PROJECTS_JSON_PATH,
+    ROOT_DIR,
     UNAVAILABLE_HTTP_CODES,
 )
-from common.files import load_json
+from common.files import load_json, save_json
 from common.http import check_link_status
 from common.log import append_step_summary, format_summary, report_group
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
 
+README_PATH = ROOT_DIR / "README.md"
+
+
+class _ReadmeLinks(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: dict[str, None] = {}
+        self.comments: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "a":
+            return
+        href = dict(attrs).get("href")
+        if href:
+            url, _ = urldefrag(href)
+            parsed = urlsplit(url)
+            if parsed.scheme in ("https", "http") and parsed.hostname:
+                if parsed.path == "/":
+                    url = parsed._replace(path="").geturl()
+                self.links.setdefault(url, None)
+
+    def handle_comment(self, data: str) -> None:
+        self.comments.append(data)
+
+
+def _read_links(markdown: str) -> tuple[list[str], list[str]]:
+    renderer = MarkdownIt("commonmark")
+    public = _ReadmeLinks()
+    public.feed(renderer.render(markdown))
+    hidden = _ReadmeLinks()
+    for comment in public.comments:
+        hidden.feed(renderer.render(comment))
+    return list(public.links), [url for url in hidden.links if url not in public.links]
+
+
+def _targets(urls: list[str], *, include_parent_repos: bool) -> tuple[dict[str, str], list[str]]:
+    repos = {}
+    links = []
+    for url in urls:
+        parsed = urlsplit(url)
+        if parsed.query:
+            links.append(url)
+            continue
+        source, repo = parse_repo_url(url)
+        if source and repo and (repo_url := build_repo_url(source, repo)):
+            is_root = (
+                parsed.hostname == GIT_HOSTS[source]["host"]
+                and parsed.path.strip("/").removesuffix(".git").lower() == repo.lower()
+            )
+            if is_root or include_parent_repos:
+                repos.setdefault(repo_url.lower(), repo_url)
+            if is_root:
+                continue
+        links.append(url)
+    return repos, links
+
+
+def _check_readme_link(url: str) -> dict:
+    parsed = urlsplit(url)
+    parts = parsed.path.strip("/").split("/", 3)
+    if parsed.hostname == "github.com" and len(parts) == 4 and parts[2] == "blob":
+        owner, repo, _, file_path = parts
+        url = parsed._replace(netloc="raw.githubusercontent.com", path=f"/{owner}/{repo}/{file_path}").geturl()
+    return check_link_status(url)
+
 
 def run() -> None:
+    try:
+        public_urls, hidden_urls = _read_links(README_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        append_step_summary(format_summary("📋 README Audit", "- Could not read README links", 1))
+        print(f"[audit] Could not read README links: {error}")
+        return
+
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
-    repo_urls = projects["readmeRepos"]
-    link_urls = projects["readmeLinks"]
+    public_repos, link_urls = _targets(public_urls, include_parent_repos=True)
+    hidden_repos, hidden_links = _targets(hidden_urls, include_parent_repos=False)
+    public_url_keys = {url.lower().rstrip("/").removesuffix(".git") for url in public_urls}
+    hidden_repos = {key: url for key, url in hidden_repos.items() if key not in public_url_keys}
+    repo_urls = list(public_repos.values())
+    if repo_urls != projects["readmeRepos"] or link_urls != projects["readmeLinks"]:
+        projects["readmeRepos"] = repo_urls
+        projects["readmeLinks"] = link_urls
+        save_json(PROJECTS_JSON_PATH, projects)
 
     issues: list[str] = []
     other_errors: list[str] = []
+    available: list[str] = []
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        repo_futures = [(url, executor.submit(fetch_repo_details, url)) for url in repo_urls]
-        link_futures = [(url, executor.submit(check_link_status, url)) for url in link_urls]
+        repos = hidden_repos | public_repos
+        repo_futures = {key: executor.submit(fetch_repo_details, url) for key, url in repos.items()}
+        link_futures = {url: executor.submit(_check_readme_link, url) for url in (*link_urls, *hidden_links)}
 
-        for url, future in repo_futures:
+        for key, future in repo_futures.items():
+            url = repos[key]
             details = future.result()
             if details.get("is_404"):
-                issues.append(f"{url}: 404 Not Found")
+                unavailable = "404 Not Found"
             elif details.get("is_451"):
-                issues.append(f"{url}: 451 Unavailable For Legal Reasons")
+                unavailable = "451 Unavailable For Legal Reasons"
             elif details.get("is_archived"):
-                issues.append(f"{url}: Repository is archived")
+                unavailable = "Repository is archived"
+            else:
+                unavailable = None
+            if unavailable:
+                if key in public_repos:
+                    issues.append(f"{url}: {unavailable}")
             elif full_name := details.get("full_name"):
                 source, original_repo = parse_repo_url(url)
-                if source and original_repo and full_name.lower() != original_repo.lower():
-                    issues.append(f"{url} -> {build_repo_url(source, full_name)}")
+                renamed = original_repo and full_name.lower() != original_repo.lower()
+                line = f"{url} -> {build_repo_url(source, full_name)}" if renamed else url
+                if renamed and key in public_repos:
+                    issues.append(line)
+                if key in hidden_repos:
+                    available.append(line)
             elif details.get("error"):
                 other_errors.append(f"{url}: {details['error']}")
 
-        for url, future in link_futures:
+        hidden_link_set = set(hidden_links)
+        for url, future in link_futures.items():
             status = future.result()
+            hidden = url in hidden_link_set
             if status.get("is_dead") or status.get("status_code") in UNAVAILABLE_HTTP_CODES:
-                issues.append(f"{url}: {status.get('error', 'Dead')}")
+                if not hidden:
+                    issues.append(f"{url}: {status.get('error', 'Dead')}")
             elif status.get("is_redirect"):
-                issues.append(f"{url} -> {status.get('final_url', '')}")
+                (available if hidden else issues).append(f"{url} -> {status['final_url']}")
             elif status.get("error"):
                 other_errors.append(f"{url}: {status['error']}")
+            elif hidden and status.get("is_active"):
+                available.append(url)
 
     print(
-        f"[audit] Checked {len(repo_urls)} repos and {len(link_urls)} links ({len(issues) + len(other_errors)} issues)"
+        f"[audit] Checked {len(repo_futures)} repos and {len(link_futures)} links ({len(issues) + len(other_errors)} issues)"
     )
 
     errors_summary = report_group("audit", "Errors", sorted(issues))
     other_summary = report_group("audit", "Other errors", sorted(other_errors), details=True)
-    summary_body = "\n\n".join(filter(None, (errors_summary, other_summary)))
+    available_summary = report_group("audit", "Hidden links available for review", sorted(available), details=True)
+    summary_body = "\n\n".join(filter(None, (errors_summary, other_summary, available_summary)))
     summary = format_summary("📋 README Audit", summary_body, len(issues))
     append_step_summary(summary)
