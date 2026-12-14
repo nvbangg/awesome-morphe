@@ -214,24 +214,24 @@ class TestBundleFetch:
         catalog_path = self.root / "catalog.json"
         initial_registry = load_json(self.repos_path)
         initial_state = {"appHashes": {}, "history": {}}
-        for module in (sync, sync.discover, sync.update):
+        for module in (sync, sync.discover_sources, sync.update_bundles):
             monkeypatch.setattr(module, "REPOS_JSON_PATH", self.repos_path)
-        for module in (sync, fetch_patches, fetch_repos, sync.update):
+        for module in (sync, fetch_patches, fetch_repos, sync.update_bundles):
             monkeypatch.setattr(module, "STATE_PATH", state_path)
         monkeypatch.setattr(
-            sync.discover, "PROVIDER_MODULES", {"test": SimpleNamespace(discover=lambda: ({repo_url}, None))}
+            sync.discover_sources, "PROVIDER_MODULES", {"test": SimpleNamespace(discover=lambda: ({repo_url}, None))}
         )
-        monkeypatch.setattr(sync.update, "CUSTOM_JSON_PATH", self.custom_path)
-        monkeypatch.setattr(sync.update, "BUNDLES_JSON_PATH", catalog_path)
-        monkeypatch.setattr(sync.update, "OFFICIAL_BUNDLES_PATH", self.root / "official.json")
-        monkeypatch.setattr(sync.update.local_data, "BUNDLES_DIR", self.bundles_dir)
-        monkeypatch.setattr(sync.update.local_data, "PATCHES_DIR", self.patches_dir)
-        monkeypatch.setattr(sync.update, "fetch_icon_colors", lambda _targets: {})
+        monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
+        monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
+        monkeypatch.setattr(sync.update_bundles, "OFFICIAL_BUNDLES_PATH", self.root / "official.json")
+        monkeypatch.setattr(sync.update_bundles.local_data, "BUNDLES_DIR", self.bundles_dir)
+        monkeypatch.setattr(sync.update_bundles.local_data, "PATCHES_DIR", self.patches_dir)
+        monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
         monkeypatch.setattr(sync.http, "HTTP_CLIENT", MagicMock())
         monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
         clock = SimpleNamespace(time=lambda: 1_800_000_000)
-        monkeypatch.setattr(sync.update, "time", clock)
-        monkeypatch.setattr(sync.update.local_data, "time", clock)
+        monkeypatch.setattr(sync.update_bundles, "time", clock)
+        monkeypatch.setattr(sync.update_bundles.local_data, "time", clock)
 
         save_json(state_path, initial_state)
         sync.main(["--normal"])
@@ -242,7 +242,7 @@ class TestBundleFetch:
         save_json(self.repos_path, initial_registry)
         save_json(state_path, initial_state)
         catalog_path.unlink()
-        for command in ("discover", "fetch-patches", "fetch-repos", "update"):
+        for command in ("discover-sources", "fetch-patches", "fetch-repos", "update-bundles"):
             sync.main([command])
         assert [path.read_bytes() for path in outputs] == expected
 

@@ -113,19 +113,19 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 
 [`main.py`](./scripts/main.py) is the single CLI entry point for sync and individual tasks. Full sync automatically selects daily until a daily data sync succeeds for the current UTC day, then normal. Use `--normal` or `--daily` to override this selection. It automatically loads `scripts/.env`, overriding inherited environment variables for the script and its child processes.
 
-| Command                         | Purpose                                            |
-| ------------------------------- | -------------------------------------------------- |
-| `uv run main.py`                | Select normal or daily sync automatically           |
-| `uv run main.py --normal`       | Run normal sync                                    |
-| `uv run main.py --daily`        | Run daily sync                                     |
-| `uv run main.py audit-readme`   | Audit README repositories and links                |
-| `uv run main.py find-projects`  | Find new projects                                  |
-| `uv run main.py discover`       | Discover bundle sources                            |
-| `uv run main.py fetch-patches`  | Fetch and save branch data                         |
-| `uv run main.py fetch-repos`    | Fetch repository metadata                          |
-| `uv run main.py update`         | Update catalog and app metadata                    |
-| `uv run main.py update --daily` | Update with daily refresh and changelog generation |
-| `uv run main.py telegram`       | Send Telegram notification                         |
+| Command                                 | Purpose                                            |
+| --------------------------------------- | -------------------------------------------------- |
+| `uv run main.py`                        | Select normal or daily sync automatically          |
+| `uv run main.py --normal`               | Run normal sync                                    |
+| `uv run main.py --daily`                | Run daily sync                                     |
+| `uv run main.py audit-readme`           | Audit README repositories and links                |
+| `uv run main.py find-projects`          | Find new projects                                  |
+| `uv run main.py discover-sources`       | Discover bundle sources                            |
+| `uv run main.py fetch-patches`          | Fetch and save branch data                         |
+| `uv run main.py fetch-repos`            | Fetch repository metadata                          |
+| `uv run main.py update-bundles`         | Update catalog and app metadata                    |
+| `uv run main.py update-bundles --daily` | Update with daily refresh and changelog generation |
+| `uv run main.py send-telegram`          | Send Telegram notification                         |
 
 Use `uv run main.py --help` or `uv run main.py COMMAND --help` for available arguments.
 
@@ -195,13 +195,13 @@ Core automation scripts are written in Python under [`scripts/`](./scripts/), wi
 ```text
 scripts/
 ├── main.py                 # Run sync tasks
-├── discover.py             # Discover bundle sources
+├── discover_sources.py     # Discover bundle sources
 ├── fetch_patches.py        # Fetch patch data
 ├── fetch_repos.py          # Fetch repository metadata
-├── update.py               # Update catalog and app metadata
+├── update_bundles.py       # Update catalog and app metadata
 ├── audit_readme.py         # Audit README repositories and links
 ├── find_projects.py        # Find new projects
-├── telegram.py             # Send Telegram notification
+├── send_telegram.py        # Send Telegram notification
 ├── common/                 # Shared utilities and data schemas
 ├── discovery/              # Bundle source providers
 │   ├── github.py           # Search GitHub bundle manifests
@@ -218,7 +218,7 @@ scripts/
 └── ...                     # Other configuration files
 ```
 
-### Discover bundle sources ([discover.py](./scripts/discover.py))
+### Discover bundle sources ([discover_sources.py](./scripts/discover_sources.py))
 
 Finds repository URLs through the providers below and adds new URLs to `sources` in [`data/repos.json`](./data/repos.json). Missing search results do not remove sources.
 
@@ -273,7 +273,7 @@ flowchart TD
 
 Refreshes enabled sources in the current group and those missing an ID or metadata, then checks bundle images and GitHub funding. Newly discovered default branches are checked by the next `fetch-patches` run without waiting for their group. The two commands advance their groups independently.
 
-### Update catalog and app metadata ([update.py](./scripts/update.py))
+### Update catalog and app metadata ([update_bundles.py](./scripts/update_bundles.py))
 
 ```mermaid
 flowchart TD
@@ -302,7 +302,7 @@ Runs during daily sync (or standalone) to audit [`README.md`](./README.md) and r
 
 Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README, skipping known README, excluded, and bundle repositories. A successful run replaces `newRepos` in [`data/projects.json`](./data/projects.json). An incomplete search or a temporary error preserves the saved list.
 
-### Send Telegram notification ([telegram.py](./scripts/telegram.py))
+### Send Telegram notification ([send_telegram.py](./scripts/send_telegram.py))
 
 Sends Markdown using `TG_TOKEN` and `TG_CHAT`. Skips missing or empty files.
 

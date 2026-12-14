@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from google_play_scraper.exceptions import ExtraHTTPError
 
-import update as bundle_update
+import update_bundles as bundle_update
 from common import repositories
 from common.constants import GIT_HOSTS, PACKAGE_UNIVERSAL
 from common.files import load_json, save_json

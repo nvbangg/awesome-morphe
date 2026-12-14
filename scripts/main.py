@@ -8,12 +8,12 @@ from typing import Literal
 from dotenv import load_dotenv
 
 import audit_readme
-import discover
+import discover_sources
 import fetch_patches
 import fetch_repos
 import find_projects
-import telegram
-import update
+import send_telegram
+import update_bundles
 from common import http
 from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, STATE_PATH, WHATS_NEW_PATH
 from common.files import load_json, save_json
@@ -33,23 +33,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     descriptions = {
         "audit-readme": "Audit README repositories and links",
         "find-projects": "Find new projects",
-        "discover": "Discover bundle sources",
+        "discover-sources": "Discover bundle sources",
         "fetch-patches": "Fetch patch data",
         "fetch-repos": "Fetch repository metadata",
-        "update": "Update catalog and app metadata",
-        "telegram": "Send Telegram notification",
+        "update-bundles": "Update catalog and app metadata",
+        "send-telegram": "Send Telegram notification",
     }
     task_parsers = {
         task: commands.add_parser(task, help=description, description=description)
         for task, description in descriptions.items()
     }
-    task_parsers["update"].add_argument(
+    task_parsers["update-bundles"].add_argument(
         "--daily",
         action="store_true",
         default=argparse.SUPPRESS,
         help="Refresh all app metadata, generate What's New, and update history",
     )
-    notification = task_parsers["telegram"]
+    notification = task_parsers["send-telegram"]
     notification.add_argument(
         "title", nargs="?", metavar="TITLE", help="Notification title (default: generated from the UTC date)"
     )
@@ -64,7 +64,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.normal and args.task is not None:
         parser.error("--normal is only supported for full sync")
-    if args.daily and args.task not in (None, "update"):
+    if args.daily and args.task not in (None, "update-bundles"):
         parser.error(f"{args.task} does not accept --daily")
     return args
 
@@ -80,10 +80,10 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     daily = mode == "daily"
     append_step_summary(f"# Mode: {mode.title()}")
 
-    discover.run(registry)
+    discover_sources.run(registry)
     fetch_patches.run(registry, state)
     fetch_repos.run(registry, state)
-    update.run(daily, registry, state)
+    update_bundles.run(daily, registry, state)
 
     if daily:
         audit_readme.run()
@@ -107,16 +107,16 @@ def main(argv: list[str] | None = None) -> int:
                 audit_readme.run()
             case "find-projects":
                 find_projects.run()
-            case "discover":
-                discover.run()
+            case "discover-sources":
+                discover_sources.run()
             case "fetch-patches":
                 fetch_patches.run()
             case "fetch-repos":
                 fetch_repos.run()
-            case "update":
-                update.run(args.daily)
-            case "telegram":
-                telegram.run(args.title, args.filepath)
+            case "update-bundles":
+                update_bundles.run(args.daily)
+            case "send-telegram":
+                send_telegram.run(args.title, args.filepath)
     return 0
 
 

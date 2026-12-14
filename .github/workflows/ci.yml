@@ -82,7 +82,7 @@ jobs:
           TG_CHAT: ${{ secrets.TG_CHAT }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
         working-directory: scripts
-        run: uv run --no-sync main.py telegram
+        run: uv run --no-sync main.py send-telegram
 
       - name: Cleanup old workflow runs
         if: steps.sync.outputs.mode == 'daily'

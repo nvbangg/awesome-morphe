@@ -4,7 +4,7 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-import discover
+import discover_sources
 from common.files import load_json, save_json
 from discovery import codeberg, github, gitlab, official
 
@@ -28,11 +28,11 @@ class TestDiscover:
             },
         )
         for patcher in (
-            patch.object(discover, "REPOS_JSON_PATH", self.repos_path),
+            patch.object(discover_sources, "REPOS_JSON_PATH", self.repos_path),
             patch.object(official, "OFFICIAL_BUNDLES_PATH", self.official_path),
         ):
             self.patch_context.enter_context(patcher)
-        self.patch_context.enter_context(patch.object(discover, "append_step_summary"))
+        self.patch_context.enter_context(patch.object(discover_sources, "append_step_summary"))
         self.open_url = block_network
 
     @pytest.mark.parametrize(
@@ -82,7 +82,7 @@ class TestDiscover:
         registry["repositories"] = {"github:9": {"repo": "owner/downloaded", "stars": 7}}
         save_json(self.repos_path, registry)
         self.open_url.side_effect = httpx2.ConnectError("offline")
-        discover.run()
+        discover_sources.run()
         saved = load_json(self.repos_path)
         assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
         assert saved["repositories"] == registry["repositories"]
@@ -100,7 +100,7 @@ class TestDiscover:
         registry["sources"][url] = entry
         save_json(self.repos_path, registry)
         with (
-            patch.object(discover, "PROVIDER_MODULES", {"official": official}),
+            patch.object(discover_sources, "PROVIDER_MODULES", {"official": official}),
             patch.object(
                 official,
                 "discover",
@@ -110,8 +110,8 @@ class TestDiscover:
                 ],
             ),
         ):
-            discover.run()
-            discover.run()
+            discover_sources.run()
+            discover_sources.run()
         assert load_json(self.repos_path)["sources"] == {
             url: entry,
             "https://github.com/owner/first": {},
