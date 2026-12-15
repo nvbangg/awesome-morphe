@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
 	createCatalogArtifacts,
 	generateCatalog,
+	PATCH_HASH_LENGTH,
 } from "../scripts/generate-catalog";
 import {
 	bundleDetailsSchema,
@@ -23,8 +24,12 @@ describe("catalog artifacts", () => {
 			expect(bundle).not.toHaveProperty("patches");
 			const filename = bundle.patchesUrl.split("/").at(-1) ?? "";
 			const content = artifacts.details.get(filename) ?? "";
-			expect(filename).toContain(
-				createHash("sha256").update(content).digest("hex"),
+			const expectedHash = createHash("sha256")
+				.update(content)
+				.digest("hex")
+				.slice(0, PATCH_HASH_LENGTH);
+			expect(filename).toBe(
+				`${bundle.id.replace(":", "-")}-${expectedHash}.json`,
 			);
 			const details = bundleDetailsSchema.parse(JSON.parse(content));
 			for (const [patchIndex, patch] of details.patches.entries()) {

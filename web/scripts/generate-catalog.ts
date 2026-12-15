@@ -12,8 +12,10 @@ import {
 } from "../src/features/catalog/schema.ts";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
-const GENERATED_PATCH_FILE =
-	/^[a-z0-9]+(?:-[a-z0-9]+)*-\d+-[a-f0-9]{64}\.json$/;
+export const PATCH_HASH_LENGTH = 12;
+const GENERATED_PATCH_FILE = new RegExp(
+	`^[a-z0-9]+(?:-[a-z0-9]+)*-\\d+-[a-f0-9]{${PATCH_HASH_LENGTH}}\\.json$`,
+);
 const REPOSITORY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*$/;
 
 export const sourceSchema = z.object({
@@ -63,7 +65,10 @@ export function createCatalogArtifacts(input: unknown) {
 			patches: localPatches,
 			compatibilities,
 		});
-		const hash = createHash("sha256").update(content).digest("hex");
+		const hash = createHash("sha256")
+			.update(content)
+			.digest("hex")
+			.slice(0, PATCH_HASH_LENGTH);
 		const filename = `${bundle.id.replace(":", "-")}-${hash}.json`;
 		details.set(filename, content);
 		return {
