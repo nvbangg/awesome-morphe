@@ -4,183 +4,136 @@ import hashlib
 import json
 import re
 import time
-from dataclasses import dataclass
-from typing import Any
+from collections.abc import Iterable
 
-from pydantic import ValidationError
-
-from common.constants import (
-    DEFAULT_BRANCHES,
-    PACKAGE_EXAMPLE,
-    PACKAGE_UNIVERSAL,
-    PATCHES_DIR,
-)
+from common.constants import PACKAGE_UNIVERSAL, PATCHES_DIR
 from common.files import load_json
-from common.models import PATCH_LIST, BranchState, Patch
-from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, get_repo_branches, parse_repo_url
+from common.patches import BranchTarget, parse_patches_list, select_repo_branch
+from common.repositories import build_raw_url, build_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
 )
-_SEMVER_RE = re.compile(r"^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 APP_HASH_LENGTH = 16
 
 
-def parse_semver(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, int, str], ...]] | None:
-    match = _SEMVER_RE.match(version.strip())
-    if not match:
-        return None
-    core = [int(part) for part in match.group(1).split(".")]
-    while len(core) > 1 and core[-1] == 0:
-        core.pop()
-    prerelease = match.group(2)
-    if not prerelease:
-        return (tuple(core), 1, ())
-    identifiers = tuple(
-        (0, int(identifier), "") if identifier.isdigit() else (1, 0, identifier.lower())
-        for identifier in prerelease.split(".")
-    )
-    return (tuple(core), 0, identifiers)
+def compute_app_hashes(patches: list[dict], app_packages: Iterable[str]) -> dict[str, str]:
+    app_patches_map: dict[str, list[dict]] = {}
+    for patch in patches:
+        hashable = {key: value for key, value in patch.items() if key != "firstSeen"}
+        packages = [item["packageName"] for item in patch.get("compatiblePackages") or [] if item.get("packageName")]
+        for package_name in packages or [PACKAGE_UNIVERSAL]:
+            app_patches_map.setdefault(package_name, []).append(hashable)
+    hashes: dict[str, str] = {}
+    for package_name in app_packages:
+        sorted_patches = sorted(app_patches_map.get(package_name, []), key=lambda patch: patch["name"])
+        content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        hashes[package_name] = hashlib.md5(content).hexdigest()[:APP_HASH_LENGTH]
+    return hashes
 
 
-def is_newer_branch(candidate: BranchState, current: BranchState) -> bool:
-    candidate_version = parse_semver(candidate["version"])
-    current_version = parse_semver(current["version"])
-    if candidate_version is not None and current_version is not None:
-        return candidate_version > current_version
-    return candidate["updatedAt"] > current["updatedAt"]
+def _restore_existing_patches(existing_bundle: dict, existing_compatibilities: list) -> list[dict]:
+    restored = []
+    for patch in existing_bundle.get("patches", []):
+        item = dict(patch)
+        compat_key = item.pop("compatiblePackagesKey", None)
+        if compat_key is not None and 0 <= compat_key < len(existing_compatibilities):
+            item["compatiblePackages"] = existing_compatibilities[compat_key]
+        restored.append(item)
+    return restored
 
 
-def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
-    if isinstance(compatible_packages, dict):
-        return [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
-    if isinstance(compatible_packages, list):
-        return [
-            (entry["packageName"], entry.get("targets", []), entry.get("name"))
-            for entry in compatible_packages
-            if entry["packageName"]
-        ]
-    return []
-
-
-def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
-    output: dict = {"name": patch["name"]}
-    if desc := patch.get("description"):
-        output["description"] = desc
-    if category := patch.get("category"):
-        output["category"] = category
-    if patch.get("isPreRelease"):
-        output["isPreRelease"] = True
-    if patch.get("default", patch.get("use", True)) is False:
-        output["default"] = False
-
-    if options := patch.get("options"):
-        options_list = []
-        for opt in options:
-            opt_entry = {"key": opt["key"]}
-            if opt.get("title"):
-                opt_entry["title"] = opt["title"]
-            if opt.get("description"):
-                opt_entry["description"] = opt["description"]
-            options_list.append(opt_entry)
-        output["options"] = options_list
-
-    compatibility_targets = []
-    for package_name, versions, app_name in _iter_compatible_packages(patch.get("compatiblePackages")):
-        if app_name:
-            discovered_names[package_name] = app_name
-        targets = []
-        for version_item in versions or []:
-            if isinstance(version_item, str):
-                targets.append({"version": version_item})
-            else:
-                target = {"version": version_item["version"]}
-                if version_item.get("isExperimental") or version_item.get("experimental"):
-                    target["isExperimental"] = True
-                targets.append(target)
-        target_entry = {"packageName": package_name}
-        if targets:
-            target_entry["targets"] = targets
-        compatibility_targets.append(target_entry)
-
-    if compatibility_targets:
-        output["compatiblePackages"] = compatibility_targets
-    return output
-
-
-def parse_patches_list(
-    raw_patches_data: Any,
-    discovered_names: dict[str, str],
-    is_dev_branch: bool = False,
-    main_patch_names: set[str] | None = None,
-) -> tuple[list[dict] | None, str | None]:
+def _load_temp_patches_file(target: BranchTarget) -> tuple[dict | None, str | None]:
+    list_file = PATCHES_DIR / f"{target.file_stem}.json"
+    if not list_file.is_file():
+        return None, "Missing `patches-list.json`"
     try:
-        raw_list = PATCH_LIST.validate_python(raw_patches_data)["patches"]
-    except ValidationError:
+        raw = load_json(list_file)
+    except (json.JSONDecodeError, UnicodeDecodeError):
         return None, "Invalid data"
-    if not raw_patches_data["patches"]:
-        return None, "No patches found"
-
-    valid_patches = []
-    bundle_apps = set()
-    for patch in raw_list:
-        if is_dev_branch and main_patch_names and patch["name"] not in main_patch_names:
-            patch["isPreRelease"] = True
-        patch_dict = strip_patch(patch, discovered_names)
-        compat_packages = patch_dict.get("compatiblePackages")
-        if compat_packages:
-            for item in compat_packages:
-                if package_name := item.get("packageName"):
-                    bundle_apps.add(package_name)
-        else:
-            bundle_apps.add(PACKAGE_UNIVERSAL)
-        valid_patches.append(patch_dict)
-
-    if not valid_patches:
+    if not isinstance(raw, dict):
         return None, "Invalid data"
-    if bundle_apps == {PACKAGE_EXAMPLE}:
-        return None, "Only contains `com.example.app`"
-
-    raw_patches_data["patches"] = raw_list
-    return valid_patches, None
+    return raw, None
 
 
-@dataclass
-class _BundleBranch:
-    patches: list[dict]
-    raw_patches: list[dict]
-    app_names: dict[str, str]
-    metadata: BranchState
+def _load_temp_patch_names(target: BranchTarget) -> set[str] | None:
+    raw, _ = _load_temp_patches_file(target)
+    if raw is None:
+        return None
+    patches, _ = parse_patches_list(raw, {})
+    if not patches:
+        return None
+    return {patch["name"] for patch in patches}
 
 
-def _load_branch_data(
-    targets: list[tuple[str, BranchState]],
-    branch: str,
-    main_patch_names: set[str] | None = None,
-    *,
-    current: BranchState | None = None,
-) -> tuple[_BundleBranch | None, str | None]:
-    reasons = []
-    for index, (file_stem, metadata) in enumerate(targets, start=1):
-        if current is not None and not is_newer_branch(metadata, current) and index == len(targets):
-            return None, None
-        list_file = PATCHES_DIR / f"{file_stem}.json"
-        if not list_file.is_file():
-            reasons.append("Missing `patches-list.json`")
-            continue
-        try:
-            raw = load_json(list_file)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            reasons.append("Invalid data")
-            continue
-        candidate_names: dict[str, str] = {}
-        patches, reason = parse_patches_list(raw, candidate_names, branch != "main", main_patch_names)
-        if not patches:
-            if reason:
-                reasons.append(reason)
-            continue
-        return _BundleBranch(patches, raw["patches"], candidate_names, metadata), None
-    return None, "; ".join(dict.fromkeys(reasons)) or None
+def _apply_branch_metadata(
+    source_entry: dict,
+    source: str,
+    repo: str,
+    owner: str,
+    chosen: BranchTarget,
+    is_prerelease: bool,
+) -> None:
+    source_entry["isPreRelease"] = is_prerelease
+    source_entry["branch"] = chosen.branch
+    source_entry["updatedAt"] = chosen.metadata["updatedAt"]
+    source_entry["version"] = chosen.metadata["version"]
+    source_entry["changelogUrl"] = build_raw_url(source, repo, chosen.branch, "CHANGELOG.md")
+    raw_name = chosen.metadata["name"]
+    if raw_name:
+        raw_name = "" if raw_name.lower() == "morphe patches" else _BUNDLE_NAME_SUFFIX_RE.sub("", raw_name).strip("- ")
+    source_entry["name"] = raw_name or owner
+    if signing_key := chosen.metadata.get("signingKey"):
+        source_entry["signingKey"] = signing_key
+
+
+def _restore_cached_bundle(
+    source_entry: dict,
+    existing_bundle: dict,
+    existing_compatibilities: list,
+    apps_dict: dict,
+    source: str,
+    repo: str,
+    owner: str,
+) -> list[dict]:
+    restored_patches = _restore_existing_patches(existing_bundle, existing_compatibilities)
+    branch = existing_bundle.get("branch", "main")
+    source_entry["isPreRelease"] = bool(existing_bundle.get("isPreRelease"))
+    source_entry["branch"] = branch
+    source_entry["updatedAt"] = existing_bundle.get("updatedAt", 0)
+    source_entry["version"] = existing_bundle.get("version", "")
+    source_entry["changelogUrl"] = build_raw_url(source, repo, branch, "CHANGELOG.md")
+    source_entry["name"] = existing_bundle.get("name") or owner
+    if signing_key := existing_bundle.get("signingKey"):
+        source_entry["signingKey"] = signing_key
+    else:
+        source_entry.pop("signingKey", None)
+    source_entry["patches"] = restored_patches
+    for package_name in source_entry.get("appFirstSeen", {}):
+        apps_dict.setdefault(package_name, {})
+    return restored_patches
+
+
+def _update_app_updates(
+    source_entry: dict,
+    patches: list[dict],
+    prev_repo_hashes: dict[str, str],
+) -> dict[str, str]:
+    bundle_timestamp = source_entry["updatedAt"]
+    new_repo_hashes = compute_app_hashes(patches, source_entry["appFirstSeen"])
+    app_updates_map = dict(source_entry.get("appUpdates", {}))
+    for package_name, cur_hash in new_repo_hashes.items():
+        prev_hash = prev_repo_hashes.get(package_name)
+        if prev_hash is None:
+            app_updates_map.setdefault(package_name, bundle_timestamp)
+        elif prev_hash != cur_hash:
+            app_updates_map[package_name] = bundle_timestamp
+    source_entry["appUpdates"] = {
+        package_name: app_updates_map[package_name]
+        for package_name in source_entry["appFirstSeen"]
+        if package_name in app_updates_map
+    }
+    return new_repo_hashes
 
 
 def process(
@@ -190,10 +143,13 @@ def process(
     existing_hashes: dict,
     errors: list[str],
     existing_bundles: dict,
-) -> dict[str, dict[str, str]]:
+    existing_compatibilities: list,
+    existing_main_patch_names: dict[str, list[str]],
+) -> tuple[dict[str, dict[str, str]], dict[str, list[str]]]:
     keys_to_remove = []
     now_ms = int(time.time() * 1000)
     all_new_hashes: dict[str, dict[str, str]] = {}
+    all_new_main_patch_names: dict[str, list[str]] = {}
 
     for repo_id, source_entry in bundle_sources.items():
         source = repo_id.split(":", 1)[0]
@@ -202,79 +158,104 @@ def process(
         owner = repo.split("/", 1)[0]
         repo_metadata = repos_data[repo_id]
         canonical_url = str(repo_url).lower()
-        entries = sorted(source_entry.pop("urls"), key=lambda item: (item[0] != canonical_url, item[0]))
+        entries = source_entry.pop("urls")
 
-        branches = get_repo_branches(repo_metadata.get("defaultBranch"))
-        targets: dict[str, list[tuple[str, BranchState]]] = {branch: [] for branch in branches}
-        for url, entry in entries:
-            url_source, url_repo = parse_repo_url(url)
-            if url_source is None or url_repo is None:
-                continue
-            for branch in branches:
-                if metadata := entry.get("branches", {}).get(branch):
-                    targets[branch].append((bundle_file_stem(url_source, url_repo, branch), metadata))
-        main, main_reason = _load_branch_data(targets["main"], "main")
-        main_patch_names = {patch["name"] for patch in main.patches} if main else set()
-        branch_errors = [("main", main_reason)] if main_reason else []
-        chosen = main
-        chosen_branch = "main"
-        for branch in branches[1:]:
-            pre, pre_reason = _load_branch_data(
-                targets[branch],
-                branch,
-                main_patch_names,
-                current=chosen.metadata if chosen else None,
-            )
-            if pre_reason:
-                branch_errors.append((branch, pre_reason))
-            if pre and (chosen is None or is_newer_branch(pre.metadata, chosen.metadata)):
-                chosen, chosen_branch = pre, branch
+        chosen, main_target = select_repo_branch(canonical_url, repo_metadata.get("defaultBranch"), entries)
         if chosen is None:
             keys_to_remove.append(repo_id)
-            if branch_errors:
-                unique_reasons = dict.fromkeys(reason for _, reason in branch_errors)
-                reason = (
-                    next(iter(unique_reasons))
-                    if len(unique_reasons) == 1 and len(branch_errors) == len(branches)
-                    else "; ".join(f"({branch}) {reason}" for branch, reason in branch_errors)
-                )
-                errors.append(f"{repo_url}: {reason}")
             continue
-        source_entry["isPreRelease"] = main is None
-        source_entry["branch"] = chosen_branch
-        source_entry["updatedAt"] = chosen.metadata["updatedAt"]
-        source_entry["version"] = chosen.metadata["version"]
-        source_entry["changelogUrl"] = build_raw_url(source, repo, chosen_branch, "CHANGELOG.md")
-        raw_name = chosen.metadata["name"]
-        if raw_name:
-            raw_name = (
-                "" if raw_name.lower() == "morphe patches" else _BUNDLE_NAME_SUFFIX_RE.sub("", raw_name).strip("- ")
-            )
-        source_entry["name"] = raw_name or owner
-        if signing_key := chosen.metadata.get("signingKey"):
-            source_entry["signingKey"] = signing_key
 
-        raw_app_patches_map: dict[str, list[dict]] = {}
-        for raw_patch in chosen.raw_patches:
-            packages = [
-                package_name for package_name, _, _ in _iter_compatible_packages(raw_patch.get("compatiblePackages"))
-            ]
-            for package_name in packages or [PACKAGE_UNIVERSAL]:
-                raw_app_patches_map.setdefault(package_name, []).append(raw_patch)
+        existing_bundle = existing_bundles.get(repo_id)
+        has_cached_bundle = existing_bundle is not None and bool(existing_bundle.get("patches"))
+        _apply_branch_metadata(source_entry, source, repo, owner, chosen, main_target is None)
 
-        app_first_seen_map = source_entry.get("appFirstSeen", {})
+        raw, reason = _load_temp_patches_file(chosen)
+        if raw is None:
+            if not has_cached_bundle:
+                keys_to_remove.append(repo_id)
+                if reason:
+                    errors.append(f"{repo_url}: ({chosen.branch}) {reason}")
+                continue
+            assert existing_bundle is not None
+            same_branch = existing_bundle.get("branch", "main") == chosen.branch
+            if same_branch and chosen.branch != "main" and main_target is not None:
+                updated_main_names = _load_temp_patch_names(main_target)
+                if updated_main_names is not None:
+                    restored_patches = _restore_existing_patches(existing_bundle, existing_compatibilities)
+                    for patch in restored_patches:
+                        if patch["name"] not in updated_main_names:
+                            patch["isPreRelease"] = True
+                        else:
+                            patch.pop("isPreRelease", None)
+                    source_entry["patches"] = restored_patches
+                    for package_name in source_entry.get("appFirstSeen", {}):
+                        apps_dict.setdefault(package_name, {})
+                    all_new_hashes[repo_id] = _update_app_updates(
+                        source_entry, restored_patches, existing_hashes.get(repo_id, {})
+                    )
+                    all_new_main_patch_names[repo_id] = sorted(updated_main_names)
+                    continue
+            if same_branch:
+                source_entry["patches"] = _restore_existing_patches(existing_bundle, existing_compatibilities)
+                for package_name in source_entry.get("appFirstSeen", {}):
+                    apps_dict.setdefault(package_name, {})
+            else:
+                _restore_cached_bundle(
+                    source_entry, existing_bundle, existing_compatibilities, apps_dict, source, repo, owner
+                )
+            all_new_hashes[repo_id] = dict(existing_hashes.get(repo_id, {}))
+            if repo_id in existing_main_patch_names and source_entry["branch"] != "main" and main_target is not None:
+                all_new_main_patch_names[repo_id] = list(existing_main_patch_names[repo_id])
+            continue
+
+        main_patch_names: set[str] | None = None
+        if chosen.branch != "main" and main_target is not None:
+            main_patch_names = _load_temp_patch_names(main_target)
+            if main_patch_names is None and repo_id in existing_main_patch_names:
+                main_patch_names = set(existing_main_patch_names[repo_id])
+            elif (
+                main_patch_names is None
+                and existing_bundle is not None
+                and existing_bundle.get("branch", "main") == "main"
+            ):
+                main_patch_names = {
+                    patch["name"]
+                    for patch in existing_bundle.get("patches", [])
+                    if isinstance(patch, dict) and patch.get("name")
+                }
+
+        discovered_names: dict[str, str] = {}
+        patches, reason = parse_patches_list(raw, discovered_names, chosen.branch != "main", main_patch_names)
+        if not patches:
+            if has_cached_bundle:
+                assert existing_bundle is not None
+                _restore_cached_bundle(
+                    source_entry, existing_bundle, existing_compatibilities, apps_dict, source, repo, owner
+                )
+                all_new_hashes[repo_id] = dict(existing_hashes.get(repo_id, {}))
+                if (
+                    repo_id in existing_main_patch_names
+                    and source_entry["branch"] != "main"
+                    and main_target is not None
+                ):
+                    all_new_main_patch_names[repo_id] = list(existing_main_patch_names[repo_id])
+                continue
+            keys_to_remove.append(repo_id)
+            if reason:
+                errors.append(f"{repo_url}: ({chosen.branch}) {reason}")
+            continue
+
+        app_first_seen_map = dict(source_entry.get("appFirstSeen", {}))
         current_apps_in_bundle: set[str] = set()
-
-        existing_bundle = existing_bundles.get(repo_id, {})
         existing_patches = {
             patch["name"]: patch
-            for patch in existing_bundle.get("patches", [])
+            for patch in (existing_bundle or {}).get("patches", [])
             if isinstance(patch, dict) and patch.get("name")
         }
-        bundle_first_seen = existing_bundle.get("firstSeen", now_ms)
+        bundle_first_seen = (existing_bundle or {}).get("firstSeen", now_ms)
 
         final_patches = []
-        for patch in chosen.patches:
+        for patch in patches:
             compatible_packages = patch.pop("compatiblePackages", None)
             if compatible_packages:
                 for compatible_package in compatible_packages:
@@ -282,7 +263,7 @@ def process(
                     if package_name:
                         current_apps_in_bundle.add(package_name)
                         apps_dict.setdefault(package_name, {})
-                        if (app_name := chosen.app_names.get(package_name)) and not apps_dict[package_name].get("name"):
+                        if (app_name := discovered_names.get(package_name)) and not apps_dict[package_name].get("name"):
                             apps_dict[package_name]["name"] = app_name
                         app_first_seen_map.setdefault(package_name, now_ms)
             else:
@@ -311,44 +292,11 @@ def process(
         source_entry["appFirstSeen"] = {
             package_name: app_first_seen_map[package_name] for package_name in sorted(current_apps_in_bundle)
         }
-
-        bundle_timestamp = source_entry["updatedAt"]
-        repo_hashes = existing_hashes.get(repo_id, {})
-        new_repo_hashes = {}
-        app_updates_map = dict(source_entry.get("appUpdates", {}))
-
-        for package_name in source_entry["appFirstSeen"]:
-            sorted_patches = sorted(raw_app_patches_map.get(package_name, []), key=lambda patch: patch["name"])
-            content = json.dumps(sorted_patches, sort_keys=True, ensure_ascii=False).encode("utf-8")
-            cur_hash = hashlib.md5(content).hexdigest()[:APP_HASH_LENGTH]
-            new_repo_hashes[package_name] = cur_hash
-            prev_hash = repo_hashes.get(package_name)
-
-            if prev_hash is None:
-                app_updates_map.setdefault(package_name, bundle_timestamp)
-            elif prev_hash != cur_hash:
-                app_updates_map[package_name] = bundle_timestamp
-
-        source_entry["appUpdates"] = {
-            package_name: app_updates_map[package_name]
-            for package_name in source_entry["appFirstSeen"]
-            if package_name in app_updates_map
-        }
-        all_new_hashes[repo_id] = new_repo_hashes
+        all_new_hashes[repo_id] = _update_app_updates(source_entry, final_patches, existing_hashes.get(repo_id, {}))
+        if chosen.branch != "main" and main_target is not None and main_patch_names is not None:
+            all_new_main_patch_names[repo_id] = sorted(main_patch_names)
 
     for key in keys_to_remove:
         bundle_sources.pop(key, None)
 
-    return all_new_hashes
-
-
-def cleanup_orphan_files(discovered: dict) -> None:
-    target_files = set()
-    for url, entry in discovered.items():
-        source, repo = parse_repo_url(url)
-        if source is not None and repo is not None:
-            branches = set(DEFAULT_BRANCHES) | set(entry.get("branches", ()))
-            target_files.update(f"{bundle_file_stem(source, repo, branch)}.json" for branch in branches)
-    for filepath in PATCHES_DIR.glob("*.json"):
-        if filepath.name not in target_files:
-            filepath.unlink()
+    return all_new_hashes, all_new_main_patch_names

@@ -267,7 +267,8 @@ flowchart TD
 - Bundle downloads skip disabled URLs, disabled owners, and known disabled repository IDs.
 - A branch in `sources[].branches` stores its manifest hash, bundle name, update timestamp, and version. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
 - Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
-- Temporary request errors keep saved data, while unavailable branches, invalid signatures, and parser failures exclude that branch without deleting cached files.
+- Temporary request errors keep saved data, while unavailable branches, invalid signatures, invalid patch lists, and parser failures exclude that branch.
+- Newly downloaded or parsed patch lists are saved temporarily under `scripts/temp/patches/`; unchanged branches are only refetched when their selected branch is missing from `web/public/bundles.json`.
 
 ### Fetch repository metadata ([fetch_repos.py](./scripts/fetch_repos.py))
 
@@ -277,14 +278,13 @@ Refreshes enabled sources in the current group and those missing an ID or metada
 
 ```mermaid
 flowchart TD
-    Local["Read local patch lists & repo metadata"] --> Select["Validate patches & pick newest branch (main, dev, or defaultBranch)"]
+    Local["Read bundles.json, temp patch lists & repo metadata"] --> Select["Pick highest SemVer branch (main, dev, or defaultBranch)"]
     Select --> Daily{"--daily?"}
     Daily -->|Yes| RefreshAll["Refresh all Google Play apps, bundle colors & missing app colors"]
     Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & new/changed colors"]
     RefreshAll --> Official["Apply official overrides & write web/public/bundles.json"]
     RefreshNeeded --> Official
-    Official --> Cleanup["Clean orphan cache files"]
-    Cleanup --> Changelog{"--daily?"}
+    Official --> Changelog{"--daily?"}
     Changelog -->|Yes| News["Generate What's New & update history"]
     News --> State["Save data/state.json"]
     Changelog -->|No| State

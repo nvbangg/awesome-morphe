@@ -116,7 +116,13 @@ class TestBundleFetch:
         self.mpp_dir = self.parser_dir / "mpp"
         self.repos_path = self.root / "repos.json"
         self.custom_path = self.root / "custom.json"
+        self.public_path = self.root / "bundles.json"
         save_json(self.custom_path, {})
+        save_json(
+            self.public_path,
+            {"bundles": [{"id": "github:1", "branch": "main", "version": "1.0.0", "updatedAt": 1_700_000_000_000}]},
+        )
+        self.main_patch_names: dict[str, list[str]] = {}
         self.updated_path = self.parser_dir / "updated_files.txt"
         self.parsed_path = self.parser_dir / "parsed_files.txt"
         self.initial_repos: dict[str, dict] = {
@@ -178,6 +184,7 @@ class TestBundleFetch:
                 MPP_DIR=self.mpp_dir,
                 REPOS_JSON_PATH=self.repos_path,
                 CUSTOM_JSON_PATH=self.custom_path,
+                BUNDLES_JSON_PATH=self.public_path,
                 UPDATED_FILES_PATH=self.updated_path,
                 PARSED_FILES_PATH=self.parsed_path,
             )
@@ -220,7 +227,7 @@ class TestBundleFetch:
         }
 
     def fetch_and_refresh(self, group: int) -> None:
-        fetch_patches.fetch_branches(load_json(self.repos_path), group)
+        fetch_patches.fetch_branches(load_json(self.repos_path), group, self.main_patch_names)
         fetch_repos.refresh_repositories(load_json(self.repos_path), group)
 
     def test_full_sync_and_separate_commands_save_the_same_data(self, monkeypatch) -> None:
@@ -229,7 +236,7 @@ class TestBundleFetch:
         catalog_path = self.root / "catalog.json"
         official_path = self.root / "official.json"
         initial_registry = load_json(self.repos_path)
-        initial_state = {"appHashes": {}, "history": {}}
+        initial_state = {"mainPatchNames": {}, "appHashes": {}, "history": {}}
         official_payload = {
             "bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}],
             "store": {},
@@ -243,6 +250,7 @@ class TestBundleFetch:
             monkeypatch.setattr(module, "REPOS_JSON_PATH", self.repos_path)
         for module in (sync, fetch_patches, fetch_repos, sync.update_bundles):
             monkeypatch.setattr(module, "STATE_PATH", state_path)
+        monkeypatch.setattr(fetch_patches, "BUNDLES_JSON_PATH", catalog_path)
         monkeypatch.setattr(sync.discover_sources, "SEARCH_PROVIDERS", {})
         monkeypatch.setattr(sync.discover_sources.official, "discover", fake_official_discover)
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
@@ -293,7 +301,6 @@ class TestBundleFetch:
 
     def seed_target(self) -> dict[Path, bytes]:
         old_contents = {
-            self.patches_dir / "github~owner~alpha~main.json": b'{"patches": [{"name": "Old patch"}]}',
             self.mpp_dir / "github~owner~alpha~main.mpp": b"old mpp",
         }
         for path, content in old_contents.items():
@@ -327,18 +334,17 @@ class TestBundleFetch:
             httpx2.ConnectError("Patch list unavailable"),
             b"invalid json",
             b'{"patches": [{"name": "Valid patch"}]}',
+            b'{"version": "1.0.0", "patches": []}',
+            b'{"version": "1.0.0", "patches": [{"name": "Template", "compatiblePackages": [{"packageName": "com.example.app"}]}]}',
         ),
     )
     def test_unusable_patch_list_queues_downloaded_mpp(self, content) -> None:
         url = self.url("main", "patches-list.json")
         self.responses[url] = self.http_error(url, content) if isinstance(content, int) else content
-        old_contents = self.seed_target()
         result = fetch_patches.process_repo_branch("github", "owner/alpha", "main", "main-old")
         assert result.needs_parse
         assert result.new_sha == "main-new"
         assert result.mpp_content == self.mpp_bytes
-        patches_path = self.patches_dir / f"{result.target_name}.json"
-        assert patches_path.read_bytes() == old_contents[patches_path]
 
     @pytest.mark.parametrize(
         "bundle_version,patches_version,needs_parse",
@@ -362,8 +368,33 @@ class TestBundleFetch:
         assert result.needs_parse is needs_parse
         assert (result.patches_content is None) is needs_parse
 
+    def test_refetches_unchanged_main_when_dev_becomes_unavailable(self) -> None:
+        registry = load_json(self.repos_path)
+        registry["sources"]["https://github.com/owner/alpha"]["branches"]["dev"] = self.branch_state(
+            "dev-old", version="1.1.0-dev.1"
+        )
+        save_json(self.repos_path, registry)
+        save_json(
+            self.public_path,
+            {
+                "bundles": [
+                    {"id": "github:1", "branch": "dev", "version": "1.1.0-dev.1", "updatedAt": 1_700_000_000_000}
+                ]
+            },
+        )
+        self.main_patch_names = {"github:1": ["Valid patch"]}
+        self.fetch_hash.side_effect = lambda url, _source: (
+            self.http_error(url, HTTP_NOT_FOUND) if "/dev/" in url else "main-old"
+        )
+        self.responses[self.url("dev", "patches-bundle.json")] = self.http_error(
+            self.url("dev", "patches-bundle.json"), HTTP_NOT_FOUND
+        )
+        with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
+            self.fetch_and_refresh(self.repo_group)
+        assert load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branches"]["dev"] is None
+        assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
+
     def test_unchanged_target_verifies_mpp_without_redownloading(self) -> None:
-        save_json(self.patches_dir / "github~owner~alpha~main.json", self.patches_data)
         self.fetch_hash.return_value = "main-old"
         fetch_patches.fetch_branches(load_json(self.repos_path), self.repo_group)
         assert self.fetch_request.call_args_list == [
@@ -896,7 +927,13 @@ class TestRepositoryMetadataRefresh:
 )
 def test_run_rotates_groups_and_preserves_other_state(module, worker, key, monkeypatch, tmp_path) -> None:
     state_path = tmp_path / "state.json"
-    state = {"history": {}, "appHashes": {"github:1": {"app": "hash"}}, "lastDaily": "2026-12-01", key: 2}
+    state = {
+        "history": {},
+        "mainPatchNames": {},
+        "appHashes": {"github:1": {"app": "hash"}},
+        "lastDaily": "2026-12-01",
+        key: 2,
+    }
     save_json(state_path, state)
     monkeypatch.setattr(module, "STATE_PATH", state_path)
     monkeypatch.setattr(module, "REPO_GROUPS", 4)
@@ -905,7 +942,12 @@ def test_run_rotates_groups_and_preserves_other_state(module, worker, key, monke
         for next_group in (3, 0, 1, 2):
             module.run(registry)
             assert load_json(state_path) == {**state, key: next_group}
-        assert fetch.call_args_list == [call(registry, group) for group in (2, 3, 0, 1)]
+        expected_calls = (
+            [call(registry, group, {}) for group in (2, 3, 0, 1)]
+            if module is fetch_patches
+            else [call(registry, group) for group in (2, 3, 0, 1)]
+        )
+        assert fetch.call_args_list == expected_calls
 
 
 @pytest.mark.parametrize("source,host", (("github", "github.com"), ("gitlab", "gitlab.com"), ("gitea", "gitea.com")))

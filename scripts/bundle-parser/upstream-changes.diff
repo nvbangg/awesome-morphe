@@ -97,7 +97,7 @@ index 2263636af477c551fc9683562428477b1de7885a..aead48f68fffbfcb5e291cca4d984c59
 +                    ?: System.getenv("GITHUB_TOKEN")
 diff --git a/src/main/kotlin/me/jman/parser/LocalBundles.kt b/src/main/kotlin/me/jman/parser/LocalBundles.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..542e354522d1d66c50655a8dee3a1dd343298b67
+index 0000000000000000000000000000000000000000..2c96756270c9cbe053f0a1c819e30f31c918e429
 --- /dev/null
 +++ b/src/main/kotlin/me/jman/parser/LocalBundles.kt
 @@ -0,0 +1,71 @@
@@ -115,7 +115,7 @@ index 0000000000000000000000000000000000000000..542e354522d1d66c50655a8dee3a1dd3
 +private val localPatchesJson = Json { prettyPrint = true }
 +
 +internal fun processLocalBundles(targetsFile: File) {
-+    val outputDirectory = File("../../data/patches")
++    val outputDirectory = File("../temp/patches")
 +    val reportFile = File("parsed_files.txt")
 +    val targets = targetsFile.readLines().map(String::trim).filter(String::isNotEmpty).map(::File)
 +    check(outputDirectory.isDirectory || outputDirectory.mkdirs()) { "Cannot create $outputDirectory" }

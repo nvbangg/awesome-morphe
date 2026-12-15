@@ -7,11 +7,11 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from common.constants import (
+    BUNDLES_JSON_PATH,
     CUSTOM_JSON_PATH,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
-    PUBLIC_DIR,
     REPOS_JSON_PATH,
     STATE_PATH,
 )
@@ -27,8 +27,6 @@ from common.repositories import (
     get_disabled_ids,
 )
 from updater import gplay_scrape, local_data, whats_new
-
-BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
 
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
@@ -330,20 +328,24 @@ def run(
         UPDATE_STATE.validate_python(state)
     existing_hashes = state["appHashes"]
     existing_history = state["history"]
+    existing_main_patch_names = state["mainPatchNames"]
     existing_bundles_data = load_json(BUNDLES_JSON_PATH)
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
+    existing_compatibilities = existing_bundles_data.get("compatibilities", [])
     apps_dict = existing_bundles_data.get("store", {})
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
     bundle_sources = prepare_bundle_sources(repos_data, existing_bundles, discovered)
 
     patch_list_errors: list[str] = []
-    local_hashes = local_data.process(
+    local_hashes, main_patch_names = local_data.process(
         bundle_sources,
         apps_dict,
         repos_data,
         existing_hashes,
         patch_list_errors,
         existing_bundles,
+        existing_compatibilities,
+        existing_main_patch_names,
     )
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {
@@ -363,7 +365,6 @@ def run(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
     )
     save_json(BUNDLES_JSON_PATH, catalog)
-    local_data.cleanup_orphan_files(discovered)
     app_count = len(active_metadata)
     print(f"[update] Saved {len(catalog['bundles'])} bundles and {app_count} apps")
     errors_summary = report_group("update", "Errors", sorted(gplay_errors, key=str.lower))
@@ -376,5 +377,6 @@ def run(
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
             state["history"] = dict(sorted(history_data.items()))
+    state["mainPatchNames"] = dict(sorted(main_patch_names.items()))
     state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)

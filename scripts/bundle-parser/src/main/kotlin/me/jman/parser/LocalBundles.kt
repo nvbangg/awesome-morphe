@@ -12,7 +12,7 @@ private val MANIFEST_VERSION_ATTRIBUTES = listOf("Version", "Bundle-Version", "I
 private val localPatchesJson = Json { prettyPrint = true }
 
 internal fun processLocalBundles(targetsFile: File) {
-    val outputDirectory = File("../../data/patches")
+    val outputDirectory = File("../temp/patches")
     val reportFile = File("parsed_files.txt")
     val targets = targetsFile.readLines().map(String::trim).filter(String::isNotEmpty).map(::File)
     check(outputDirectory.isDirectory || outputDirectory.mkdirs()) { "Cannot create $outputDirectory" }

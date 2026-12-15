@@ -27,7 +27,15 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
         monkeypatch.setattr(module, "STATE_PATH", sync.STATE_PATH)
         monkeypatch.setattr(module, "REPOS_JSON_PATH", sync.REPOS_JSON_PATH)
     save_json(
-        sync.STATE_PATH, {"lastDaily": TODAY, "nextRepoGroup": 0, "nextBundleGroup": 0, "appHashes": {}, "history": {}}
+        sync.STATE_PATH,
+        {
+            "lastDaily": TODAY,
+            "nextRepoGroup": 0,
+            "nextBundleGroup": 0,
+            "mainPatchNames": {},
+            "appHashes": {},
+            "history": {},
+        },
     )
     monkeypatch.setattr(sync.discover_sources, "run", tasks.discover_sources)
     monkeypatch.setattr(sync.fetch_patches, "fetch_branches", MagicMock())
@@ -85,7 +93,14 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
 @pytest.mark.parametrize("stage", ("discover_sources", "fetch_patches", "fetch_repos", "update_bundles"))
 def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(stage, pipeline, tmp_path) -> None:
     tasks, client = pipeline
-    state = {"lastDaily": PREVIOUS_DAY, "nextRepoGroup": 0, "nextBundleGroup": 0, "appHashes": {}, "history": {}}
+    state = {
+        "lastDaily": PREVIOUS_DAY,
+        "nextRepoGroup": 0,
+        "nextBundleGroup": 0,
+        "mainPatchNames": {},
+        "appHashes": {},
+        "history": {},
+    }
     save_json(sync.STATE_PATH, state)
     getattr(tasks, stage).side_effect = RuntimeError("Sync failed")
     with pytest.raises(RuntimeError):
@@ -117,7 +132,14 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
 )
 def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, expected, pipeline, tmp_path) -> None:
     tasks, _client = pipeline
-    state = {"lastDaily": PREVIOUS_DAY, "nextRepoGroup": 0, "nextBundleGroup": 0, "appHashes": {}, "history": {}}
+    state = {
+        "lastDaily": PREVIOUS_DAY,
+        "nextRepoGroup": 0,
+        "nextBundleGroup": 0,
+        "mainPatchNames": {},
+        "appHashes": {},
+        "history": {},
+    }
     save_json(sync.STATE_PATH, state)
     assert sync.main(arguments) == 0
     assert tasks.mock_calls == [expected]

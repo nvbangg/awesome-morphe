@@ -69,6 +69,7 @@ class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
     nextBundleGroup: NotRequired[Annotated[int, Field(ge=0)]]
     nextRepoGroup: NotRequired[Annotated[int, Field(ge=0)]]
+    mainPatchNames: dict[str, list[str]]
     appHashes: dict[str, dict[str, str]]
     history: dict[str, dict[str, list[str]]]
 

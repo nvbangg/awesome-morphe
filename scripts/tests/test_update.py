@@ -57,7 +57,13 @@ class TestBundleUpdate:
         save_json(self.official_path, {"bundles": [{"source": "github", "repo": "MorpheApp/morphe-patches"}]})
         save_json(
             self.state_path,
-            {"history": {}, "appHashes": {}, "lastDaily": "2026-01-01", "nextRepoGroup": 1},
+            {
+                "history": {},
+                "mainPatchNames": {},
+                "appHashes": {},
+                "lastDaily": "2026-01-01",
+                "nextRepoGroup": 1,
+            },
         )
         save_json(self.changelog_path, [])
         save_json(self.repos_path, {"repositories": {}, "sources": {}, "excludedRepos": []})
@@ -153,13 +159,11 @@ class TestBundleUpdate:
         assert state["nextRepoGroup"] == previous_state["nextRepoGroup"]
         return load_json(self.public_path)
 
-    def test_update_keeps_bundle_and_removes_orphan_cache(self) -> None:
-        self.add_target()
+    def test_update_reuses_catalog_without_temp_patch_files(self) -> None:
+        patch_path = self.add_target()
         catalog = self.run_update()
-        orphan_patch_list = self.patches_dir / "github~owner~old-name~main.json"
-        save_json(orphan_patch_list, {"patches": [{"name": "Old patch"}]})
+        patch_path.unlink()
         assert self.run_update() == catalog
-        assert not orphan_patch_list.exists()
 
     def test_excluded_identity_cannot_be_published_through_another_alias(self) -> None:
         self.add_target()
@@ -177,7 +181,7 @@ class TestBundleUpdate:
         save_json(self.custom_path, {})
         assert len(self.run_update()["bundles"]) == 1
 
-    def test_unusable_canonical_alias_does_not_hide_another_valid_alias(self) -> None:
+    def test_unavailable_canonical_alias_does_not_hide_another_valid_alias(self) -> None:
         self.add_target()
         repos = load_json(self.repos_path)["repositories"]
         repos["github:1"]["repo"] = "Owner/Renamed"
@@ -186,18 +190,9 @@ class TestBundleUpdate:
         registry["sources"]["https://github.com/owner/alpha"]["branches"]["main"]["name"] = "Available bundle"
         registry["sources"]["https://github.com/owner/renamed"] = {
             "id": "github:1",
-            "branches": {
-                "main": {
-                    "hash": "new",
-                    "name": "Unavailable bundle",
-                    "updatedAt": BUNDLE_TIME_MS,
-                    "version": "1.0.0",
-                    "signingKey": "ed33 f353 1409 3731",
-                }
-            },
+            "branches": {"main": None},
         }
         save_json(self.repos_path, registry)
-        save_json(self.patches_dir / "github~owner~renamed~main.json", {"patches": []})
         catalog = self.run_update()
         assert len(catalog["bundles"]) == 1
         assert catalog["bundles"][0]["repo"] == "Owner/Renamed"
@@ -298,7 +293,10 @@ class TestBundleUpdate:
         self.add_target(patches=[valid_patch])
         baseline = self.run_update()
         baseline_hashes = load_json(self.state_path)["appHashes"]
-        self.add_target(patches=[valid_patch, {"compatiblePackages": valid_patch["compatiblePackages"], **rejected}])
+        self.add_target(
+            sha="next-sha",
+            patches=[valid_patch, {"compatiblePackages": valid_patch["compatiblePackages"], **rejected}],
+        )
         assert self.run_update() == baseline
         assert load_json(self.state_path)["appHashes"] == baseline_hashes
 
@@ -315,7 +313,7 @@ class TestBundleUpdate:
         self.add_target(patches=[valid_patch])
         self.run_update()
         previous_hashes = load_json(self.state_path)["appHashes"]
-        self.add_target(patches=[{**valid_patch, field: value}], timestamp=BUNDLE_TIME_MS + 1)
+        self.add_target(sha="next-sha", patches=[{**valid_patch, field: value}], timestamp=BUNDLE_TIME_MS + 1)
         catalog = self.run_update()
         assert load_json(self.state_path)["appHashes"] != previous_hashes
         assert catalog["bundles"][0]["appUpdates"]["com.test.app"] == BUNDLE_TIME_MS + 1
@@ -369,15 +367,67 @@ class TestBundleUpdate:
         assert "isPreRelease" not in catalog["store"]["com.test.app"]
 
     @pytest.mark.parametrize("valid_branch", ("main", "dev"))
-    def test_valid_branch_remains_available_when_other_branch_is_invalid(self, valid_branch) -> None:
+    def test_valid_branch_remains_available_when_other_branch_is_unavailable(self, valid_branch) -> None:
         invalid_branch = "dev" if valid_branch == "main" else "main"
-        self.add_target(branch=invalid_branch).write_text("{broken", encoding="utf-8")
+        self.add_target(branch=invalid_branch, sha=None)
         self.add_target(branch=valid_branch, patches=[self.app_patch("Valid patch")])
         catalog = self.run_update()
         bundle = catalog["bundles"][0]
         assert bundle["patches"][0]["name"] == "Valid patch"
         assert bool(bundle.get("isPreRelease")) == (valid_branch == "dev")
         assert bool(catalog["store"]["com.test.app"].get("isPreRelease")) == (valid_branch == "dev")
+
+    def test_main_patch_names_track_prerelease_across_dev_and_main_updates(self) -> None:
+        main_path = self.add_target(
+            sha="main-1",
+            version="1.0.0",
+            patches=[self.app_patch("Patch A"), self.app_patch("Patch B")],
+        )
+        self.run_update()
+        assert load_json(self.state_path)["mainPatchNames"] == {}
+
+        main_path.unlink()
+        self.add_target(
+            branch="dev",
+            sha="dev-1",
+            version="1.1.0-dev.1",
+            patches=[self.app_patch("Patch A"), self.app_patch("Patch C")],
+        )
+        catalog = self.run_update()
+        patches = {patch["name"]: patch for patch in catalog["bundles"][0]["patches"]}
+        assert "isPreRelease" not in patches["Patch A"]
+        assert patches["Patch C"]["isPreRelease"]
+        assert load_json(self.state_path)["mainPatchNames"] == {repo_key("owner/alpha"): ["Patch A", "Patch B"]}
+
+        self.add_target(
+            branch="dev",
+            sha="dev-2",
+            version="1.1.0-dev.2",
+            patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
+        )
+        catalog = self.run_update()
+        patches = {patch["name"]: patch for patch in catalog["bundles"][0]["patches"]}
+        assert "isPreRelease" not in patches["Patch B"]
+        assert patches["Patch C"]["isPreRelease"]
+
+        (self.patches_dir / "github~owner~alpha~dev.json").unlink()
+        self.add_target(
+            sha="main-2",
+            version="1.0.1",
+            patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
+        )
+        catalog = self.run_update()
+        patches = {patch["name"]: patch for patch in catalog["bundles"][0]["patches"]}
+        assert "isPreRelease" not in patches["Patch C"]
+
+        self.add_target(
+            sha="main-3",
+            version="1.1.0",
+            patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
+        )
+        catalog = self.run_update()
+        assert "branch" not in catalog["bundles"][0]
+        assert load_json(self.state_path)["mainPatchNames"] == {}
 
     def test_unconfirmed_branch_cannot_restore_stale_patches(self) -> None:
         self.add_target(branch="main", patches=[])
@@ -404,10 +454,15 @@ class TestBundleUpdate:
         assert catalog["bundles"][0]["patches"][0]["name"] == "Main patch"
         assert catalog["store"]["com.test.app"]["name"] == "Stable app"
 
-    @pytest.mark.parametrize("canonical_patches", ([{"name": "Canonical dev"}], []))
-    def test_older_canonical_dev_has_priority_over_newer_alias_if_valid(self, canonical_patches) -> None:
+    @pytest.mark.parametrize("canonical_available", (True, False))
+    def test_older_canonical_dev_has_priority_over_newer_alias_if_valid(self, canonical_available) -> None:
         self.add_target(patches=[self.app_patch("Main patch")])
-        self.add_target(branch="dev", version="1.0.0-dev.1", patches=canonical_patches)
+        self.add_target(
+            branch="dev",
+            sha="dev-sha" if canonical_available else None,
+            version="1.0.0-dev.1",
+            patches=[{"name": "Canonical dev"}],
+        )
         self.add_target(
             repo="owner/renamed", branch="dev", version="1.1.0-dev.1", patches=[self.app_patch("Alias dev")]
         )
@@ -417,7 +472,7 @@ class TestBundleUpdate:
         alias["id"] = repo_key("owner/alpha")
         save_json(self.repos_path, registry)
         bundle = self.run_update()["bundles"][0]
-        assert bundle["patches"][0]["name"] == ("Main patch" if canonical_patches else "Alias dev")
+        assert bundle["patches"][0]["name"] == ("Main patch" if canonical_available else "Alias dev")
 
     def test_compatibility_is_deduplicated_once_without_changing_public_schema(self) -> None:
         self.add_target(patches=[self.app_patch("Alpha patch"), {"name": "Universal patch"}])
@@ -589,7 +644,7 @@ class TestBundleUpdate:
         self.add_target()
         self.run_update("daily")
         assert load_json(self.changelog_path) == []
-        self.add_target(patches=[self.app_patch(), self.app_patch(name="Added patch")])
+        self.add_target(sha="next-sha", patches=[self.app_patch(), self.app_patch(name="Added patch")])
         self.run_update("daily")
         changes = load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]
         assert "isNew" not in changes
@@ -642,7 +697,7 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path)[0]["date"] == "November 15, 2026"
         history = load_json(self.state_path)["history"]
         changelog = self.changelog_path.read_bytes()
-        self.add_target(patches=[self.app_patch(name="Next patch")])
+        self.add_target(sha="next-sha", patches=[self.app_patch(name="Next patch")])
         self.run_update("daily")
         assert load_json(self.state_path)["history"] == history
         assert self.changelog_path.read_bytes() == changelog

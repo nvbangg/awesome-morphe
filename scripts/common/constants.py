@@ -10,18 +10,20 @@ GIT_HOSTS: dict[str, dict[str, str]] = {
 MORPHE_SOURCES = frozenset({"github", "gitlab", "codeberg"})
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT_DIR / "data"
-SCRIPTS_DIR = ROOT_DIR / "scripts"
-PUBLIC_DIR = ROOT_DIR / "web" / "public"
 
-PATCHES_DIR = DATA_DIR / "patches"
+DATA_DIR = ROOT_DIR / "data"
 CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
-OFFICIAL_BUNDLES_PATH = SCRIPTS_DIR / "temp" / "official-bundles.json"
 PROJECTS_JSON_PATH = DATA_DIR / "projects.json"
 REPOS_JSON_PATH = DATA_DIR / "repos.json"
 STATE_PATH = DATA_DIR / "state.json"
 
+SCRIPTS_DIR = ROOT_DIR / "scripts"
+PATCHES_DIR = SCRIPTS_DIR / "temp" / "patches"
+OFFICIAL_BUNDLES_PATH = SCRIPTS_DIR / "temp" / "official-bundles.json"
 WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.md"
+
+PUBLIC_DIR = ROOT_DIR / "web" / "public"
+BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
 
 DEFAULT_BRANCHES = ("main", "dev")
 REPO_GROUPS = 4

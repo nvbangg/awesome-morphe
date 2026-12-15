@@ -25,6 +25,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from common.constants import (
+    BUNDLES_JSON_PATH,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     GIT_HOSTS,
@@ -47,6 +48,7 @@ from common.models import (
     RepositoryRegistry,
     UpdateState,
 )
+from common.patches import parse_patches_list, select_repo_branch
 from common.repositories import (
     apply_source_config,
     build_raw_url,
@@ -241,6 +243,7 @@ def process_repo_branch(
     bundle_downloads: BundleDownloads | None = None,
     *,
     verify: bool = False,
+    force: bool = False,
 ) -> BranchFetchResult:
     download_url: str | None = None
 
@@ -260,7 +263,7 @@ def process_repo_branch(
         return failed("Metadata hash is unavailable", unavailable=True)
     try:
         if GIT_HOSTS[source]["api"] in ("github", "gitea"):
-            remote_sha, bundle_content = get_conditional_file(bundle_url, None if verify else current_sha)
+            remote_sha, bundle_content = get_conditional_file(bundle_url, None if (verify or force) else current_sha)
         else:
             response = request(bundle_url)
             bundle_content = response.content
@@ -291,7 +294,7 @@ def process_repo_branch(
             unavailable=True,
         )
 
-    if remote_sha == current_sha:
+    if not force and remote_sha == current_sha:
         return BranchFetchResult(
             source,
             repo,
@@ -335,6 +338,10 @@ def process_repo_branch(
             )
             if not bundle_version or bundle_version != patches_version:
                 patches_content = None
+            else:
+                parsed, _ = parse_patches_list(patches_data, {})
+                if not parsed:
+                    patches_content = None
         except ValueError:
             patches_content = None
 
@@ -415,12 +422,21 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
     parsed_count = 0
     for target in targets:
         output_name = f"{target.target_name}.json"
-        if output_name in successful_files and (PATCHES_DIR / output_name).is_file():
-            parsed_count += 1
-            continue
+        output_path = PATCHES_DIR / output_name
+        if output_name in successful_files and output_path.is_file():
+            try:
+                parsed, reason = parse_patches_list(load_json(output_path), {})
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                parsed, reason = None, "Invalid data"
+            if parsed:
+                parsed_count += 1
+                continue
+            output_path.unlink(missing_ok=True)
+            target.error_message = reason or "Invalid data"
+        else:
+            target.error_message = "Failed to generate `patches-list.json`"
         target.new_sha = None
         target.bundle_name = None
-        target.error_message = "Failed to generate `patches-list.json`"
     print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} bundles")
 
 
@@ -454,27 +470,93 @@ def add_download_repositories(
     return urls
 
 
+def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
+    if result.new_sha is None:
+        return None
+    branch: BranchState = {
+        "hash": result.new_sha,
+        "name": result.bundle_name or "",
+        "updatedAt": result.updated_at,
+        "version": result.version,
+    }
+    if result.signing_key:
+        branch["signingKey"] = result.signing_key
+    return branch
+
+
+def _collect_refetch_targets(
+    registry: RepositoryRegistry,
+    results: list[BranchFetchResult],
+    main_patch_names: dict[str, list[str]],
+    existing_bundles: dict[str, tuple[str, str, int]],
+) -> list[tuple[str, str, str, str]]:
+    discovered = registry["sources"]
+    repos_data = registry["repositories"]
+    disabled_ids = get_disabled_ids(discovered)
+    preview_branches: dict[str, dict[str, BranchState | None]] = {
+        url: dict(entry.get("branches", {})) for url, entry in discovered.items()
+    }
+    fetched_keys: set[tuple[str, str]] = set()
+    for result in results:
+        if result.mpp_content is not None:
+            fetched_keys.add((result.repo_url, result.branch))
+        if result.status_changed:
+            preview_branches.setdefault(result.repo_url, {})[result.branch] = _result_to_branch_state(result)
+
+    grouped: dict[str, list[tuple[str, dict]]] = {}
+    for url, entry in discovered.items():
+        repo_id = entry.get("id")
+        if repo_id in repos_data and repo_id not in disabled_ids and entry.get("disabled") is not True:
+            grouped.setdefault(repo_id, []).append((url, {"branches": preview_branches.get(url, {})}))
+
+    refetch_map: dict[tuple[str, str], tuple[str, str, str, str]] = {}
+    for repo_id, entries in grouped.items():
+        repo_metadata = repos_data[repo_id]
+        source = repo_id.split(":", 1)[0]
+        canonical_url = str(build_repo_url(source, repo_metadata["repo"])).lower()
+        chosen, main_target = select_repo_branch(canonical_url, repo_metadata.get("defaultBranch"), entries)
+        if chosen is None:
+            continue
+
+        chosen_sig = (chosen.branch, chosen.metadata["version"], chosen.metadata["updatedAt"])
+        existing_sig = existing_bundles.get(repo_id)
+        chosen_url = str(build_repo_url(chosen.source, chosen.repo)).lower()
+        if existing_sig != chosen_sig and (chosen_url, chosen.branch) not in fetched_keys:
+            refetch_map[(chosen_url, chosen.branch)] = (
+                chosen.source,
+                chosen.repo,
+                chosen.branch,
+                chosen.metadata["hash"],
+            )
+
+        if chosen.branch != "main" and main_target is not None:
+            main_url = str(build_repo_url(main_target.source, main_target.repo)).lower()
+            has_saved_main = repo_id in main_patch_names or (existing_sig is not None and existing_sig[0] == "main")
+            if not has_saved_main and (main_url, "main") not in fetched_keys:
+                refetch_map[(main_url, "main")] = (
+                    main_target.source,
+                    main_target.repo,
+                    "main",
+                    main_target.metadata["hash"],
+                )
+    return list(refetch_map.values())
+
+
 def apply_branch_results(discovered: dict, results: list[BranchFetchResult]) -> int:
     updated_count = 0
     for result in results:
         if result.status_changed:
             branches = discovered[result.repo_url].setdefault("branches", {})
             updated_count += result.new_sha is not None or branches.get(result.branch) is not None
-            branch: BranchState | None = None
-            if result.new_sha is not None:
-                branch = {
-                    "hash": result.new_sha,
-                    "name": result.bundle_name or "",
-                    "updatedAt": result.updated_at,
-                    "version": result.version,
-                }
-                if result.signing_key:
-                    branch["signingKey"] = result.signing_key
-            branches[result.branch] = branch
+            branches[result.branch] = _result_to_branch_state(result)
     return updated_count
 
 
-def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
+def fetch_branches(
+    registry: RepositoryRegistry,
+    repo_group: int,
+    main_patch_names: dict[str, list[str]] | None = None,
+) -> None:
     discovered = registry["sources"]
     disabled_owners = apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
     if not discovered:
@@ -482,6 +564,8 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
     initial_repos = registry["repositories"]
     disabled_ids = get_disabled_ids(discovered)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
+    for stale_file in PATCHES_DIR.glob("*.json"):
+        stale_file.unlink()
     MPP_DIR.mkdir(parents=True, exist_ok=True)
     pending = list(discovered)
     processed = set()
@@ -521,7 +605,33 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
             results.extend(batch)
             download_urls = add_download_repositories(registry, batch, disabled_owners)
             pending = sorted(download_urls - processed)
-    verify_bundle_downloads(results, downloads)
+        verify_bundle_downloads(results, downloads)
+        existing_bundles = {
+            bundle["id"]: (
+                bundle.get("branch", "main"),
+                bundle.get("version", ""),
+                bundle.get("updatedAt", 0),
+            )
+            for bundle in load_json(BUNDLES_JSON_PATH).get("bundles", [])
+            if isinstance(bundle, dict) and bundle.get("id")
+        }
+        refetch_targets = _collect_refetch_targets(
+            registry,
+            results,
+            main_patch_names if main_patch_names is not None else {},
+            existing_bundles,
+        )
+        if refetch_targets:
+            print(f"[fetch-patches] Refetching {len(refetch_targets)} branch targets for catalog sync...")
+            refetch_futures = (
+                executor.submit(process_repo_branch, source, repo, branch, sha, bundle_downloads=downloads, force=True)
+                for source, repo, branch, sha in refetch_targets
+            )
+            refetched = {
+                (res.repo_url, res.branch): res for res in (future.result() for future in as_completed(refetch_futures))
+            }
+            results = [refetched.pop((res.repo_url, res.branch), res) for res in results]
+            results.extend(refetched.values())
     del downloads
     results.sort(key=lambda result: (result.repo_url, result.branch))
     save_branch_files(results, registry)
@@ -541,6 +651,6 @@ def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = 
         state = load_json(STATE_PATH)
         UPDATE_STATE.validate_python(state)
     repo_group = state.get("nextBundleGroup", 0) % REPO_GROUPS
-    fetch_branches(registry, repo_group)
+    fetch_branches(registry, repo_group, state["mainPatchNames"])
     state["nextBundleGroup"] = (repo_group + 1) % REPO_GROUPS
     save_json(STATE_PATH, state)
