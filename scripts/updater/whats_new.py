@@ -359,7 +359,7 @@ def generate(
             "bundles": {repo_id: {"repoUrl": bundle_urls[repo_id], **diff} for repo_id, diff in json_diff.items()},
         },
     )
-    save_json(WHATS_NEW_JSON_PATH, whats_new_data[:WHATS_NEW_MAX_ENTRIES])
+    save_json(WHATS_NEW_JSON_PATH, whats_new_data[:WHATS_NEW_MAX_ENTRIES], compact_items=True)
     suffix = f", generated {WHATS_NEW_PATH.name}" if generated_markdown else " (no new announcements)"
     print(f"[whats-new] Updated {WHATS_NEW_JSON_PATH.name}{suffix}")
 

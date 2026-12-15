@@ -646,6 +646,7 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]["apps"] == {
             "com.test.app": {"patches": ["Next patch"]}
         }
+        assert len(self.changelog_path.read_text(encoding="utf-8").splitlines()) == 4
 
     def test_official_status_and_metadata_do_not_leak_across_hosts(self) -> None:
         self.add_target()

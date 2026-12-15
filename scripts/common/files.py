@@ -13,7 +13,7 @@ def load_json(path: str | Path, default: Any = None) -> Any:
         return default if default is not None else {}
 
 
-def save_json(path: str | Path, data: Any) -> None:
+def save_json(path: str | Path, data: Any, *, compact_items: bool = False) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = None
@@ -22,8 +22,13 @@ def save_json(path: str | Path, data: Any) -> None:
             mode="w", encoding="utf-8", newline="\n", dir=path.parent, delete=False
         ) as file:
             temporary_path = Path(file.name)
-            json.dump(data, file, indent=2, ensure_ascii=False)
-            file.write("\n")
+            if compact_items and isinstance(data, list) and data:
+                file.write("[\n")
+                file.write(",\n".join(json.dumps(item, separators=(",", ":"), ensure_ascii=False) for item in data))
+                file.write("\n]\n")
+            else:
+                json.dump(data, file, indent=2, ensure_ascii=False)
+                file.write("\n")
         temporary_path.replace(path)
     finally:
         if temporary_path is not None:
