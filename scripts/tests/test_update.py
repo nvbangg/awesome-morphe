@@ -102,6 +102,7 @@ class TestBundleUpdate:
         timestamp: int = BUNDLE_TIME_MS,
         patches: list | None = None,
         sha: str | None = "downloaded-sha",
+        version: str = "1.0.0",
     ) -> Path:
         registry = load_json(self.repos_path)
         repository_id = repo_key(repo, source)
@@ -112,7 +113,7 @@ class TestBundleUpdate:
                 "hash": sha,
                 "name": "",
                 "updatedAt": timestamp,
-                "version": "1.0.0",
+                "version": version,
             }
             if sha is not None
             else None
@@ -345,7 +346,8 @@ class TestBundleUpdate:
         dev_patch = {**self.app_patch("Dev patch"), "category": "Media"}
         self.add_target(
             branch="dev",
-            timestamp=BUNDLE_TIME_MS + 1,
+            timestamp=BUNDLE_TIME_MS - 1,
+            version="1.1.0-dev.1",
             patches=[{**self.app_patch("Stable patch"), "category": None}, dev_patch],
         )
         registry = load_json(self.repos_path)
@@ -382,14 +384,19 @@ class TestBundleUpdate:
         self.add_target(branch="dev", sha=None)
         assert self.run_update()["bundles"] == []
 
-    @pytest.mark.parametrize("main_timestamp", (BUNDLE_TIME_MS, BUNDLE_TIME_MS + 1))
-    def test_main_wins_over_older_or_equal_dev_without_reading_dev_patches(self, main_timestamp) -> None:
+    @pytest.mark.parametrize(
+        "main_version,dev_version",
+        (("1.0.0", "1.0.0"), ("1.0.0", "1.0.0-dev.1"), ("1.2.0", "1.1.0-dev.5")),
+    )
+    def test_main_wins_over_lower_or_equal_dev_version_without_reading_dev_patches(
+        self, main_version, dev_version
+    ) -> None:
         main = self.app_patch("Main patch")
         main["compatiblePackages"][0]["name"] = "Stable app"
         dev = self.app_patch("Dev patch")
         dev["compatiblePackages"][0]["name"] = "Dev app"
-        self.add_target(timestamp=main_timestamp, patches=[main])
-        dev_path = self.add_target(branch="dev", patches=[dev])
+        self.add_target(version=main_version, patches=[main])
+        dev_path = self.add_target(branch="dev", timestamp=BUNDLE_TIME_MS + 1, version=dev_version, patches=[dev])
         with patch.object(local_data, "load_json", wraps=load_json) as read_json:
             catalog = self.run_update()
         assert dev_path not in {call.args[0] for call in read_json.call_args_list}
@@ -400,9 +407,9 @@ class TestBundleUpdate:
     @pytest.mark.parametrize("canonical_patches", ([{"name": "Canonical dev"}], []))
     def test_older_canonical_dev_has_priority_over_newer_alias_if_valid(self, canonical_patches) -> None:
         self.add_target(patches=[self.app_patch("Main patch")])
-        self.add_target(branch="dev", timestamp=BUNDLE_TIME_MS - 1, patches=canonical_patches)
+        self.add_target(branch="dev", version="1.0.0-dev.1", patches=canonical_patches)
         self.add_target(
-            repo="owner/renamed", branch="dev", timestamp=BUNDLE_TIME_MS + 1, patches=[self.app_patch("Alias dev")]
+            repo="owner/renamed", branch="dev", version="1.1.0-dev.1", patches=[self.app_patch("Alias dev")]
         )
         registry = load_json(self.repos_path)
         alias = registry["sources"]["https://github.com/owner/renamed"]

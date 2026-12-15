@@ -22,7 +22,33 @@ from common.repositories import build_raw_url, build_repo_url, bundle_file_stem,
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
 )
+_SEMVER_RE = re.compile(r"^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 APP_HASH_LENGTH = 16
+
+
+def parse_semver(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, int, str], ...]] | None:
+    match = _SEMVER_RE.match(version.strip())
+    if not match:
+        return None
+    core = [int(part) for part in match.group(1).split(".")]
+    while len(core) > 1 and core[-1] == 0:
+        core.pop()
+    prerelease = match.group(2)
+    if not prerelease:
+        return (tuple(core), 1, ())
+    identifiers = tuple(
+        (0, int(identifier), "") if identifier.isdigit() else (1, 0, identifier.lower())
+        for identifier in prerelease.split(".")
+    )
+    return (tuple(core), 0, identifiers)
+
+
+def is_newer_branch(candidate: BranchState, current: BranchState) -> bool:
+    candidate_version = parse_semver(candidate["version"])
+    current_version = parse_semver(current["version"])
+    if candidate_version is not None and current_version is not None:
+        return candidate_version > current_version
+    return candidate["updatedAt"] > current["updatedAt"]
 
 
 def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
@@ -132,11 +158,11 @@ def _load_branch_data(
     branch: str,
     main_patch_names: set[str] | None = None,
     *,
-    newer_than: int | None = None,
+    current: BranchState | None = None,
 ) -> tuple[_BundleBranch | None, str | None]:
     reasons = []
     for index, (file_stem, metadata) in enumerate(targets, start=1):
-        if newer_than is not None and metadata["updatedAt"] <= newer_than and index == len(targets):
+        if current is not None and not is_newer_branch(metadata, current) and index == len(targets):
             return None, None
         list_file = PATCHES_DIR / f"{file_stem}.json"
         if not list_file.is_file():
@@ -197,11 +223,11 @@ def process(
                 targets[branch],
                 branch,
                 main_patch_names,
-                newer_than=chosen.metadata["updatedAt"] if chosen else None,
+                current=chosen.metadata if chosen else None,
             )
             if pre_reason:
                 branch_errors.append((branch, pre_reason))
-            if pre and (chosen is None or pre.metadata["updatedAt"] > chosen.metadata["updatedAt"]):
+            if pre and (chosen is None or is_newer_branch(pre.metadata, chosen.metadata)):
                 chosen, chosen_branch = pre, branch
         if chosen is None:
             keys_to_remove.append(repo_id)
