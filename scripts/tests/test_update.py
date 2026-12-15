@@ -774,8 +774,23 @@ def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> Non
         gplay_scrape.process(apps, {}, True, errors)
     assert apps["com.test.failed"] == saved_app
     assert apps["com.test.working"]["name"] == "Working app"
-    assert apps["com.test.working"]["installs"] == 1234
+    assert apps["com.test.working"]["installs"] == 1200
     assert errors == ["`com.test.failed`: HTTP 503"]
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    (
+        (0, 0),
+        (950, 950),
+        (1_234, 1_200),
+        (123_456, 123_500),
+        (12_345_678, 12_300_000),
+        (1_234_567_890, 1_200_000_000),
+    ),
+)
+def test_round_installs_matches_compact_display_precision(raw: int, expected: int) -> None:
+    assert gplay_scrape.round_installs(raw) == expected
 
 
 @pytest.mark.parametrize("mode", ("default", "daily"))

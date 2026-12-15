@@ -9,6 +9,21 @@ from google_play_scraper.exceptions import GooglePlayScraperException, NotFoundE
 from common.constants import CONCURRENCY, PACKAGE_UNIVERSAL
 from common.images import normalize_image_url
 
+INSTALL_ROUNDING_STEPS = (
+    (1_000_000_000, 100_000_000),
+    (1_000_000, 100_000),
+    (1_000, 100),
+)
+
+
+def round_installs(installs: int) -> int:
+    if installs <= 0:
+        return 0
+    for threshold, step in INSTALL_ROUNDING_STEPS:
+        if installs >= threshold:
+            return ((installs + step // 2) // step) * step
+    return installs
+
 
 def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]:
     try:
@@ -22,7 +37,7 @@ def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]
                 "name": result.get("title"),
                 "iconUrl": result.get("icon") or "",
                 "description": result.get("summary") or "",
-                "installs": result.get("realInstalls") or 0,
+                "installs": round_installs(result.get("realInstalls") or 0),
                 "category": category,
             },
             False,
