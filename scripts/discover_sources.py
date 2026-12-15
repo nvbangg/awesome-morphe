@@ -8,25 +8,30 @@ from common.log import append_step_summary, format_summary, report_group
 from common.models import REPOSITORY_REGISTRY, RepositoryRegistry
 from discovery import codeberg, github, gitlab, official
 
-PROVIDER_MODULES = {
-    "official": official,
+SEARCH_PROVIDERS = {
     "github": github,
     "gitlab": gitlab,
     "codeberg": codeberg,
 }
 
 
-def run(registry: RepositoryRegistry | None = None) -> None:
+def run(registry: RepositoryRegistry | None = None) -> dict:
     if registry is None:
         registry = load_json(REPOS_JSON_PATH)
         REPOSITORY_REGISTRY.validate_python(registry)
     sources = registry["sources"]
     warnings = []
     counts = []
-    with ThreadPoolExecutor(max_workers=len(PROVIDER_MODULES)) as executor:
-        futures = {name: executor.submit(module.discover) for name, module in PROVIDER_MODULES.items()}
-        for name, future in futures.items():
-            discovered, error = future.result()
+    official_data: dict = {}
+    with ThreadPoolExecutor(max_workers=len(SEARCH_PROVIDERS) + 1) as executor:
+        official_future = executor.submit(official.discover)
+        search_futures = {name: executor.submit(module.discover) for name, module in SEARCH_PROVIDERS.items()}
+        official_discovered, official_data, official_error = official_future.result()
+        provider_results = [
+            ("official", official_discovered, official_error),
+            *((name, *future.result()) for name, future in search_futures.items()),
+        ]
+        for name, discovered, error in provider_results:
             if discovered:
                 urls = {url.lower() for url in discovered}
                 added_count = len(urls - sources.keys())
@@ -42,3 +47,4 @@ def run(registry: RepositoryRegistry | None = None) -> None:
     print(f"[discover] {details}{len(sources)} total")
     summary = report_group("discover", "Errors", sorted(warnings))
     append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))
+    return official_data

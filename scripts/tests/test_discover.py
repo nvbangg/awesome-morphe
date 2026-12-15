@@ -51,24 +51,44 @@ class TestDiscover:
         else:
             self.open_url.side_effect = None
             self.open_url.return_value = response
-        sources, error = official.discover()
+        sources, official_data, error = official.discover()
         assert sources == []
+        assert official_data == {}
         assert bool(error) is has_error
         assert self.official_path.read_bytes() == snapshot
 
-    def test_official_success_updates_sources_and_complete_snapshot(self) -> None:
+    def test_official_success_updates_sources_and_slim_snapshot(self) -> None:
         data = {
             "bundles": [
-                {"source": "github", "repo": "owner/new"},
+                {
+                    "source": "github",
+                    "repo": "owner/new",
+                    "hotRank": 2,
+                    "donate": "https://ko-fi.com/new",
+                    "patches": [{"name": "Ignored"}],
+                },
+                {"source": "gitlab", "repo": "group/project", "donate": "invalid"},
+                {"source": "codeberg", "repo": "owner/patches"},
+            ],
+            "compatibilities": [],
+            "store": {
+                "com.test.app": {"name": "Test app", "iconUrl": "", "description": "Desc", "installs": 100},
+                "com.empty.app": {"name": "", "installs": 50},
+            },
+        }
+        expected_snapshot = {
+            "bundles": [
+                {"source": "github", "repo": "owner/new", "hotRank": 2, "donate": "https://ko-fi.com/new"},
                 {"source": "gitlab", "repo": "group/project"},
                 {"source": "codeberg", "repo": "owner/patches"},
             ],
-            "store": {"com.test.app": {"name": "Test app"}},
+            "store": {"com.test.app": {"name": "Test app", "description": "Desc"}},
         }
         with patch.object(official, "request", return_value=httpx2.Response(200, json=data)):
-            sources, error = official.discover()
+            sources, official_data, error = official.discover()
         assert error is None
-        assert load_json(self.official_path) == data
+        assert official_data == expected_snapshot
+        assert load_json(self.official_path) == expected_snapshot
         assert sources == [
             "https://github.com/owner/new",
             "https://gitlab.com/group/project",
@@ -92,7 +112,15 @@ class TestDiscover:
         entry = {
             "id": "github:1",
             "etag": '"saved"',
-            "branches": {"main": {"hash": "saved", "name": ""}, "dev": None},
+            "branches": {
+                "main": {
+                    "hash": "saved",
+                    "name": "",
+                    "updatedAt": 0,
+                    "version": "1.0.0",
+                },
+                "dev": None,
+            },
             "disabled": True,
             "revancedStars": 5,
         }
@@ -100,13 +128,13 @@ class TestDiscover:
         registry["sources"][url] = entry
         save_json(self.repos_path, registry)
         with (
-            patch.object(discover_sources, "PROVIDER_MODULES", {"official": official}),
+            patch.object(discover_sources, "SEARCH_PROVIDERS", {}),
             patch.object(
                 official,
                 "discover",
                 side_effect=[
-                    ([url.upper(), "https://github.com/owner/first"], None),
-                    (["https://github.com/owner/second"], "Rate limited"),
+                    ([url.upper(), "https://github.com/owner/first"], {}, None),
+                    (["https://github.com/owner/second"], {}, "Rate limited"),
                 ],
             ),
         ):

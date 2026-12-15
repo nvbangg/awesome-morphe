@@ -1,45 +1,28 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
-import contextlib
 import hashlib
 import json
 import re
 import time
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import ValidationError
 
 from common.constants import (
-    BUNDLES_DIR,
     DEFAULT_BRANCHES,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
     PATCHES_DIR,
 )
 from common.files import load_json
-from common.models import BUNDLE_MANIFEST, PATCH_LIST, BranchState, Patch
+from common.models import PATCH_LIST, BranchState, Patch
 from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, get_repo_branches, parse_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(
     r"(?i)(?: for use with morphe| for morphe|['\u2019]s morphe patches|['\u2019]s patches| morphe| patches| patch)+$"
 )
 APP_HASH_LENGTH = 16
-
-
-def parse_timestamp(timestamp: Any) -> int:
-    if not timestamp:
-        return 0
-    with contextlib.suppress(ValueError, OverflowError, OSError):
-        if isinstance(timestamp, (int, float)):
-            return int(timestamp)
-        if isinstance(timestamp, str) and timestamp.isdigit():
-            return int(timestamp)
-        parsed_datetime = datetime.fromisoformat(str(timestamp))
-        tz_aware = parsed_datetime if parsed_datetime.tzinfo else parsed_datetime.replace(tzinfo=UTC)
-        return int(tz_aware.timestamp() * 1000)
-    return 0
 
 
 def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
@@ -138,8 +121,6 @@ def parse_patches_list(
 
 @dataclass
 class _BundleBranch:
-    manifest: dict
-    updated_at: int
     patches: list[dict]
     raw_patches: list[dict]
     app_names: dict[str, str]
@@ -155,17 +136,7 @@ def _load_branch_data(
 ) -> tuple[_BundleBranch | None, str | None]:
     reasons = []
     for index, (file_stem, metadata) in enumerate(targets, start=1):
-        bundle_file = BUNDLES_DIR / f"{file_stem}.json"
-        if not bundle_file.is_file():
-            reasons.append("Missing `patches-bundle.json`")
-            continue
-        try:
-            bundle = load_json(bundle_file)
-            BUNDLE_MANIFEST.validate_python(bundle)
-        except (ValidationError, json.JSONDecodeError, UnicodeDecodeError):
-            continue
-        updated_at = parse_timestamp(bundle.get("created_at"))
-        if newer_than is not None and updated_at <= newer_than and index == len(targets):
+        if newer_than is not None and metadata["updatedAt"] <= newer_than and index == len(targets):
             return None, None
         list_file = PATCHES_DIR / f"{file_stem}.json"
         if not list_file.is_file():
@@ -182,7 +153,7 @@ def _load_branch_data(
             if reason:
                 reasons.append(reason)
             continue
-        return _BundleBranch(bundle, updated_at, patches, raw["patches"], candidate_names, metadata), None
+        return _BundleBranch(patches, raw["patches"], candidate_names, metadata), None
     return None, "; ".join(dict.fromkeys(reasons)) or None
 
 
@@ -223,11 +194,14 @@ def process(
         chosen_branch = "main"
         for branch in branches[1:]:
             pre, pre_reason = _load_branch_data(
-                targets[branch], branch, main_patch_names, newer_than=chosen.updated_at if chosen else None
+                targets[branch],
+                branch,
+                main_patch_names,
+                newer_than=chosen.metadata["updatedAt"] if chosen else None,
             )
             if pre_reason:
                 branch_errors.append((branch, pre_reason))
-            if pre and (chosen is None or pre.updated_at > chosen.updated_at):
+            if pre and (chosen is None or pre.metadata["updatedAt"] > chosen.metadata["updatedAt"]):
                 chosen, chosen_branch = pre, branch
         if chosen is None:
             keys_to_remove.append(repo_id)
@@ -242,9 +216,8 @@ def process(
             continue
         source_entry["isPreRelease"] = main is None
         source_entry["branch"] = chosen_branch
-        source_entry["updatedAt"] = chosen.updated_at
-        version = chosen.manifest.get("version")
-        source_entry["version"] = version if isinstance(version, str) else ""
+        source_entry["updatedAt"] = chosen.metadata["updatedAt"]
+        source_entry["version"] = chosen.metadata["version"]
         source_entry["changelogUrl"] = build_raw_url(source, repo, chosen_branch, "CHANGELOG.md")
         raw_name = chosen.metadata["name"]
         if raw_name:
@@ -350,7 +323,6 @@ def cleanup_orphan_files(discovered: dict) -> None:
         if source is not None and repo is not None:
             branches = set(DEFAULT_BRANCHES) | set(entry.get("branches", ()))
             target_files.update(f"{bundle_file_stem(source, repo, branch)}.json" for branch in branches)
-    for directory in (BUNDLES_DIR, PATCHES_DIR):
-        for filepath in directory.glob("*.json"):
-            if filepath.name not in target_files:
-                filepath.unlink()
+    for filepath in PATCHES_DIR.glob("*.json"):
+        if filepath.name not in target_files:
+            filepath.unlink()

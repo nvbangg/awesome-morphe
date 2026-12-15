@@ -7,7 +7,7 @@ from google_play_scraper.exceptions import ExtraHTTPError
 
 import update_bundles as bundle_update
 from common import repositories
-from common.constants import GIT_HOSTS, PACKAGE_UNIVERSAL
+from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
 from updater import gplay_scrape, local_data, whats_new
 
@@ -43,7 +43,6 @@ class TestBundleUpdate:
     def prepare(self, tmp_path: Path, patch_context) -> None:
         self.patch_context = patch_context
         self.root = tmp_path
-        self.bundles_dir = self.root / "bundles"
         self.patches_dir = self.root / "patches"
         self.repos_path = self.root / "repos.json"
         self.custom_path = self.root / "custom.json"
@@ -53,8 +52,9 @@ class TestBundleUpdate:
         self.official_path = self.root / "official.json"
         self.changelog_path = self.root / "whats-new.json"
         self.markdown_path = self.root / "whats-new.md"
-        for path in (self.repos_path, self.public_path, self.state_path, self.official_path):
+        for path in (self.repos_path, self.public_path, self.state_path):
             save_json(path, {})
+        save_json(self.official_path, {"bundles": [{"source": "github", "repo": "MorpheApp/morphe-patches"}]})
         save_json(
             self.state_path,
             {"history": {}, "appHashes": {}, "lastDaily": "2026-01-01", "nextRepoGroup": 1},
@@ -81,9 +81,7 @@ class TestBundleUpdate:
                 OFFICIAL_BUNDLES_PATH=self.official_path,
             )
         )
-        self.patch_context.enter_context(
-            patch.multiple(local_data, BUNDLES_DIR=self.bundles_dir, PATCHES_DIR=self.patches_dir)
-        )
+        self.patch_context.enter_context(patch.object(local_data, "PATCHES_DIR", self.patches_dir))
         self.fetch_repo = self.patch_context.enter_context(
             patch.object(
                 repositories,
@@ -110,19 +108,17 @@ class TestBundleUpdate:
         registry["repositories"].setdefault(repository_id, {"repo": repo})
         url = str(repositories.build_repo_url(source, repo)).lower()
         registry["sources"].setdefault(url, {"id": repository_id}).setdefault("branches", {})[branch] = (
-            {"hash": sha, "name": ""} if sha is not None else None
+            {
+                "hash": sha,
+                "name": "",
+                "updatedAt": timestamp,
+                "version": "1.0.0",
+            }
+            if sha is not None
+            else None
         )
         save_json(self.repos_path, registry)
         prefix = repositories.bundle_file_stem(source, repo, branch)
-        release_path = "-/releases" if GIT_HOSTS[source]["api"] == "gitlab" else "releases"
-        save_json(
-            self.bundles_dir / f"{prefix}.json",
-            {
-                "download_url": f"{repositories.build_repo_url(source, repo)}/{release_path}/bundle.mpp",
-                "created_at": timestamp,
-                "version": "1.0.0",
-            },
-        )
         patch_path = self.patches_dir / f"{prefix}.json"
         save_json(patch_path, {"patches": patches if patches is not None else [self.app_patch()]})
         return patch_path
@@ -159,12 +155,9 @@ class TestBundleUpdate:
     def test_update_keeps_bundle_and_removes_orphan_cache(self) -> None:
         self.add_target()
         catalog = self.run_update()
-        orphan_bundle = self.bundles_dir / "github~owner~old-name~main.json"
         orphan_patch_list = self.patches_dir / "github~owner~old-name~main.json"
-        save_json(orphan_bundle, {"download_url": "https://example.org/bundle.mpp"})
         save_json(orphan_patch_list, {"patches": [{"name": "Old patch"}]})
         assert self.run_update() == catalog
-        assert not orphan_bundle.exists()
         assert not orphan_patch_list.exists()
 
     def test_excluded_identity_cannot_be_published_through_another_alias(self) -> None:
@@ -183,8 +176,7 @@ class TestBundleUpdate:
         save_json(self.custom_path, {})
         assert len(self.run_update()["bundles"]) == 1
 
-    @pytest.mark.parametrize("missing_manifest", (False, True))
-    def test_unusable_canonical_alias_does_not_hide_another_valid_alias(self, missing_manifest) -> None:
+    def test_unusable_canonical_alias_does_not_hide_another_valid_alias(self) -> None:
         self.add_target()
         repos = load_json(self.repos_path)["repositories"]
         repos["github:1"]["repo"] = "Owner/Renamed"
@@ -193,13 +185,17 @@ class TestBundleUpdate:
         registry["sources"]["https://github.com/owner/alpha"]["branches"]["main"]["name"] = "Available bundle"
         registry["sources"]["https://github.com/owner/renamed"] = {
             "id": "github:1",
-            "branches": {"main": {"hash": "new", "name": "Unavailable bundle", "signingKey": "ed33 f353 1409 3731"}},
+            "branches": {
+                "main": {
+                    "hash": "new",
+                    "name": "Unavailable bundle",
+                    "updatedAt": BUNDLE_TIME_MS,
+                    "version": "1.0.0",
+                    "signingKey": "ed33 f353 1409 3731",
+                }
+            },
         }
         save_json(self.repos_path, registry)
-        if not missing_manifest:
-            save_json(
-                self.bundles_dir / "github~owner~renamed~main.json", {"download_url": "https://example.org/bundle.mpp"}
-            )
         save_json(self.patches_dir / "github~owner~renamed~main.json", {"patches": []})
         catalog = self.run_update()
         assert len(catalog["bundles"]) == 1
@@ -286,7 +282,6 @@ class TestBundleUpdate:
         assert bundle["changelogUrl"] == repositories.build_raw_url(
             "github", "owner/alpha", "rvx-latest", "CHANGELOG.md"
         )
-        assert (self.bundles_dir / "github~owner~alpha~rvx-latest.json").is_file()
         assert (self.patches_dir / "github~owner~alpha~rvx-latest.json").is_file()
 
     @pytest.mark.parametrize(
@@ -344,18 +339,6 @@ class TestBundleUpdate:
         assert catalog["bundles"] == []
         assert catalog["store"] == {"com.old.app": {"name": "Old app"}}
         assert catalog["compatibilities"] == []
-
-    @pytest.mark.parametrize("metadata", (None, b"{broken"))
-    def test_unusable_bundle_metadata_does_not_exclude_valid_bundle(self, metadata) -> None:
-        self.add_target()
-        self.add_target(repo="owner/beta")
-        bundle_path = self.bundles_dir / "github~owner~alpha~main.json"
-        if metadata is None:
-            bundle_path.unlink()
-        else:
-            bundle_path.write_bytes(metadata)
-        catalog = self.run_update()
-        assert [bundle["repo"] for bundle in catalog["bundles"]] == ["owner/beta"]
 
     def test_newer_dev_is_selected_and_only_dev_patches_are_prerelease(self) -> None:
         self.add_target(patches=[self.app_patch("Stable patch")])
@@ -557,6 +540,15 @@ class TestBundleUpdate:
         assert bundles["owner/renamed"]["isOfficial"]
         assert bundles["owner/renamed"]["hotRank"] == (1 if has_current_name else 0)
         assert bundles["owner/beta"]["hotRank"] == (0 if has_current_name else 1)
+
+    @pytest.mark.parametrize("official_data", (None, {}))
+    def test_missing_or_empty_official_catalog_stops_update(self, official_data) -> None:
+        self.add_target()
+        if official_data is None:
+            self.official_path.unlink()
+        with pytest.raises(ValueError, match="Official bundle catalog is unavailable"):
+            bundle_update.run(official_data=official_data)
+        assert load_json(self.public_path) == {}
 
     def test_normal_update_preserves_daily_history_baseline(self) -> None:
         self.add_target()

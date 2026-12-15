@@ -14,16 +14,17 @@ import zlib
 from collections.abc import Iterable
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from email.message import Message
 from http import HTTPStatus
 from threading import Lock
+from typing import Any
 
 import httpx2
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from common.constants import (
-    BUNDLES_DIR,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     GIT_HOSTS,
@@ -43,7 +44,6 @@ from common.models import (
     SOURCES,
     UPDATE_STATE,
     BranchState,
-    BundleManifest,
     RepositoryRegistry,
     UpdateState,
 )
@@ -71,6 +71,20 @@ ZIP_MAX_COMMENT_SIZE = 0xFFFF
 ZIP_COMMENT_LENGTH_BYTES = 2
 SIGNING_KEY_HEX_LENGTH = 16
 SIGNING_KEY_GROUP_SIZE = 4
+
+
+def parse_timestamp(timestamp: Any) -> int:
+    if not timestamp:
+        return 0
+    with contextlib.suppress(ValueError, OverflowError, OSError):
+        if isinstance(timestamp, (int, float)) and not isinstance(timestamp, bool):
+            return max(0, int(timestamp))
+        if isinstance(timestamp, str) and timestamp.isdigit():
+            return int(timestamp)
+        parsed_datetime = datetime.fromisoformat(str(timestamp))
+        tz_aware = parsed_datetime if parsed_datetime.tzinfo else parsed_datetime.replace(tzinfo=UTC)
+        return max(0, int(tz_aware.timestamp() * 1000))
+    return 0
 
 
 def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None) -> str | None:
@@ -202,7 +216,9 @@ class BranchFetchResult:
     signing_key: str | None = None
     error_message: str | None = None
     verification_url: str | None = None
-    bundle_data: BundleManifest | None = None
+    download_url: str | None = None
+    updated_at: int = 0
+    version: str = ""
     patches_content: bytes | None = None
     mpp_content: bytes | None = None
 
@@ -223,8 +239,10 @@ def process_repo_branch(
     branch: str,
     current_sha: str | None,
     bundle_downloads: BundleDownloads | None = None,
+    *,
+    verify: bool = False,
 ) -> BranchFetchResult:
-    bundle_data: BundleManifest | None = None
+    download_url: str | None = None
 
     def failed(message: str, unavailable: bool = False) -> BranchFetchResult:
         return BranchFetchResult(
@@ -234,16 +252,15 @@ def process_repo_branch(
             None if unavailable else current_sha,
             status_changed=unavailable,
             error_message=message,
-            bundle_data=bundle_data,
+            download_url=download_url,
         )
 
-    bundle_file = BUNDLES_DIR / f"{bundle_file_stem(source, repo, branch)}.json"
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
     if not bundle_url:
         return failed("Metadata hash is unavailable", unavailable=True)
     try:
         if GIT_HOSTS[source]["api"] in ("github", "gitea"):
-            remote_sha, bundle_content = get_conditional_file(bundle_url, current_sha)
+            remote_sha, bundle_content = get_conditional_file(bundle_url, None if verify else current_sha)
         else:
             response = request(bundle_url)
             bundle_content = response.content
@@ -253,15 +270,15 @@ def process_repo_branch(
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         return failed(str(error))
 
+    if bundle_content is None:
+        return BranchFetchResult(source, repo, branch, current_sha)
+
     try:
-        bundle_data = (
-            BUNDLE_MANIFEST.validate_json(bundle_content)
-            if bundle_content is not None
-            else BUNDLE_MANIFEST.validate_python(load_json(bundle_file))
-        )
+        bundle_data = BUNDLE_MANIFEST.validate_json(bundle_content)
     except ValueError:
         return failed("Invalid data", unavailable=True)
     mpp_url = bundle_data["download_url"]
+    download_url = mpp_url
     try:
         urllib.parse.urlsplit(mpp_url)
     except ValueError:
@@ -275,7 +292,18 @@ def process_repo_branch(
         )
 
     if remote_sha == current_sha:
-        return BranchFetchResult(source, repo, branch, current_sha, verification_url=mpp_url, bundle_data=bundle_data)
+        return BranchFetchResult(
+            source,
+            repo,
+            branch,
+            current_sha,
+            verification_url=mpp_url if verify else None,
+            download_url=mpp_url,
+        )
+
+    updated_at = parse_timestamp(bundle_data.get("created_at"))
+    raw_version = bundle_data.get("version")
+    version = raw_version if isinstance(raw_version, str) else ""
 
     try:
         mpp_content = (bundle_downloads or BundleDownloads()).download(mpp_url)
@@ -299,9 +327,9 @@ def process_repo_branch(
         try:
             patches_data = json.loads(patches_content)
             bundle_version, patches_version = (
-                re.sub(r"^v(?=\d)", "", version.strip()) if isinstance(version, str) else ""
-                for version in (
-                    bundle_data.get("version"),
+                re.sub(r"^v(?=\d)", "", item.strip()) if isinstance(item, str) else ""
+                for item in (
+                    version,
                     patches_data.get("version") if isinstance(patches_data, dict) else None,
                 )
             )
@@ -319,7 +347,9 @@ def process_repo_branch(
         needs_parse=patches_content is None,
         bundle_name=bundle_name,
         signing_key=signing_key,
-        bundle_data=bundle_data,
+        download_url=mpp_url,
+        updated_at=updated_at,
+        version=version,
         patches_content=patches_content,
         mpp_content=mpp_content,
     )
@@ -333,7 +363,6 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
         registry["sources"][result.repo_url].setdefault("branches", {})[result.branch] = None
     save_json(REPOS_JSON_PATH, registry)
     for result in pending:
-        save_json(BUNDLES_DIR / f"{result.target_name}.json", result.bundle_data)
         assert result.mpp_content is not None
         (MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
         result.mpp_content = None
@@ -341,16 +370,8 @@ def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegi
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
 
 
-def verify_bundle_downloads(
-    results: list[BranchFetchResult],
-    downloads: BundleDownloads,
-    repo_group: int,
-) -> None:
-    targets = [
-        result
-        for result in results
-        if result.verification_url and zlib.crc32(result.repo_url.encode()) % REPO_GROUPS == repo_group
-    ]
+def verify_bundle_downloads(results: list[BranchFetchResult], downloads: BundleDownloads) -> None:
+    targets = [result for result in results if result.verification_url]
     if not targets:
         return
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -419,9 +440,9 @@ def add_download_repositories(
 ) -> set[str]:
     urls = set()
     for result in results:
-        if not result.bundle_data:
+        if not result.download_url:
             continue
-        source, repo = parse_repo_url(result.bundle_data["download_url"])
+        source, repo = parse_repo_url(result.download_url)
         url = build_repo_url(source, repo)
         if url and url.lower() != result.repo_url:
             urls.add(url.lower())
@@ -441,7 +462,12 @@ def apply_branch_results(discovered: dict, results: list[BranchFetchResult]) -> 
             updated_count += result.new_sha is not None or branches.get(result.branch) is not None
             branch: BranchState | None = None
             if result.new_sha is not None:
-                branch = {"hash": result.new_sha, "name": result.bundle_name or ""}
+                branch = {
+                    "hash": result.new_sha,
+                    "name": result.bundle_name or "",
+                    "updatedAt": result.updated_at,
+                    "version": result.version,
+                }
                 if result.signing_key:
                     branch["signingKey"] = result.signing_key
             branches[result.branch] = branch
@@ -455,7 +481,6 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
     disabled_ids = get_disabled_ids(discovered)
-    BUNDLES_DIR.mkdir(parents=True, exist_ok=True)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     MPP_DIR.mkdir(parents=True, exist_ok=True)
     pending = list(discovered)
@@ -464,39 +489,39 @@ def fetch_branches(registry: RepositoryRegistry, repo_group: int) -> None:
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         while pending:
-            tasks: list[tuple[str, str, str, str | None]] = []
+            tasks: list[tuple[str, str, str, str | None, bool]] = []
             for url in pending:
                 processed.add(url)
                 entry = discovered[url]
                 if entry.get("disabled") is True or entry.get("id") in disabled_ids:
                     continue
                 default_branch = initial_repos.get(entry.get("id"), {}).get("defaultBranch")
+                in_group = zlib.crc32(url.encode()) % REPO_GROUPS == repo_group
                 if (
                     "branches" in entry
                     and not any(entry["branches"].values())
                     and (not default_branch or default_branch in entry["branches"])
-                    and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group
+                    and not in_group
                 ):
                     continue
                 source, repo = parse_repo_url(url)
                 if source is None or repo is None:
                     continue
                 for branch in get_repo_branches(default_branch):
-                    tasks.append(
-                        (
-                            source,
-                            repo,
-                            branch,
-                            branch_state["hash"] if (branch_state := entry.get("branches", {}).get(branch)) else None,
-                        )
-                    )
+                    branch_state = entry.get("branches", {}).get(branch)
+                    tasks.append((source, repo, branch, branch_state["hash"] if branch_state else None, in_group))
             print(f"[fetch-patches] Checking {len(tasks)} branch targets...")
-            futures = (executor.submit(process_repo_branch, *task, bundle_downloads=downloads) for task in tasks)
+            futures = (
+                executor.submit(
+                    process_repo_branch, source, repo, branch, sha, bundle_downloads=downloads, verify=verify
+                )
+                for source, repo, branch, sha, verify in tasks
+            )
             batch = [future.result() for future in as_completed(futures)]
             results.extend(batch)
             download_urls = add_download_repositories(registry, batch, disabled_owners)
             pending = sorted(download_urls - processed)
-    verify_bundle_downloads(results, downloads, repo_group)
+    verify_bundle_downloads(results, downloads)
     del downloads
     results.sort(key=lambda result: (result.repo_url, result.branch))
     save_branch_files(results, registry)

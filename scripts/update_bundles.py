@@ -85,14 +85,10 @@ def build_catalog(
 ) -> tuple[dict, dict, list[tuple[bool, str]]]:
     official_bundles = {
         repo_url.lower(): bundle
-        for bundle in official_data.get("bundles", [])
+        for bundle in official_data["bundles"]
         if (repo := bundle.get("repo")) and (repo_url := build_repo_url(bundle.get("source"), repo))
     }
-    official_bundles["https://github.com/morpheapp/morphe-patches"] = {
-        **official_bundles.get("https://github.com/morpheapp/morphe-patches", {}),
-        "hotRank": -1,
-    }
-    official_repositories = {}
+    official_repositories: dict[str, int | float | None] = {}
     official_donates: dict[str, str] = {}
     official_priorities = {}
     for url, bundle in official_bundles.items():
@@ -111,6 +107,8 @@ def build_catalog(
                 official_donates[repo_id] = donate
             else:
                 official_donates.pop(repo_id, None)
+    if (morphe_id := discovered.get("https://github.com/morpheapp/morphe-patches", {}).get("id")) in repos_data:
+        official_repositories[morphe_id] = -1
     now_ms = int(time.time() * 1000)
 
     def get_bundle_sort_key(repo_key: str) -> tuple:
@@ -310,7 +308,16 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundl
     return changed
 
 
-def run(daily: bool = False, registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:
+def run(
+    daily: bool = False,
+    registry: RepositoryRegistry | None = None,
+    state: UpdateState | None = None,
+    official_data: dict | None = None,
+) -> None:
+    if official_data is None:
+        official_data = load_json(OFFICIAL_BUNDLES_PATH)
+    if not isinstance(official_data, dict) or not official_data.get("bundles"):
+        raise ValueError("Official bundle catalog is unavailable; run `discover-sources` first")
     if registry is None:
         registry = load_json(REPOS_JSON_PATH)
         REPOSITORY_REGISTRY.validate_python(registry)
@@ -342,7 +349,6 @@ def run(daily: bool = False, registry: RepositoryRegistry | None = None, state: 
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
-    official_data = load_json(OFFICIAL_BUNDLES_PATH)
     gplay_errors: list[str] = []
     with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
         colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)

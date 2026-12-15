@@ -21,6 +21,7 @@ import main as sync
 from common import http, log, repositories
 from common.constants import DEFAULT_BRANCHES
 from common.files import load_json, save_json
+from common.models import BranchState
 from common.repositories import build_raw_url
 
 DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5
@@ -111,7 +112,6 @@ class TestBundleFetch:
         self.root = tmp_path
         self.parser_dir = self.root / "bundle-parser"
         self.parser_dir.mkdir()
-        self.bundles_dir = self.root / "bundles"
         self.patches_dir = self.root / "patches"
         self.mpp_dir = self.parser_dir / "mpp"
         self.repos_path = self.root / "repos.json"
@@ -139,6 +139,12 @@ class TestBundleFetch:
                 },
             )
         )
+        self.download_url = "https://github.com/owner/alpha/releases/download/latest/bundle.mpp"
+        self.bundle_data = {
+            "version": "1.0.0",
+            "created_at": 1_700_000_000_000,
+            "download_url": self.download_url,
+        }
         save_json(
             self.repos_path,
             {
@@ -148,23 +154,19 @@ class TestBundleFetch:
                     "https://github.com/owner/alpha": {
                         "id": "github:1",
                         "branches": {
-                            "main": {"hash": "main-old", "name": "Cached name"},
-                            "dev": {"hash": "dev-old", "name": "Cached name"},
+                            "main": self.branch_state("main-old"),
+                            "dev": self.branch_state("dev-old"),
                         },
                     }
                 },
             },
         )
-        self.bundle_data = {
-            "version": "1.0.0",
-            "download_url": "https://github.com/owner/alpha/releases/download/latest/bundle.mpp",
-        }
         self.patches_data = {"version": "1.0.0", "patches": [{"name": "Valid patch"}]}
         mpp_buffer = io.BytesIO()
         with zipfile.ZipFile(mpp_buffer, "w") as archive:
             archive.writestr("META-INF/MANIFEST.MF", "Name: Alpha new\n")
         self.mpp_bytes = mpp_buffer.getvalue()
-        self.responses: dict[str, bytes | Exception] = {self.bundle_data["download_url"]: self.mpp_bytes}
+        self.responses: dict[str, bytes | Exception] = {self.download_url: self.mpp_bytes}
         for branch in DEFAULT_BRANCHES:
             self.responses[self.url(branch, "patches-bundle.json")] = json.dumps(self.bundle_data).encode()
             self.responses[self.url(branch, "patches-list.json")] = json.dumps(self.patches_data).encode()
@@ -172,7 +174,6 @@ class TestBundleFetch:
             patch.multiple(
                 fetch_patches,
                 BUNDLE_PARSER_DIR=self.parser_dir,
-                BUNDLES_DIR=self.bundles_dir,
                 PATCHES_DIR=self.patches_dir,
                 MPP_DIR=self.mpp_dir,
                 REPOS_JSON_PATH=self.repos_path,
@@ -204,6 +205,20 @@ class TestBundleFetch:
         self.patch_context.enter_context(patch.object(log, "append_step_summary"))
         self.run_process = self.patch_context.enter_context(patch.object(fetch_patches.subprocess, "run"))
 
+    def branch_state(
+        self,
+        sha: str = "main-old",
+        name: str = "Cached name",
+        updated_at: int = 1_700_000_000_000,
+        version: str = "1.0.0",
+    ) -> BranchState:
+        return {
+            "hash": sha,
+            "name": name,
+            "updatedAt": updated_at,
+            "version": version,
+        }
+
     def fetch_and_refresh(self, group: int) -> None:
         fetch_patches.fetch_branches(load_json(self.repos_path), group)
         fetch_repos.refresh_repositories(load_json(self.repos_path), group)
@@ -212,19 +227,27 @@ class TestBundleFetch:
         repo_url = "https://github.com/owner/alpha"
         state_path = self.root / "state.json"
         catalog_path = self.root / "catalog.json"
+        official_path = self.root / "official.json"
         initial_registry = load_json(self.repos_path)
         initial_state = {"appHashes": {}, "history": {}}
+        official_payload = {
+            "bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}],
+            "store": {},
+        }
+
+        def fake_official_discover() -> tuple[list[str], dict, str | None]:
+            save_json(official_path, official_payload)
+            return [repo_url], official_payload, None
+
         for module in (sync, sync.discover_sources, sync.update_bundles):
             monkeypatch.setattr(module, "REPOS_JSON_PATH", self.repos_path)
         for module in (sync, fetch_patches, fetch_repos, sync.update_bundles):
             monkeypatch.setattr(module, "STATE_PATH", state_path)
-        monkeypatch.setattr(
-            sync.discover_sources, "PROVIDER_MODULES", {"test": SimpleNamespace(discover=lambda: ({repo_url}, None))}
-        )
+        monkeypatch.setattr(sync.discover_sources, "SEARCH_PROVIDERS", {})
+        monkeypatch.setattr(sync.discover_sources.official, "discover", fake_official_discover)
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
         monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
-        monkeypatch.setattr(sync.update_bundles, "OFFICIAL_BUNDLES_PATH", self.root / "official.json")
-        monkeypatch.setattr(sync.update_bundles.local_data, "BUNDLES_DIR", self.bundles_dir)
+        monkeypatch.setattr(sync.update_bundles, "OFFICIAL_BUNDLES_PATH", official_path)
         monkeypatch.setattr(sync.update_bundles.local_data, "PATCHES_DIR", self.patches_dir)
         monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
         monkeypatch.setattr(sync.http, "HTTP_CLIENT", MagicMock())
@@ -237,11 +260,12 @@ class TestBundleFetch:
         sync.main(["--normal"])
         outputs = (self.repos_path, state_path, catalog_path)
         expected = [path.read_bytes() for path in outputs]
-        assert load_json(catalog_path)["bundles"]
+        assert load_json(catalog_path)["bundles"][0]["isOfficial"]
 
         save_json(self.repos_path, initial_registry)
         save_json(state_path, initial_state)
         catalog_path.unlink()
+        official_path.unlink()
         for command in ("discover-sources", "fetch-patches", "fetch-repos", "update-bundles"):
             sync.main([command])
         assert [path.read_bytes() for path in outputs] == expected
@@ -269,9 +293,6 @@ class TestBundleFetch:
 
     def seed_target(self) -> dict[Path, bytes]:
         old_contents = {
-            self.bundles_dir / "github~owner~alpha~main.json": json.dumps(
-                {**self.bundle_data, "version": "old"}
-            ).encode(),
             self.patches_dir / "github~owner~alpha~main.json": b'{"patches": [{"name": "Old patch"}]}',
             self.mpp_dir / "github~owner~alpha~main.mpp": b"old mpp",
         }
@@ -287,17 +308,16 @@ class TestBundleFetch:
             self.fetch_and_refresh(self.repo_group)
         for branch in DEFAULT_BRANCHES:
             file_prefix = f"github~owner~alpha~{branch}"
-            assert load_json(self.bundles_dir / f"{file_prefix}.json") == self.bundle_data
             assert load_json(self.patches_dir / f"{file_prefix}.json") == self.patches_data
             assert (self.mpp_dir / f"{file_prefix}.mpp").read_bytes() == self.mpp_bytes
         updated_repo = load_json(self.repos_path)["repositories"]["github:1"]
         updated_source = load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]
         assert "name" not in updated_repo
         for branch in DEFAULT_BRANCHES:
-            assert updated_source["branches"][branch] == {"hash": f"{branch}-new", "name": "Alpha new"}
+            assert updated_source["branches"][branch] == self.branch_state(f"{branch}-new", "Alpha new")
         assert not self.updated_path.exists()
         self.run_process.assert_not_called()
-        assert self.fetch_request.call_args_list.count(call(self.bundle_data["download_url"])) == 1
+        assert self.fetch_request.call_args_list.count(call(self.download_url)) == 1
 
     @pytest.mark.parametrize(
         "content",
@@ -343,32 +363,34 @@ class TestBundleFetch:
         assert (result.patches_content is None) is needs_parse
 
     def test_unchanged_target_verifies_mpp_without_redownloading(self) -> None:
-        save_json(self.bundles_dir / "github~owner~alpha~main.json", self.bundle_data)
         save_json(self.patches_dir / "github~owner~alpha~main.json", self.patches_data)
         self.fetch_hash.return_value = "main-old"
         fetch_patches.fetch_branches(load_json(self.repos_path), self.repo_group)
-        self.fetch_request.assert_called_once_with(self.bundle_data["download_url"], method="HEAD")
+        assert self.fetch_request.call_args_list == [
+            call(self.url("main", "patches-bundle.json")),
+            call(self.download_url, method="HEAD"),
+        ]
         self.run_process.assert_not_called()
 
     def test_unsupported_head_falls_back_to_download(self) -> None:
         self.seed_target()
         self.fetch_hash.return_value = "main-old"
-        self.head_request.side_effect = self.http_error(self.bundle_data["download_url"], 405)
+        self.head_request.side_effect = self.http_error(self.download_url, 405)
         self.fetch_and_refresh(self.repo_group)
         assert (
             load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branches"]["main"]["hash"]
             == "main-old"
         )
         assert self.fetch_request.call_args_list == [
-            call(self.bundle_data["download_url"], method="HEAD"),
-            call(self.bundle_data["download_url"]),
+            call(self.url("main", "patches-bundle.json")),
+            call(self.download_url, method="HEAD"),
+            call(self.download_url),
         ]
 
     @pytest.mark.parametrize("changed_branch", (None, "main", "dev"))
     @pytest.mark.parametrize("status_code", (None, HTTP_NOT_FOUND))
     def test_shared_mpp_is_checked_once_and_preserves_branch_state(self, changed_branch, status_code) -> None:
         for branch in DEFAULT_BRANCHES:
-            save_json(self.bundles_dir / f"github~owner~alpha~{branch}.json", self.bundle_data)
             save_json(self.patches_dir / f"github~owner~alpha~{branch}.json", self.patches_data)
         self.fetch_hash.side_effect = lambda url, _source: next(
             f"{branch}-{'new' if branch == changed_branch else 'old'}"
@@ -376,7 +398,7 @@ class TestBundleFetch:
             if f"/{branch}/" in url
         )
         if status_code is not None:
-            self.head_request.side_effect = self.http_error(self.bundle_data["download_url"], status_code)
+            self.head_request.side_effect = self.http_error(self.download_url, status_code)
         with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.repo_group)
         updated_source = load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]
@@ -385,12 +407,10 @@ class TestBundleFetch:
             assert updated_source["branches"][branch] == (
                 None
                 if changed_branch is None and status_code
-                else {"hash": expected_sha, "name": "Alpha new" if branch == changed_branch else "Cached name"}
+                else self.branch_state(expected_sha, "Alpha new" if branch == changed_branch else "Cached name")
             )
         assert self.head_request.call_count == (changed_branch is None)
-        assert self.fetch_request.call_args_list.count(call(self.bundle_data["download_url"])) == (
-            changed_branch is not None
-        )
+        assert self.fetch_request.call_args_list.count(call(self.download_url)) == (changed_branch is not None)
 
     @pytest.mark.parametrize(
         "stage,failure",
@@ -409,7 +429,7 @@ class TestBundleFetch:
             self.fetch_hash.return_value = "main-old"
             self.head_request.side_effect = failure
         else:
-            url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.bundle_data["download_url"]
+            url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.download_url
             self.responses[url] = self.http_error(url, failure) if isinstance(failure, int) else failure
         self.fetch_and_refresh(self.repo_group)
         assert (
@@ -423,7 +443,7 @@ class TestBundleFetch:
     @pytest.mark.parametrize("stage,value", (("metadata", 404), ("metadata", b"{}"), ("mpp", 451)))
     def test_unavailable_or_invalid_target_clears_sha_without_deleting_files(self, stage, value) -> None:
         old_contents = self.seed_target()
-        url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.bundle_data["download_url"]
+        url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.download_url
         self.responses[url] = self.http_error(url, value) if isinstance(value, int) else value
         self.fetch_and_refresh(self.repo_group)
         assert load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]["branches"]["main"] is None
@@ -538,8 +558,8 @@ class TestBundleFetch:
             self.responses[self.url(branch, "patches-list.json", "owner/renamed")] = json.dumps(
                 self.patches_data
             ).encode()
-            if unchanged:
-                save_json(self.bundles_dir / f"github~owner~alpha~{branch}.json", manifest)
+        if unchanged:
+            for branch in DEFAULT_BRANCHES:
                 save_json(self.patches_dir / f"github~owner~alpha~{branch}.json", self.patches_data)
         self.fetch_hash.side_effect = lambda url, _source: next(
             f"{branch}-{'old' if unchanged else 'new'}" for branch in DEFAULT_BRANCHES if f"/{branch}/" in url
@@ -550,7 +570,7 @@ class TestBundleFetch:
                 fetch_repos, "fetch_repo_details", return_value={"id": "github:1", "full_name": "Owner/Renamed"}
             ),
         ):
-            self.fetch_and_refresh(1)
+            self.fetch_and_refresh(self.repo_group)
         registry = load_json(self.repos_path)
         assert registry["sources"]["https://github.com/owner/alpha"]["branches"] == {
             branch: None for branch in DEFAULT_BRANCHES
@@ -597,7 +617,7 @@ class TestBundleFetch:
             self.repos_path,
             {
                 "sources": {
-                    custom_url: {"id": "github:55", "branches": {"main": {"hash": "old", "name": "Cached name"}}}
+                    custom_url: {"id": "github:55", "branches": {"main": self.branch_state("old")}}
                     if known_repo
                     else {},
                     dead_url: {},
@@ -757,7 +777,7 @@ class TestBundleFetch:
             "excludedRepos": [],
             "repositories": self.initial_repos,
             "sources": {
-                active_url: {"id": "github:1", "branches": {"main": {"hash": "main-old", "name": "Cached name"}}},
+                active_url: {"id": "github:1", "branches": {"main": self.branch_state("main-old")}},
                 new_url: {},
                 **{url: {"branches": {"main": None}} for url in inactive_urls},
             },

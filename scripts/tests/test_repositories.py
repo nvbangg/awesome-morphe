@@ -12,7 +12,15 @@ def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
     cache: RepositorySource = {
         "id": "github:1",
         "etag": '"saved"',
-        "branches": {"main": {"hash": "hash", "name": ""}, "dev": None},
+        "branches": {
+            "main": {
+                "hash": "hash",
+                "name": "",
+                "updatedAt": 0,
+                "version": "1.0.0",
+            },
+            "dev": None,
+        },
     }
     registry: RepositoryRegistry = {
         "repositories": {},
@@ -39,7 +47,17 @@ def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
 
 def test_excluded_repositories_preserve_identity_and_can_be_restored() -> None:
     url = "https://github.com/owner/saved"
-    cache: RepositorySource = {"id": "github:1", "branches": {"main": {"hash": "hash", "name": ""}}}
+    cache: RepositorySource = {
+        "id": "github:1",
+        "branches": {
+            "main": {
+                "hash": "hash",
+                "name": "",
+                "updatedAt": 0,
+                "version": "1.0.0",
+            }
+        },
+    }
     registry: RepositoryRegistry = {"repositories": {}, "sources": {url: cache.copy()}, "excludedRepos": [url.upper()]}
     repositories.apply_source_config(registry, {url: {"disabled": False}})
     assert registry["sources"][url] == {**cache, "disabled": True}

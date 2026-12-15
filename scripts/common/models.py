@@ -138,6 +138,8 @@ class RepositoryState(TypedDict, total=False):
 class BranchState(TypedDict):
     hash: NonEmptyString
     name: str
+    updatedAt: Annotated[int, Field(ge=0)]
+    version: str
     signingKey: NotRequired[str]
 
 

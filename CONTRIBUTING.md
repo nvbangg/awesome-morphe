@@ -265,7 +265,7 @@ flowchart TD
 ```
 
 - Bundle downloads skip disabled URLs, disabled owners, and known disabled repository IDs.
-- A branch in `sources[].branches` stores its manifest hash and bundle name. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
+- A branch in `sources[].branches` stores its manifest hash, bundle name, update timestamp, and version. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
 - Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
 - Temporary request errors keep saved data, while unavailable branches, invalid signatures, and parser failures exclude that branch without deleting cached files.
 
@@ -277,7 +277,7 @@ Refreshes enabled sources in the current group and those missing an ID or metada
 
 ```mermaid
 flowchart TD
-    Local["Read local manifests, patch lists & repo metadata"] --> Select["Validate patches & pick newest branch (main, dev, or defaultBranch)"]
+    Local["Read local patch lists & repo metadata"] --> Select["Validate patches & pick newest branch (main, dev, or defaultBranch)"]
     Select --> Daily{"--daily?"}
     Daily -->|Yes| RefreshAll["Refresh all Google Play apps, bundle colors & missing app colors"]
     Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & new/changed colors"]
@@ -291,7 +291,7 @@ flowchart TD
 ```
 
 - Only `main` is stable; `dev`, `defaultBranch`, and non-`main` patches are marked prerelease (apps are prerelease only if all their patches are).
-- The selected branch supplies the bundle name and signing key alongside its patch list.
+- The selected branch supplies the bundle name, version, update timestamp, and signing key alongside its patch list.
 - History and exported bundle data key by repository ID to preserve data across renames.
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
