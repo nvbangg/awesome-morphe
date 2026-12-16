@@ -242,17 +242,20 @@ class TestBundleFetch:
             "store": {},
         }
 
-        def fake_official_discover() -> tuple[list[str], dict, str | None]:
+        def fake_official_discover() -> tuple[list[str], str | None]:
             save_json(official_path, official_payload)
-            return [repo_url], official_payload, None
+            return [repo_url], None
 
         for module in (sync, sync.discover_sources, sync.update_bundles):
             monkeypatch.setattr(module, "REPOS_JSON_PATH", self.repos_path)
         for module in (sync, fetch_patches, fetch_repos, sync.update_bundles):
             monkeypatch.setattr(module, "STATE_PATH", state_path)
         monkeypatch.setattr(fetch_patches, "BUNDLES_JSON_PATH", catalog_path)
-        monkeypatch.setattr(sync.discover_sources, "SEARCH_PROVIDERS", {})
-        monkeypatch.setattr(sync.discover_sources.official, "discover", fake_official_discover)
+        monkeypatch.setattr(
+            sync.discover_sources,
+            "PROVIDERS",
+            {"official": SimpleNamespace(discover=fake_official_discover)},
+        )
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
         monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
         monkeypatch.setattr(sync.update_bundles, "OFFICIAL_BUNDLES_PATH", official_path)

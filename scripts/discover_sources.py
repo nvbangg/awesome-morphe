@@ -8,14 +8,15 @@ from common.log import append_step_summary, format_elapsed, format_summary, repo
 from common.models import REPOSITORY_REGISTRY, RepositoryRegistry
 from discovery import codeberg, github, gitlab, official
 
-SEARCH_PROVIDERS = {
+PROVIDERS = {
+    "official": official,
     "github": github,
     "gitlab": gitlab,
     "codeberg": codeberg,
 }
 
 
-def run(registry: RepositoryRegistry | None = None) -> dict:
+def run(registry: RepositoryRegistry | None = None) -> None:
     started_at = start_timer()
     print("[discover] Discovering sources...")
     if registry is None:
@@ -24,16 +25,10 @@ def run(registry: RepositoryRegistry | None = None) -> dict:
     sources = registry["sources"]
     warnings = []
     counts = []
-    official_data: dict = {}
-    with ThreadPoolExecutor(max_workers=len(SEARCH_PROVIDERS) + 1) as executor:
-        official_future = executor.submit(official.discover)
-        search_futures = {name: executor.submit(module.discover) for name, module in SEARCH_PROVIDERS.items()}
-        official_discovered, official_data, official_error = official_future.result()
-        provider_results = [
-            ("official", official_discovered, official_error),
-            *((name, *future.result()) for name, future in search_futures.items()),
-        ]
-        for name, discovered, error in provider_results:
+    with ThreadPoolExecutor(max_workers=max(1, len(PROVIDERS))) as executor:
+        futures = {name: executor.submit(module.discover) for name, module in PROVIDERS.items()}
+        for name, future in futures.items():
+            discovered, error = future.result()
             if discovered:
                 urls = {url.lower() for url in discovered}
                 added_count = len(urls - sources.keys())
@@ -49,4 +44,3 @@ def run(registry: RepositoryRegistry | None = None) -> dict:
     append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))
     details = f"{', '.join(counts)} -> " if counts else ""
     print(f"[discover] Done: {details}{len(sources)} total ({format_elapsed(started_at)})")
-    return official_data

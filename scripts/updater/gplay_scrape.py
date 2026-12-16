@@ -9,6 +9,8 @@ from google_play_scraper.exceptions import GooglePlayScraperException, NotFoundE
 from common.constants import CONCURRENCY, PACKAGE_UNIVERSAL
 from common.images import normalize_image_url
 
+PRESERVED_TEXT_FIELDS = ("name", "iconUrl", "description")
+SCRAPED_APP_FIELDS = (*PRESERVED_TEXT_FIELDS, "installs", "category")
 INSTALL_ROUNDING_STEPS = (
     (1_000_000_000, 100_000_000),
     (1_000_000, 100_000),
@@ -31,12 +33,12 @@ def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]
         if not result:
             return None, False, None
         categories = result.get("categories") or []
-        category = result.get("genre") or (categories[0].get("name") if categories else "") or ""
+        category = result.get("genre") or (categories[0].get("name") if categories else None) or None
         return (
             {
-                "name": result.get("title"),
-                "iconUrl": result.get("icon") or "",
-                "description": result.get("summary") or "",
+                "name": result.get("title") or None,
+                "iconUrl": result.get("icon") or None,
+                "description": result.get("summary") or None,
                 "installs": round_installs(result.get("realInstalls") or 0),
                 "category": category,
             },
@@ -53,20 +55,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
     apps_to_scrape = [
         package_name
         for package_name, app_data in apps_dict.items()
-        if package_name != PACKAGE_UNIVERSAL
-        and (
-            daily
-            or any(
-                app_data.get(field) is None
-                for field in (
-                    "name",
-                    "iconUrl",
-                    "description",
-                    "installs",
-                    "category",
-                )
-            )
-        )
+        if package_name != PACKAGE_UNIVERSAL and (daily or any(field not in app_data for field in SCRAPED_APP_FIELDS))
     ]
     if apps_to_scrape:
         print(f"[update] Scraping Google Play for {len(apps_to_scrape)} apps...")
@@ -77,23 +66,30 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
             ):
                 current_app = apps_dict[package_name]
                 if not is_404 and details:
-                    current_app.update((key, value) for key, value in details.items() if value is not None)
+                    for key, value in details.items():
+                        if value is not None:
+                            current_app[key] = value
+                        elif key in PRESERVED_TEXT_FIELDS:
+                            current_app.setdefault(key, None)
+                        else:
+                            current_app[key] = None
+                    for field in PRESERVED_TEXT_FIELDS:
+                        current_app.setdefault(field, None)
                 elif is_404:
-                    current_app["installs"] = 0
-                    current_app["category"] = ""
+                    current_app["installs"] = None
+                    current_app["category"] = None
+                    for field in PRESERVED_TEXT_FIELDS:
+                        current_app.setdefault(field, None)
                 else:
                     if error and errors is not None:
                         errors.append(f"`{package_name}`: {error}")
                     continue
-                for field in ("name", "iconUrl", "description"):
-                    if current_app.get(field) is None:
-                        current_app[field] = ""
     for package_name, app_data in apps_dict.items():
         official_app = official_store.get(package_name)
-        if official_app:
-            for field_name in ("name", "iconUrl", "description"):
+        if isinstance(official_app, dict):
+            for field_name in PRESERVED_TEXT_FIELDS:
                 field_value = official_app.get(field_name)
-                if field_value:
+                if isinstance(field_value, str) and field_value:
                     app_data[field_name] = field_value
 
         if app_data.get("iconUrl"):

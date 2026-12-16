@@ -251,7 +251,7 @@ class TestBundleUpdate:
         assert saved_repos[repo_key("owner/beta")].get("accentColor") == (None if mode == "daily" else "#518cfc")
         assert bundles[repo_key("owner/removed")].get("accentColor") is None
 
-    def test_self_hosted_bundle_uses_id_links_and_keeps_inactive_store(self) -> None:
+    def test_self_hosted_bundle_uses_id_links_and_drops_inactive_store(self) -> None:
         self.add_target(source="gitea")
         inactive = {"name": "Manual app", "iconUrl": "https://example.org/icon.png", "updatedAt": 123}
         save_json(self.public_path, {"store": {"com.old.app": inactive}})
@@ -261,7 +261,7 @@ class TestBundleUpdate:
         assert "source" not in bundle and "repo" not in bundle
         assert bundle["repoUrl"] == "https://gitea.com/owner/alpha"
         assert bundle["deepLink"] == repositories.build_raw_url("gitea", "owner/alpha", "main", "patches-bundle.json")
-        assert data["store"]["com.old.app"] == inactive
+        assert "com.old.app" not in data["store"]
         assert all(call.args[0] != "com.old.app" for call in self.fetch_app.call_args_list)
         assert load_json(self.changelog_path)[0]["bundles"]["gitea:1"]["repoUrl"] == bundle["repoUrl"]
         assert "bundle=gitea%3A1" in self.markdown_path.read_text(encoding="utf-8")
@@ -336,7 +336,7 @@ class TestBundleUpdate:
         )
         catalog = self.run_update()
         assert catalog["bundles"] == []
-        assert catalog["store"] == {"com.old.app": {"name": "Old app"}}
+        assert catalog["store"] == {}
         assert catalog["compatibilities"] == []
 
     def test_newer_dev_is_selected_and_only_dev_patches_are_prerelease(self) -> None:
@@ -605,14 +605,49 @@ class TestBundleUpdate:
         assert bundles["owner/renamed"]["hotRank"] == (1 if has_current_name else 0)
         assert bundles["owner/beta"]["hotRank"] == (0 if has_current_name else 1)
 
-    @pytest.mark.parametrize("official_data", (None, {}))
-    def test_missing_or_empty_official_catalog_stops_update(self, official_data) -> None:
+    @pytest.mark.parametrize("official_state", ("missing", "empty", "invalid"))
+    def test_missing_or_empty_official_catalog_stops_without_saved_catalog(self, official_state) -> None:
         self.add_target()
-        if official_data is None:
+        if official_state == "missing":
             self.official_path.unlink()
+        elif official_state == "empty":
+            save_json(self.official_path, {})
+        else:
+            self.official_path.write_bytes(b"{broken")
         with pytest.raises(ValueError, match="Official bundle catalog is unavailable"):
-            bundle_update.run(official_data=official_data)
+            bundle_update.run()
         assert load_json(self.public_path) == {}
+
+    def test_missing_official_catalog_preserves_saved_official_metadata(self) -> None:
+        self.add_target("owner/official-a")
+        self.add_target("owner/beta")
+        repos = load_json(self.repos_path)["repositories"]
+        repos[repo_key("owner/beta")]["stars"] = 50
+        self.save_repos(repos)
+        save_json(
+            self.official_path,
+            {
+                "bundles": [
+                    {
+                        "source": "github",
+                        "repo": "owner/official-a",
+                        "hotRank": 1,
+                        "donate": "https://ko-fi.com/official",
+                    }
+                ]
+            },
+        )
+        initial = {bundle["repo"]: bundle for bundle in self.run_update()["bundles"]}
+        assert initial["owner/official-a"]["isOfficial"]
+
+        self.official_path.unlink()
+        fallback = self.run_update()
+        bundles = {bundle["repo"]: bundle for bundle in fallback["bundles"]}
+        assert bundles["owner/official-a"]["isOfficial"]
+        assert bundles["owner/official-a"]["hotRank"] == 0
+        assert bundles["owner/official-a"]["donate"] == "https://ko-fi.com/official"
+        assert "isOfficial" not in bundles["owner/beta"]
+        assert bundles["owner/beta"]["hotRank"] == 1
 
     def test_normal_update_preserves_daily_history_baseline(self) -> None:
         self.add_target()

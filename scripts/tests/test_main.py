@@ -77,7 +77,7 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         call.discover_sources(ANY),
         call.fetch_patches(ANY, ANY),
         call.fetch_repos(ANY, ANY),
-        call.update_bundles(daily, ANY, ANY, tasks.discover_sources.return_value),
+        call.update_bundles(daily, ANY, ANY),
     ]
     if daily:
         expected_calls.extend([call.audit(), call.find_projects()])
