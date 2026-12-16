@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
+from http import HTTPStatus
 from urllib.parse import urldefrag, urlsplit
 
 from markdown_it import MarkdownIt
@@ -11,7 +12,6 @@ from common.constants import (
     GIT_HOSTS,
     PROJECTS_JSON_PATH,
     ROOT_DIR,
-    UNAVAILABLE_HTTP_CODES,
 )
 from common.files import load_json, save_json
 from common.http import check_link_status
@@ -20,6 +20,8 @@ from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
 
 README_PATH = ROOT_DIR / "README.md"
+IGNORED_COMMENT_PREFIX = "ignore:"
+OTHER_ERROR_HTTP_CODES = (HTTPStatus.FORBIDDEN, HTTPStatus.TOO_MANY_REQUESTS)
 
 
 class _ReadmeLinks(HTMLParser):
@@ -50,6 +52,8 @@ def _read_links(markdown: str) -> tuple[list[str], list[str]]:
     public.feed(renderer.render(markdown))
     hidden = _ReadmeLinks()
     for comment in public.comments:
+        if comment.lstrip().lower().startswith(IGNORED_COMMENT_PREFIX):
+            continue
         hidden.feed(renderer.render(comment))
     return list(public.links), [url for url in hidden.links if url not in public.links]
 
@@ -74,6 +78,12 @@ def _targets(urls: list[str], *, include_parent_repos: bool) -> tuple[dict[str, 
                 continue
         links.append(url)
     return repos, links
+
+
+def _is_login_redirect(original_url: str, final_url: str) -> bool:
+    original = urlsplit(original_url)
+    final = urlsplit(final_url)
+    return original.hostname == final.hostname and final.path.rstrip("/").endswith("/login") and bool(final.query)
 
 
 def _check_readme_link(url: str) -> dict:
@@ -142,13 +152,14 @@ def run() -> None:
         for url, future in link_futures.items():
             status = future.result()
             hidden = url in hidden_link_set
-            if status.get("is_dead") or status.get("status_code") in UNAVAILABLE_HTTP_CODES:
+            if status.get("is_redirect"):
+                if not _is_login_redirect(url, status["final_url"]):
+                    (available if hidden else issues).append(f"{url} -> {status['final_url']}")
+            elif status.get("status_code") in OTHER_ERROR_HTTP_CODES:
+                other_errors.append(f"{url}: {status['error']}")
+            elif status.get("is_dead") or status.get("error"):
                 if not hidden:
                     issues.append(f"{url}: {status.get('error', 'Dead')}")
-            elif status.get("is_redirect"):
-                (available if hidden else issues).append(f"{url} -> {status['final_url']}")
-            elif status.get("error"):
-                other_errors.append(f"{url}: {status['error']}")
             elif hidden and status.get("is_active"):
                 available.append(url)
 
