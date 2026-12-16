@@ -263,7 +263,9 @@ def process(
                     if package_name:
                         current_apps_in_bundle.add(package_name)
                         apps_dict.setdefault(package_name, {})
-                        if (app_name := discovered_names.get(package_name)) and not apps_dict[package_name].get("name"):
+                        if (app_name := discovered_names.get(package_name)) and apps_dict[package_name].get(
+                            "name"
+                        ) is None:
                             apps_dict[package_name]["name"] = app_name
                         app_first_seen_map.setdefault(package_name, now_ms)
             else:

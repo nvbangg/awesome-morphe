@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { preload } from "react-dom";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { CatalogLoading, CatalogShell } from "@/features/catalog/CatalogShell";
@@ -39,6 +40,8 @@ export default function RootLayout({
 }: {
 	children: React.ReactNode;
 }) {
+	preload("/catalog.json", { as: "fetch", crossOrigin: "anonymous" });
+
 	return (
 		<html lang="en" className="scroll-smooth" suppressHydrationWarning>
 			<body>

@@ -51,13 +51,12 @@ class TestDiscover:
         else:
             self.open_url.side_effect = None
             self.open_url.return_value = response
-        sources, official_data, error = official.discover()
+        sources, error = official.discover()
         assert sources == []
-        assert official_data == {}
         assert bool(error) is has_error
         assert self.official_path.read_bytes() == snapshot
 
-    def test_official_success_updates_sources_and_slim_snapshot(self) -> None:
+    def test_official_success_updates_sources_and_raw_snapshot(self) -> None:
         data = {
             "bundles": [
                 {
@@ -76,19 +75,10 @@ class TestDiscover:
                 "com.empty.app": {"name": "", "installs": 50},
             },
         }
-        expected_snapshot = {
-            "bundles": [
-                {"source": "github", "repo": "owner/new", "hotRank": 2, "donate": "https://ko-fi.com/new"},
-                {"source": "gitlab", "repo": "group/project"},
-                {"source": "codeberg", "repo": "owner/patches"},
-            ],
-            "store": {"com.test.app": {"name": "Test app", "description": "Desc"}},
-        }
         with patch.object(official, "request", return_value=httpx2.Response(200, json=data)):
-            sources, official_data, error = official.discover()
+            sources, error = official.discover()
         assert error is None
-        assert official_data == expected_snapshot
-        assert load_json(self.official_path) == expected_snapshot
+        assert load_json(self.official_path) == data
         assert sources == [
             "https://github.com/owner/new",
             "https://gitlab.com/group/project",
@@ -128,13 +118,13 @@ class TestDiscover:
         registry["sources"][url] = entry
         save_json(self.repos_path, registry)
         with (
-            patch.object(discover_sources, "SEARCH_PROVIDERS", {}),
+            patch.object(discover_sources, "PROVIDERS", {"official": official}),
             patch.object(
                 official,
                 "discover",
                 side_effect=[
-                    ([url.upper(), "https://github.com/owner/first"], {}, None),
-                    (["https://github.com/owner/second"], {}, "Rate limited"),
+                    ([url.upper(), "https://github.com/owner/first"], None),
+                    (["https://github.com/owner/second"], "Rate limited"),
                 ],
             ),
         ):

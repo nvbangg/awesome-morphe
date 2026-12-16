@@ -82,10 +82,10 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     print(f"[sync] Starting {mode} sync...")
     append_step_summary(f"# Mode: {mode.title()}")
 
-    official_data = discover_sources.run(registry)
+    discover_sources.run(registry)
     fetch_patches.run(registry, state)
     fetch_repos.run(registry, state)
-    update_bundles.run(daily, registry, state, official_data)
+    update_bundles.run(daily, registry, state)
 
     if daily:
         audit_readme.run()

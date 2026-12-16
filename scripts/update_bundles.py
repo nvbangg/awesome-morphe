@@ -31,6 +31,21 @@ from updater import gplay_scrape, local_data, whats_new
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 PARALLEL_UPDATE_TASKS = 2
+HTTP_URL_PREFIXES = ("http://", "https://")
+
+
+def _load_official_data() -> dict | None:
+    try:
+        data = load_json(OFFICIAL_BUNDLES_PATH)
+    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
+        return None
+    if isinstance(data, dict) and isinstance(data.get("bundles"), list) and data["bundles"]:
+        return data
+    return None
+
+
+def _parse_hot_rank(value: Any) -> int | float | None:
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
 def prepare_bundle_sources(
@@ -76,35 +91,46 @@ def build_catalog(
     bundle_sources: dict,
     apps_dict: dict,
     existing_bundles: dict,
-    official_data: dict,
+    official_data: dict | None,
     repos_data: dict[str, RepositoryState],
     discovered: dict,
     daily: bool,
 ) -> tuple[dict, dict, list[tuple[bool, str]]]:
-    official_bundles = {
-        repo_url.lower(): bundle
-        for bundle in official_data["bundles"]
-        if (repo := bundle.get("repo")) and (repo_url := build_repo_url(bundle.get("source"), repo))
-    }
     official_repositories: dict[str, int | float | None] = {}
     official_donates: dict[str, str] = {}
-    official_priorities = {}
-    for url, bundle in official_bundles.items():
-        repo_id = discovered.get(url, {}).get("id")
-        if repo_id not in repos_data:
-            continue
-        metadata = repos_data[repo_id]
-        rank = bundle.get("hotRank")
-        current_url = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
-        priority = (url != current_url, rank if rank is not None else float("inf"))
-        if repo_id not in official_priorities or priority < official_priorities[repo_id]:
-            official_priorities[repo_id] = priority
-            official_repositories[repo_id] = rank
+    if official_data is not None:
+        official_bundles = {
+            repo_url.lower(): bundle
+            for bundle in official_data["bundles"]
+            if isinstance(bundle, dict)
+            and (repo := bundle.get("repo"))
+            and (repo_url := build_repo_url(bundle.get("source"), repo))
+        }
+        official_priorities = {}
+        for url, bundle in official_bundles.items():
+            repo_id = discovered.get(url, {}).get("id")
+            if repo_id not in repos_data:
+                continue
+            metadata = repos_data[repo_id]
+            rank = _parse_hot_rank(bundle.get("hotRank"))
+            current_url = str(build_repo_url(repo_id.split(":", 1)[0], metadata["repo"])).lower()
+            priority = (url != current_url, rank if rank is not None else float("inf"))
+            if repo_id not in official_priorities or priority < official_priorities[repo_id]:
+                official_priorities[repo_id] = priority
+                official_repositories[repo_id] = rank
+                donate = bundle.get("donate")
+                if isinstance(donate, str) and donate.startswith(HTTP_URL_PREFIXES):
+                    official_donates[repo_id] = donate
+                else:
+                    official_donates.pop(repo_id, None)
+    else:
+        for repo_id, bundle in existing_bundles.items():
+            if not bundle.get("isOfficial") or repo_id not in repos_data:
+                continue
+            official_repositories[repo_id] = _parse_hot_rank(bundle.get("hotRank"))
             donate = bundle.get("donate")
-            if isinstance(donate, str) and donate.startswith(("http://", "https://")):
+            if isinstance(donate, str) and donate.startswith(HTTP_URL_PREFIXES):
                 official_donates[repo_id] = donate
-            else:
-                official_donates.pop(repo_id, None)
     if (morphe_id := discovered.get("https://github.com/morpheapp/morphe-patches", {}).get("id")) in repos_data:
         official_repositories[morphe_id] = -1
     now_ms = int(time.time() * 1000)
@@ -217,32 +243,34 @@ def build_catalog(
     incomplete_apps = []
     for package_name, app_data in apps_dict.items():
         if package_name not in app_prerelease:
-            apps_store[package_name] = app_data
             continue
         app_data.setdefault("firstSeen", now_ms)
         name = app_data.get("name")
         icon_url = app_data.get("iconUrl")
-        app_entry = {
-            "name": name,
-            "iconUrl": icon_url,
-        }
+        app_entry: dict[str, Any] = {}
+        if "name" in app_data:
+            app_entry["name"] = name
+        if "iconUrl" in app_data:
+            app_entry["iconUrl"] = icon_url
         if color := app_data.get("accentColor"):
             app_entry["accentColor"] = color
-        app_entry.update(
-            description=html.unescape(app_data.get("description") or ""),
-            installs=app_data.get("installs"),
-            category=app_data.get("category"),
-            updatedAt=app_latest_updates.get(package_name, 0),
-            firstSeen=app_data["firstSeen"],
-        )
+        if "description" in app_data:
+            description = app_data["description"]
+            app_entry["description"] = html.unescape(description) if isinstance(description, str) else None
+        if "installs" in app_data:
+            app_entry["installs"] = app_data["installs"]
+        if "category" in app_data:
+            app_entry["category"] = app_data["category"]
+        app_entry["updatedAt"] = app_latest_updates.get(package_name, 0)
+        app_entry["firstSeen"] = app_data["firstSeen"]
         if app_prerelease.get(package_name):
             app_entry["isPreRelease"] = True
         apps_store[package_name] = app_entry
         if package_name not in (PACKAGE_UNIVERSAL, PACKAGE_EXAMPLE):
             issues = []
-            if not icon_url:
+            if icon_url is None:
                 issues.append("missing icon")
-            if not name:
+            if name is None:
                 issues.append("missing name")
             if issues:
                 display_name = f" ({name})" if name else ""
@@ -310,15 +338,10 @@ def run(
     daily: bool = False,
     registry: RepositoryRegistry | None = None,
     state: UpdateState | None = None,
-    official_data: dict | None = None,
 ) -> None:
     started_at = start_timer()
     mode_suffix = " (daily)" if daily else ""
     print(f"[update] Updating catalog{mode_suffix}...")
-    if official_data is None:
-        official_data = load_json(OFFICIAL_BUNDLES_PATH)
-    if not isinstance(official_data, dict) or not official_data.get("bundles"):
-        raise ValueError("Official bundle catalog is unavailable; run `discover-sources` first")
     if registry is None:
         registry = load_json(REPOS_JSON_PATH)
         REPOSITORY_REGISTRY.validate_python(registry)
@@ -336,6 +359,13 @@ def run(
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
     existing_compatibilities = existing_bundles_data.get("compatibilities", [])
     apps_dict = existing_bundles_data.get("store", {})
+    official_data = _load_official_data()
+    update_errors: list[str] = []
+    if official_data is None:
+        if not existing_bundles:
+            raise ValueError("Official bundle catalog is unavailable; run `discover-sources` first")
+        update_errors.append("Official bundle catalog is unavailable; preserving saved official metadata")
+    official_store = official_data.get("store") if official_data is not None else None
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
     bundle_sources = prepare_bundle_sources(repos_data, existing_bundles, discovered)
 
@@ -354,11 +384,14 @@ def run(
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
-    gplay_errors: list[str] = []
     with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
         colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)
         gplay_future = executor.submit(
-            gplay_scrape.process, active_metadata, official_data.get("store", {}), daily, gplay_errors
+            gplay_scrape.process,
+            active_metadata,
+            official_store if isinstance(official_store, dict) else {},
+            daily,
+            update_errors,
         )
         gplay_future.result()
         if colors_future.result():
@@ -369,12 +402,12 @@ def run(
     )
     save_json(BUNDLES_JSON_PATH, catalog)
     app_count = len(active_metadata)
-    errors_summary = report_group("update", "Errors", sorted(gplay_errors, key=str.lower))
+    errors_summary = report_group("update", "Errors", sorted(update_errors, key=str.lower))
     app_issues = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
     apps_summary = report_group("update", "Incomplete Apps", app_issues, details=True)
     log_group("[update] Ignored logs", sorted(patch_list_errors, key=str.lower))
     summary_body = "\n\n".join(filter(None, (errors_summary, apps_summary)))
-    append_step_summary(format_summary("🔄 Update", summary_body, len(gplay_errors)))
+    append_step_summary(format_summary("🔄 Update", summary_body, len(update_errors)))
     if daily:
         history_data = whats_new.generate(current_history, existing_history, catalog["bundles"], catalog["store"])
         if history_data != existing_history:
