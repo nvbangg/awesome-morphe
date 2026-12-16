@@ -43,7 +43,7 @@ export function PatchItemRow({
 
 	const options = patchItem.options ?? [];
 	const hasOptions = options.length > 0;
-	const isDefaultOff = patchItem.default === false;
+	const isDefaultOff = !patchItem.default;
 
 	return (
 		<div

@@ -94,8 +94,8 @@ def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
         output["category"] = category
     if patch.get("isPreRelease"):
         output["isPreRelease"] = True
-    if patch.get("default", patch.get("use", True)) is False:
-        output["default"] = False
+    if patch.get("default", patch.get("use", True)) is not False:
+        output["default"] = True
 
     if options := patch.get("options"):
         options_list = []

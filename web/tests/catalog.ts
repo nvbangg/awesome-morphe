@@ -38,12 +38,14 @@ export const source: z.infer<typeof sourceSchema> = {
 				{
 					name: "Remove ads",
 					description: "Remove advertising",
+					default: true,
 					compatiblePackagesKey: 0,
 				},
 				{
 					name: "Playback options",
 					description: "Configure playback",
 					firstSeen: TEST_TIMESTAMP,
+					default: true,
 					compatiblePackagesKey: 1,
 					options: [
 						{
@@ -53,7 +55,11 @@ export const source: z.infer<typeof sourceSchema> = {
 						},
 					],
 				},
-				{ name: "Universal patch", description: "Applies to any package" },
+				{
+					name: "Universal patch",
+					description: "Applies to any package",
+					default: true,
+				},
 			],
 		},
 		{
@@ -79,6 +85,7 @@ export const source: z.infer<typeof sourceSchema> = {
 				{
 					name: "Theme controls",
 					description: "Custom themes",
+					default: true,
 					compatiblePackagesKey: 1,
 				},
 			],
