@@ -341,7 +341,7 @@ class TestBundleUpdate:
 
     def test_newer_dev_is_selected_and_only_dev_patches_are_prerelease(self) -> None:
         self.add_target(patches=[self.app_patch("Stable patch")])
-        dev_patch = {**self.app_patch("Dev patch"), "category": "Media"}
+        dev_patch = {**self.app_patch("Dev patch"), "category": "Media", "default": False}
         self.add_target(
             branch="dev",
             timestamp=BUNDLE_TIME_MS - 1,
@@ -362,8 +362,10 @@ class TestBundleUpdate:
         patches = {patch["name"]: patch for patch in bundle["patches"]}
         assert "isPreRelease" not in patches["Stable patch"]
         assert "category" not in patches["Stable patch"]
+        assert patches["Stable patch"]["default"] is True
         assert patches["Dev patch"]["isPreRelease"]
         assert patches["Dev patch"]["category"] == "Media"
+        assert "default" not in patches["Dev patch"]
         assert "isPreRelease" not in catalog["store"]["com.test.app"]
 
     @pytest.mark.parametrize("valid_branch", ("main", "dev"))
