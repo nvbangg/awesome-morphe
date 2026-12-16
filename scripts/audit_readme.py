@@ -15,7 +15,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import check_link_status
-from common.log import append_step_summary, format_summary, report_group
+from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
 from common.models import PROJECTS
 from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
 
@@ -96,11 +96,13 @@ def _check_readme_link(url: str) -> dict:
 
 
 def run() -> None:
+    started_at = start_timer()
+    print("[audit] Auditing README...")
     try:
         public_urls, hidden_urls = _read_links(README_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         append_step_summary(format_summary("📋 README Audit", "- Could not read README links", 1))
-        print(f"[audit] Could not read README links: {error}")
+        print(f"[audit] Could not read README links: {error} ({format_elapsed(started_at)})")
         return
 
     projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
@@ -163,13 +165,13 @@ def run() -> None:
             elif hidden and status.get("is_active"):
                 available.append(url)
 
-    print(
-        f"[audit] Checked {len(repo_futures)} repos and {len(link_futures)} links ({len(issues) + len(other_errors)} issues)"
-    )
-
     errors_summary = report_group("audit", "Errors", sorted(issues))
     other_summary = report_group("audit", "Other errors", sorted(other_errors), details=True)
     available_summary = report_group("audit", "Hidden links available for review", sorted(available), details=True)
     summary_body = "\n\n".join(filter(None, (errors_summary, other_summary, available_summary)))
     summary = format_summary("📋 README Audit", summary_body, len(issues))
     append_step_summary(summary)
+    print(
+        f"[audit] Done: {len(repo_futures)} repos and {len(link_futures)} links checked, "
+        f"{len(issues) + len(other_errors)} issues ({format_elapsed(started_at)})"
+    )

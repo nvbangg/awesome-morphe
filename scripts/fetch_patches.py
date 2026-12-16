@@ -38,7 +38,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import get_conditional_file, request
-from common.log import log_block, report_sync_errors
+from common.log import format_elapsed, log_block, report_sync_errors, start_timer
 from common.models import (
     BUNDLE_MANIFEST,
     REPOSITORY_REGISTRY,
@@ -404,6 +404,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
     if not targets:
         UPDATED_FILES_PATH.unlink(missing_ok=True)
         return
+    started_at = start_timer()
     UPDATED_FILES_PATH.write_text(
         "\n".join(f"mpp/{target.target_name}.mpp" for target in targets),
         encoding="utf-8",
@@ -437,7 +438,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             target.error_message = "Failed to generate `patches-list.json`"
         target.new_sha = None
         target.bundle_name = None
-    print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} bundles")
+    print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} bundles ({format_elapsed(started_at)})")
 
 
 def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:
@@ -557,6 +558,7 @@ def fetch_branches(
     repo_group: int,
     main_patch_names: dict[str, list[str]] | None = None,
 ) -> None:
+    started_at = start_timer()
     discovered = registry["sources"]
     disabled_owners = apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
     if not discovered:
@@ -640,7 +642,7 @@ def fetch_branches(
     save_json(REPOS_JSON_PATH, registry)
     ignored, issues = _split_fetch_errors(results)
     report_sync_errors("fetch-patches", "📥 Fetch patches", issues, ignored)
-    print(f"[fetch-patches] Done: {updated_count} targets updated")
+    print(f"[fetch-patches] Done: {updated_count} targets updated ({format_elapsed(started_at)})")
 
 
 def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:

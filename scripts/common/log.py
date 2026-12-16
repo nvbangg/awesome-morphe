@@ -1,7 +1,23 @@
 import os
+import time
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+
+SECONDS_PER_MINUTE = 60
+
+
+def start_timer() -> float:
+    return time.perf_counter()
+
+
+def format_elapsed(started_at: float) -> str:
+    elapsed = max(0.0, time.perf_counter() - started_at)
+    rounded_tenths = round(elapsed, 1)
+    if rounded_tenths < SECONDS_PER_MINUTE:
+        return f"{rounded_tenths:.1f}s"
+    minutes, seconds = divmod(round(elapsed), SECONDS_PER_MINUTE)
+    return f"{minutes}m {seconds}s"
 
 
 @contextmanager
