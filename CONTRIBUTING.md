@@ -144,7 +144,7 @@ uv run pytest
 
 ### [Sync Workflow](../../actions/workflows/ci.yml) (CI)
 
-[`ci.yml`](./.github/workflows/ci.yml) (triggered by a Cloudflare Worker every 3 hours) runs [`main.py`](./scripts/main.py), which selects the mode and coordinates data processing.
+[`ci.yml`](./.github/workflows/ci.yml) (triggered by a Cloudflare Worker every 4 hours) runs [`main.py`](./scripts/main.py), which selects the mode and coordinates data processing.
 
 ```mermaid
 flowchart TD
