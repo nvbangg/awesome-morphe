@@ -26,7 +26,7 @@ PUBLIC_DIR = ROOT_DIR / "web" / "public"
 BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
 
 DEFAULT_BRANCHES = ("main", "dev")
-REPO_GROUPS = 4
+REPO_GROUPS = 3
 PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 
