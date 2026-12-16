@@ -14,7 +14,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.http import request
-from common.log import append_step_summary, format_summary, log_block
+from common.log import append_step_summary, format_elapsed, format_summary, log_block, start_timer
 from common.models import PROJECTS, REPOSITORY_REGISTRY
 from common.repositories import build_raw_url, parse_repo_url
 
@@ -156,12 +156,14 @@ def filter_repos(repos: list[dict]) -> list[dict]:
     ]
 
 
-def verify_and_export_repos(candidates: list[dict], scanned_count: int) -> str:
+def verify_and_export_repos(candidates: list[dict], scanned_count: int, started_at: float | None = None) -> str:
+    elapsed_start = start_timer() if started_at is None else started_at
     valid_repos = []
     if candidates:
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
             for repo, has_readme in zip(candidates, executor.map(_check_readme, candidates), strict=True):
                 if has_readme is None:
+                    print(f"[projects] Skipped: README check failed ({format_elapsed(elapsed_start)})")
                     return ""
                 if has_readme:
                     valid_repos.append(repo)
@@ -202,13 +204,18 @@ def verify_and_export_repos(candidates: list[dict], scanned_count: int) -> str:
     if new_repos != projects["newRepos"]:
         projects["newRepos"] = new_repos
         save_json(PROJECTS_JSON_PATH, projects)
-    print(f"[projects] Found {len(repos)} new projects ({scanned_count} scanned, {len(candidates)} candidates)")
+    print(
+        f"[projects] Done: {len(repos)} new projects ({scanned_count} scanned, {len(candidates)} candidates) "
+        f"({format_elapsed(elapsed_start)})"
+    )
     return format_summary("🧭 New Projects", "\n\n".join(summary_sections), len(repos))
 
 
 def run() -> None:
+    started_at = start_timer()
     queries = build_queries()
     if not queries:
+        print(f"[projects] Done: no search queries ({format_elapsed(started_at)})")
         return
     with log_block("[projects] Search queries"):
         print("\n".join(queries))
@@ -216,7 +223,8 @@ def run() -> None:
             print(f"\nExcluded keywords: {', '.join(EXCLUDED_KEYWORDS)}")
     raw_repos = _search_repos(queries)
     if raw_repos is None:
+        print(f"[projects] Skipped: search incomplete ({format_elapsed(started_at)})")
         return
     candidates = filter_repos(raw_repos)
-    summary = verify_and_export_repos(candidates, len(raw_repos))
+    summary = verify_and_export_repos(candidates, len(raw_repos), started_at)
     append_step_summary(summary)

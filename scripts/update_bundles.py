@@ -17,7 +17,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
-from common.log import append_step_summary, format_summary, log_group, report_group
+from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group, start_timer
 from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryRegistry, RepositoryState, UpdateState
 from common.repositories import (
     apply_source_config,
@@ -312,6 +312,9 @@ def run(
     state: UpdateState | None = None,
     official_data: dict | None = None,
 ) -> None:
+    started_at = start_timer()
+    mode_suffix = " (daily)" if daily else ""
+    print(f"[update] Updating catalog{mode_suffix}...")
     if official_data is None:
         official_data = load_json(OFFICIAL_BUNDLES_PATH)
     if not isinstance(official_data, dict) or not official_data.get("bundles"):
@@ -366,7 +369,6 @@ def run(
     )
     save_json(BUNDLES_JSON_PATH, catalog)
     app_count = len(active_metadata)
-    print(f"[update] Saved {len(catalog['bundles'])} bundles and {app_count} apps")
     errors_summary = report_group("update", "Errors", sorted(gplay_errors, key=str.lower))
     app_issues = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
     apps_summary = report_group("update", "Incomplete Apps", app_issues, details=True)
@@ -380,3 +382,4 @@ def run(
     state["mainPatchNames"] = dict(sorted(main_patch_names.items()))
     state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)
+    print(f"[update] Done: {len(catalog['bundles'])} bundles and {app_count} apps saved ({format_elapsed(started_at)})")

@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import REPOS_JSON_PATH
 from common.files import load_json, save_json
-from common.log import append_step_summary, format_summary, report_group
+from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
 from common.models import REPOSITORY_REGISTRY, RepositoryRegistry
 from discovery import codeberg, github, gitlab, official
 
@@ -16,6 +16,8 @@ SEARCH_PROVIDERS = {
 
 
 def run(registry: RepositoryRegistry | None = None) -> dict:
+    started_at = start_timer()
+    print("[discover] Discovering sources...")
     if registry is None:
         registry = load_json(REPOS_JSON_PATH)
         REPOSITORY_REGISTRY.validate_python(registry)
@@ -43,8 +45,8 @@ def run(registry: RepositoryRegistry | None = None) -> dict:
 
     registry["sources"] = dict(sorted(sources.items()))
     save_json(REPOS_JSON_PATH, registry)
-    details = f"{', '.join(counts)} -> " if counts else ""
-    print(f"[discover] {details}{len(sources)} total")
     summary = report_group("discover", "Errors", sorted(warnings))
     append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))
+    details = f"{', '.join(counts)} -> " if counts else ""
+    print(f"[discover] Done: {details}{len(sources)} total ({format_elapsed(started_at)})")
     return official_data

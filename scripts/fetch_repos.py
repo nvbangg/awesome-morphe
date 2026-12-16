@@ -24,7 +24,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.http import get_conditional_file, request
 from common.images import normalize_image_url
-from common.log import report_sync_errors
+from common.log import format_elapsed, report_sync_errors, start_timer
 from common.models import (
     GITHUB_FUNDING_RESPONSE,
     REPOSITORY_REGISTRY,
@@ -268,6 +268,7 @@ def refresh_github_funding_links(
 
 
 def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
+    started_at = start_timer()
     discovered = registry["sources"]
     apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
     initial_repos = registry["repositories"]
@@ -287,7 +288,10 @@ def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
     for url, message, is_ignored in repository_warnings:
         (ignored if is_ignored else issues).append(f"{url}: {message}")
     report_sync_errors("fetch-repos", "🔄 Fetch repos", issues, ignored)
-    print(f"[fetch-repos] Done: {updated_images} images and {updated_funding} funding links updated")
+    print(
+        f"[fetch-repos] Done: {updated_images} images and {updated_funding} funding links updated "
+        f"({format_elapsed(started_at)})"
+    )
 
 
 def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:
