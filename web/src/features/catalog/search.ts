@@ -5,6 +5,7 @@ import {
 	UI_NEW_BADGE_MS,
 } from "@/constants";
 import { type AppMeta, getAppMeta } from "@/features/catalog/helpers";
+import type { BundleDetailsArtifact } from "@/features/catalog/schema";
 import type {
 	ActiveData,
 	AppItem,
@@ -209,6 +210,7 @@ export function getBundleItems(
 export interface BundleGroupData {
 	bundleId: string;
 	bundleMeta: Bundle;
+	bundleDetails?: BundleDetailsArtifact;
 	patches: RowItem[];
 	totalPatchCount: number;
 }
@@ -219,6 +221,7 @@ export function getAppBundleGroups(
 	searchQuery: string,
 	patches: RowItem[],
 	sortByUpdated: boolean = false,
+	bundleDetailsMap?: ReadonlyMap<string, BundleDetailsArtifact>,
 ): BundleGroupData[] {
 	const rawBundlesMap = new Map<
 		string,
@@ -265,6 +268,7 @@ export function getAppBundleGroups(
 			result.push({
 				bundleId,
 				bundleMeta: group.bundleMeta,
+				bundleDetails: bundleDetailsMap?.get(bundleId),
 				patches: filteredPatches.slice().sort(comparePatches),
 				totalPatchCount,
 			});
@@ -276,10 +280,10 @@ export function getAppBundleGroups(
 	return result.sort((groupA, groupB) => {
 		if (sortByUpdated) {
 			const updatedA =
-				groupA.bundleMeta.appUpdates?.[packageName] ??
+				groupA.bundleDetails?.appUpdates?.[packageName] ??
 				groupA.bundleMeta.updatedAt;
 			const updatedB =
-				groupB.bundleMeta.appUpdates?.[packageName] ??
+				groupB.bundleDetails?.appUpdates?.[packageName] ??
 				groupB.bundleMeta.updatedAt;
 
 			const isRecentA = now - updatedA <= UI_NEW_BADGE_MS;
@@ -309,7 +313,7 @@ export function groupPatchesByApp(
 	patches: RowItem[],
 	activeData: ActiveData,
 	searchQuery: string = "",
-	parentBundle?: Bundle,
+	appFirstSeen?: Record<string, number>,
 	appPatchCounts?: Record<string, number>,
 ): AppGroupData[] {
 	const rawAppsMap = new Map<
@@ -371,13 +375,11 @@ export function groupPatchesByApp(
 	}
 
 	return result.sort((groupA, groupB) => {
-		if (parentBundle) {
+		if (appFirstSeen) {
 			const firstSeenA =
-				parentBundle.appFirstSeen[groupA.packageName] ??
-				groupA.appMeta.firstSeen;
+				appFirstSeen[groupA.packageName] ?? groupA.appMeta.firstSeen;
 			const firstSeenB =
-				parentBundle.appFirstSeen[groupB.packageName] ??
-				groupB.appMeta.firstSeen;
+				appFirstSeen[groupB.packageName] ?? groupB.appMeta.firstSeen;
 			if (firstSeenA !== firstSeenB) {
 				return firstSeenB - firstSeenA;
 			}
@@ -395,14 +397,14 @@ export function getBundleAppGroups(
 	searchQuery: string,
 	patches: RowItem[],
 	sortByNewest: boolean = false,
+	appFirstSeen?: Record<string, number>,
 ): AppGroupData[] {
 	const bundle = activeData.bundleMap[bundleId];
-	const parentBundle = sortByNewest ? bundle : undefined;
 	return groupPatchesByApp(
 		patches,
 		activeData,
 		searchQuery,
-		parentBundle,
+		sortByNewest ? (appFirstSeen ?? {}) : undefined,
 		bundle.appPatchCounts,
 	);
 }

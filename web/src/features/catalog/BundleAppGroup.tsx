@@ -13,6 +13,7 @@ import { isNew } from "@/lib/formatters";
 interface BundleAppGroupProps {
 	group: AppGroupData;
 	bundleMeta?: Bundle;
+	appFirstSeen?: Record<string, number>;
 	isExpanded: boolean;
 	toggleAppGroup: (packageName: string) => void;
 	copiedText: string | null;
@@ -22,6 +23,7 @@ interface BundleAppGroupProps {
 export function BundleAppGroup({
 	group,
 	bundleMeta,
+	appFirstSeen,
 	isExpanded,
 	toggleAppGroup,
 	copiedText,
@@ -32,9 +34,7 @@ export function BundleAppGroup({
 	const isBundleNew = Boolean(bundleMeta && isNew(bundleMeta.firstSeen));
 	const isBundlePreRelease = Boolean(bundleMeta?.isPreRelease);
 
-	const isAppNew =
-		!isBundleNew &&
-		Boolean(bundleMeta && isNew(bundleMeta.appFirstSeen[group.packageName]));
+	const isAppNew = !isBundleNew && isNew(appFirstSeen?.[group.packageName]);
 	const isAppPreRelease =
 		!isBundlePreRelease && isAllPatchesPreRelease(group.patches);
 

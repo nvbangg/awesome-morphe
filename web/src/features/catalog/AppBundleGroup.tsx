@@ -35,7 +35,7 @@ export function AppBundleGroup({
 	const isBundleRowPreRelease = isAllPatchesPreRelease(group.patches);
 
 	const showBundleNewBadge =
-		!isAppNew && isNew(group.bundleMeta.appFirstSeen[displayPackage]);
+		!isAppNew && isNew(group.bundleDetails?.appFirstSeen[displayPackage]);
 	const showBundlePreReleaseBadge = !isAppPreRelease && isBundleRowPreRelease;
 	const hidePatchPreReleaseBadge = isAppPreRelease || isBundleRowPreRelease;
 	const hidePatchNewBadge = isAppNew || showBundleNewBadge;
@@ -43,7 +43,8 @@ export function AppBundleGroup({
 	const patchBadge = <Badge variant="patches" value={group.totalPatchCount} />;
 
 	const updatedAt =
-		group.bundleMeta.appUpdates?.[displayPackage] ?? group.bundleMeta.updatedAt;
+		group.bundleDetails?.appUpdates?.[displayPackage] ??
+		group.bundleMeta.updatedAt;
 
 	const dateBadge = (
 		<Badge

@@ -7,13 +7,40 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import { fetchJson, HttpError } from "@/lib/http";
 import { buildCatalog, buildPatchRows } from "./model";
-import { bundleDetailsSchema, catalogSchema } from "./schema";
+import type { BundleDetailsArtifact, CatalogArtifact } from "./schema";
 import type { Bundle } from "./types";
+
+function assertCatalogArtifact(data: unknown): CatalogArtifact {
+	if (
+		!data ||
+		typeof data !== "object" ||
+		!Array.isArray((data as CatalogArtifact).bundles) ||
+		!(data as CatalogArtifact).store ||
+		typeof (data as CatalogArtifact).store !== "object"
+	) {
+		throw new Error("Invalid catalog artifact");
+	}
+	return data as CatalogArtifact;
+}
+
+function assertBundleDetailsArtifact(data: unknown): BundleDetailsArtifact {
+	if (
+		!data ||
+		typeof data !== "object" ||
+		!Array.isArray((data as BundleDetailsArtifact).patches) ||
+		!Array.isArray((data as BundleDetailsArtifact).compatibilities)
+	) {
+		throw new Error("Invalid bundle details artifact");
+	}
+	return data as BundleDetailsArtifact;
+}
 
 const catalogQuery = queryOptions({
 	queryKey: ["catalog"],
 	queryFn: async ({ signal }) =>
-		buildCatalog(catalogSchema.parse(await fetchJson("/catalog.json", signal))),
+		buildCatalog(
+			assertCatalogArtifact(await fetchJson("/catalog.json", signal)),
+		),
 	staleTime: Infinity,
 	gcTime: Infinity,
 });
@@ -31,10 +58,13 @@ export function useBundlePatches(bundles: Bundle[]) {
 				queryOptions({
 					queryKey: ["bundle-patches", bundle.patchesUrl],
 					queryFn: async ({ signal }) =>
-						bundleDetailsSchema.parse(
+						assertBundleDetailsArtifact(
 							await fetchJson(bundle.patchesUrl, signal),
 						),
-					select: (details) => buildPatchRows(bundle, details),
+					select: (details) => ({
+						details,
+						rows: buildPatchRows(bundle, details),
+					}),
 					staleTime: Infinity,
 					retry: false,
 				}),
