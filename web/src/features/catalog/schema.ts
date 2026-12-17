@@ -6,6 +6,18 @@ const accentColorSchema = z
 	.optional()
 	.catch(undefined);
 
+const optionalNonEmptyStringSchema = z
+	.string()
+	.min(1)
+	.optional()
+	.catch(undefined);
+
+const optionalPositiveNumberSchema = z
+	.number()
+	.positive()
+	.optional()
+	.catch(undefined);
+
 export const versionSchema = z.object({
 	version: z.string(),
 	isExperimental: z.boolean().optional(),
@@ -36,46 +48,54 @@ const compatibilitySchema = z.object({
 });
 
 export const appMetadataSchema = z.object({
-	name: z.string().catch(""),
-	iconUrl: z.string().catch(""),
+	name: optionalNonEmptyStringSchema,
+	iconUrl: optionalNonEmptyStringSchema,
 	accentColor: accentColorSchema,
-	description: z.string().catch(""),
-	installs: z.number().catch(0),
-	category: z.string().catch(""),
+	description: optionalNonEmptyStringSchema,
+	installs: optionalPositiveNumberSchema,
+	category: optionalNonEmptyStringSchema,
 	firstSeen: z.number(),
-	updatedAt: z.number().optional(),
+	updatedAt: optionalPositiveNumberSchema,
 	isPreRelease: z.boolean().optional(),
 });
 
-export const bundleMetadataSchema = z.object({
+const baseBundleSchema = z.object({
 	id: z.string(),
 	repoUrl: z.url(),
 	name: z.string(),
-	repoDescription: z.string(),
 	version: z.string(),
 	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
 	repo: z.string().optional(),
 	branch: z.string().optional(),
 	deepLink: z.url(),
-	avatarUrl: z.string(),
 	accentColor: accentColorSchema,
 	releasesUrl: z.url(),
-	changelogUrl: z.url(),
-	donate: z.url().optional(),
-	signingKey: z.string().optional(),
 	isOfficial: z.boolean().optional(),
 	isArchived: z.boolean().optional(),
 	isPreRelease: z.boolean().optional(),
-	stars: z.number(),
 	hotRank: z.number(),
 	firstSeen: z.number(),
 	updatedAt: z.number(),
+});
+
+export const bundleMetadataSchema = baseBundleSchema.extend({
+	repoDescription: z.string(),
+	avatarUrl: z.string(),
+	changelogUrl: z.url(),
+	donate: z.url().optional(),
+	signingKey: z.string().optional(),
+	stars: z.number(),
 	appFirstSeen: z.record(z.string(), z.number()),
 	appUpdates: z.record(z.string(), z.number()).optional(),
 });
 
 export const bundleDetailsSchema = z
 	.object({
+		changelogUrl: z.url(),
+		donate: z.url().optional(),
+		signingKey: z.string().optional(),
+		appFirstSeen: z.record(z.string(), z.number()),
+		appUpdates: z.record(z.string(), z.number()).optional(),
 		patches: z.array(patchSchema),
 		compatibilities: z.array(z.array(compatibilitySchema)),
 	})
@@ -89,7 +109,10 @@ export const bundleDetailsSchema = z
 		"Invalid patch compatibility reference",
 	);
 
-export const catalogBundleSchema = bundleMetadataSchema.extend({
+export const catalogBundleSchema = baseBundleSchema.extend({
+	repoDescription: optionalNonEmptyStringSchema,
+	avatarUrl: optionalNonEmptyStringSchema,
+	stars: optionalPositiveNumberSchema,
 	patchCount: z.int().nonnegative(),
 	appCount: z.int().nonnegative(),
 	appPatchCounts: z.record(z.string(), z.int().positive()),

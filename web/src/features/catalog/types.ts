@@ -9,7 +9,11 @@ export type PatchOption = z.infer<typeof optionSchema>;
 export type AppNameMeta = z.infer<typeof appMetadataSchema>;
 export type VersionItem = z.infer<typeof versionSchema>;
 type BundleArtifact = z.infer<typeof catalogBundleSchema>;
-export interface Bundle extends BundleArtifact {
+export interface Bundle
+	extends Omit<BundleArtifact, "repoDescription" | "avatarUrl" | "stars"> {
+	repoDescription: string;
+	avatarUrl: string;
+	stars: number;
 	searchableText: string;
 }
 

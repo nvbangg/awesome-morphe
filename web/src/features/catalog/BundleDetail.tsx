@@ -37,8 +37,9 @@ export function BundleDetail({
 				activeData,
 				bundleId,
 				searchQuery,
-				result.data ?? [],
+				result.data?.rows ?? [],
 				isWhatsNew,
+				result.data?.details.appFirstSeen,
 			),
 		[bundleId, activeData, searchQuery, result.data, isWhatsNew],
 	);
@@ -81,6 +82,7 @@ export function BundleDetail({
 									key={group.packageName}
 									group={group}
 									bundleMeta={bundleMeta}
+									appFirstSeen={result.data?.details.appFirstSeen}
 									isExpanded={isExpanded}
 									toggleAppGroup={toggleAppGroup}
 									copiedText={copiedText}

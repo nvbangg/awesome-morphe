@@ -70,6 +70,12 @@ describe("catalog rules", () => {
 	it("merges repeated package compatibility and versions into one patch row", () => {
 		const data = buildCatalog(catalog);
 		const details = bundleDetailsSchema.parse({
+			changelogUrl:
+				"https://raw.githubusercontent.com/Example/core/main/CHANGELOG.md",
+			appFirstSeen: {
+				[ALPHA_PACKAGE]: TEST_TIMESTAMP,
+				[BETA_PACKAGE]: TEST_TIMESTAMP,
+			},
 			patches: [{ name: "Patch", compatiblePackagesKey: 0 }],
 			compatibilities: [
 				[

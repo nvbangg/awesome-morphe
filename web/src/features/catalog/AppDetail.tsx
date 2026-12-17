@@ -2,6 +2,7 @@ import { ModalBody } from "@/components/common/CustomModal";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
 import { PatchLoadState } from "@/components/common/PatchLoadState";
 import { getAppMeta } from "@/features/catalog/helpers";
+import type { BundleDetailsArtifact } from "@/features/catalog/schema";
 import { getAppBundleGroups } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useCopy } from "@/hooks/useCopy";
@@ -34,13 +35,19 @@ export function AppDetail({
 	const incomplete = results.some(
 		(result) => result.isPending || result.isError,
 	);
+	const detailsMap = new Map<string, BundleDetailsArtifact>();
+	for (const [index, bundle] of bundles.entries()) {
+		const details = results[index]?.data?.details;
+		if (details) detailsMap.set(bundle.id, details);
+	}
 
 	const bundleGroups = getAppBundleGroups(
 		activeData,
 		packageName,
 		searchQuery,
-		results.flatMap((result) => result.data ?? []),
+		results.flatMap((result) => result.data?.rows ?? []),
 		isWhatsNew,
+		detailsMap,
 	);
 
 	const bundleIds = bundleGroups.map((group) => group.bundleId);

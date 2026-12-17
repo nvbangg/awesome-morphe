@@ -63,6 +63,9 @@ export function buildPatchRows(
 export function buildCatalog(source: CatalogArtifact): ActiveData {
 	const bundles: Bundle[] = source.bundles.map((bundle) => ({
 		...bundle,
+		repoDescription: bundle.repoDescription ?? "",
+		avatarUrl: bundle.avatarUrl ?? "",
+		stars: bundle.stars ?? 0,
 		searchableText: simplifyString(
 			`${bundle.name} ${bundle.source ?? ""} ${bundle.repo ?? bundle.repoUrl}`,
 		),
