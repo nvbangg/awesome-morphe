@@ -9,6 +9,7 @@ import update_bundles as bundle_update
 from common import repositories
 from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
+from updater import catalog as catalog_module
 from updater import gplay_scrape, local_data, whats_new
 
 CURRENT_TIME_SECONDS = 1_800_000_000
@@ -84,9 +85,9 @@ class TestBundleUpdate:
                 CUSTOM_JSON_PATH=self.custom_path,
                 BUNDLES_JSON_PATH=self.public_path,
                 STATE_PATH=self.state_path,
-                OFFICIAL_BUNDLES_PATH=self.official_path,
             )
         )
+        self.patch_context.enter_context(patch.object(catalog_module, "OFFICIAL_BUNDLES_PATH", self.official_path))
         self.patch_context.enter_context(patch.object(local_data, "PATCHES_DIR", self.patches_dir))
         self.fetch_repo = self.patch_context.enter_context(
             patch.object(
@@ -546,8 +547,8 @@ class TestBundleUpdate:
             ("owner/official-b", now_ms, 1000),
             ("owner/recent-popular", now_ms - 2, 30),
             ("owner/recent-newer", now_ms - 1, 10),
-            ("owner/old-newer", now_ms - bundle_update.HOT_RANK_ACTIVE_MS - 1, 1),
-            ("owner/old-popular", now_ms - bundle_update.HOT_RANK_ACTIVE_MS - 2, 100),
+            ("owner/old-newer", now_ms - catalog_module.HOT_RANK_ACTIVE_MS - 1, 1),
+            ("owner/old-popular", now_ms - catalog_module.HOT_RANK_ACTIVE_MS - 2, 100),
             ("MorpheApp/morphe-patches", BUNDLE_TIME_MS, 0),
         )
         for repo, timestamp, _stars in targets:

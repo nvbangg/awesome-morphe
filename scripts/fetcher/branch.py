@@ -1,0 +1,213 @@
+# Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
+import contextlib
+import hashlib
+import json
+import re
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx2
+
+from common.constants import CONCURRENCY, GIT_HOSTS, UNAVAILABLE_HTTP_CODES
+from common.http import get_conditional_file, request
+from common.models import BUNDLE_MANIFEST
+from common.patches import parse_patches_list
+from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, parse_repo_url
+from fetcher.mpp import BundleDownloads, extract_mpp_name, verify_mpp_signature
+
+
+def parse_timestamp(timestamp: Any) -> int:
+    if not timestamp:
+        return 0
+    with contextlib.suppress(ValueError, OverflowError, OSError):
+        if isinstance(timestamp, (int, float)) and not isinstance(timestamp, bool):
+            return max(0, int(timestamp))
+        if isinstance(timestamp, str) and timestamp.isdigit():
+            return int(timestamp)
+        parsed_datetime = datetime.fromisoformat(str(timestamp))
+        tz_aware = parsed_datetime if parsed_datetime.tzinfo else parsed_datetime.replace(tzinfo=UTC)
+        return max(0, int(tz_aware.timestamp() * 1000))
+    return 0
+
+
+@dataclass
+class BranchFetchResult:
+    source: str
+    repo: str
+    branch: str
+    new_sha: str | None
+    status_changed: bool = False
+    needs_parse: bool = False
+    bundle_name: str | None = None
+    signing_key: str | None = None
+    error_message: str | None = None
+    verification_url: str | None = None
+    download_url: str | None = None
+    updated_at: int = 0
+    version: str = ""
+    patches_content: bytes | None = None
+    mpp_content: bytes | None = None
+
+    @property
+    def target_name(self) -> str:
+        return bundle_file_stem(self.source, self.repo, self.branch)
+
+    @property
+    def repo_url(self) -> str:
+        url = build_repo_url(self.source, self.repo)
+        assert url is not None
+        return url.lower()
+
+
+def process_repo_branch(
+    source: str,
+    repo: str,
+    branch: str,
+    current_sha: str | None,
+    bundle_downloads: BundleDownloads | None = None,
+    *,
+    verify: bool = False,
+    force: bool = False,
+) -> BranchFetchResult:
+    download_url: str | None = None
+
+    def failed(message: str, unavailable: bool = False) -> BranchFetchResult:
+        return BranchFetchResult(
+            source,
+            repo,
+            branch,
+            None if unavailable else current_sha,
+            status_changed=unavailable,
+            error_message=message,
+            download_url=download_url,
+        )
+
+    bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
+    if not bundle_url:
+        return failed("Metadata hash is unavailable", unavailable=True)
+    try:
+        if GIT_HOSTS[source]["api"] in ("github", "gitea"):
+            remote_sha, bundle_content = get_conditional_file(bundle_url, None if (verify or force) else current_sha)
+        else:
+            response = request(bundle_url)
+            bundle_content = response.content
+            remote_sha = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
+    except httpx2.HTTPStatusError as error:
+        return failed(str(error), unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES)
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+        return failed(str(error))
+
+    if bundle_content is None:
+        return BranchFetchResult(source, repo, branch, current_sha)
+
+    try:
+        bundle_data = BUNDLE_MANIFEST.validate_json(bundle_content)
+    except ValueError:
+        return failed("Invalid data", unavailable=True)
+    mpp_url = bundle_data["download_url"]
+    download_url = mpp_url
+    try:
+        urllib.parse.urlsplit(mpp_url)
+    except ValueError:
+        return failed("Invalid `download_url`", unavailable=True)
+
+    download_source, download_repo = parse_repo_url(mpp_url)
+    if download_repo is not None and (download_source != source or download_repo.lower() != repo.lower()):
+        return failed(
+            f"Download belongs to another repository ({build_repo_url(download_source, download_repo)})",
+            unavailable=True,
+        )
+
+    if not force and remote_sha == current_sha:
+        return BranchFetchResult(
+            source,
+            repo,
+            branch,
+            current_sha,
+            verification_url=mpp_url if verify else None,
+            download_url=mpp_url,
+        )
+
+    updated_at = parse_timestamp(bundle_data.get("created_at"))
+    raw_version = bundle_data.get("version")
+    version = raw_version if isinstance(raw_version, str) else ""
+
+    try:
+        mpp_content = (bundle_downloads or BundleDownloads()).download(mpp_url)
+        signing_key = verify_mpp_signature(mpp_content, bundle_data.get("public_key"))
+    except httpx2.HTTPStatusError as error:
+        return failed(str(error), unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES)
+    except ValueError as error:
+        return failed(str(error), unavailable=True)
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL) as error:
+        return failed(str(error))
+    bundle_name = extract_mpp_name(mpp_content)
+
+    patches_url = build_raw_url(source, repo, branch, "patches-list.json")
+    assert patches_url is not None
+    try:
+        patches_content = request(patches_url).content
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL):
+        patches_content = None
+
+    if patches_content is not None:
+        try:
+            patches_data = json.loads(patches_content)
+            bundle_version, patches_version = (
+                re.sub(r"^v(?=\d)", "", item.strip()) if isinstance(item, str) else ""
+                for item in (
+                    version,
+                    patches_data.get("version") if isinstance(patches_data, dict) else None,
+                )
+            )
+            if not bundle_version or bundle_version != patches_version:
+                patches_content = None
+            else:
+                parsed, _ = parse_patches_list(patches_data, {})
+                if not parsed:
+                    patches_content = None
+        except ValueError:
+            patches_content = None
+
+    return BranchFetchResult(
+        source,
+        repo,
+        branch,
+        remote_sha,
+        status_changed=True,
+        needs_parse=patches_content is None,
+        bundle_name=bundle_name,
+        signing_key=signing_key,
+        download_url=mpp_url,
+        updated_at=updated_at,
+        version=version,
+        patches_content=patches_content,
+        mpp_content=mpp_content,
+    )
+
+
+def verify_bundle_downloads(results: list[BranchFetchResult], downloads: BundleDownloads) -> None:
+    targets = [result for result in results if result.verification_url]
+    if not targets:
+        return
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        checks = {
+            url: executor.submit(downloads.verify, url)
+            for url in {result.verification_url for result in targets}
+            if url is not None
+        }
+        for result in targets:
+            assert result.verification_url is not None
+            try:
+                checks[result.verification_url].result()
+            except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+                result.error_message = str(error)
+                if isinstance(error, ValueError) or (
+                    isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES
+                ):
+                    result.new_sha = None
+                    result.status_changed = True
