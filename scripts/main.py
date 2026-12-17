@@ -16,9 +16,9 @@ import send_telegram
 import update_bundles
 from common import http
 from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, STATE_PATH, WHATS_NEW_PATH
-from common.files import load_json, save_json
+from common.files import save_json
 from common.log import append_step_summary, format_elapsed, start_timer
-from common.models import REPOSITORY_REGISTRY, UPDATE_STATE
+from common.models import REPOSITORY_REGISTRY, UPDATE_STATE, load_model
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -72,10 +72,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     started_at = start_timer()
     today = datetime.now(UTC).date().isoformat()
-    state = load_json(STATE_PATH)
-    UPDATE_STATE.validate_python(state)
-    registry = load_json(REPOS_JSON_PATH)
-    REPOSITORY_REGISTRY.validate_python(registry)
+    state = load_model(STATE_PATH, UPDATE_STATE)
+    registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
     if mode is None:
         mode = "daily" if state.get("lastDaily") != today else "normal"
     daily = mode == "daily"

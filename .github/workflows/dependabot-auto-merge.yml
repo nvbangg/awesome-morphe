@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  check-web:
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
@@ -35,6 +35,17 @@ jobs:
           pnpm test
           pnpm build
 
+  check-scripts:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           working-directory: scripts
@@ -49,7 +60,7 @@ jobs:
           uv run --no-sync pytest
 
   auto-merge:
-    needs: check
+    needs: [check-web, check-scripts]
     permissions:
       contents: write
       pull-requests: write

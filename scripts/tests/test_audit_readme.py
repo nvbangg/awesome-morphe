@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 
 import audit_readme
-from common import repositories
+from common import http, repositories
 from common.files import load_json, save_json
 
 
@@ -22,7 +22,7 @@ def test_audit_reports_unavailable_repositories(source, code, http_error, paths)
     repo_url = f"https://{source}.com/owner/alpha"
     paths[0].write_text(f"[Repository]({repo_url})", encoding="utf-8")
     with (
-        patch.object(repositories, "request", side_effect=http_error(repo_url, code)),
+        patch.object(http, "request", side_effect=http_error(repo_url, code)),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
         audit_readme.run()

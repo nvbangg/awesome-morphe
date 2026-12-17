@@ -1,6 +1,5 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
-import zlib
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -22,6 +21,7 @@ from common.models import (
     BranchState,
     RepositoryRegistry,
     UpdateState,
+    load_model,
 )
 from common.patches import select_repo_branch
 from common.repositories import (
@@ -29,6 +29,7 @@ from common.repositories import (
     build_repo_url,
     get_disabled_ids,
     get_repo_branches,
+    is_in_repo_group,
     parse_repo_url,
 )
 from fetcher import parser
@@ -37,16 +38,16 @@ from fetcher.mpp import BundleDownloads
 
 
 def save_branch_files(results: list[BranchFetchResult], registry: RepositoryRegistry) -> None:
-    pending = [result for result in results if result.mpp_content is not None]
+    pending = [result for result in results if result.mpp_content is not None or result.patches_content is not None]
     if not pending:
         return
     for result in pending:
         registry["sources"][result.repo_url].setdefault("branches", {})[result.branch] = None
     save_json(REPOS_JSON_PATH, registry)
     for result in pending:
-        assert result.mpp_content is not None
-        (parser.MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
-        result.mpp_content = None
+        if result.mpp_content is not None:
+            (parser.MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
+            result.mpp_content = None
         if result.patches_content is not None:
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
 
@@ -109,7 +110,7 @@ def _collect_refetch_targets(
     }
     fetched_keys: set[tuple[str, str]] = set()
     for result in results:
-        if result.mpp_content is not None:
+        if result.mpp_content is not None or result.patches_content is not None:
             fetched_keys.add((result.repo_url, result.branch))
         if result.status_changed:
             preview_branches.setdefault(result.repo_url, {})[result.branch] = _result_to_branch_state(result)
@@ -170,7 +171,7 @@ def fetch_branches(
 ) -> None:
     started_at = start_timer()
     discovered = registry["sources"]
-    disabled_owners = apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
+    disabled_owners = apply_source_config(registry, load_model(CUSTOM_JSON_PATH, SOURCES))
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
@@ -192,7 +193,7 @@ def fetch_branches(
                 if entry.get("disabled") is True or entry.get("id") in disabled_ids:
                     continue
                 default_branch = initial_repos.get(entry.get("id"), {}).get("defaultBranch")
-                in_group = zlib.crc32(url.encode()) % REPO_GROUPS == repo_group
+                in_group = is_in_repo_group(url, repo_group)
                 if (
                     "branches" in entry
                     and not any(entry["branches"].values())
@@ -206,6 +207,8 @@ def fetch_branches(
                 for branch in get_repo_branches(default_branch):
                     branch_state = entry.get("branches", {}).get(branch)
                     tasks.append((source, repo, branch, branch_state["hash"] if branch_state else None, in_group))
+            if not tasks:
+                break
             print(f"[fetch-patches] Checking {len(tasks)} branch targets...")
             futures = (
                 executor.submit(
@@ -257,11 +260,9 @@ def fetch_branches(
 
 def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:
     if registry is None:
-        registry = load_json(REPOS_JSON_PATH)
-        REPOSITORY_REGISTRY.validate_python(registry)
+        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
     if state is None:
-        state = load_json(STATE_PATH)
-        UPDATE_STATE.validate_python(state)
+        state = load_model(STATE_PATH, UPDATE_STATE)
     repo_group = state.get("nextBundleGroup", 0) % REPO_GROUPS
     fetch_branches(registry, repo_group, state["mainPatchNames"])
     state["nextBundleGroup"] = (repo_group + 1) % REPO_GROUPS

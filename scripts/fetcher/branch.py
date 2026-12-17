@@ -173,20 +173,21 @@ def process_repo_branch(
         except ValueError:
             patches_content = None
 
+    needs_parse = patches_content is None
     return BranchFetchResult(
         source,
         repo,
         branch,
         remote_sha,
         status_changed=True,
-        needs_parse=patches_content is None,
+        needs_parse=needs_parse,
         bundle_name=bundle_name,
         signing_key=signing_key,
         download_url=mpp_url,
         updated_at=updated_at,
         version=version,
         patches_content=patches_content,
-        mpp_content=mpp_content,
+        mpp_content=mpp_content if needs_parse else None,
     )
 
 

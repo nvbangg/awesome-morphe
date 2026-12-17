@@ -3,7 +3,7 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-from common import repositories
+from common import http, repositories
 from common.models import SOURCES, RepositoryRegistry, RepositorySource
 
 
@@ -117,8 +117,8 @@ def test_cache_filename_keeps_url_components_inside_one_file() -> None:
 @pytest.mark.parametrize("code", (404, 451, 503))
 def test_repository_errors_distinguish_unavailable_from_temporary_failure(code, http_error) -> None:
     error = http_error("https://example.com", code)
-    with patch.object(repositories, "request", side_effect=error):
-        details = repositories.fetch_repo_details("https://github.com/owner/alpha")
+    with patch.object(http, "request", side_effect=error):
+        details = http.fetch_repo_details("https://github.com/owner/alpha")
     assert details.get("error")
     assert details.get("is_404", False) == (code == 404)
     assert details.get("is_451", False) == (code == 451)
@@ -134,8 +134,8 @@ def test_repository_errors_distinguish_unavailable_from_temporary_failure(code, 
 )
 def test_invalid_or_failed_metadata_returns_error_without_unavailable_flags(response) -> None:
     patch_kwargs = {"side_effect": response} if isinstance(response, Exception) else {"return_value": response}
-    with patch.object(repositories, "request", **patch_kwargs):
-        details = repositories.fetch_repo_details("https://gitlab.com/owner/alpha")
+    with patch.object(http, "request", **patch_kwargs):
+        details = http.fetch_repo_details("https://gitlab.com/owner/alpha")
     assert details.get("error")
     assert "id" not in details
     assert not details.get("is_404") and not details.get("is_451")
@@ -144,7 +144,7 @@ def test_invalid_or_failed_metadata_returns_error_without_unavailable_flags(resp
 @pytest.mark.parametrize("archived,project_avatar", ((False, None), (True, "https://gitlab.com/project.png")))
 def test_gitlab_metadata_preserves_identity_and_resolves_avatar(archived, project_avatar) -> None:
     with patch.object(
-        repositories,
+        http,
         "request",
         return_value=httpx2.Response(
             200,
@@ -159,7 +159,7 @@ def test_gitlab_metadata_preserves_identity_and_resolves_avatar(archived, projec
             },
         ),
     ):
-        details = repositories.fetch_repo_details("https://gitlab.com/group/owner/old")
+        details = http.fetch_repo_details("https://gitlab.com/group/owner/old")
     assert details == {
         "id": "gitlab:123",
         "full_name": "group/owner/new",
@@ -176,7 +176,7 @@ def test_gitlab_metadata_preserves_identity_and_resolves_avatar(archived, projec
 )
 def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace, host) -> None:
     with patch.object(
-        repositories,
+        http,
         "request",
         return_value=httpx2.Response(
             200,
@@ -191,7 +191,7 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
             },
         ),
     ):
-        details = repositories.fetch_repo_details(f"https://{host}/owner/old")
+        details = http.fetch_repo_details(f"https://{host}/owner/old")
     assert details == {
         "id": f"{namespace}:123",
         "full_name": "owner/new",

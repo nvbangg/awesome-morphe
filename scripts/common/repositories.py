@@ -1,22 +1,29 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+from __future__ import annotations
+
 import urllib.parse
-from http import HTTPStatus
+import zlib
+from typing import TYPE_CHECKING
 
-import httpx2
-from pydantic import ValidationError
+from common.constants import DEFAULT_BRANCHES, GIT_HOSTS, MORPHE_SOURCES, REPO_GROUPS
 
-from common.constants import DEFAULT_BRANCHES, GIT_HOSTS, MORPHE_SOURCES, UNAVAILABLE_HTTP_CODES
-from common.http import request
-from common.models import (
-    GITEA_REPOSITORY,
-    GITHUB_REPOSITORY,
-    GITLAB_REPOSITORY,
-    RepositoryRegistry,
-    SourceConfig,
-)
+if TYPE_CHECKING:
+    from common.models import RepositoryRegistry, SourceConfig
 
 SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
+
+
+def is_in_repo_group(key: str, repo_group: int) -> bool:
+    return zlib.crc32(key.encode()) % REPO_GROUPS == repo_group
+
+
+def parse_owner_url(url: str) -> str | None:
+    owner_url = url.rstrip("/")
+    owner_base, _, owner = owner_url.rpartition("/")
+    if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
+        return owner_url
+    return None
 
 
 def get_disabled_ids(discovered: dict) -> set[str]:
@@ -30,9 +37,7 @@ def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceCo
     owner_rules = {}
     for url, config in custom.items():
         url = url.lower()
-        owner_url = url.rstrip("/")
-        owner_base, _, owner = owner_url.rpartition("/")
-        if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
+        if owner_url := parse_owner_url(url):
             owner_rules[owner_url] = config.get("disabled") is True
         else:
             source_configs[url] = config
@@ -148,59 +153,3 @@ def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
         links["deepLink"] = manifest_url
     links["releasesUrl"] = f"{repo_url}/{'-/releases' if api == 'gitlab' else 'releases'}"
     return links
-
-
-def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
-    source, repo = parse_repo_url(repo_url)
-    if not source or not repo:
-        return {}
-
-    host = GIT_HOSTS[source]["host"]
-    api = GIT_HOSTS[source]["api"]
-    api_url = (
-        f"https://api.github.com/repos/{repo}"
-        if api == "github"
-        else f"https://{host}/api/v1/repos/{repo}"
-        if api == "gitea"
-        else f"https://{host}/api/v4/projects/{urllib.parse.quote(repo, safe='')}"
-    )
-
-    try:
-        response = request(api_url, {"If-None-Match": etag}) if source == "github" and etag else request(api_url)
-        if api in ("github", "gitea"):
-            validator = GITHUB_REPOSITORY if api == "github" else GITEA_REPOSITORY
-            data = validator.validate_python(response.json())
-            stars = data.get("stargazers_count" if api == "github" else "stars_count", 0)
-            avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
-            full_name = data["full_name"]
-        else:
-            data = GITLAB_REPOSITORY.validate_python(response.json())
-            stars = data.get("star_count", 0)
-            avatar = data.get("avatar_url") or (data.get("namespace") or {}).get("avatar_url")
-            if isinstance(avatar, str) and avatar.startswith("/"):
-                avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
-            full_name = data["path_with_namespace"]
-        details = {
-            "id": f"{source}:{data['id']}",
-            "stars": stars,
-            "description": data.get("description"),
-            "avatar_url": avatar,
-            "full_name": full_name,
-            "is_archived": bool(data.get("archived")),
-        }
-        if default_branch := data.get("default_branch"):
-            details["default_branch"] = default_branch
-        if source == "github":
-            details["etag"] = response.headers.get("etag")
-        return details
-    except ValidationError as error:
-        print(f"[warning] {repo_url}: Invalid repository data: {error}")
-        return {"error": "Invalid repository data"}
-    except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-        details: dict[str, str | bool] = {"error": str(error)}
-        if isinstance(error, httpx2.HTTPStatusError):
-            if source == "github" and etag and error.response.status_code == HTTPStatus.NOT_MODIFIED:
-                return {"not_modified": True, "etag": error.response.headers.get("etag") or etag}
-            if error.response.status_code in UNAVAILABLE_HTTP_CODES:
-                details[f"is_{error.response.status_code}"] = True
-        return details

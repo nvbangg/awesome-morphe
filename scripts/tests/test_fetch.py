@@ -327,7 +327,7 @@ class TestBundleFetch:
         for branch in DEFAULT_BRANCHES:
             file_prefix = f"github~owner~alpha~{branch}"
             assert load_json(self.patches_dir / f"{file_prefix}.json") == self.patches_data
-            assert (self.mpp_dir / f"{file_prefix}.mpp").read_bytes() == self.mpp_bytes
+            assert not (self.mpp_dir / f"{file_prefix}.mpp").exists()
         updated_repo = load_json(self.repos_path)["repositories"]["github:1"]
         updated_source = load_json(self.repos_path)["sources"]["https://github.com/owner/alpha"]
         assert "name" not in updated_repo
@@ -734,7 +734,8 @@ class TestBundleFetch:
         self.responses[patches_url] = json.dumps(self.patches_data).encode()
         self.responses[download_url] = self.mpp_bytes
         result = fetch_patches.process_repo_branch(source, repo, "main", "saved")
-        assert (result.mpp_content is not None) is accepted
+        assert (result.patches_content is not None) is accepted
+        assert result.mpp_content is None
         if not accepted:
             assert result.new_sha is None
             assert call(download_url) not in self.fetch_request.call_args_list
@@ -964,7 +965,7 @@ def test_run_rotates_groups_and_preserves_other_state(module, worker, key, monke
 @pytest.mark.parametrize("source,host", (("github", "github.com"), ("gitlab", "gitlab.com"), ("gitea", "gitea.com")))
 def test_metadata_groups_partition_cached_repos_and_always_resolve_new_urls(source, host, monkeypatch) -> None:
     groups = 4
-    monkeypatch.setattr(fetch_repos, "REPO_GROUPS", groups)
+    monkeypatch.setattr(repositories, "REPO_GROUPS", groups)
     existing = {f"{source}:{number}": {"repo": f"owner/repo-{number}", "stars": 1} for number in range(1, 10)}
     cached_urls = {f"https://{host}/owner/repo-{number}" for number in range(1, 9)}
     new_url = f"https://{host}/owner/new"

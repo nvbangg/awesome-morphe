@@ -87,6 +87,11 @@ def _apply_branch_metadata(
         source_entry["signingKey"] = signing_key
 
 
+def _ensure_apps(apps_dict: dict, source_entry: dict) -> None:
+    for package_name in source_entry.get("appFirstSeen", {}):
+        apps_dict.setdefault(package_name, {})
+
+
 def _restore_cached_bundle(
     source_entry: dict,
     existing_bundle: dict,
@@ -109,8 +114,7 @@ def _restore_cached_bundle(
     else:
         source_entry.pop("signingKey", None)
     source_entry["patches"] = restored_patches
-    for package_name in source_entry.get("appFirstSeen", {}):
-        apps_dict.setdefault(package_name, {})
+    _ensure_apps(apps_dict, source_entry)
     return restored_patches
 
 
@@ -151,6 +155,11 @@ def process(
     all_new_hashes: dict[str, dict[str, str]] = {}
     all_new_main_patch_names: dict[str, list[str]] = {}
 
+    def keep_cached_state(repo_id: str, source_entry: dict, main_target: BranchTarget | None) -> None:
+        all_new_hashes[repo_id] = dict(existing_hashes.get(repo_id, {}))
+        if repo_id in existing_main_patch_names and source_entry["branch"] != "main" and main_target is not None:
+            all_new_main_patch_names[repo_id] = list(existing_main_patch_names[repo_id])
+
     for repo_id, source_entry in bundle_sources.items():
         source = repo_id.split(":", 1)[0]
         repo = source_entry["repo"]
@@ -188,8 +197,7 @@ def process(
                         else:
                             patch.pop("isPreRelease", None)
                     source_entry["patches"] = restored_patches
-                    for package_name in source_entry.get("appFirstSeen", {}):
-                        apps_dict.setdefault(package_name, {})
+                    _ensure_apps(apps_dict, source_entry)
                     all_new_hashes[repo_id] = _update_app_updates(
                         source_entry, restored_patches, existing_hashes.get(repo_id, {})
                     )
@@ -197,15 +205,12 @@ def process(
                     continue
             if same_branch:
                 source_entry["patches"] = _restore_existing_patches(existing_bundle, existing_compatibilities)
-                for package_name in source_entry.get("appFirstSeen", {}):
-                    apps_dict.setdefault(package_name, {})
+                _ensure_apps(apps_dict, source_entry)
             else:
                 _restore_cached_bundle(
                     source_entry, existing_bundle, existing_compatibilities, apps_dict, source, repo, owner
                 )
-            all_new_hashes[repo_id] = dict(existing_hashes.get(repo_id, {}))
-            if repo_id in existing_main_patch_names and source_entry["branch"] != "main" and main_target is not None:
-                all_new_main_patch_names[repo_id] = list(existing_main_patch_names[repo_id])
+            keep_cached_state(repo_id, source_entry, main_target)
             continue
 
         main_patch_names: set[str] | None = None
@@ -232,13 +237,7 @@ def process(
                 _restore_cached_bundle(
                     source_entry, existing_bundle, existing_compatibilities, apps_dict, source, repo, owner
                 )
-                all_new_hashes[repo_id] = dict(existing_hashes.get(repo_id, {}))
-                if (
-                    repo_id in existing_main_patch_names
-                    and source_entry["branch"] != "main"
-                    and main_target is not None
-                ):
-                    all_new_main_patch_names[repo_id] = list(existing_main_patch_names[repo_id])
+                keep_cached_state(repo_id, source_entry, main_target)
                 continue
             keys_to_remove.append(repo_id)
             if reason:
