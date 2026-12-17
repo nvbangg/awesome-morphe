@@ -97,7 +97,7 @@ index 2263636af477c551fc9683562428477b1de7885a..aead48f68fffbfcb5e291cca4d984c59
 +                    ?: System.getenv("GITHUB_TOKEN")
 diff --git a/src/main/kotlin/me/jman/parser/LocalBundles.kt b/src/main/kotlin/me/jman/parser/LocalBundles.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c96756270c9cbe053f0a1c819e30f31c918e429
+index 0000000000000000000000000000000000000000..3bc20255894dd897bc8f762b57d283469d4de6b9
 --- /dev/null
 +++ b/src/main/kotlin/me/jman/parser/LocalBundles.kt
 @@ -0,0 +1,71 @@
@@ -154,7 +154,7 @@ index 0000000000000000000000000000000000000000..2c96756270c9cbe053f0a1c819e30f31
 +    })
 +    writeFailures.firstOrNull()?.let { throw it }
 +    atomicWriteText(reportFile, successfulFiles.sorted().joinToString("\n"))
-+    Logger.info("Parsed ${successfulFiles.size}/${targets.size} bundles successfully.")
++    Logger.info("Parsed ${successfulFiles.size}/${targets.size} targets successfully.")
 +}
 +
 +private fun publicMorphePatches(patches: JsonArray): JsonArray = JsonArray(
