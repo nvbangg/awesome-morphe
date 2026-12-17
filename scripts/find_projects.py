@@ -12,10 +12,10 @@ from common.constants import (
     PROJECTS_JSON_PATH,
     REPOS_JSON_PATH,
 )
-from common.files import load_json, save_json
+from common.files import save_json
 from common.http import request
 from common.log import append_step_summary, format_elapsed, format_summary, log_block, start_timer
-from common.models import PROJECTS, REPOSITORY_REGISTRY
+from common.models import PROJECTS, REPOSITORY_REGISTRY, load_model
 from common.repositories import build_raw_url, parse_repo_url
 
 SEARCH_KEYWORDS = ["morphe"]
@@ -141,8 +141,8 @@ def filter_repos(repos: list[dict]) -> list[dict]:
     if not repos:
         return []
 
-    projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
-    sources = REPOSITORY_REGISTRY.validate_python(load_json(REPOS_JSON_PATH))["sources"]
+    projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
+    sources = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)["sources"]
     readme_repos = {(parse_repo_url(link)[1] or link).lower() for link in projects["readmeRepos"]}
     excluded_ids = set(projects["excludedRepos"]) | {entry["id"] for entry in sources.values() if entry.get("id")}
 
@@ -198,8 +198,7 @@ def verify_and_export_repos(candidates: list[dict], scanned_count: int, started_
             f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"
         )
 
-    projects = load_json(PROJECTS_JSON_PATH)
-    PROJECTS.validate_python(projects)
+    projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
     new_repos = {repo["id"]: repo["url"] for repo in repos}
     if new_repos != projects["newRepos"]:
         projects["newRepos"] = new_repos

@@ -11,7 +11,7 @@ from common.constants import (
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
 from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group, start_timer
-from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryRegistry, UpdateState
+from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryRegistry, UpdateState, load_model
 from common.repositories import apply_source_config
 from updater import catalog, gplay_scrape, local_data, whats_new
 
@@ -74,15 +74,13 @@ def run(
     mode_suffix = " (daily)" if daily else ""
     print(f"[update] Updating catalog{mode_suffix}...")
     if registry is None:
-        registry = load_json(REPOS_JSON_PATH)
-        REPOSITORY_REGISTRY.validate_python(registry)
-    custom = SOURCES.validate_python(load_json(CUSTOM_JSON_PATH))
+        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
+    custom = load_model(CUSTOM_JSON_PATH, SOURCES)
     apply_source_config(registry, custom)
     repos_data = registry["repositories"]
     discovered = registry["sources"]
     if state is None:
-        state = load_json(STATE_PATH)
-        UPDATE_STATE.validate_python(state)
+        state = load_model(STATE_PATH, UPDATE_STATE)
     existing_hashes = state["appHashes"]
     existing_history = state["history"]
     existing_main_patch_names = state["mainPatchNames"]

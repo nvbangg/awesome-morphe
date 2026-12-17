@@ -10,11 +10,17 @@ from typing import Any
 
 from common.constants import (
     CUSTOM_JSON_PATH,
-    GIT_HOSTS,
     PROJECT_USER_AGENT,
     REPOS_JSON_PATH,
 )
 from common.files import load_json, save_json
+from common.repositories import (
+    SOURCES_BY_HOST,
+    build_repo_url,
+    get_disabled_ids,
+    parse_owner_url,
+)
+from common.repositories import parse_repo_url as parse_repository_url
 
 ADD_BUNDLE_LABEL = "add-bundle"
 BOT_COMMENT_MARKER = "<!-- add-bundle-bot -->"
@@ -22,7 +28,6 @@ GITHUB_API_BASE = "https://api.github.com/repos"
 ISSUES_PAGE_SIZE = 100
 REQUEST_TIMEOUT_SECONDS = 15
 
-SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
 _REPO_URL_SECTION_RE = re.compile(r"^### Repository URL[ \t]*\r?\n(.*?)(?=^### |\Z)", re.MULTILINE | re.DOTALL)
 
 
@@ -34,26 +39,7 @@ def parse_repo_url(raw_url: str) -> tuple[str, str] | tuple[None, None]:
         cleaned.lower().startswith(f"{host}/") for host in SOURCES_BY_HOST
     ):
         cleaned = f"https://{cleaned}"
-    try:
-        parsed = urllib.parse.urlsplit(cleaned)
-    except ValueError:
-        return None, None
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        return None, None
-    source = SOURCES_BY_HOST.get(parsed.hostname.lower())
-    if source is None:
-        return None, None
-    path = parsed.path.strip("/")
-    if GIT_HOSTS[source]["api"] == "gitlab":
-        repo = path.split("/-/", 1)[0].removesuffix(".git")
-        if "/" in repo and all(repo.split("/")):
-            return source, repo
-        return None, None
-    owner, separator, rest = path.partition("/")
-    repo_name = rest.split("/", 1)[0].removesuffix(".git")
-    if owner and separator and repo_name:
-        return source, f"{owner}/{repo_name}"
-    return None, None
+    return parse_repository_url(cleaned)
 
 
 def extract_repo_url(body: str | None) -> tuple[bool, tuple[str, str] | None]:
@@ -132,13 +118,12 @@ def run() -> None:
     sources: dict[str, dict[str, Any]] = registry.get("sources", {})
     excluded_repos = {url.lower() for url in registry.get("excludedRepos", [])}
     custom_by_lower = {url.lower(): config for url, config in custom.items() if isinstance(config, dict)}
-    disabled_owners: dict[str, dict[str, Any]] = {}
-    for url, config in custom_by_lower.items():
-        owner_url = url.rstrip("/")
-        owner_base, _, owner = owner_url.rpartition("/")
-        if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner and config.get("disabled") is True:
-            disabled_owners[owner_url] = config
-    disabled_ids = {entry["id"] for entry in sources.values() if entry.get("disabled") is True and entry.get("id")}
+    disabled_owners = {
+        owner_url: config
+        for url, config in custom_by_lower.items()
+        if (owner_url := parse_owner_url(url)) and config.get("disabled") is True
+    }
+    disabled_ids = get_disabled_ids(sources)
 
     added: list[tuple[str, int, bool]] = []
     for issue in issues:
@@ -157,7 +142,8 @@ def run() -> None:
             continue
 
         source, repo = parsed
-        canonical_url = f"https://{GIT_HOSTS[source]['host']}/{repo}"
+        canonical_url = build_repo_url(source, repo)
+        assert canonical_url is not None
         lower_url = canonical_url.lower()
         source_entry = sources.get(lower_url, {})
         custom_entry = custom_by_lower.get(lower_url)

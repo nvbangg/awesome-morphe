@@ -80,24 +80,18 @@ export function createCatalogArtifacts(input: unknown) {
 				}
 				return { ...patch, compatiblePackagesKey: localKey };
 			});
-			const deduplicatedAppUpdates = appUpdates
-				? Object.fromEntries(
-						Object.entries(appUpdates).filter(
-							([, updatedAt]) => updatedAt !== bundle.updatedAt,
-						),
-					)
-				: undefined;
+			const appUpdateEntries = Object.entries(appUpdates ?? {}).filter(
+				([, updatedAt]) => updatedAt !== bundle.updatedAt,
+			);
 			const detailPayload = bundleDetailsSchema.parse(
 				omitUndefined({
 					changelogUrl,
 					donate,
 					signingKey,
 					appFirstSeen,
-					appUpdates:
-						deduplicatedAppUpdates &&
-						Object.keys(deduplicatedAppUpdates).length > 0
-							? deduplicatedAppUpdates
-							: undefined,
+					appUpdates: appUpdateEntries.length
+						? Object.fromEntries(appUpdateEntries)
+						: undefined,
 					patches: localPatches,
 					compatibilities,
 				}),
@@ -142,21 +136,25 @@ export async function generateCatalog(publicDir = PUBLIC_DIR) {
 	);
 	const patchesDir = join(publicDir, "patches");
 	await mkdir(patchesDir, { recursive: true });
-	await Promise.all(
-		[...artifacts.details].map(([filename, content]) =>
-			writeFile(join(patchesDir, filename), content),
-		),
+	const existingFiles = new Set(
+		(await readdir(patchesDir, { withFileTypes: true }))
+			.filter((entry) => entry.isFile())
+			.map((entry) => entry.name),
 	);
-	const files = await readdir(patchesDir, { withFileTypes: true });
 	await Promise.all(
-		files
+		[...artifacts.details]
+			.filter(([filename]) => !existingFiles.has(filename))
+			.map(([filename, content]) =>
+				writeFile(join(patchesDir, filename), content),
+			),
+	);
+	await Promise.all(
+		[...existingFiles]
 			.filter(
-				(file) =>
-					file.isFile() &&
-					GENERATED_PATCH_FILE.test(file.name) &&
-					!artifacts.details.has(file.name),
+				(name) =>
+					GENERATED_PATCH_FILE.test(name) && !artifacts.details.has(name),
 			)
-			.map((file) => unlink(join(patchesDir, file.name))),
+			.map((name) => unlink(join(patchesDir, name))),
 	);
 	await writeFile(
 		join(publicDir, "catalog.json"),

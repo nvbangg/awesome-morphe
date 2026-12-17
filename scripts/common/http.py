@@ -7,8 +7,18 @@ from threading import Lock
 from typing import Any
 
 import httpx2
+from pydantic import ValidationError
 
-from common.constants import CONCURRENCY, DEAD_LINK_HTTP_CODES, GIT_HOSTS, HASH_REQUEST_HEADERS, PROJECT_USER_AGENT
+from common.constants import (
+    CONCURRENCY,
+    DEAD_LINK_HTTP_CODES,
+    GIT_HOSTS,
+    HASH_REQUEST_HEADERS,
+    PROJECT_USER_AGENT,
+    UNAVAILABLE_HTTP_CODES,
+)
+from common.models import GITEA_REPOSITORY, GITHUB_REPOSITORY, GITLAB_REPOSITORY
+from common.repositories import parse_repo_url
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
@@ -28,13 +38,12 @@ class _RateLimiter:
         self.next_request = 0.0
 
     def wait(self) -> None:
-        while True:
-            with self.lock:
-                now = time.monotonic()
-                delay = self.next_request - now
-                if delay <= 0:
-                    self.next_request = now + self.interval
-                    return
+        with self.lock:
+            now = time.monotonic()
+            scheduled = max(now, self.next_request)
+            self.next_request = scheduled + self.interval
+            delay = scheduled - now
+        if delay > 0:
             time.sleep(delay)
 
 
@@ -123,3 +132,59 @@ def check_link_status(url: str) -> dict:
         return {"error": str(error), "status_code": error.response.status_code}
     except (httpx2.RequestError, httpx2.InvalidURL, ValueError) as error:
         return {"error": str(error)}
+
+
+def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
+    source, repo = parse_repo_url(repo_url)
+    if not source or not repo:
+        return {}
+
+    host = GIT_HOSTS[source]["host"]
+    api = GIT_HOSTS[source]["api"]
+    api_url = (
+        f"https://api.github.com/repos/{repo}"
+        if api == "github"
+        else f"https://{host}/api/v1/repos/{repo}"
+        if api == "gitea"
+        else f"https://{host}/api/v4/projects/{urllib.parse.quote(repo, safe='')}"
+    )
+
+    try:
+        response = request(api_url, {"If-None-Match": etag}) if source == "github" and etag else request(api_url)
+        if api in ("github", "gitea"):
+            validator = GITHUB_REPOSITORY if api == "github" else GITEA_REPOSITORY
+            data = validator.validate_python(response.json())
+            stars = data.get("stargazers_count" if api == "github" else "stars_count", 0)
+            avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
+            full_name = data["full_name"]
+        else:
+            data = GITLAB_REPOSITORY.validate_python(response.json())
+            stars = data.get("star_count", 0)
+            avatar = data.get("avatar_url") or (data.get("namespace") or {}).get("avatar_url")
+            if isinstance(avatar, str) and avatar.startswith("/"):
+                avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
+            full_name = data["path_with_namespace"]
+        details = {
+            "id": f"{source}:{data['id']}",
+            "stars": stars,
+            "description": data.get("description"),
+            "avatar_url": avatar,
+            "full_name": full_name,
+            "is_archived": bool(data.get("archived")),
+        }
+        if default_branch := data.get("default_branch"):
+            details["default_branch"] = default_branch
+        if source == "github":
+            details["etag"] = response.headers.get("etag")
+        return details
+    except ValidationError as error:
+        print(f"[warning] {repo_url}: Invalid repository data: {error}")
+        return {"error": "Invalid repository data"}
+    except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+        details: dict[str, str | bool] = {"error": str(error)}
+        if isinstance(error, httpx2.HTTPStatusError):
+            if source == "github" and etag and error.response.status_code == HTTPStatus.NOT_MODIFIED:
+                return {"not_modified": True, "etag": error.response.headers.get("etag") or etag}
+            if error.response.status_code in UNAVAILABLE_HTTP_CODES:
+                details[f"is_{error.response.status_code}"] = True
+        return details

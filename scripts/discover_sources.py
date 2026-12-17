@@ -3,9 +3,9 @@
 from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import REPOS_JSON_PATH
-from common.files import load_json, save_json
+from common.files import save_json
 from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
-from common.models import REPOSITORY_REGISTRY, RepositoryRegistry
+from common.models import REPOSITORY_REGISTRY, RepositoryRegistry, load_model
 from discovery import codeberg, github, gitlab, official
 
 PROVIDERS = {
@@ -20,12 +20,11 @@ def run(registry: RepositoryRegistry | None = None) -> None:
     started_at = start_timer()
     print("[discover] Discovering sources...")
     if registry is None:
-        registry = load_json(REPOS_JSON_PATH)
-        REPOSITORY_REGISTRY.validate_python(registry)
+        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
     sources = registry["sources"]
     warnings = []
     counts = []
-    with ThreadPoolExecutor(max_workers=max(1, len(PROVIDERS))) as executor:
+    with ThreadPoolExecutor(max_workers=len(PROVIDERS)) as executor:
         futures = {name: executor.submit(module.discover) for name, module in PROVIDERS.items()}
         for name, future in futures.items():
             discovered, error = future.result()

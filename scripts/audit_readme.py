@@ -13,11 +13,11 @@ from common.constants import (
     PROJECTS_JSON_PATH,
     ROOT_DIR,
 )
-from common.files import load_json, save_json
-from common.http import check_link_status
+from common.files import save_json
+from common.http import check_link_status, fetch_repo_details
 from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
-from common.models import PROJECTS
-from common.repositories import build_repo_url, fetch_repo_details, parse_repo_url
+from common.models import PROJECTS, load_model
+from common.repositories import build_repo_url, parse_repo_url
 
 README_PATH = ROOT_DIR / "README.md"
 IGNORED_COMMENT_PREFIX = "ignore:"
@@ -105,7 +105,7 @@ def run() -> None:
         print(f"[audit] Could not read README links: {error} ({format_elapsed(started_at)})")
         return
 
-    projects = PROJECTS.validate_python(load_json(PROJECTS_JSON_PATH))
+    projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
     public_repos, link_urls = _targets(public_urls, include_parent_repos=True)
     hidden_repos, hidden_links = _targets(hidden_urls, include_parent_repos=False)
     public_url_keys = {url.lower().rstrip("/").removesuffix(".git") for url in public_urls}

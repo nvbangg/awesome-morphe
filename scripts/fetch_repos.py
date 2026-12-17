@@ -3,7 +3,6 @@
 import json
 import os
 import urllib.parse
-import zlib
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
@@ -21,8 +20,8 @@ from common.constants import (
     STATE_PATH,
     UNAVAILABLE_HTTP_CODES,
 )
-from common.files import load_json, save_json
-from common.http import get_conditional_file, request
+from common.files import save_json
+from common.http import fetch_repo_details, get_conditional_file, request
 from common.images import normalize_image_url
 from common.log import format_elapsed, report_sync_errors, start_timer
 from common.models import (
@@ -32,14 +31,15 @@ from common.models import (
     UPDATE_STATE,
     RepositoryRegistry,
     UpdateState,
+    load_model,
 )
 from common.repositories import (
     apply_source_config,
     build_raw_url,
     build_repo_url,
-    fetch_repo_details,
     get_disabled_ids,
     get_repo_branches,
+    is_in_repo_group,
 )
 
 ARCHIVED_REPOSITORY_MESSAGE = "Repository is archived"
@@ -90,7 +90,7 @@ def refresh_repo_metadata(
             if entry.get("disabled") is True or repo_id in disabled_ids:
                 continue
             cached = existing.get(repo_id, {})
-            if cached.get("repo") and zlib.crc32(url.encode()) % REPO_GROUPS != repo_group:
+            if cached.get("repo") and not is_in_repo_group(url, repo_group):
                 continue
             etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
             futures[url] = executor.submit(fetch_repo_details, url, etag)
@@ -168,8 +168,7 @@ def refresh_bundle_images(
     image_ids = [
         repo_id
         for repo_id in repo_ids
-        if not (existing and "image" in existing.get(repo_id, {}))
-        or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
+        if not (existing and "image" in existing.get(repo_id, {})) or is_in_repo_group(repo_id, repo_group)
     ]
     if not image_ids:
         return [], 0
@@ -210,10 +209,7 @@ def refresh_github_funding_links(
         for repo_id in repo_ids
         if repo_id.startswith("github:")
         and "/" in repos_data[repo_id].get("repo", "")
-        and (
-            not (existing and existing.get(repo_id, {}).get("repo"))
-            or zlib.crc32(repo_id.encode()) % REPO_GROUPS == repo_group
-        )
+        and (not (existing and existing.get(repo_id, {}).get("repo")) or is_in_repo_group(repo_id, repo_group))
     )
     if not github_repos:
         return 0
@@ -270,7 +266,7 @@ def refresh_github_funding_links(
 def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
     started_at = start_timer()
     discovered = registry["sources"]
-    apply_source_config(registry, SOURCES.validate_python(load_json(CUSTOM_JSON_PATH)))
+    apply_source_config(registry, load_model(CUSTOM_JSON_PATH, SOURCES))
     initial_repos = registry["repositories"]
     print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
     repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
@@ -296,11 +292,9 @@ def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
 
 def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:
     if registry is None:
-        registry = load_json(REPOS_JSON_PATH)
-        REPOSITORY_REGISTRY.validate_python(registry)
+        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
     if state is None:
-        state = load_json(STATE_PATH)
-        UPDATE_STATE.validate_python(state)
+        state = load_model(STATE_PATH, UPDATE_STATE)
     repo_group = state.get("nextRepoGroup", 0) % REPO_GROUPS
     refresh_repositories(registry, repo_group)
     state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS

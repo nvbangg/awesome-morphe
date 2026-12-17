@@ -65,7 +65,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
                 executor.map(fetch_app_details, apps_to_scrape),
             ):
                 current_app = apps_dict[package_name]
-                if not is_404 and details:
+                if details:
                     for key, value in details.items():
                         if value is not None:
                             current_app[key] = value
@@ -73,17 +73,13 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
                             current_app.setdefault(key, None)
                         else:
                             current_app[key] = None
-                    for field in PRESERVED_TEXT_FIELDS:
-                        current_app.setdefault(field, None)
                 elif is_404:
                     current_app["installs"] = None
                     current_app["category"] = None
                     for field in PRESERVED_TEXT_FIELDS:
                         current_app.setdefault(field, None)
-                else:
-                    if error and errors is not None:
-                        errors.append(f"`{package_name}`: {error}")
-                    continue
+                elif error and errors is not None:
+                    errors.append(f"`{package_name}`: {error}")
     for package_name, app_data in apps_dict.items():
         official_app = official_store.get(package_name)
         if isinstance(official_app, dict):

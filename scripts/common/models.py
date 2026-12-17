@@ -1,6 +1,9 @@
+from pathlib import Path
 from typing import Annotated, Literal, NotRequired, TypedDict
 
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
+
+from common.files import load_json
 
 NonEmptyString = Annotated[str, Field(min_length=1)]
 HttpUrlString = Annotated[str, Field(pattern=r"^https?://\S+$")]
@@ -230,3 +233,9 @@ GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITEA_REPOSITORY = TypeAdapter(GiteaRepository)
 GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)
 GITHUB_FUNDING_RESPONSE = TypeAdapter(GitHubFundingResponse)
+
+
+def load_model[T](path: str | Path, adapter: TypeAdapter[T]) -> T:
+    data = load_json(path)
+    adapter.validate_python(data)
+    return data

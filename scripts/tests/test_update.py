@@ -6,7 +6,7 @@ import pytest
 from google_play_scraper.exceptions import ExtraHTTPError
 
 import update_bundles as bundle_update
-from common import repositories
+from common import http, repositories
 from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
 from updater import catalog as catalog_module
@@ -91,7 +91,7 @@ class TestBundleUpdate:
         self.patch_context.enter_context(patch.object(local_data, "PATCHES_DIR", self.patches_dir))
         self.fetch_repo = self.patch_context.enter_context(
             patch.object(
-                repositories,
+                http,
                 "fetch_repo_details",
                 side_effect=AssertionError("Update must not request repository metadata"),
             )
