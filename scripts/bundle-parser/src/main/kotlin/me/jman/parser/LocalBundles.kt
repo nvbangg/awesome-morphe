@@ -51,7 +51,7 @@ internal fun processLocalBundles(targetsFile: File) {
     })
     writeFailures.firstOrNull()?.let { throw it }
     atomicWriteText(reportFile, successfulFiles.sorted().joinToString("\n"))
-    Logger.info("Parsed ${successfulFiles.size}/${targets.size} bundles successfully.")
+    Logger.info("Parsed ${successfulFiles.size}/${targets.size} targets successfully.")
 }
 
 private fun publicMorphePatches(patches: JsonArray): JsonArray = JsonArray(

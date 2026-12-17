@@ -28,7 +28,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         encoding="utf-8",
     )
     PARSED_FILES_PATH.unlink(missing_ok=True)
-    with log_block(f"[fetch-patches] Parsing {len(targets)} bundles..."):
+    with log_block(f"[fetch-patches] Parsing {len(targets)} targets..."):
         subprocess.run(
             [str(GRADLE_EXECUTABLE_PATH), "run", "--args=updated_files.txt"],
             cwd=str(BUNDLE_PARSER_DIR),
@@ -43,12 +43,12 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         output_name = f"{target.target_name}.json"
         output_path = PATCHES_DIR / output_name
         if output_name in successful_files and output_path.is_file():
+            parsed_count += 1
             try:
                 parsed, reason = parse_patches_list(load_json(output_path), {})
             except (json.JSONDecodeError, UnicodeDecodeError):
                 parsed, reason = None, "Invalid data"
             if parsed:
-                parsed_count += 1
                 continue
             output_path.unlink(missing_ok=True)
             target.error_message = reason or "Invalid data"
@@ -56,4 +56,4 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             target.error_message = "Failed to generate `patches-list.json`"
         target.new_sha = None
         target.bundle_name = None
-    print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} bundles ({format_elapsed(started_at)})")
+    print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} targets ({format_elapsed(started_at)})")
