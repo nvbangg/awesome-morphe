@@ -23,6 +23,8 @@ from common.constants import DEFAULT_BRANCHES
 from common.files import load_json, save_json
 from common.models import BranchState
 from common.repositories import build_raw_url
+from fetcher import branch as branch_module
+from fetcher import mpp, parser
 
 DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5
 HTTP_NOT_FOUND = 404
@@ -50,7 +52,7 @@ def test_concurrent_targets_share_download_without_blocking_other_urls(failure: 
     other_url = "https://example.com/other.mpp"
     download_started = threading.Event()
     release_download = threading.Event()
-    downloads = fetch_patches.BundleDownloads()
+    downloads = mpp.BundleDownloads()
 
     def download(url: str) -> httpx2.Response:
         if url == shared_url:
@@ -61,7 +63,7 @@ def test_concurrent_targets_share_download_without_blocking_other_urls(failure: 
         return httpx2.Response(200, content=url.encode(), request=httpx2.Request("GET", url))
 
     with (
-        patch.object(fetch_patches, "request", side_effect=download) as request,
+        patch.object(mpp, "request", side_effect=download) as request,
         ThreadPoolExecutor(max_workers=3) as executor,
     ):
         first = executor.submit(downloads.download, shared_url)
@@ -95,12 +97,12 @@ def test_concurrent_targets_share_download_without_blocking_other_urls(failure: 
 def test_download_requires_an_mpp_filename(url, filename, accepted) -> None:
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'} if filename else {}
     response = httpx2.Response(200, content=b"bundle", headers=headers, request=httpx2.Request("GET", url))
-    with patch.object(fetch_patches, "request", return_value=response):
+    with patch.object(mpp, "request", return_value=response):
         if accepted:
-            assert fetch_patches.BundleDownloads().download(url) == b"bundle"
+            assert mpp.BundleDownloads().download(url) == b"bundle"
         else:
             with pytest.raises(ValueError):
-                fetch_patches.BundleDownloads().download(url)
+                mpp.BundleDownloads().download(url)
 
 
 class TestBundleFetch:
@@ -179,12 +181,18 @@ class TestBundleFetch:
         self.patch_context.enter_context(
             patch.multiple(
                 fetch_patches,
-                BUNDLE_PARSER_DIR=self.parser_dir,
                 PATCHES_DIR=self.patches_dir,
-                MPP_DIR=self.mpp_dir,
                 REPOS_JSON_PATH=self.repos_path,
                 CUSTOM_JSON_PATH=self.custom_path,
                 BUNDLES_JSON_PATH=self.public_path,
+            )
+        )
+        self.patch_context.enter_context(
+            patch.multiple(
+                parser,
+                BUNDLE_PARSER_DIR=self.parser_dir,
+                PATCHES_DIR=self.patches_dir,
+                MPP_DIR=self.mpp_dir,
                 UPDATED_FILES_PATH=self.updated_path,
                 PARSED_FILES_PATH=self.parsed_path,
             )
@@ -193,9 +201,9 @@ class TestBundleFetch:
         self.patch_context.enter_context(
             patch.multiple(fetch_repos, REPOS_JSON_PATH=self.repos_path, CUSTOM_JSON_PATH=self.custom_path)
         )
-        self.fetch_request = self.patch_context.enter_context(
-            patch.object(fetch_patches, "request", side_effect=self.download)
-        )
+        self.fetch_request = MagicMock(side_effect=self.download)
+        self.patch_context.enter_context(patch.object(branch_module, "request", self.fetch_request))
+        self.patch_context.enter_context(patch.object(mpp, "request", self.fetch_request))
         self.fetch_hash = MagicMock(return_value="main-new")
         self.image_hash = MagicMock(return_value="image-old")
         self.head_request = MagicMock(return_value=httpx2.Response(200))
@@ -207,10 +215,10 @@ class TestBundleFetch:
 
         self.patch_context.enter_context(patch.object(fetch_repos, "get_remote_file_hash", side_effect=file_hash))
         self.github_metadata_request = self.patch_context.enter_context(
-            patch.object(fetch_patches, "get_conditional_file", side_effect=self.github_metadata)
+            patch.object(branch_module, "get_conditional_file", side_effect=self.github_metadata)
         )
         self.patch_context.enter_context(patch.object(log, "append_step_summary"))
-        self.run_process = self.patch_context.enter_context(patch.object(fetch_patches.subprocess, "run"))
+        self.run_process = self.patch_context.enter_context(patch.object(parser.subprocess, "run"))
 
     def branch_state(
         self,
@@ -258,13 +266,13 @@ class TestBundleFetch:
         )
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
         monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
-        monkeypatch.setattr(sync.update_bundles, "OFFICIAL_BUNDLES_PATH", official_path)
+        monkeypatch.setattr(sync.update_bundles.catalog, "OFFICIAL_BUNDLES_PATH", official_path)
         monkeypatch.setattr(sync.update_bundles.local_data, "PATCHES_DIR", self.patches_dir)
         monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
         monkeypatch.setattr(sync.http, "HTTP_CLIENT", MagicMock())
         monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
         clock = SimpleNamespace(time=lambda: 1_800_000_000)
-        monkeypatch.setattr(sync.update_bundles, "time", clock)
+        monkeypatch.setattr(sync.update_bundles.catalog, "time", clock)
         monkeypatch.setattr(sync.update_bundles.local_data, "time", clock)
 
         save_json(state_path, initial_state)
@@ -545,11 +553,11 @@ class TestBundleFetch:
         self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-new"
         parsed_data = {**self.patches_data, "version": "2.0.0"}
 
-        def run_parser(*_args: object, **_kwargs: object) -> fetch_patches.subprocess.CompletedProcess:
+        def run_parser(*_args: object, **_kwargs: object) -> parser.subprocess.CompletedProcess:
             assert not self.parsed_path.exists()
             save_json(self.patches_dir / "github~owner~alpha~main.json", parsed_data)
             self.parsed_path.write_text("github~owner~alpha~main.json", encoding="utf-8")
-            return fetch_patches.subprocess.CompletedProcess([], 0)
+            return parser.subprocess.CompletedProcess([], 0)
 
         self.run_process.side_effect = run_parser
         with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
@@ -1021,9 +1029,10 @@ def test_gitea_branch_downloads_and_publishes_validated_patch_list(tmp_path) -> 
 
     with (
         patch.object(http, "request", side_effect=respond),
-        patch.object(fetch_patches, "request", side_effect=respond),
+        patch.object(branch_module, "request", side_effect=respond),
+        patch.object(mpp, "request", side_effect=respond),
     ):
-        result = fetch_patches.process_repo_branch(source, repo, "main", None)
+        result = branch_module.process_repo_branch(source, repo, "main", None)
     assert result.error_message is None
     assert not result.needs_parse
     assert result.new_sha == hashlib.sha256(content[manifest_url]).hexdigest()
@@ -1089,20 +1098,20 @@ def test_verify_mpp_signature_handles_unsigned_valid_tampered_and_mismatched_key
     public_bytes = private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
     public_key_b64 = base64.b64encode(public_bytes).decode("ascii")
     digest = hashlib.sha256(unsigned_zip).digest()
-    signature_b64 = base64.b64encode(private_key.sign(fetch_patches.MORPHE_SIGNATURE_MAGIC + digest)).decode("ascii")
+    signature_b64 = base64.b64encode(private_key.sign(mpp.MORPHE_SIGNATURE_MAGIC + digest)).decode("ascii")
     comment = f"MorpheSig1 {public_key_b64} {signature_b64}".encode("ascii")
     signed_zip = unsigned_zip[:-2] + len(comment).to_bytes(2, "little") + comment
     expected_hex = hashlib.sha256(public_bytes).hexdigest()[:16]
     expected_fingerprint = " ".join(expected_hex[i : i + 4] for i in range(0, 16, 4))
 
-    assert fetch_patches.verify_mpp_signature(unsigned_zip) is None
-    assert fetch_patches.verify_mpp_signature(signed_zip) == expected_fingerprint
-    assert fetch_patches.verify_mpp_signature(signed_zip, public_key_b64) == expected_fingerprint
+    assert mpp.verify_mpp_signature(unsigned_zip) is None
+    assert mpp.verify_mpp_signature(signed_zip) == expected_fingerprint
+    assert mpp.verify_mpp_signature(signed_zip, public_key_b64) == expected_fingerprint
     with pytest.raises(ValueError):
-        fetch_patches.verify_mpp_signature(unsigned_zip, public_key_b64)
+        mpp.verify_mpp_signature(unsigned_zip, public_key_b64)
     with pytest.raises(ValueError):
-        fetch_patches.verify_mpp_signature(signed_zip, base64.b64encode(b"\x00" * 32).decode("ascii"))
+        mpp.verify_mpp_signature(signed_zip, base64.b64encode(b"\x00" * 32).decode("ascii"))
     tampered = bytearray(signed_zip)
     tampered[0] ^= 1
     with pytest.raises(ValueError):
-        fetch_patches.verify_mpp_signature(bytes(tampered), public_key_b64)
+        mpp.verify_mpp_signature(bytes(tampered), public_key_b64)

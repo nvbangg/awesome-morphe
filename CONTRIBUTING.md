@@ -208,7 +208,12 @@ scripts/
 │   ├── gitlab.py           # Search GitLab repositories
 │   ├── codeberg.py         # Search Codeberg repositories
 │   └── official.py         # Fetch official Morphe sources
+├── fetcher/                # Branch fetch, .mpp verification and parser helpers
+│   ├── branch.py           # Fetch and validate branch manifests and patch lists
+│   ├── mpp.py              # Download, verify Ed25519 signatures and inspect .mpp files
+│   └── parser.py           # Run the Kotlin .mpp parser fallback
 ├── updater/                # Catalog, app metadata and changelog processing
+│   ├── catalog.py          # Rank bundles and build catalog and app store
 │   ├── gplay_scrape.py     # Sync Google Play and official app metadata
 │   ├── local_data.py       # Parse and select local bundle data
 │   └── whats_new.py        # Generate What's New content
