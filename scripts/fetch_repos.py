@@ -1,306 +1,324 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
-import json
-import os
-import urllib.parse
-from collections.abc import Iterable, Mapping
-from concurrent.futures import ThreadPoolExecutor
-from itertools import batched
-from typing import Any
-
-import httpx2
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from common.constants import (
+    BUNDLES_JSON_PATH,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
-    DEFAULT_BRANCHES,
-    GIT_HOSTS,
-    HASH_REQUEST_HEADERS,
+    PATCHES_DIR,
     REPO_GROUPS,
     REPOS_JSON_PATH,
+    SOURCES_JSON_PATH,
     STATE_PATH,
-    UNAVAILABLE_HTTP_CODES,
 )
-from common.files import save_json
-from common.http import fetch_repo_details, get_conditional_file, request
-from common.images import normalize_image_url
+from common.files import load_json, save_json
 from common.log import format_elapsed, report_sync_errors, start_timer
 from common.models import (
-    GITHUB_FUNDING_RESPONSE,
-    REPOSITORY_REGISTRY,
+    REPOSITORY_MAP,
+    SOURCE_MAP,
     SOURCES,
     UPDATE_STATE,
-    RepositoryRegistry,
+    BranchState,
+    RepositoryMap,
+    SourceMap,
     UpdateState,
     load_model,
 )
+from common.patches import select_repo_branch
 from common.repositories import (
-    build_raw_url,
     build_repo_url,
-    get_disabled_ids,
-    get_disabled_rules,
     get_repo_branches,
-    is_in_repo_group,
-    is_source_disabled,
+    is_id_in_repo_group,
+    parse_repo_url,
     sync_custom_sources,
 )
-
-ARCHIVED_REPOSITORY_MESSAGE = "Repository is archived"
-GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
-GITHUB_FUNDING_BATCH_SIZE = 50
-GITHUB_FUNDING_CONCURRENCY = 4
-
-
-def get_remote_file_hash(url: str, source: str) -> str:
-    response = request(url, HASH_REQUEST_HEADERS, "HEAD")
-    header_name = "ETag" if GIT_HOSTS[source]["api"] == "github" else "x-gitlab-content-sha256"
-    if remote_hash := response.headers.get(header_name):
-        return remote_hash.removeprefix("W/").strip('"')
-    return "exists"
+from fetcher import parser
+from fetcher.branch import BranchFetchResult, process_repo_branch, verify_bundle_downloads
+from fetcher.mpp import BundleDownloads
+from fetcher.repo import (
+    refresh_bundle_images,
+    refresh_github_funding_links,
+    refresh_repo_metadata,
+)
 
 
-def process_image(source: str, repo: str, current_image: str | None) -> tuple[str | None, str | None]:
-    repo_url = build_repo_url(source, repo)
-    try:
-        image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
-        if GIT_HOSTS[source]["api"] == "gitea" and image_url:
-            remote_sha, _ = get_conditional_file(image_url, current_image)
-        else:
-            remote_sha = get_remote_file_hash(image_url, source) if image_url else None
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-        if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES:
-            return None, None
-        return current_image, f"{repo_url}: {error}"
-    return remote_sha, None
+def _replace_sorted(target: dict, items: dict) -> None:
+    ordered = dict(sorted(items.items()))
+    target.clear()
+    target.update(ordered)
 
 
-def refresh_repo_metadata(
-    discovered: dict,
-    existing: dict,
-    repo_group: int,
-    custom: Mapping[str, Any] | None = None,
-) -> tuple[dict, list[tuple[str, str, bool]]]:
-    repositories = {
-        entry["id"]: dict(existing[entry["id"]])
-        for entry in discovered.values()
-        if existing.get(entry.get("id"), {}).get("repo")
-    }
-    warnings = []
-    disabled_urls, disabled_owners, disabled_ids = get_disabled_rules(discovered, custom)
-    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        futures = {}
-        for url, entry in discovered.items():
-            repo_id = entry.get("id")
-            if is_source_disabled(url, entry, disabled_urls, disabled_owners, disabled_ids):
-                continue
-            cached = existing.get(repo_id, {})
-            if cached.get("repo") and not is_in_repo_group(url, repo_group):
-                continue
-            etag = entry.get("etag") if url.startswith("https://github.com/") and cached.get("repo") else None
-            futures[url] = executor.submit(fetch_repo_details, url, etag)
-        for url, future in futures.items():
-            details = future.result()
-            entry = discovered[url]
-            if details.get("not_modified"):
-                details["id"] = entry["id"]
-            if details.get("error") or not details.get("id"):
-                unavailable = bool(details.get("is_404") or details.get("is_451"))
-                warnings.append((url, details.get("error") or "Invalid repository data", unavailable))
-                if unavailable:
-                    branches = entry.setdefault("branches", {})
-                    branches.update({branch: None for branch in (*DEFAULT_BRANCHES, *branches)})
-                continue
-            repo_id = details["id"]
-            entry["id"] = repo_id
-            metadata = repositories.setdefault(repo_id, dict(existing.get(repo_id, {})))
-            if url.startswith("https://github.com/"):
-                if etag := details.get("etag"):
-                    entry["etag"] = etag
-                else:
-                    entry.pop("etag", None)
-            if not details.get("not_modified"):
-                avatar_url = normalize_image_url(details.get("avatar_url"))
-                if not metadata.get("image") and avatar_url != metadata.get("avatarUrl"):
-                    metadata.pop("accentColor", None)
-                metadata.update(
-                    repo=details["full_name"],
-                    description=details.get("description") or "",
-                    avatarUrl=avatar_url,
-                    stars=details.get("stars", 0),
-                )
-                default_branch = details.get("default_branch")
-                if default_branch and default_branch not in DEFAULT_BRANCHES:
-                    metadata["defaultBranch"] = default_branch
-                else:
-                    metadata.pop("defaultBranch", None)
-                if details.get("is_archived"):
-                    metadata["isArchived"] = True
-                else:
-                    metadata.pop("isArchived", None)
-            if metadata.get("isArchived"):
-                warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE, True))
-    active_ids = {entry.get("id") for entry in discovered.values()}
-    repositories = {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in active_ids}
-    for entry in discovered.values():
-        branches = entry.get("branches")
-        if not branches:
+def save_branch_files(results: list[BranchFetchResult], sources: SourceMap, repos: RepositoryMap) -> None:
+    pending = [result for result in results if result.mpp_content is not None or result.patches_content is not None]
+    if not pending:
+        return
+    for result in pending:
+        repos[result.repo_id].setdefault("branches", {})[result.branch] = None
+    _replace_sorted(repos, repos)
+    _replace_sorted(sources, sources)
+    save_json(REPOS_JSON_PATH, repos)
+    save_json(SOURCES_JSON_PATH, sources)
+    for result in pending:
+        if result.mpp_content is not None:
+            (parser.MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
+            result.mpp_content = None
+        if result.patches_content is not None:
+            (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
+
+
+def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:
+    ignored: list[str] = []
+    issues: list[str] = []
+    for result in results:
+        if not result.error_message:
             continue
-        allowed = get_repo_branches(repositories.get(entry.get("id"), {}).get("defaultBranch"))
-        for branch in list(branches):
-            if branch not in allowed:
-                del branches[branch]
-    disabled_ids = get_disabled_ids(discovered, custom)
-    warnings = [
-        (url, message, is_ignored)
-        for url, message, is_ignored in warnings
-        if discovered[url].get("id") not in disabled_ids
-        and (
-            message != ARCHIVED_REPOSITORY_MESSAGE or repositories.get(discovered[url].get("id"), {}).get("isArchived")
+        entry = f"{result.repo_url} ({result.branch}): {result.error_message}"
+        (ignored if result.status_changed else issues).append(entry)
+    return ignored, issues
+
+
+def add_download_repositories(sources: SourceMap, results: list[BranchFetchResult]) -> set[str]:
+    urls: set[str] = set()
+    for result in results:
+        if not result.download_url:
+            continue
+        source, repo = parse_repo_url(result.download_url)
+        url = build_repo_url(source, repo)
+        if url and url.lower() != result.repo_url:
+            urls.add(url.lower())
+    for url in sorted(urls):
+        sources.setdefault(url, {})
+    return urls
+
+
+def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
+    if result.new_sha is None:
+        return None
+    branch: BranchState = {
+        "hash": result.new_sha,
+        "name": result.bundle_name or "",
+        "updatedAt": result.updated_at,
+        "version": result.version,
+    }
+    if result.signing_key:
+        branch["signingKey"] = result.signing_key
+    return branch
+
+
+def _collect_refetch_targets(
+    repos: RepositoryMap,
+    results: list[BranchFetchResult],
+    main_patch_names: dict[str, list[str]],
+    existing_bundles: dict[str, tuple[str, str, int]],
+) -> list[tuple[str, str, str, str, str]]:
+    preview_branches: dict[str, dict[str, BranchState | None]] = {
+        repo_id: dict(metadata.get("branches", {})) for repo_id, metadata in repos.items()
+    }
+    fetched_keys: set[tuple[str, str]] = set()
+    for result in results:
+        if result.mpp_content is not None or result.patches_content is not None:
+            fetched_keys.add((result.repo_id, result.branch))
+        if result.status_changed and result.repo_id in preview_branches:
+            preview_branches[result.repo_id][result.branch] = _result_to_branch_state(result)
+
+    refetch_map: dict[tuple[str, str], tuple[str, str, str, str, str]] = {}
+    for repo_id, metadata in repos.items():
+        repo = metadata.get("repo")
+        if not repo:
+            continue
+        source = repo_id.split(":", 1)[0]
+        chosen, main_target = select_repo_branch(
+            source,
+            repo,
+            metadata.get("defaultBranch"),
+            preview_branches.get(repo_id, {}),
         )
-    ]
-    return repositories, warnings
+        if chosen is None:
+            continue
 
-
-def refresh_bundle_images(
-    repos_data: dict,
-    repo_ids: Iterable[str],
-    repo_group: int,
-    existing: dict | None = None,
-) -> tuple[list[str], int]:
-    updated_count = 0
-    image_errors = []
-    image_ids = [
-        repo_id
-        for repo_id in repo_ids
-        if not (existing and "image" in existing.get(repo_id, {})) or is_in_repo_group(repo_id, repo_group)
-    ]
-    if not image_ids:
-        return [], 0
-    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
-        futures = [
-            executor.submit(
-                process_image,
-                repo_id.split(":", 1)[0],
-                repos_data[repo_id]["repo"],
-                repos_data[repo_id].get("image"),
+        chosen_sig = (chosen.branch, chosen.metadata["version"], chosen.metadata["updatedAt"])
+        existing_sig = existing_bundles.get(repo_id)
+        if existing_sig != chosen_sig and (repo_id, chosen.branch) not in fetched_keys:
+            refetch_map[(repo_id, chosen.branch)] = (
+                repo_id,
+                chosen.source,
+                chosen.repo,
+                chosen.branch,
+                chosen.metadata["hash"],
             )
-            for repo_id in image_ids
-        ]
-        for repo_id, future in zip(image_ids, futures):
-            image_sha, error = future.result()
-            if error:
-                image_errors.append(error)
-                continue
-            metadata = repos_data[repo_id]
-            if image_sha != metadata.get("image"):
-                metadata.pop("accentColor", None)
-                updated_count += 1
-            metadata["image"] = image_sha
-    return image_errors, updated_count
+
+        if chosen.branch != "main" and main_target is not None:
+            has_saved_main = repo_id in main_patch_names or (existing_sig is not None and existing_sig[0] == "main")
+            if not has_saved_main and (repo_id, "main") not in fetched_keys:
+                refetch_map[(repo_id, "main")] = (
+                    repo_id,
+                    main_target.source,
+                    main_target.repo,
+                    "main",
+                    main_target.metadata["hash"],
+                )
+    return list(refetch_map.values())
 
 
-def refresh_github_funding_links(
-    repos_data: dict,
-    repo_ids: Iterable[str],
-    repo_group: int,
-    existing: dict | None = None,
-    errors: list[str] | None = None,
-) -> int:
-    if not os.environ.get("GITHUB_TOKEN"):
-        return 0
-    github_repos = sorted(
-        (repo_id, repos_data[repo_id]["repo"])
-        for repo_id in repo_ids
-        if repo_id.startswith("github:")
-        and "/" in repos_data[repo_id].get("repo", "")
-        and (not (existing and existing.get(repo_id, {}).get("repo")) or is_in_repo_group(repo_id, repo_group))
-    )
-    if not github_repos:
-        return 0
-
-    def fetch_batch(batch: tuple[tuple[str, str], ...]) -> tuple[dict[str, str | None], str | None]:
-        fields = " ".join(
-            f"r{index}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ fundingLinks {{ platform url }} }}"
-            for index, (_, repo) in enumerate(batch)
-            for owner, name in (repo.split("/", 1),)
-        )
-        try:
-            data = GITHUB_FUNDING_RESPONSE.validate_python(
-                request(
-                    GITHUB_GRAPHQL_URL,
-                    method="POST",
-                    json={"query": f"query {{ {fields} }}"},
-                ).json()
-            )["data"]
-        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-            return {}, f"Failed to refresh GitHub funding links: {error}"
-        results: dict[str, str | None] = {}
-        for index, (repo_id, _) in enumerate(batch):
-            repository = data.get(f"r{index}")
-            if repository is None:
-                continue
-            donate_url = None
-            if repository["fundingLinks"]:
-                link = repository["fundingLinks"][0]
-                donate_url = link["url"]
-                if link["platform"] == "GITHUB":
-                    parsed = urllib.parse.urlsplit(donate_url)
-                    path = parsed.path.strip("/")
-                    if parsed.hostname == "github.com" and path and "/" not in path:
-                        donate_url = f"https://github.com/sponsors/{path}"
-            results[repo_id] = donate_url
-        return results, None
-
+def apply_branch_results(repos: RepositoryMap, results: list[BranchFetchResult]) -> int:
     updated_count = 0
-    with ThreadPoolExecutor(max_workers=GITHUB_FUNDING_CONCURRENCY) as executor:
-        for batch_results, error in executor.map(fetch_batch, batched(github_repos, GITHUB_FUNDING_BATCH_SIZE)):
-            if error and errors is not None:
-                errors.append(error)
-            for repo_id, donate_url in batch_results.items():
-                metadata = repos_data[repo_id]
-                if donate_url != metadata.get("donate"):
-                    updated_count += 1
-                    if donate_url:
-                        metadata["donate"] = donate_url
-                    else:
-                        metadata.pop("donate", None)
+    for result in results:
+        if result.status_changed and result.repo_id in repos:
+            branches = repos[result.repo_id].setdefault("branches", {})
+            updated_count += result.new_sha is not None or branches.get(result.branch) is not None
+            branches[result.branch] = _result_to_branch_state(result)
     return updated_count
 
 
-def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
+def refresh_repositories(
+    sources: SourceMap,
+    repos: RepositoryMap,
+    repo_group: int,
+    main_patch_names: dict[str, list[str]] | None = None,
+) -> None:
     started_at = start_timer()
-    discovered = registry["sources"]
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
-    sync_custom_sources(discovered, custom)
-    initial_repos = registry["repositories"]
-    print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
-    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, custom)
-    disabled_ids = get_disabled_ids(discovered, custom)
-    active_ids = {
-        entry["id"]
-        for entry in discovered.values()
-        if entry.get("id") in repos_data and entry["id"] not in disabled_ids and any(entry.get("branches", {}).values())
+    sync_custom_sources(sources, custom)
+    if not sources:
+        raise ValueError("No discovered repositories; fetch stopped")
+
+    initial_repos = {
+        repo_id: {
+            **metadata,
+            **({"branches": dict(metadata["branches"])} if "branches" in metadata else {}),
+        }
+        for repo_id, metadata in repos.items()
     }
-    issues, updated_images = refresh_bundle_images(repos_data, active_ids, repo_group, initial_repos)
-    updated_funding = refresh_github_funding_links(repos_data, active_ids, repo_group, initial_repos, issues)
-    registry["repositories"] = dict(sorted(repos_data.items()))
-    save_json(REPOS_JSON_PATH, registry)
-    ignored = []
+    print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
+    refreshed_repos, repository_warnings = refresh_repo_metadata(sources, initial_repos, repo_group, custom)
+    _replace_sorted(repos, refreshed_repos)
+    _replace_sorted(sources, sources)
+
+    PATCHES_DIR.mkdir(parents=True, exist_ok=True)
+    for stale_file in PATCHES_DIR.glob("*.json"):
+        stale_file.unlink()
+    parser.MPP_DIR.mkdir(parents=True, exist_ok=True)
+
+    source_ids = {url: repo_id for url, entry in sources.items() if (repo_id := entry.get("id"))}
+    tasks: list[tuple[str, str, str, str, str | None, bool]] = []
+    for repo_id, metadata in repos.items():
+        repo = metadata.get("repo")
+        if not repo:
+            continue
+        source = repo_id.split(":", 1)[0]
+        default_branch = metadata.get("defaultBranch")
+        in_group = is_id_in_repo_group(repo_id, repo_group)
+        branches = metadata.get("branches")
+        if (
+            branches is not None
+            and not any(branches.values())
+            and (not default_branch or default_branch in branches)
+            and not in_group
+        ):
+            continue
+        for branch in get_repo_branches(default_branch):
+            branch_state = (branches or {}).get(branch)
+            tasks.append((repo_id, source, repo, branch, branch_state["hash"] if branch_state else None, in_group))
+
+    results: list[BranchFetchResult] = []
+    downloads = BundleDownloads()
+    with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
+        if tasks:
+            print(f"[fetch-repos] Checking {len(tasks)} branch targets...")
+            futures = (
+                executor.submit(
+                    process_repo_branch,
+                    source,
+                    repo,
+                    branch,
+                    sha,
+                    bundle_downloads=downloads,
+                    repo_id=repo_id,
+                    source_ids=source_ids,
+                    verify=verify,
+                )
+                for repo_id, source, repo, branch, sha, verify in tasks
+            )
+            results.extend(future.result() for future in as_completed(futures))
+            add_download_repositories(sources, results)
+        verify_bundle_downloads(results, downloads)
+        existing_bundles = {
+            bundle["id"]: (
+                bundle.get("branch", "main"),
+                bundle.get("version", ""),
+                bundle.get("updatedAt", 0),
+            )
+            for bundle in load_json(BUNDLES_JSON_PATH).get("bundles", [])
+            if isinstance(bundle, dict) and bundle.get("id")
+        }
+        refetch_targets = _collect_refetch_targets(
+            repos,
+            results,
+            main_patch_names if main_patch_names is not None else {},
+            existing_bundles,
+        )
+        if refetch_targets:
+            print(f"[fetch-repos] Refetching {len(refetch_targets)} branch targets for catalog sync...")
+            refetch_futures = (
+                executor.submit(
+                    process_repo_branch,
+                    source,
+                    repo,
+                    branch,
+                    sha,
+                    bundle_downloads=downloads,
+                    repo_id=repo_id,
+                    source_ids=source_ids,
+                    force=True,
+                )
+                for repo_id, source, repo, branch, sha in refetch_targets
+            )
+            refetched = {
+                (res.repo_id, res.branch): res for res in (future.result() for future in as_completed(refetch_futures))
+            }
+            results = [refetched.pop((res.repo_id, res.branch), res) for res in results]
+            results.extend(refetched.values())
+    del downloads
+
+    results.sort(key=lambda result: (result.repo_url, result.branch))
+    save_branch_files(results, sources, repos)
+    parser.run_bundle_parser([result for result in results if result.needs_parse])
+    updated_targets = apply_branch_results(repos, results)
+
+    active_ids = {repo_id for repo_id, metadata in repos.items() if any((metadata.get("branches") or {}).values())}
+    issues, updated_images = refresh_bundle_images(repos, active_ids, repo_group, initial_repos)
+    updated_funding = refresh_github_funding_links(repos, active_ids, repo_group, initial_repos, issues)
+
+    _replace_sorted(repos, repos)
+    _replace_sorted(sources, sources)
+    save_json(REPOS_JSON_PATH, repos)
+    save_json(SOURCES_JSON_PATH, sources)
+
+    ignored, patch_issues = _split_fetch_errors(results)
+    issues.extend(patch_issues)
     for url, message, is_ignored in repository_warnings:
         (ignored if is_ignored else issues).append(f"{url}: {message}")
     report_sync_errors("fetch-repos", "🔄 Fetch repos", issues, ignored)
     print(
-        f"[fetch-repos] Done: {updated_images} images and {updated_funding} funding links updated "
-        f"({format_elapsed(started_at)})"
+        f"[fetch-repos] Done: {updated_targets} targets, {updated_images} images "
+        f"and {updated_funding} funding links updated ({format_elapsed(started_at)})"
     )
 
 
-def run(registry: RepositoryRegistry | None = None, state: UpdateState | None = None) -> None:
-    if registry is None:
-        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
+def run(
+    sources: SourceMap | None = None,
+    repos: RepositoryMap | None = None,
+    state: UpdateState | None = None,
+) -> None:
+    if sources is None:
+        sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
+    if repos is None:
+        repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
     repo_group = state.get("nextRepoGroup", 0) % REPO_GROUPS
-    refresh_repositories(registry, repo_group)
+    refresh_repositories(sources, repos, repo_group, state["mainPatchNames"])
     state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
     save_json(STATE_PATH, state)

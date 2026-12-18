@@ -121,8 +121,7 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 | `uv run main.py audit-readme`           | Audit README repositories and links                |
 | `uv run main.py find-projects`          | Find new projects                                  |
 | `uv run main.py discover-sources`       | Discover bundle sources                            |
-| `uv run main.py fetch-patches`          | Fetch and save branch data                         |
-| `uv run main.py fetch-repos`            | Fetch repository metadata                          |
+| `uv run main.py fetch-repos`            | Fetch repository metadata and patch data           |
 | `uv run main.py update-bundles`         | Update catalog and app metadata                    |
 | `uv run main.py update-bundles --daily` | Update with daily refresh and changelog generation |
 | `uv run main.py send-telegram`          | Send Telegram notification                         |
@@ -149,9 +148,8 @@ uv run pytest
 ```mermaid
 flowchart TD
     Mode["ci.yml: Select mode"] --> Discover["Discover bundle sources"]
-    Discover --> Fetch["Fetch patch data"]
-    Fetch --> Repos["Fetch repository metadata"]
-    Repos --> Update["Update catalog & app metadata"]
+    Discover --> Fetch["Fetch repository metadata & patch data"]
+    Fetch --> Update["Update catalog & app metadata"]
     Update --> Daily1{"Daily?"}
     Daily1 -->|Yes| DailyTasks["Generate What's New, audit README & find projects"]
     DailyTasks --> Commit["Commit and push"]
@@ -196,8 +194,7 @@ Core automation scripts are written in Python under [`scripts/`](./scripts/), wi
 scripts/
 ├── main.py                 # Run sync tasks
 ├── discover_sources.py     # Discover bundle sources
-├── fetch_patches.py        # Fetch patch data
-├── fetch_repos.py          # Fetch repository metadata
+├── fetch_repos.py          # Fetch repository metadata and patch data
 ├── update_bundles.py       # Update catalog and app metadata
 ├── audit_readme.py         # Audit README repositories and links
 ├── find_projects.py        # Find new projects
@@ -208,7 +205,8 @@ scripts/
 │   ├── gitlab.py           # Search GitLab repositories
 │   ├── codeberg.py         # Search Codeberg repositories
 │   └── official.py         # Fetch official Morphe sources
-├── fetcher/                # Branch fetch, .mpp verification and parser helpers
+├── fetcher/                # Repo metadata, branch fetch, .mpp verification and parser helpers
+│   ├── repo.py             # Fetch repository metadata, images and GitHub funding links
 │   ├── branch.py           # Fetch and validate branch manifests and patch lists
 │   ├── mpp.py              # Download, verify Ed25519 signatures and inspect .mpp files
 │   └── parser.py           # Run the Kotlin .mpp parser fallback
@@ -225,7 +223,7 @@ scripts/
 
 ### Discover bundle sources ([discover_sources.py](./scripts/discover_sources.py))
 
-Finds repository URLs through the providers below and adds new URLs to `sources` in [`data/repos.json`](./data/repos.json). Missing search results do not remove sources.
+Finds repository URLs through the providers below and adds new URLs to [`data/sources.json`](./data/sources.json). Missing search results do not remove sources.
 
 #### Discovered Sources
 
@@ -236,7 +234,7 @@ Finds repository URLs through the providers below and adds new URLs to `sources`
 
 Add sources to [`data/custom.json`](./data/custom.json), or set `disabled: true` to disable a repository or owner.
 
-Fetch and Update merge this configuration with `sources` in memory independently of Discover, without writing `disabled` or `revancedStars` back to `data/repos.json`. Removing a rule from `data/custom.json` takes effect immediately without touching the source cache, while manual `disabled: true` entries in `sources` remain disabled on their own.
+Fetch and Update merge this configuration with [`data/sources.json`](./data/sources.json) in memory independently of Discover, without writing `disabled` or `revancedStars` back to `data/sources.json`. Removing a rule from `data/custom.json` takes effect immediately without touching the source map, while manual `disabled: true` entries in `data/sources.json` remain disabled on their own.
 
 ```json
 {
@@ -250,34 +248,34 @@ Fetch and Update merge this configuration with `sources` in memory independently
 }
 ```
 
-### Fetch patch data ([fetch_patches.py](./scripts/fetch_patches.py))
+### Fetch repository metadata and patch data ([fetch_repos.py](./scripts/fetch_repos.py))
 
 ```mermaid
 flowchart TD
-    Sources["data/repos.json: sources"] --> Manifest["Check main, dev & defaultBranch manifests (inactive sources rotate by group)"]
-    Manifest --> Source{"Download repo matches source?"}
-    Source -->|No| Reject["Exclude branch & queue download repo"]
-    Reject --> Manifest
+    Sources["data/sources.json"] --> Meta["Fetch repo metadata by URL (new & missing-repo immediately; id:null & cached rotate by group)"]
+    Meta --> Filter["Exclude disabled IDs & save active repos to data/repos.json"]
+    Filter --> Manifest["Check main, dev & defaultBranch manifests (inactive repos rotate by group)"]
+    Manifest --> Source{"Download repo matches source or repo ID?"}
+    Source -->|No| Reject["Exclude branch & add download repo URL to sources.json"]
     Source -->|Yes| Changed{"Manifest changed?"}
     Changed -->|Yes| Download["Download .mpp, verify Ed25519 signature & read name"]
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Valid JSON & version matches?"}
     Valid -->|No| Parser["Generate patch list with Kotlin parser"]
-    Valid -->|Yes| Save
-    Parser --> Save
+    Valid -->|Yes| Media
+    Parser --> Media
     Changed -->|No| Verify["Verify .mpp availability (by group)"]
-    Verify --> Save["Save branch files and state"]
+    Verify --> Media["Refresh bundle images & GitHub funding links"]
+    Media --> Save["Save data/repos.json, data/sources.json & data/state.json"]
 ```
 
-- Bundle downloads skip disabled URLs, disabled owners, and known disabled repository IDs.
-- A branch in `sources[].branches` stores its manifest hash, bundle name, update timestamp, and version. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
-- Only `.mpp` downloads are accepted; recognizable download repositories must match the source (external hosts and numeric GitLab URLs remain allowed).
+- [`data/sources.json`](./data/sources.json) maps lowercase repository URLs to `id` (`null` after 404/451 or broken alias redirects, rotated by group to recover if recreated), optional `disabled`, and optional `note`.
+- [`data/repos.json`](./data/repos.json) stores active, non-disabled repositories keyed by repository ID (`repo`, metadata, `etag`, `image`, `accentColor`, `donate`, and per-branch `branches`).
+- Bundle downloads skip disabled URLs, disabled owners, and known disabled repository IDs; disabled repositories are removed from `data/repos.json`.
+- A branch in `branches` stores its manifest hash, bundle name, update timestamp, and version. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
+- Only `.mpp` downloads are accepted; recognizable download repositories must match the source repository or resolve to the same repository ID in `data/sources.json` (external hosts and numeric GitLab URLs remain allowed). New cross-repository download URLs are recorded in `data/sources.json` for the next sync.
 - Temporary request errors keep saved data, while unavailable branches, invalid signatures, invalid patch lists, and parser failures exclude that branch.
 - Newly downloaded or parsed patch lists are saved temporarily under `scripts/temp/patches/`; unchanged branches are only refetched when their selected branch is missing from `web/public/bundles.json`.
-
-### Fetch repository metadata ([fetch_repos.py](./scripts/fetch_repos.py))
-
-Refreshes enabled sources in the current group and those missing an ID or metadata, then checks bundle images and GitHub funding. Newly discovered default branches are checked by the next `fetch-patches` run without waiting for their group. The two commands advance their groups independently.
 
 ### Update catalog and app metadata ([update_bundles.py](./scripts/update_bundles.py))
 

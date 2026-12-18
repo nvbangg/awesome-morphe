@@ -32,7 +32,7 @@ def test_project_checks_only_readme_on_default_branch(readme_status, expected, b
 
 def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_path, monkeypatch) -> None:
     projects_path = tmp_path / "projects.json"
-    repos_path = tmp_path / "repos.json"
+    sources_path = tmp_path / "sources.json"
     save_json(
         projects_path,
         {
@@ -43,18 +43,15 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
         },
     )
     save_json(
-        repos_path,
+        sources_path,
         {
-            "sources": {
-                "https://github.com/owner/bundle": {},
-                "https://github.com/owner/old-disabled": {"id": "github:4", "disabled": True},
-                "https://codeberg.org/owner/project": {},
-            },
-            "repositories": {},
+            "https://github.com/owner/bundle": {},
+            "https://github.com/owner/old-disabled": {"id": "github:4", "disabled": True},
+            "https://codeberg.org/owner/project": {},
         },
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", projects_path)
-    monkeypatch.setattr(find_projects, "REPOS_JSON_PATH", repos_path)
+    monkeypatch.setattr(find_projects, "SOURCES_JSON_PATH", sources_path)
     candidates = [
         {"id": repo_id, "full_name": name, "html_url": f"https://github.com/{name}"}
         for repo_id, name in (

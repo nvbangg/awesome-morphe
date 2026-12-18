@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import urllib.parse
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -51,6 +52,7 @@ class BranchFetchResult:
     version: str = ""
     patches_content: bytes | None = None
     mpp_content: bytes | None = None
+    repo_id: str = ""
 
     @property
     def target_name(self) -> str:
@@ -70,6 +72,8 @@ def process_repo_branch(
     current_sha: str | None,
     bundle_downloads: BundleDownloads | None = None,
     *,
+    repo_id: str = "",
+    source_ids: Mapping[str, str] | None = None,
     verify: bool = False,
     force: bool = False,
 ) -> BranchFetchResult:
@@ -84,6 +88,7 @@ def process_repo_branch(
             status_changed=unavailable,
             error_message=message,
             download_url=download_url,
+            repo_id=repo_id,
         )
 
     bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
@@ -102,7 +107,7 @@ def process_repo_branch(
         return failed(str(error))
 
     if bundle_content is None:
-        return BranchFetchResult(source, repo, branch, current_sha)
+        return BranchFetchResult(source, repo, branch, current_sha, repo_id=repo_id)
 
     try:
         bundle_data = BUNDLE_MANIFEST.validate_json(bundle_content)
@@ -116,11 +121,16 @@ def process_repo_branch(
         return failed("Invalid `download_url`", unavailable=True)
 
     download_source, download_repo = parse_repo_url(mpp_url)
-    if download_repo is not None and (download_source != source or download_repo.lower() != repo.lower()):
-        return failed(
-            f"Download belongs to another repository ({build_repo_url(download_source, download_repo)})",
-            unavailable=True,
-        )
+    if download_repo is not None:
+        download_repo_url = build_repo_url(download_source, download_repo)
+        download_id = source_ids.get(download_repo_url.lower()) if (source_ids and download_repo_url) else None
+        if (download_source != source or download_repo.lower() != repo.lower()) and (
+            not repo_id or download_id != repo_id
+        ):
+            return failed(
+                f"Download belongs to another repository ({download_repo_url})",
+                unavailable=True,
+            )
 
     if not force and remote_sha == current_sha:
         return BranchFetchResult(
@@ -130,6 +140,7 @@ def process_repo_branch(
             current_sha,
             verification_url=mpp_url if verify else None,
             download_url=mpp_url,
+            repo_id=repo_id,
         )
 
     updated_at = parse_timestamp(bundle_data.get("created_at"))
@@ -188,6 +199,7 @@ def process_repo_branch(
         version=version,
         patches_content=patches_content,
         mpp_content=mpp_content if needs_parse else None,
+        repo_id=repo_id,
     )
 
 

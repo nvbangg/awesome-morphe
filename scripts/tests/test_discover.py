@@ -15,19 +15,13 @@ class TestDiscover:
         monkeypatch.setenv("GITHUB_TOKEN", "test-token")
         self.patch_context = patch_context
         self.root = tmp_path
-        self.repos_path = self.root / "repos.json"
+        self.sources_path = self.root / "sources.json"
         self.official_path = self.root / "official-bundles.json"
         self.saved_sources = {"https://github.com/owner/saved": {}}
         save_json(self.official_path, {"bundles": [], "store": {"saved": {}}})
-        save_json(
-            self.repos_path,
-            {
-                "sources": self.saved_sources,
-                "repositories": {},
-            },
-        )
+        save_json(self.sources_path, self.saved_sources)
         for patcher in (
-            patch.object(discover_sources, "REPOS_JSON_PATH", self.repos_path),
+            patch.object(discover_sources, "SOURCES_JSON_PATH", self.sources_path),
             patch.object(official, "OFFICIAL_BUNDLES_PATH", self.official_path),
         ):
             self.patch_context.enter_context(patcher)
@@ -84,37 +78,21 @@ class TestDiscover:
             "https://codeberg.org/owner/patches",
         ]
 
-    def test_provider_outage_keeps_saved_repositories(self) -> None:
+    def test_provider_outage_keeps_saved_sources(self) -> None:
         download_url = "https://github.com/owner/downloaded"
-        registry = load_json(self.repos_path)
-        registry["sources"][download_url] = {"id": "github:9"}
-        registry["repositories"] = {"github:9": {"repo": "owner/downloaded", "stars": 7}}
-        save_json(self.repos_path, registry)
+        sources = load_json(self.sources_path)
+        sources[download_url] = {"id": "github:9"}
+        save_json(self.sources_path, sources)
         self.open_url.side_effect = httpx2.ConnectError("offline")
         discover_sources.run()
-        saved = load_json(self.repos_path)
-        assert saved["sources"] == {**self.saved_sources, download_url: {"id": "github:9"}}
-        assert saved["repositories"] == registry["repositories"]
+        assert load_json(self.sources_path) == {**self.saved_sources, download_url: {"id": "github:9"}}
 
     def test_changed_provider_results_only_add_urls_and_preserve_existing_entries(self) -> None:
         url = "https://github.com/owner/saved"
-        entry = {
-            "id": "github:1",
-            "etag": '"saved"',
-            "branches": {
-                "main": {
-                    "hash": "saved",
-                    "name": "",
-                    "updatedAt": 0,
-                    "version": "1.0.0",
-                },
-                "dev": None,
-            },
-            "disabled": True,
-        }
-        registry = load_json(self.repos_path)
-        registry["sources"][url] = entry
-        save_json(self.repos_path, registry)
+        entry = {"id": "github:1", "disabled": True, "note": "Not a patch bundle"}
+        sources = load_json(self.sources_path)
+        sources[url] = entry
+        save_json(self.sources_path, sources)
         with (
             patch.object(discover_sources, "PROVIDERS", {"official": official}),
             patch.object(
@@ -128,7 +106,7 @@ class TestDiscover:
         ):
             discover_sources.run()
             discover_sources.run()
-        assert load_json(self.repos_path)["sources"] == {
+        assert load_json(self.sources_path) == {
             url: entry,
             "https://github.com/owner/first": {},
             "https://github.com/owner/second": {},

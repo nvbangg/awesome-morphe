@@ -166,10 +166,13 @@ def process(
         repo_url = build_repo_url(source, repo)
         owner = repo.split("/", 1)[0]
         repo_metadata = repos_data[repo_id]
-        canonical_url = str(repo_url).lower()
-        entries = source_entry.pop("urls")
 
-        chosen, main_target = select_repo_branch(canonical_url, repo_metadata.get("defaultBranch"), entries)
+        chosen, main_target = select_repo_branch(
+            source,
+            repo,
+            repo_metadata.get("defaultBranch"),
+            repo_metadata.get("branches", {}),
+        )
         if chosen is None:
             keys_to_remove.append(repo_id)
             continue

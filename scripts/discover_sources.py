@@ -2,10 +2,10 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
-from common.constants import REPOS_JSON_PATH
+from common.constants import SOURCES_JSON_PATH
 from common.files import save_json
 from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
-from common.models import REPOSITORY_REGISTRY, RepositoryRegistry, load_model
+from common.models import SOURCE_MAP, SourceMap, load_model
 from discovery import codeberg, github, gitlab, official
 
 PROVIDERS = {
@@ -16,12 +16,11 @@ PROVIDERS = {
 }
 
 
-def run(registry: RepositoryRegistry | None = None) -> None:
+def run(sources: SourceMap | None = None) -> None:
     started_at = start_timer()
     print("[discover] Discovering sources...")
-    if registry is None:
-        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
-    sources = registry["sources"]
+    if sources is None:
+        sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     warnings = []
     counts = []
     with ThreadPoolExecutor(max_workers=len(PROVIDERS)) as executor:
@@ -37,8 +36,10 @@ def run(registry: RepositoryRegistry | None = None) -> None:
             if error is not None or not discovered:
                 warnings.append(f"[{name}]: {error or 'No sources found'}")
 
-    registry["sources"] = dict(sorted(sources.items()))
-    save_json(REPOS_JSON_PATH, registry)
+    ordered = dict(sorted(sources.items()))
+    sources.clear()
+    sources.update(ordered)
+    save_json(SOURCES_JSON_PATH, sources)
     summary = report_group("discover", "Errors", sorted(warnings))
     append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))
     details = f"{', '.join(counts)} -> " if counts else ""

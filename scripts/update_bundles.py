@@ -6,12 +6,22 @@ from common.constants import (
     BUNDLES_JSON_PATH,
     CUSTOM_JSON_PATH,
     REPOS_JSON_PATH,
+    SOURCES_JSON_PATH,
     STATE_PATH,
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
 from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group, start_timer
-from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryRegistry, UpdateState, load_model
+from common.models import (
+    REPOSITORY_MAP,
+    SOURCE_MAP,
+    SOURCES,
+    UPDATE_STATE,
+    RepositoryMap,
+    SourceMap,
+    UpdateState,
+    load_model,
+)
 from common.repositories import sync_custom_sources
 from updater import catalog, gplay_scrape, local_data, whats_new
 
@@ -67,18 +77,21 @@ def refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundl
 
 def run(
     daily: bool = False,
-    registry: RepositoryRegistry | None = None,
+    sources: SourceMap | None = None,
+    repos: RepositoryMap | None = None,
     state: UpdateState | None = None,
 ) -> None:
     started_at = start_timer()
     mode_suffix = " (daily)" if daily else ""
     print(f"[update] Updating catalog{mode_suffix}...")
-    if registry is None:
-        registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
+    if sources is None:
+        sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
+    if repos is None:
+        repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
-    sync_custom_sources(registry["sources"], custom)
-    repos_data = registry["repositories"]
-    discovered = registry["sources"]
+    sync_custom_sources(sources, custom)
+    repos_data = repos
+    discovered = sources
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
     existing_hashes = state["appHashes"]
@@ -124,7 +137,7 @@ def run(
         )
         gplay_future.result()
         if colors_future.result():
-            save_json(REPOS_JSON_PATH, registry)
+            save_json(REPOS_JSON_PATH, repos_data)
     refresh_app_colors(active_metadata, previous_icons, daily)
     catalog_data, current_history, incomplete_apps = catalog.build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily

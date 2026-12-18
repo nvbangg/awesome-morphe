@@ -11,7 +11,7 @@ from typing import Any
 from common.constants import (
     CUSTOM_JSON_PATH,
     PROJECT_USER_AGENT,
-    REPOS_JSON_PATH,
+    SOURCES_JSON_PATH,
 )
 from common.files import load_json, save_json
 from common.repositories import (
@@ -115,8 +115,7 @@ def run() -> None:
         return
 
     custom: dict[str, dict[str, Any]] = load_json(CUSTOM_JSON_PATH)
-    registry: dict[str, Any] = load_json(REPOS_JSON_PATH)
-    sources: dict[str, dict[str, Any]] = registry.get("sources", {})
+    sources: dict[str, dict[str, Any]] = load_json(SOURCES_JSON_PATH)
     source_configs, owner_configs = parse_custom_config(custom)
     disabled_urls, disabled_owners, disabled_ids = get_disabled_rules(sources, custom)
 
@@ -147,7 +146,7 @@ def run() -> None:
             None,
         )
         if is_source_disabled(lower_url, source_entry, disabled_urls, disabled_owners, disabled_ids):
-            note = (custom_entry or {}).get("note") or (owner_entry or {}).get("note")
+            note = (custom_entry or {}).get("note") or (owner_entry or {}).get("note") or source_entry.get("note")
             reason = f" ({note.strip()})" if isinstance(note, str) and note.strip() else ""
             upsert_comment(
                 repo_slug,

@@ -9,16 +9,15 @@ from dotenv import load_dotenv
 
 import audit_readme
 import discover_sources
-import fetch_patches
 import fetch_repos
 import find_projects
 import send_telegram
 import update_bundles
 from common import http
-from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, STATE_PATH, WHATS_NEW_PATH
+from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, SOURCES_JSON_PATH, STATE_PATH, WHATS_NEW_PATH
 from common.files import save_json
 from common.log import append_step_summary, format_elapsed, start_timer
-from common.models import REPOSITORY_REGISTRY, UPDATE_STATE, load_model
+from common.models import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE, load_model
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -34,8 +33,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "audit-readme": "Audit README repositories and links",
         "find-projects": "Find new projects",
         "discover-sources": "Discover bundle sources",
-        "fetch-patches": "Fetch patch data",
-        "fetch-repos": "Fetch repository metadata",
+        "fetch-repos": "Fetch repository metadata and patch data",
         "update-bundles": "Update catalog and app metadata",
         "send-telegram": "Send Telegram notification",
     }
@@ -73,17 +71,17 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     started_at = start_timer()
     today = datetime.now(UTC).date().isoformat()
     state = load_model(STATE_PATH, UPDATE_STATE)
-    registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
+    sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
+    repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
     if mode is None:
         mode = "daily" if state.get("lastDaily") != today else "normal"
     daily = mode == "daily"
     print(f"[sync] Starting {mode} sync...")
     append_step_summary(f"# Mode: {mode.title()}")
 
-    discover_sources.run(registry)
-    fetch_patches.run(registry, state)
-    fetch_repos.run(registry, state)
-    update_bundles.run(daily, registry, state)
+    discover_sources.run(sources)
+    fetch_repos.run(sources, repos, state)
+    update_bundles.run(daily, sources, repos, state)
 
     if daily:
         audit_readme.run()
@@ -110,8 +108,6 @@ def main(argv: list[str] | None = None) -> int:
                 find_projects.run()
             case "discover-sources":
                 discover_sources.run()
-            case "fetch-patches":
-                fetch_patches.run()
             case "fetch-repos":
                 fetch_repos.run()
             case "update-bundles":
