@@ -38,20 +38,21 @@ def _extract_accent_color(content: bytes) -> tuple[str | None, bool]:
     return (f"#{red_total // count:02x}{green_total // count:02x}{blue_total // count:02x}" if count else None), True
 
 
-def fetch_icon_colors(urls: Iterable[str]) -> dict[str, str | None]:
-    def fetch_icon_color(url: str) -> tuple[str | None, bool]:
-        try:
-            return _extract_accent_color(request(url).content)
-        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
-            return None, False
+def _fetch_icon_color(url: str) -> tuple[str | None, bool]:
+    try:
+        return _extract_accent_color(request(url).content)
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
+        return None, False
 
+
+def fetch_icon_colors(urls: Iterable[str]) -> dict[str, str | None]:
     unique_urls = dict.fromkeys(url for url in urls if url)
     if not unique_urls:
         return {}
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         return {
             url: color
-            for url, (color, loaded) in zip(unique_urls, executor.map(fetch_icon_color, unique_urls))
+            for url, (color, loaded) in zip(unique_urls, executor.map(_fetch_icon_color, unique_urls))
             if loaded
         }
 
