@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import html
 import json
 import time
@@ -17,8 +15,7 @@ from common.repositories import (
     build_raw_url,
     build_repo_url,
     build_source_links,
-    get_disabled_ids,
-    get_revanced_stars_by_id,
+    get_disabled_rules,
 )
 from updater import whats_new
 
@@ -48,8 +45,7 @@ def prepare_bundle_sources(
     custom: Mapping[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     bundle_sources: dict[str, dict[str, Any]] = {}
-    disabled_ids = get_disabled_ids(discovered, custom)
-    revanced_stars_by_id = get_revanced_stars_by_id(discovered, custom or {}, repos_data)
+    _, _, disabled_ids = get_disabled_rules(discovered, custom)
     for repo_id, repo_metadata in repos_data.items():
         if repo_id in disabled_ids or not any((repo_metadata.get("branches") or {}).values()):
             continue
@@ -60,7 +56,7 @@ def prepare_bundle_sources(
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
                 source_entry[field] = existing[field]
-        source_entry["stars"] = repo_metadata.get("stars", 0) - revanced_stars_by_id.get(repo_id, 0)
+        source_entry["stars"] = repo_metadata.get("stars", 0)
         source_entry["repoDescription"] = repo_metadata.get("description") or ""
         source_entry["avatarUrl"] = (
             build_raw_url(source, repo, "main", "patches-bundle.png")
@@ -74,6 +70,11 @@ def prepare_bundle_sources(
         if repo_metadata.get("isArchived"):
             source_entry["isArchived"] = True
         bundle_sources[repo_id] = source_entry
+    for url, config in (custom or {}).items():
+        if "revancedStars" in config:
+            repo_id = discovered[url.lower()].get("id")
+            if repo_id in bundle_sources:
+                bundle_sources[repo_id]["stars"] -= config["revancedStars"]
     return bundle_sources
 
 

@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import base64
 import contextlib
 import hashlib
@@ -89,7 +87,7 @@ def extract_mpp_name(mpp_file: bytes) -> str | None:
     return None
 
 
-def check_mpp_filename(url: str, response: httpx2.Response) -> bool:
+def _check_mpp_filename(url: str, response: httpx2.Response) -> bool:
     message = Message()
     message["Content-Disposition"] = response.headers.get("Content-Disposition", "")
     filename = message.get_filename()
@@ -121,7 +119,7 @@ class BundleDownloads:
         if owns_download:
             try:
                 response = request(url)
-                if not check_mpp_filename(url, response):
+                if not _check_mpp_filename(url, response):
                     raise ValueError("Could not determine an `.mpp` filename")
                 future.set_result(response.content)
             except BaseException as error:
@@ -137,7 +135,7 @@ class BundleDownloads:
         else:
             try:
                 response = request(url, method="HEAD")
-                if not check_mpp_filename(url, response):
+                if not _check_mpp_filename(url, response):
                     self.download(url)
             except httpx2.HTTPStatusError as error:
                 if error.response.status_code not in (HTTPStatus.METHOD_NOT_ALLOWED, HTTPStatus.NOT_IMPLEMENTED):

@@ -1,6 +1,9 @@
+# Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
 import argparse
 import os
 import sys
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
@@ -16,11 +19,11 @@ import update_bundles
 from common import http
 from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, SOURCES_JSON_PATH, STATE_PATH, WHATS_NEW_PATH
 from common.files import save_json
-from common.log import append_step_summary, format_elapsed, start_timer
+from common.log import append_step_summary, format_elapsed
 from common.models import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE, load_model
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run sync tasks. Full sync selects normal or daily mode automatically.",
         epilog="Use uv run main.py COMMAND --help for command details.",
@@ -67,8 +70,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
-    started_at = start_timer()
+def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
+    started_at = time.perf_counter()
     today = datetime.now(UTC).date().isoformat()
     state = load_model(STATE_PATH, UPDATE_STATE)
     sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
@@ -96,12 +99,12 @@ def run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv)
+    args = _parse_args(argv)
     load_dotenv(SCRIPTS_DIR / ".env", override=True)
     with http.HTTP_CLIENT:
         match args.task:
             case None:
-                run_sync("normal" if args.normal else "daily" if args.daily else None)
+                _run_sync("normal" if args.normal else "daily" if args.daily else None)
             case "audit-readme":
                 audit_readme.run()
             case "find-projects":

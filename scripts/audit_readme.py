@@ -1,5 +1,6 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from http import HTTPStatus
@@ -15,7 +16,7 @@ from common.constants import (
 )
 from common.files import save_json
 from common.http import check_link_status, fetch_repo_details
-from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
+from common.log import append_step_summary, format_elapsed, format_summary, report_group
 from common.models import PROJECTS, load_model
 from common.repositories import build_repo_url, parse_repo_url
 
@@ -80,12 +81,6 @@ def _targets(urls: list[str], *, include_parent_repos: bool) -> tuple[dict[str, 
     return repos, links
 
 
-def _is_login_redirect(original_url: str, final_url: str) -> bool:
-    original = urlsplit(original_url)
-    final = urlsplit(final_url)
-    return original.hostname == final.hostname and final.path.rstrip("/").endswith("/login") and bool(final.query)
-
-
 def _check_readme_link(url: str) -> dict:
     parsed = urlsplit(url)
     parts = parsed.path.strip("/").split("/", 3)
@@ -96,7 +91,7 @@ def _check_readme_link(url: str) -> dict:
 
 
 def run() -> None:
-    started_at = start_timer()
+    started_at = time.perf_counter()
     print("[audit] Auditing README...")
     try:
         public_urls, hidden_urls = _read_links(README_PATH.read_text(encoding="utf-8"))
@@ -155,7 +150,14 @@ def run() -> None:
             status = future.result()
             hidden = url in hidden_link_set
             if status.get("is_redirect"):
-                if not _is_login_redirect(url, status["final_url"]):
+                original = urlsplit(url)
+                final = urlsplit(status["final_url"])
+                is_login_redirect = (
+                    original.hostname == final.hostname
+                    and final.path.rstrip("/").endswith("/login")
+                    and bool(final.query)
+                )
+                if not is_login_redirect:
                     (available if hidden else issues).append(f"{url} -> {status['final_url']}")
             elif status.get("status_code") in OTHER_ERROR_HTTP_CODES:
                 other_errors.append(f"{url}: {status['error']}")

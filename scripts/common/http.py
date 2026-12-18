@@ -102,10 +102,10 @@ def request(
     return response
 
 
-def get_conditional_file(url: str, current_sha: str | None) -> tuple[str, bytes | None]:
+def get_conditional_file(url: str, current_hash: str | None) -> tuple[str, bytes | None]:
     headers = dict(HASH_REQUEST_HEADERS)
-    if current_sha:
-        headers["If-None-Match"] = f'"{current_sha}"'
+    if current_hash:
+        headers["If-None-Match"] = f'"{current_hash}"'
     try:
         response = request(url, headers)
         remote_hash = response.headers.get("ETag")
@@ -113,8 +113,8 @@ def get_conditional_file(url: str, current_sha: str | None) -> tuple[str, bytes 
             remote_hash = hashlib.sha256(response.content).hexdigest()
         return remote_hash.removeprefix("W/").strip('"'), response.content
     except httpx2.HTTPStatusError as error:
-        if error.response.status_code == HTTPStatus.NOT_MODIFIED and current_sha:
-            return current_sha, None
+        if error.response.status_code == HTTPStatus.NOT_MODIFIED and current_hash:
+            return current_hash, None
         raise
 
 

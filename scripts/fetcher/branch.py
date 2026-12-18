@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import contextlib
 import hashlib
 import json
@@ -40,7 +38,7 @@ class BranchFetchResult:
     source: str
     repo: str
     branch: str
-    new_sha: str | None
+    new_hash: str | None
     status_changed: bool = False
     needs_parse: bool = False
     bundle_name: str | None = None
@@ -69,7 +67,7 @@ def process_repo_branch(
     source: str,
     repo: str,
     branch: str,
-    current_sha: str | None,
+    current_hash: str | None,
     bundle_downloads: BundleDownloads | None = None,
     *,
     repo_id: str = "",
@@ -84,7 +82,7 @@ def process_repo_branch(
             source,
             repo,
             branch,
-            None if unavailable else current_sha,
+            None if unavailable else current_hash,
             status_changed=unavailable,
             error_message=message,
             download_url=download_url,
@@ -96,18 +94,18 @@ def process_repo_branch(
         return failed("Metadata hash is unavailable", unavailable=True)
     try:
         if GIT_HOSTS[source]["api"] in ("github", "gitea"):
-            remote_sha, bundle_content = get_conditional_file(bundle_url, None if (verify or force) else current_sha)
+            remote_hash, bundle_content = get_conditional_file(bundle_url, None if (verify or force) else current_hash)
         else:
             response = request(bundle_url)
             bundle_content = response.content
-            remote_sha = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
+            remote_hash = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
     except httpx2.HTTPStatusError as error:
         return failed(str(error), unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES)
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         return failed(str(error))
 
     if bundle_content is None:
-        return BranchFetchResult(source, repo, branch, current_sha, repo_id=repo_id)
+        return BranchFetchResult(source, repo, branch, current_hash, repo_id=repo_id)
 
     try:
         bundle_data = BUNDLE_MANIFEST.validate_json(bundle_content)
@@ -132,12 +130,12 @@ def process_repo_branch(
                 unavailable=True,
             )
 
-    if not force and remote_sha == current_sha:
+    if not force and remote_hash == current_hash:
         return BranchFetchResult(
             source,
             repo,
             branch,
-            current_sha,
+            current_hash,
             verification_url=mpp_url if verify else None,
             download_url=mpp_url,
             repo_id=repo_id,
@@ -189,7 +187,7 @@ def process_repo_branch(
         source,
         repo,
         branch,
-        remote_sha,
+        remote_hash,
         status_changed=True,
         needs_parse=needs_parse,
         bundle_name=bundle_name,
@@ -222,5 +220,5 @@ def verify_bundle_downloads(results: list[BranchFetchResult], downloads: BundleD
                 if isinstance(error, ValueError) or (
                     isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES
                 ):
-                    result.new_sha = None
+                    result.new_hash = None
                     result.status_changed = True

@@ -15,6 +15,20 @@ import type {
 import { isNew } from "@/lib/formatters";
 import { simplifyString } from "@/lib/stringUtils";
 
+const BUNDLE_SORT_KEY_MAP: Record<string, (bundle: Bundle) => number> = {
+	new: (bundle) => -bundle.firstSeen,
+	updated: (bundle) => -bundle.updatedAt,
+	stars: (bundle) => -bundle.stars,
+	apps: (bundle) => -bundle.appCount,
+	patches: (bundle) => -bundle.patchCount,
+};
+
+const APP_SORT_KEY_MAP: Record<string, (app: AppItem) => number> = {
+	new: (app) => -app.firstSeen,
+	updated: (app) => -app.updatedAt,
+	patches: (app) => -app.patchCount,
+};
+
 function parseSearchQuery(query: string): string[] {
 	return query.trim().split(/\s+/).map(simplifyString).filter(Boolean);
 }
@@ -76,20 +90,6 @@ function comparePatches(patchA: RowItem, patchB: RowItem): number {
 	}
 	return 0;
 }
-
-const BUNDLE_SORT_KEY_MAP: Record<string, (bundle: Bundle) => number> = {
-	new: (bundle) => -bundle.firstSeen,
-	updated: (bundle) => -bundle.updatedAt,
-	stars: (bundle) => -bundle.stars,
-	apps: (bundle) => -bundle.appCount,
-	patches: (bundle) => -bundle.patchCount,
-};
-
-const APP_SORT_KEY_MAP: Record<string, (app: AppItem) => number> = {
-	new: (app) => -app.firstSeen,
-	updated: (app) => -app.updatedAt,
-	patches: (app) => -app.patchCount,
-};
 
 export function getAppItems(
 	appItems: AppItem[],

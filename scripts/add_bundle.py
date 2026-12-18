@@ -20,8 +20,8 @@ from common.repositories import (
     get_disabled_rules,
     is_source_disabled,
     parse_custom_config,
+    parse_repo_url,
 )
-from common.repositories import parse_repo_url as parse_repository_url
 
 ADD_BUNDLE_LABEL = "add-bundle"
 BOT_COMMENT_MARKER = "<!-- add-bundle-bot -->"
@@ -32,18 +32,7 @@ REQUEST_TIMEOUT_SECONDS = 15
 _REPO_URL_SECTION_RE = re.compile(r"^### Repository URL[ \t]*\r?\n(.*?)(?=^### |\Z)", re.MULTILINE | re.DOTALL)
 
 
-def parse_repo_url(raw_url: str) -> tuple[str, str] | tuple[None, None]:
-    cleaned = raw_url.strip().strip("`<>").rstrip(",.;)")
-    if not cleaned:
-        return None, None
-    if not cleaned.startswith(("http://", "https://")) and any(
-        cleaned.lower().startswith(f"{host}/") for host in SOURCES_BY_HOST
-    ):
-        cleaned = f"https://{cleaned}"
-    return parse_repository_url(cleaned)
-
-
-def extract_repo_url(body: str | None) -> tuple[bool, tuple[str, str] | None]:
+def _extract_repo_url(body: str | None) -> tuple[bool, tuple[str, str] | None]:
     if not body:
         return False, None
     match = _REPO_URL_SECTION_RE.search(body)
@@ -52,11 +41,18 @@ def extract_repo_url(body: str | None) -> tuple[bool, tuple[str, str] | None]:
     tokens = match.group(1).split()
     if len(tokens) != 1:
         return True, None
-    source, repo = parse_repo_url(tokens[0])
+    cleaned = tokens[0].strip().strip("`<>").rstrip(",.;)")
+    if not cleaned:
+        return True, None
+    if not cleaned.startswith(("http://", "https://")) and any(
+        cleaned.lower().startswith(f"{host}/") for host in SOURCES_BY_HOST
+    ):
+        cleaned = f"https://{cleaned}"
+    source, repo = parse_repo_url(cleaned)
     return True, (source, repo) if source and repo else None
 
 
-def github_api(path: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
+def _github_api(path: str, method: str = "GET", payload: dict[str, Any] | None = None) -> Any:
     headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {os.environ.get('GITHUB_TOKEN')}",
@@ -71,7 +67,7 @@ def github_api(path: str, method: str = "GET", payload: dict[str, Any] | None = 
         return json.loads(content) if content else None
 
 
-def upsert_comment(
+def _upsert_comment(
     repo_slug: str,
     issue_number: int,
     message: str,
@@ -82,7 +78,7 @@ def upsert_comment(
     body = f"{BOT_COMMENT_MARKER}\n{message}"
     existing = None
     if has_comments:
-        comments = github_api(f"/{repo_slug}/issues/{issue_number}/comments?per_page={ISSUES_PAGE_SIZE}") or []
+        comments = _github_api(f"/{repo_slug}/issues/{issue_number}/comments?per_page={ISSUES_PAGE_SIZE}") or []
         existing = next(
             (comment for comment in comments if BOT_COMMENT_MARKER in (comment.get("body") or "")),
             None,
@@ -90,9 +86,9 @@ def upsert_comment(
     if existing is not None:
         if (existing.get("body") or "").strip() == body:
             return
-        github_api(f"/{repo_slug}/issues/comments/{existing['id']}", method="PATCH", payload={"body": body})
+        _github_api(f"/{repo_slug}/issues/comments/{existing['id']}", method="PATCH", payload={"body": body})
     elif not update_only:
-        github_api(f"/{repo_slug}/issues/{issue_number}/comments", method="POST", payload={"body": body})
+        _github_api(f"/{repo_slug}/issues/{issue_number}/comments", method="POST", payload={"body": body})
 
 
 def run() -> None:
@@ -109,7 +105,7 @@ def run() -> None:
             "per_page": ISSUES_PAGE_SIZE,
         }
     )
-    issues = [issue for issue in (github_api(f"/{repo_slug}/issues?{query}") or []) if "pull_request" not in issue]
+    issues = [issue for issue in (_github_api(f"/{repo_slug}/issues?{query}") or []) if "pull_request" not in issue]
     if not issues:
         print("[add-bundle] No open issues found")
         return
@@ -123,11 +119,11 @@ def run() -> None:
     for issue in issues:
         issue_number = issue["number"]
         has_comments = bool(issue.get("comments"))
-        has_section, parsed = extract_repo_url(issue.get("body"))
+        has_section, parsed = _extract_repo_url(issue.get("body"))
         if not has_section:
             continue
         if parsed is None:
-            upsert_comment(
+            _upsert_comment(
                 repo_slug,
                 issue_number,
                 "Invalid or unsupported repository URL.",
@@ -148,7 +144,7 @@ def run() -> None:
         if is_source_disabled(lower_url, source_entry, disabled_urls, disabled_owners, disabled_ids):
             note = (custom_entry or {}).get("note") or (owner_entry or {}).get("note") or source_entry.get("note")
             reason = f" ({note.strip()})" if isinstance(note, str) and note.strip() else ""
-            upsert_comment(
+            _upsert_comment(
                 repo_slug,
                 issue_number,
                 f"This repository is currently disabled or excluded{reason}.",
@@ -157,8 +153,8 @@ def run() -> None:
             continue
 
         if custom_entry is not None or lower_url in sources:
-            upsert_comment(repo_slug, issue_number, "This repository is already added.", has_comments=has_comments)
-            github_api(
+            _upsert_comment(repo_slug, issue_number, "This repository is already added.", has_comments=has_comments)
+            _github_api(
                 f"/{repo_slug}/issues/{issue_number}",
                 method="PATCH",
                 payload={"state": "closed", "state_reason": "completed"},
@@ -177,7 +173,7 @@ def run() -> None:
     save_json(CUSTOM_JSON_PATH, custom)
     for repo, issue_number, has_comments in added:
         if has_comments:
-            upsert_comment(
+            _upsert_comment(
                 repo_slug,
                 issue_number,
                 f"Added `{repo}`. It will be synced on the next scheduled run.",

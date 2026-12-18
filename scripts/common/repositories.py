@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 from __future__ import annotations
 
 import urllib.parse
@@ -16,18 +14,6 @@ def is_in_repo_group(key: str, repo_group: int) -> bool:
     return zlib.crc32(key.encode()) % REPO_GROUPS == repo_group
 
 
-def is_id_in_repo_group(repo_id: str, repo_group: int) -> bool:
-    return int(repo_id.split(":", 1)[1]) % REPO_GROUPS == repo_group
-
-
-def _parse_owner_url(url: str) -> str | None:
-    owner_url = url.rstrip("/")
-    owner_base, _, owner = owner_url.rpartition("/")
-    if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
-        return owner_url
-    return None
-
-
 def parse_custom_config(
     custom: Mapping[str, Any],
 ) -> tuple[dict[str, Mapping[str, Any]], dict[str, Mapping[str, Any]]]:
@@ -37,7 +23,9 @@ def parse_custom_config(
         if not isinstance(config, Mapping):
             continue
         lower_url = url.lower()
-        if owner_url := _parse_owner_url(lower_url):
+        owner_url = lower_url.rstrip("/")
+        owner_base, _, owner = owner_url.rpartition("/")
+        if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
             owner_configs[owner_url] = config
         else:
             source_configs[lower_url] = config
@@ -87,40 +75,6 @@ def is_source_disabled(
         or entry.get("id") in disabled_ids
         or any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners)
     )
-
-
-def get_disabled_ids(
-    sources: Mapping[str, Any],
-    custom: Mapping[str, Any] | None = None,
-) -> set[str]:
-    _, _, disabled_ids = get_disabled_rules(sources, custom)
-    return disabled_ids
-
-
-def get_revanced_stars_by_id(
-    sources: Mapping[str, Any],
-    custom: Mapping[str, Any],
-    repos: Mapping[str, Any] | None = None,
-) -> dict[str, int]:
-    source_configs, _ = parse_custom_config(custom)
-    stars_by_url = {
-        url: config["revancedStars"]
-        for url, config in source_configs.items()
-        if isinstance(config.get("revancedStars"), int) and not isinstance(config.get("revancedStars"), bool)
-    }
-    if not stars_by_url:
-        return {}
-    stars_by_id: dict[str, int] = {}
-    for url, entry in sources.items():
-        if (repo_id := entry.get("id")) and url in stars_by_url:
-            stars_by_id[repo_id] = max(stars_by_id.get(repo_id, 0), stars_by_url[url])
-    if repos:
-        for repo_id, metadata in repos.items():
-            repo = metadata.get("repo")
-            canonical_url = build_repo_url(repo_id.split(":", 1)[0], repo) if repo else None
-            if canonical_url and (lower_url := canonical_url.lower()) in stars_by_url:
-                stars_by_id[repo_id] = max(stars_by_id.get(repo_id, 0), stars_by_url[lower_url])
-    return stars_by_id
 
 
 def get_repo_branches(default_branch: str | None) -> tuple[str, ...]:

@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import os
 import urllib.parse
 from datetime import UTC, datetime, timedelta

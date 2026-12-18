@@ -33,7 +33,7 @@ def make_issue(number: int, body: str, comments: int = 0, **extra: object) -> di
     ),
 )
 def test_extract_repo_url_reads_only_form_section(body, expected) -> None:
-    assert add_bundle.extract_repo_url(body) == expected
+    assert add_bundle._extract_repo_url(body) == expected
 
 
 def test_add_bundle_batches_new_issues_and_deduplicates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -61,7 +61,7 @@ def test_add_bundle_batches_new_issues_and_deduplicates(tmp_path: Path, monkeypa
         calls.append((method, path, payload))
         return issues if method == "GET" and "/issues?" in path else {}
 
-    with patch.object(add_bundle, "github_api", side_effect=fake_api):
+    with patch.object(add_bundle, "_github_api", side_effect=fake_api):
         add_bundle.run()
 
     saved = load_json(custom_path)
@@ -123,7 +123,7 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
             closed.append(int(path.rsplit("/", 1)[1]))
         return {}
 
-    with patch.object(add_bundle, "github_api", side_effect=fake_api):
+    with patch.object(add_bundle, "_github_api", side_effect=fake_api):
         add_bundle.run()
 
     assert load_json(custom_path) == initial_custom
@@ -141,9 +141,9 @@ def test_upsert_comment_avoids_duplicates_and_updates_when_changed() -> None:
         calls.append((method, path))
         return [{"id": 99, "body": existing_body}] if method == "GET" else {}
 
-    with patch.object(add_bundle, "github_api", side_effect=fake_api):
-        add_bundle.upsert_comment(REPO_SLUG, 30, "old")
-        add_bundle.upsert_comment(REPO_SLUG, 30, "new", update_only=True)
+    with patch.object(add_bundle, "_github_api", side_effect=fake_api):
+        add_bundle._upsert_comment(REPO_SLUG, 30, "old")
+        add_bundle._upsert_comment(REPO_SLUG, 30, "new", update_only=True)
 
     assert calls == [
         ("GET", f"/{REPO_SLUG}/issues/30/comments?per_page={add_bundle.ISSUES_PAGE_SIZE}"),

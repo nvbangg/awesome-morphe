@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import hashlib
 import json
 import re
@@ -17,7 +15,7 @@ _BUNDLE_NAME_SUFFIX_RE = re.compile(
 APP_HASH_LENGTH = 16
 
 
-def compute_app_hashes(patches: list[dict], app_packages: Iterable[str]) -> dict[str, str]:
+def _compute_app_hashes(patches: list[dict], app_packages: Iterable[str]) -> dict[str, str]:
     app_patches_map: dict[str, list[dict]] = {}
     for patch in patches:
         hashable = {key: value for key, value in patch.items() if key != "firstSeen"}
@@ -124,7 +122,7 @@ def _update_app_updates(
     prev_repo_hashes: dict[str, str],
 ) -> dict[str, str]:
     bundle_timestamp = source_entry["updatedAt"]
-    new_repo_hashes = compute_app_hashes(patches, source_entry["appFirstSeen"])
+    new_repo_hashes = _compute_app_hashes(patches, source_entry["appFirstSeen"])
     app_updates_map = dict(source_entry.get("appUpdates", {}))
     for package_name, cur_hash in new_repo_hashes.items():
         prev_hash = prev_repo_hashes.get(package_name)
