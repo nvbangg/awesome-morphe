@@ -157,6 +157,10 @@ def refresh_repo_metadata(
                 metadata["isArchived"] = True
             else:
                 metadata.pop("isArchived", None)
+            if forked_from := details.get("forked_from"):
+                metadata["forkedFrom"] = forked_from
+            else:
+                metadata.pop("forkedFrom", None)
             if metadata.get("isArchived"):
                 warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE, True))
     disabled_ids = get_disabled_ids(sources, custom)

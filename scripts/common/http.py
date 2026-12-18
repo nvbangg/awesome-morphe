@@ -157,6 +157,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
             stars = data.get("stargazers_count" if api == "github" else "stars_count", 0)
             avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
             full_name = data["full_name"]
+            parent = data.get("parent")
+            forked_from = parent.get("full_name") if parent else None
         else:
             data = GITLAB_REPOSITORY.validate_python(response.json())
             stars = data.get("star_count", 0)
@@ -164,6 +166,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
             if isinstance(avatar, str) and avatar.startswith("/"):
                 avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
             full_name = data["path_with_namespace"]
+            parent = data.get("forked_from_project")
+            forked_from = parent.get("path_with_namespace") if parent else None
         details = {
             "id": f"{source}:{data['id']}",
             "stars": stars,
@@ -174,6 +178,8 @@ def fetch_repo_details(repo_url: str, etag: str | None = None) -> dict:
         }
         if default_branch := data.get("default_branch"):
             details["default_branch"] = default_branch
+        if isinstance(forked_from, str) and (parent_repo := forked_from.strip()):
+            details["forked_from"] = parent_repo
         if source == "github":
             details["etag"] = response.headers.get("etag")
         return details
