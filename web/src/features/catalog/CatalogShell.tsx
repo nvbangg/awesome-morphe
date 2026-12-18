@@ -1,11 +1,10 @@
 "use client";
 
 import { TriangleAlert } from "lucide-react";
+import dynamic from "next/dynamic";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { ZodError } from "zod";
 import { SkeletonGrid } from "@/components/common/CardGrid";
 import { BUNDLE_CATEGORY_OPTIONS } from "@/constants";
-import { TestBundleController } from "@/features/test-bundle/TestBundleController";
 import { useCatalog } from "./api";
 import { CatalogDialog } from "./CatalogDialog";
 import { ControlBar, ControlBarSkeleton } from "./ControlBar";
@@ -13,6 +12,11 @@ import { type CatalogTab, useCatalogParams, useCatalogTab } from "./params";
 import { getAvailableCategories } from "./search";
 
 const SearchContext = createContext("");
+const TestBundleController = dynamic(() =>
+	import("@/features/test-bundle/TestBundleController").then(
+		(module) => module.TestBundleController,
+	),
+);
 
 export function useCatalogSearch() {
 	return useContext(SearchContext);
@@ -20,13 +24,14 @@ export function useCatalogSearch() {
 
 export function CatalogShell({ children }: { children: React.ReactNode }) {
 	const tab = useCatalogTab();
+	const [params] = useCatalogParams();
 	return (
 		<>
 			<CatalogContent key={tab} tab={tab}>
 				{children}
 			</CatalogContent>
 			<CatalogDialog isWhatsNew={tab === "whats-new"} />
-			<TestBundleController />
+			{params["test-bundle"] !== null && <TestBundleController />}
 		</>
 	);
 }
@@ -69,11 +74,7 @@ function CatalogContent({
 					<TriangleAlert className="size-5 shrink-0 mt-0.5" />
 					<div>
 						<h3 className="font-bold text-sm text-foreground">Error</h3>
-						<p className="text-sm text-foreground-muted">
-							{error instanceof ZodError
-								? "Catalog data is invalid. Please try again later."
-								: error.message}
-						</p>
+						<p className="text-sm text-foreground-muted">{error.message}</p>
 					</div>
 				</div>
 			</CatalogFrame>

@@ -157,10 +157,11 @@ describe("catalog artifacts", () => {
 		);
 	});
 
-	it("removes only obsolete generated files and leaves output intact when source validation fails", async () => {
+	it("removes only obsolete generated files and leaves output intact when input validation fails", async () => {
 		const directory = await mkdtemp(join(tmpdir(), "morphe-catalog-"));
 		try {
 			const sourcePath = join(directory, "bundles.json");
+			const historyPath = join(directory, "whats-new.json");
 			const catalogPath = join(directory, "catalog.json");
 			const patchesPath = join(directory, "patches");
 			const codebergSource = structuredClone(source);
@@ -168,6 +169,7 @@ describe("catalog artifacts", () => {
 			codebergSource.bundles[0].id = "codeberg:123";
 			const originalText = JSON.stringify(codebergSource);
 			await writeFile(sourcePath, originalText);
+			await writeFile(historyPath, "[]");
 			await generateCatalog(directory);
 			await writeFile(join(patchesPath, "keep.txt"), "unrelated");
 			const changed = structuredClone(source);
@@ -186,6 +188,27 @@ describe("catalog artifacts", () => {
 			);
 			const saved = await readFile(catalogPath, "utf8");
 			const savedFiles = await readdir(patchesPath);
+			for (const invalidHistory of [
+				"{broken",
+				"{}",
+				JSON.stringify([
+					{
+						date: "2026-01-15",
+						bundles: {
+							"github:1": {
+								repoUrl: "https://github.com/owner/repo",
+								apps: { "com.example.app": { patches: [42] } },
+							},
+						},
+					},
+				]),
+			]) {
+				await writeFile(historyPath, invalidHistory);
+				await expect(generateCatalog(directory)).rejects.toThrow();
+				expect(await readFile(catalogPath, "utf8")).toBe(saved);
+				expect(await readdir(patchesPath)).toEqual(savedFiles);
+			}
+			await writeFile(historyPath, "[]");
 			changed.bundles[0].patches[0].compatiblePackagesKey =
 				source.compatibilities.length;
 			await writeFile(sourcePath, JSON.stringify(changed));
