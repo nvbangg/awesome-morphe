@@ -28,7 +28,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
         encoding="utf-8",
     )
     PARSED_FILES_PATH.unlink(missing_ok=True)
-    with log_block(f"[fetch-patches] Parsing {len(targets)} targets..."):
+    with log_block(f"[fetch-repos] Parsing {len(targets)} targets..."):
         subprocess.run(
             [str(GRADLE_EXECUTABLE_PATH), "run", "--args=updated_files.txt"],
             cwd=str(BUNDLE_PARSER_DIR),
@@ -56,4 +56,4 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             target.error_message = "Failed to generate `patches-list.json`"
         target.new_sha = None
         target.bundle_name = None
-    print(f"[fetch-patches] Parsed {parsed_count}/{len(targets)} targets ({format_elapsed(started_at)})")
+    print(f"[fetch-repos] Parsed {parsed_count}/{len(targets)} targets ({format_elapsed(started_at)})")

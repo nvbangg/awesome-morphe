@@ -16,6 +16,10 @@ def is_in_repo_group(key: str, repo_group: int) -> bool:
     return zlib.crc32(key.encode()) % REPO_GROUPS == repo_group
 
 
+def is_id_in_repo_group(repo_id: str, repo_group: int) -> bool:
+    return int(repo_id.split(":", 1)[1]) % REPO_GROUPS == repo_group
+
+
 def parse_owner_url(url: str) -> str | None:
     owner_url = url.rstrip("/")
     owner_base, _, owner = owner_url.rpartition("/")

@@ -10,12 +10,12 @@ from common.constants import (
     CONCURRENCY,
     DEAD_LINK_HTTP_CODES,
     PROJECTS_JSON_PATH,
-    REPOS_JSON_PATH,
+    SOURCES_JSON_PATH,
 )
 from common.files import save_json
 from common.http import request
 from common.log import append_step_summary, format_elapsed, format_summary, log_block, start_timer
-from common.models import PROJECTS, REPOSITORY_REGISTRY, load_model
+from common.models import PROJECTS, SOURCE_MAP, load_model
 from common.repositories import build_raw_url, parse_repo_url
 
 SEARCH_KEYWORDS = ["morphe"]
@@ -142,7 +142,7 @@ def filter_repos(repos: list[dict]) -> list[dict]:
         return []
 
     projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
-    sources = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)["sources"]
+    sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     readme_repos = {(parse_repo_url(link)[1] or link).lower() for link in projects["readmeRepos"]}
     excluded_ids = set(projects["excludedRepos"]) | {entry["id"] for entry in sources.values() if entry.get("id")}
 

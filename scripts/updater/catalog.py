@@ -50,18 +50,13 @@ def prepare_bundle_sources(
     bundle_sources: dict[str, dict[str, Any]] = {}
     disabled_ids = get_disabled_ids(discovered, custom)
     revanced_stars_by_id = get_revanced_stars_by_id(discovered, custom or {}, repos_data)
-    grouped: dict[str, list[tuple[str, dict]]] = {}
-    for url, entry in discovered.items():
-        if entry.get("id") in repos_data:
-            grouped.setdefault(entry["id"], []).append((url, entry))
     for repo_id, repo_metadata in repos_data.items():
-        entries = grouped.get(repo_id, [])
-        if repo_id in disabled_ids or not any(any(entry.get("branches", {}).values()) for _, entry in entries):
+        if repo_id in disabled_ids or not any((repo_metadata.get("branches") or {}).values()):
             continue
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]
         existing = existing_bundles.get(repo_id, {})
-        source_entry: dict[str, Any] = {"source": source, "repo": repo, "urls": entries}
+        source_entry: dict[str, Any] = {"source": source, "repo": repo}
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
                 source_entry[field] = existing[field]

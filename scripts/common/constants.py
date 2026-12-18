@@ -15,6 +15,7 @@ DATA_DIR = ROOT_DIR / "data"
 CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
 PROJECTS_JSON_PATH = DATA_DIR / "projects.json"
 REPOS_JSON_PATH = DATA_DIR / "repos.json"
+SOURCES_JSON_PATH = DATA_DIR / "sources.json"
 STATE_PATH = DATA_DIR / "state.json"
 
 SCRIPTS_DIR = ROOT_DIR / "scripts"

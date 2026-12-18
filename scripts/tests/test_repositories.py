@@ -10,19 +10,7 @@ from common.models import SOURCES, RepositorySource
 def test_custom_config_merges_in_memory_without_mutating_sources() -> None:
     saved = "https://github.com/owner/saved"
     manual_disabled = "https://github.com/owner/noise"
-    cache: RepositorySource = {
-        "id": "github:1",
-        "etag": '"saved"',
-        "branches": {
-            "main": {
-                "hash": "hash",
-                "name": "",
-                "updatedAt": 0,
-                "version": "1.0.0",
-            },
-            "dev": None,
-        },
-    }
+    cache: RepositorySource = {"id": "github:1"}
     sources: dict[str, RepositorySource] = {
         saved: cache.copy(),
         manual_disabled: {"id": "github:2", "disabled": True},
@@ -51,17 +39,7 @@ def test_custom_config_merges_in_memory_without_mutating_sources() -> None:
 def test_source_disabled_identity_disables_all_aliases_and_can_be_restored() -> None:
     url = "https://github.com/owner/saved"
     alias_url = "https://github.com/owner/old-name"
-    cache: RepositorySource = {
-        "id": "github:1",
-        "branches": {
-            "main": {
-                "hash": "hash",
-                "name": "",
-                "updatedAt": 0,
-                "version": "1.0.0",
-            }
-        },
-    }
+    cache: RepositorySource = {"id": "github:1"}
     sources: dict[str, RepositorySource] = {
         url: cache.copy(),
         alias_url: {"id": "github:1", "disabled": True},
@@ -86,7 +64,7 @@ def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock) -> None:
             "https://gitlab.com/other/disabled": {"disabled": True},
         }
     )
-    cache: RepositorySource = {"id": "gitlab:1", "etag": '"saved"'}
+    cache: RepositorySource = {"id": "gitlab:1"}
     sources: dict[str, RepositorySource] = {
         f"{owner_base}/saved": cache.copy(),
         "https://gitlab.com/owner-extra/repo": {},

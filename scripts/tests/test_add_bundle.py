@@ -38,12 +38,12 @@ def test_extract_repo_url_reads_only_form_section(body, expected) -> None:
 
 def test_add_bundle_batches_new_issues_and_deduplicates(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     custom_path = tmp_path / "custom.json"
-    repos_path = tmp_path / "repos.json"
+    sources_path = tmp_path / "sources.json"
     output_path = tmp_path / "output"
     save_json(custom_path, {"https://github.com/owner/existing": {"disabled": True}})
-    save_json(repos_path, {"sources": {}, "repositories": {}})
+    save_json(sources_path, {})
     monkeypatch.setattr(add_bundle, "CUSTOM_JSON_PATH", custom_path)
-    monkeypatch.setattr(add_bundle, "REPOS_JSON_PATH", repos_path)
+    monkeypatch.setattr(add_bundle, "SOURCES_JSON_PATH", sources_path)
     monkeypatch.setenv("GITHUB_REPOSITORY", REPO_SLUG)
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     monkeypatch.setenv("GITHUB_OUTPUT", str(output_path))
@@ -85,24 +85,21 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     custom_path = tmp_path / "custom.json"
-    repos_path = tmp_path / "repos.json"
+    sources_path = tmp_path / "sources.json"
     initial_custom = {
         "https://github.com/owner/disabled": {"disabled": True, "note": "Archived"},
         "https://gitlab.com/blocked-owner": {"disabled": True},
     }
     save_json(custom_path, initial_custom)
     save_json(
-        repos_path,
+        sources_path,
         {
-            "sources": {
-                "https://github.com/owner/existing": {"branches": {"main": None}},
-                "https://github.com/owner/excluded": {"disabled": True},
-            },
-            "repositories": {},
+            "https://github.com/owner/existing": {"id": "github:1"},
+            "https://github.com/owner/excluded": {"disabled": True, "note": "Not a patch bundle"},
         },
     )
     monkeypatch.setattr(add_bundle, "CUSTOM_JSON_PATH", custom_path)
-    monkeypatch.setattr(add_bundle, "REPOS_JSON_PATH", repos_path)
+    monkeypatch.setattr(add_bundle, "SOURCES_JSON_PATH", sources_path)
     monkeypatch.setenv("GITHUB_REPOSITORY", REPO_SLUG)
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
 
@@ -133,6 +130,7 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
     assert closed == [20]
     assert set(posted) == {20, 21, 22, 23, 24}
     assert "Archived" in posted[21]
+    assert "Not a patch bundle" in posted[23]
 
 
 def test_upsert_comment_avoids_duplicates_and_updates_when_changed() -> None:

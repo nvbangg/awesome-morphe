@@ -70,7 +70,6 @@ class ProjectLists(TypedDict):
 @with_config(strict=True)
 class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
-    nextBundleGroup: NotRequired[Annotated[int, Field(ge=0)]]
     nextRepoGroup: NotRequired[Annotated[int, Field(ge=0)]]
     mainPatchNames: dict[str, list[str]]
     appHashes: dict[str, dict[str, str]]
@@ -126,19 +125,6 @@ class CodebergSearchResult(TypedDict):
 
 
 @with_config(strict=True)
-class RepositoryState(TypedDict, total=False):
-    repo: str
-    defaultBranch: str
-    image: str | None
-    description: str
-    avatarUrl: str
-    accentColor: str
-    donate: str
-    stars: int
-    isArchived: bool
-
-
-@with_config(strict=True)
 class BranchState(TypedDict):
     hash: NonEmptyString
     name: str
@@ -148,17 +134,29 @@ class BranchState(TypedDict):
 
 
 @with_config(strict=True)
-class RepositorySource(TypedDict, total=False):
-    id: RepositoryId
+class RepositoryState(TypedDict, total=False):
+    repo: str
+    defaultBranch: str
     etag: str
-    disabled: bool
+    image: str | None
+    description: str
+    avatarUrl: str
+    accentColor: str
+    donate: str
+    stars: int
+    isArchived: bool
     branches: dict[str, BranchState | None]
 
 
 @with_config(strict=True)
-class RepositoryRegistry(TypedDict):
-    sources: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource]
-    repositories: dict[RepositoryId, RepositoryState]
+class RepositorySource(TypedDict, total=False):
+    id: RepositoryId | None
+    disabled: bool
+    note: str
+
+
+SourceMap = dict[str, RepositorySource]
+RepositoryMap = dict[str, RepositoryState]
 
 
 @with_config(strict=True)
@@ -225,7 +223,8 @@ OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
 GITHUB_SEARCH_RESULT = TypeAdapter(GitHubSearchResult)
 GITLAB_SEARCH_PROJECTS = TypeAdapter(list[GitLabSearchProject])
 CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)
-REPOSITORY_REGISTRY = TypeAdapter(RepositoryRegistry)
+SOURCE_MAP: TypeAdapter[SourceMap] = TypeAdapter(dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource])
+REPOSITORY_MAP: TypeAdapter[RepositoryMap] = TypeAdapter(dict[RepositoryId, RepositoryState])
 UPDATE_STATE = TypeAdapter(UpdateState)
 GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITEA_REPOSITORY = TypeAdapter(GiteaRepository)

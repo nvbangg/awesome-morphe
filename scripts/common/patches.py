@@ -1,6 +1,7 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -8,7 +9,7 @@ from pydantic import ValidationError
 
 from common.constants import PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
 from common.models import PATCH_LIST, BranchState, Patch
-from common.repositories import bundle_file_stem, get_repo_branches, parse_repo_url
+from common.repositories import bundle_file_stem, get_repo_branches
 
 _SEMVER_RE = re.compile(r"^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -51,25 +52,20 @@ def is_newer_branch(candidate: BranchState, current: BranchState) -> bool:
 
 
 def select_repo_branch(
-    canonical_url: str,
+    source: str,
+    repo: str,
     default_branch: str | None,
-    entries: list[tuple[str, dict]],
+    branches: Mapping[str, BranchState | None],
 ) -> tuple[BranchTarget | None, BranchTarget | None]:
-    sorted_entries = sorted(entries, key=lambda item: (item[0] != canonical_url, item[0]))
-    branches = get_repo_branches(default_branch)
+    allowed_branches = get_repo_branches(default_branch)
     branch_targets: dict[str, BranchTarget] = {}
-    for branch in branches:
-        for url, entry in sorted_entries:
-            metadata = entry.get("branches", {}).get(branch)
-            if not metadata:
-                continue
-            source, repo = parse_repo_url(url)
-            if source is not None and repo is not None:
-                branch_targets[branch] = BranchTarget(source, repo, branch, metadata)
-                break
+    for branch in allowed_branches:
+        metadata = branches.get(branch)
+        if metadata:
+            branch_targets[branch] = BranchTarget(source, repo, branch, metadata)
     main_target = branch_targets.get("main")
     chosen = main_target
-    for branch in branches[1:]:
+    for branch in allowed_branches[1:]:
         candidate = branch_targets.get(branch)
         if candidate and (chosen is None or is_newer_branch(candidate.metadata, chosen.metadata)):
             chosen = candidate
