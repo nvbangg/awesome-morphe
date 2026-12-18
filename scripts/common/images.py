@@ -17,7 +17,7 @@ MIN_COLOR_ALPHA = 200
 MIN_COLOR_RANGE = 40
 
 
-def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
+def _extract_accent_color(content: bytes) -> tuple[str | None, bool]:
     try:
         with Image.open(BytesIO(content)) as image:
             pixels = (
@@ -38,14 +38,13 @@ def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
     return (f"#{red_total // count:02x}{green_total // count:02x}{blue_total // count:02x}" if count else None), True
 
 
-def fetch_icon_color(url: str) -> tuple[str | None, bool]:
-    try:
-        return extract_accent_color(request(url).content)
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
-        return None, False
-
-
 def fetch_icon_colors(urls: Iterable[str]) -> dict[str, str | None]:
+    def fetch_icon_color(url: str) -> tuple[str | None, bool]:
+        try:
+            return _extract_accent_color(request(url).content)
+        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
+            return None, False
+
     unique_urls = dict.fromkeys(url for url in urls if url)
     if not unique_urls:
         return {}

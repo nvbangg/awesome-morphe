@@ -72,7 +72,7 @@ def test_accent_color_ignores_transparent_and_neutral_pixels(pixel, expected) ->
     image = Image.new("RGBA", (16, 16), pixel)
     content = BytesIO()
     image.save(content, format="PNG")
-    assert images.extract_accent_color(content.getvalue()) == (expected, True)
+    assert images._extract_accent_color(content.getvalue()) == (expected, True)
 
 
 @pytest.mark.parametrize("result", ("unreadable", "neutral", "unavailable"))
