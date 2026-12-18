@@ -50,7 +50,7 @@ class _RateLimiter:
 GITLAB_RATE_LIMITER = _RateLimiter(requests=85, window_seconds=60)
 
 
-def get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
+def _get_auth_headers(url: str, headers: dict[str, str] | None = None) -> httpx2.Headers:
     result_headers = httpx2.Headers(headers)
     parsed_url = urllib.parse.urlsplit(url)
     hostname = parsed_url.hostname or ""
@@ -92,7 +92,7 @@ def request(
 ) -> httpx2.Response:
     if urllib.parse.urlsplit(url).hostname == "gitlab.com":
         GITLAB_RATE_LIMITER.wait()
-    response = HTTP_CLIENT.request(method, url, headers=get_auth_headers(url, headers), **kwargs)
+    response = HTTP_CLIENT.request(method, url, headers=_get_auth_headers(url, headers), **kwargs)
     if not response.is_success:
         raise httpx2.HTTPStatusError(
             f"HTTP Error {response.status_code}: {response.reason_phrase}",

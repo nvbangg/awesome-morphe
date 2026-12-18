@@ -26,7 +26,7 @@ class BranchTarget:
         return bundle_file_stem(self.source, self.repo, self.branch)
 
 
-def parse_semver(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, int, str], ...]] | None:
+def _parse_semver(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, int, str], ...]] | None:
     match = _SEMVER_RE.match(version.strip())
     if not match:
         return None
@@ -43,9 +43,9 @@ def parse_semver(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, i
     return (tuple(core), 0, identifiers)
 
 
-def is_newer_branch(candidate: BranchState, current: BranchState) -> bool:
-    candidate_version = parse_semver(candidate["version"])
-    current_version = parse_semver(current["version"])
+def _is_newer_branch(candidate: BranchState, current: BranchState) -> bool:
+    candidate_version = _parse_semver(candidate["version"])
+    current_version = _parse_semver(current["version"])
     if candidate_version is not None and current_version is not None:
         return candidate_version > current_version
     return candidate["updatedAt"] > current["updatedAt"]
@@ -67,12 +67,12 @@ def select_repo_branch(
     chosen = main_target
     for branch in allowed_branches[1:]:
         candidate = branch_targets.get(branch)
-        if candidate and (chosen is None or is_newer_branch(candidate.metadata, chosen.metadata)):
+        if candidate and (chosen is None or _is_newer_branch(candidate.metadata, chosen.metadata)):
             chosen = candidate
     return chosen, main_target
 
 
-def iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
+def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
     if isinstance(compatible_packages, dict):
         return [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
     if isinstance(compatible_packages, list):
@@ -84,7 +84,7 @@ def iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[A
     return []
 
 
-def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
+def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
     output: dict = {"name": patch["name"]}
     if desc := patch.get("description"):
         output["description"] = desc
@@ -107,7 +107,7 @@ def strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
         output["options"] = options_list
 
     compatibility_targets = []
-    for package_name, versions, app_name in iter_compatible_packages(patch.get("compatiblePackages")):
+    for package_name, versions, app_name in _iter_compatible_packages(patch.get("compatiblePackages")):
         if app_name:
             discovered_names[package_name] = app_name
         targets = []
@@ -147,7 +147,7 @@ def parse_patches_list(
     for patch in raw_list:
         if is_dev_branch and main_patch_names and patch["name"] not in main_patch_names:
             patch["isPreRelease"] = True
-        patch_dict = strip_patch(patch, discovered_names)
+        patch_dict = _strip_patch(patch, discovered_names)
         compat_packages = patch_dict.get("compatiblePackages")
         if compat_packages:
             for item in compat_packages:

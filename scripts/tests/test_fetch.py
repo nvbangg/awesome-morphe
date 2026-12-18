@@ -204,7 +204,7 @@ class TestBundleFetch:
                 return self.image_hash(url, source)
             return self.fetch_hash(url, source)
 
-        self.patch_context.enter_context(patch.object(repo_module, "get_remote_file_hash", side_effect=file_hash))
+        self.patch_context.enter_context(patch.object(repo_module, "_get_remote_file_hash", side_effect=file_hash))
         self.github_metadata_request = self.patch_context.enter_context(
             patch.object(branch_module, "get_conditional_file", side_effect=self.github_metadata)
         )
@@ -943,7 +943,7 @@ def test_metadata_groups_partition_cached_repos_and_always_resolve_new_urls(sour
 def test_codeberg_images_use_conditional_get_without_head(status, expected, block_network) -> None:
     block_network.side_effect = None
     block_network.return_value = httpx2.Response(status, headers={"ETag": '"new-hash"'}, content=b"image")
-    image, error = repo_module.process_image("codeberg", "owner/alpha", "old-hash")
+    image, error = repo_module._process_image("codeberg", "owner/alpha", "old-hash")
     assert image == expected
     assert bool(error) == (status == 503)
     assert block_network.call_args.args[0].method == "GET"

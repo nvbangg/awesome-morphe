@@ -20,7 +20,7 @@ def is_id_in_repo_group(repo_id: str, repo_group: int) -> bool:
     return int(repo_id.split(":", 1)[1]) % REPO_GROUPS == repo_group
 
 
-def parse_owner_url(url: str) -> str | None:
+def _parse_owner_url(url: str) -> str | None:
     owner_url = url.rstrip("/")
     owner_base, _, owner = owner_url.rpartition("/")
     if owner_base.removeprefix("https://") in SOURCES_BY_HOST and owner:
@@ -37,7 +37,7 @@ def parse_custom_config(
         if not isinstance(config, Mapping):
             continue
         lower_url = url.lower()
-        if owner_url := parse_owner_url(lower_url):
+        if owner_url := _parse_owner_url(lower_url):
             owner_configs[owner_url] = config
         else:
             source_configs[lower_url] = config

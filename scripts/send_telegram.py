@@ -12,7 +12,7 @@ import httpx2
 from common.http import request
 
 
-def format_inline_markdown(text: str) -> str:
+def _format_inline_markdown(text: str) -> str:
     escaped_text = html.escape(text)
     escaped_text = re.sub(r"~~(.*?)~~", r"<s>\1</s>", escaped_text)
     escaped_text = re.sub(r"\*\*(.*?)\*\*", r"<b>\1</b>", escaped_text)
@@ -21,7 +21,7 @@ def format_inline_markdown(text: str) -> str:
     return re.sub(r"(?<!\w)_(.+?)_(?!\w)", r"<i>\1</i>", escaped_text)
 
 
-def convert_to_html(text: str) -> str:
+def _convert_to_html(text: str) -> str:
     links: list[tuple[str, str]] = []
 
     def save_link(link_match: re.Match) -> str:
@@ -35,9 +35,9 @@ def convert_to_html(text: str) -> str:
         text,
     )
 
-    formatted_text = format_inline_markdown(text_with_placeholders)
+    formatted_text = _format_inline_markdown(text_with_placeholders)
     for link_index, (link_text, url_string) in enumerate(links):
-        formatted_link_text = format_inline_markdown(link_text)
+        formatted_link_text = _format_inline_markdown(link_text)
         quoted_url = urllib.parse.quote(url_string, safe=":/%#?=&@+$,-_.!~*'()")
         formatted_text = formatted_text.replace(
             f"\x00LINK_{link_index}\x00",
@@ -56,7 +56,7 @@ def run(title: str | None, filepath: Path) -> None:
         return
 
     lines = [line.lstrip("# ") if line.startswith("#") else line for line in content.splitlines()]
-    formatted_content = convert_to_html("\n".join(lines).strip())
+    formatted_content = _convert_to_html("\n".join(lines).strip())
     formatted_title = f"<b>{html.escape(title)}</b>"
 
     token = os.environ.get("TG_TOKEN")
