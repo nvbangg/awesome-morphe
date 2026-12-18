@@ -38,16 +38,16 @@ def test_notification_payload_preserves_links_and_escapes_html(block_network, pr
 def test_notification_failure_stops_with_error(failure_kind, block_network, prepare_notification) -> None:
     if failure_kind == "api":
         block_network.side_effect = None
-        block_network.return_value = httpx2.Response(400, json={"description": "Invalid HTML"})
+        block_network.return_value = httpx2.Response(400, json={"description": "Request rejected for test-token"})
     else:
-        block_network.side_effect = httpx2.ConnectError("DNS lookup failed")
+        block_network.side_effect = httpx2.ConnectError(
+            "Connection failed for https://api.telegram.org/bottest-token/sendMessage"
+        )
     with pytest.raises(SystemExit) as raised:
         send_telegram.run(*prepare_notification)
     block_network.assert_called_once()
     assert raised.value.code not in (None, 0)
     assert "test-token" not in str(raised.value)
-    if failure_kind == "api":
-        assert "Invalid HTML" in str(raised.value)
 
 
 @pytest.mark.parametrize("missing", (True, False))

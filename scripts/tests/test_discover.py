@@ -1,5 +1,6 @@
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 import pytest
@@ -244,24 +245,31 @@ def test_github_search_queries_size_ranges_and_waits_for_rate_limit_reset(monkey
         ),
     ]
     seen_urls: list[str] = []
+    request_times: list[float] = []
+    current_time = 1000.0
+
+    def advance_clock(delay: float) -> None:
+        nonlocal current_time
+        current_time += delay
 
     def fake_request(url: str, **_kwargs) -> httpx2.Response:
         seen_urls.append(url)
+        request_times.append(current_time)
         return responses.pop(0)
 
     with (
         patch.object(github, "request", side_effect=fake_request),
-        patch.object(github.time, "time", return_value=1000.0),
-        patch.object(github.time, "sleep") as sleep,
+        patch.object(github.time, "time", side_effect=lambda: current_time),
+        patch.object(github.time, "sleep", side_effect=advance_clock) as sleep,
     ):
         sources, error = github.discover()
     assert sources == ["https://github.com/owner/a", "https://github.com/owner/b"]
     assert error is None
     assert len(seen_urls) == 3
-    assert "size%3A%3C%3D500" in seen_urls[0]
-    assert "size%3A501..800" in seen_urls[1]
-    assert "size%3A%3E800" in seen_urls[2]
-    sleep.assert_called_once_with(16.0)
+    queries = [parse_qs(urlsplit(url).query)["q"][0] for url in seen_urls]
+    assert queries == [f"{github.SEARCH_QUERY} {size_filter}" for size_filter in github.SIZE_FILTERS]
+    sleep.assert_called_once()
+    assert request_times[1] >= 1015.0
 
 
 @pytest.mark.parametrize("total_count,incomplete", ((1, True), (1001, False)))

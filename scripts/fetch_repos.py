@@ -79,7 +79,7 @@ def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str]
     return ignored, issues
 
 
-def add_download_repositories(sources: SourceMap, results: list[BranchFetchResult]) -> set[str]:
+def add_download_repositories(sources: SourceMap, results: list[BranchFetchResult]) -> None:
     urls: set[str] = set()
     for result in results:
         if not result.download_url:
@@ -90,7 +90,6 @@ def add_download_repositories(sources: SourceMap, results: list[BranchFetchResul
             urls.add(url.lower())
     for url in sorted(urls):
         sources.setdefault(url, {})
-    return urls
 
 
 def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
@@ -184,13 +183,7 @@ def refresh_repositories(
     if not sources:
         raise ValueError("No discovered repositories; fetch stopped")
 
-    initial_repos = {
-        repo_id: {
-            **metadata,
-            **({"branches": dict(metadata["branches"])} if "branches" in metadata else {}),
-        }
-        for repo_id, metadata in repos.items()
-    }
+    initial_repos = repos.copy()
     print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
     refreshed_repos, repository_warnings = refresh_repo_metadata(sources, initial_repos, repo_group, custom)
     _replace_sorted(repos, refreshed_repos)

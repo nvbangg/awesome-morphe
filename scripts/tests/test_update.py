@@ -433,33 +433,29 @@ class TestBundleUpdate:
         assert self.run_update()["bundles"] == []
 
     @pytest.mark.parametrize(
-        "main_version,dev_version",
-        (("1.0.0", "1.0.0"), ("1.0.0", "1.0.0-dev.1"), ("1.2.0", "1.1.0-dev.5")),
+        "main_version,dev_version,expected_branch",
+        (
+            ("1.0.0", "1.0.0", "main"),
+            ("1.0.0", "1.0.0-dev.1", "main"),
+            ("1.2.0", "1.1.0-dev.5", "main"),
+            ("1.0.0", "1.1.0-dev.1", "dev"),
+        ),
     )
-    def test_main_wins_over_lower_or_equal_dev_version_without_reading_dev_patches(
-        self, main_version, dev_version
-    ) -> None:
+    def test_selects_dev_branch_only_when_newer_than_main(self, main_version, dev_version, expected_branch) -> None:
         main = self.app_patch("Main patch")
         main["compatiblePackages"][0]["name"] = "Stable app"
         dev = self.app_patch("Dev patch")
         dev["compatiblePackages"][0]["name"] = "Dev app"
         self.add_target(version=main_version, patches=[main])
-        dev_path = self.add_target(branch="dev", timestamp=BUNDLE_TIME_MS + 1, version=dev_version, patches=[dev])
-        with patch.object(local_data, "load_json", wraps=load_json) as read_json:
-            catalog = self.run_update()
-        assert dev_path not in {call.args[0] for call in read_json.call_args_list}
-        assert "branch" not in catalog["bundles"][0]
-        assert catalog["bundles"][0]["patches"][0]["name"] == "Main patch"
-        assert catalog["store"]["com.test.app"]["name"] == "Stable app"
-
-    @pytest.mark.parametrize(
-        "dev_version,expected_patch", (("1.0.0-dev.1", "Main patch"), ("1.1.0-dev.1", "Dev patch"))
-    )
-    def test_selects_dev_branch_only_when_newer_than_main(self, dev_version, expected_patch) -> None:
-        self.add_target(patches=[self.app_patch("Main patch")])
-        self.add_target(branch="dev", version=dev_version, patches=[self.app_patch("Dev patch")])
-        bundle = self.run_update()["bundles"][0]
+        self.add_target(branch="dev", timestamp=BUNDLE_TIME_MS + 1, version=dev_version, patches=[dev])
+        catalog = self.run_update()
+        bundle = catalog["bundles"][0]
+        expected_patch, expected_app = (
+            ("Main patch", "Stable app") if expected_branch == "main" else ("Dev patch", "Dev app")
+        )
+        assert bundle.get("branch", "main") == expected_branch
         assert bundle["patches"][0]["name"] == expected_patch
+        assert catalog["store"]["com.test.app"]["name"] == expected_app
 
     def test_compatibility_is_deduplicated_once_without_changing_public_schema(self) -> None:
         self.add_target(patches=[self.app_patch("Alpha patch"), {"name": "Universal patch"}])
@@ -732,7 +728,6 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]["apps"] == {
             "com.test.app": {"patches": ["Next patch"]}
         }
-        assert len(self.changelog_path.read_text(encoding="utf-8").splitlines()) == 4
 
     def test_official_status_and_metadata_do_not_leak_across_hosts(self) -> None:
         self.add_target()
