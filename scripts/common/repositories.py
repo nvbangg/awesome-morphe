@@ -208,15 +208,12 @@ def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
     links = {"repoUrl": repo_url}
     if source in MORPHE_SOURCES:
         links.update(source=source, repo=repo)
-    if source in MORPHE_SOURCES and "/" not in branch:
         branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
         target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
         links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
     else:
         manifest_url = build_raw_url(source, repo, branch, "patches-bundle.json")
         assert manifest_url is not None
-        if api == "gitlab":
-            manifest_url = f"{repo_url}/-/raw/{branch}/patches-bundle.json"
         links["deepLink"] = manifest_url
     links["releasesUrl"] = f"{repo_url}/{'-/releases' if api == 'gitlab' else 'releases'}"
     return links
