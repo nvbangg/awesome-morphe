@@ -11,7 +11,7 @@
 - [🛠️ Other Projects](#other-projects)
 - [ℹ️ About](#about)
 
-### 🔥 Feature Highlights
+### 🔥 **Feature Highlights**
 
 - 🌐 A curated list of [Morphe](https://morphe.software) resources and community projects.
 - 🔍 An interactive [website](https://awesome-morphe.pages.dev/) to explore all patch bundles from the Morphe community, with data aggregated automatically.
@@ -22,7 +22,7 @@
 ### 📬 Contributing
 
 - To add a Morphe patch source to the website, please submit an [Add Bundle](https://github.com/nvbangg/awesome-morphe/issues/new?template=add-bundle.yml) issue. It will be added automatically and synced on the next scheduled run.
-- For any other issues or suggestions, feel free to [open a new issue](https://github.com/nvbangg/awesome-morphe/issues/new).
+- For any other issues or suggestions, feel free to [open a new issue](https://github.com/nvbangg/awesome-morphe/issues/new?template=general.yml).
 - Contributions and [pull requests](https://github.com/nvbangg/awesome-morphe/pulls) are always welcome!
 
 > [!NOTE]
