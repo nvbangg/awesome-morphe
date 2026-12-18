@@ -21,7 +21,7 @@ from common.repositories import build_raw_url, build_repo_url, bundle_file_stem,
 from fetcher.mpp import BundleDownloads, extract_mpp_name, verify_mpp_signature
 
 
-def parse_timestamp(timestamp: Any) -> int:
+def _parse_timestamp(timestamp: Any) -> int:
     if not timestamp:
         return 0
     with contextlib.suppress(ValueError, OverflowError, OSError):
@@ -143,7 +143,7 @@ def process_repo_branch(
             repo_id=repo_id,
         )
 
-    updated_at = parse_timestamp(bundle_data.get("created_at"))
+    updated_at = _parse_timestamp(bundle_data.get("created_at"))
     raw_version = bundle_data.get("version")
     version = raw_version if isinstance(raw_version, str) else ""
 

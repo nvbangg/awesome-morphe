@@ -64,7 +64,7 @@ def _canonical_repo_url(repo_id: str | None, repos: Mapping[str, Any]) -> str | 
     return url.lower() if url else None
 
 
-def get_remote_file_hash(url: str, source: str) -> str:
+def _get_remote_file_hash(url: str, source: str) -> str:
     response = request(url, HASH_REQUEST_HEADERS, "HEAD")
     header_name = "ETag" if GIT_HOSTS[source]["api"] == "github" else "x-gitlab-content-sha256"
     if remote_hash := response.headers.get(header_name):
@@ -72,14 +72,14 @@ def get_remote_file_hash(url: str, source: str) -> str:
     return "exists"
 
 
-def process_image(source: str, repo: str, current_image: str | None) -> tuple[str | None, str | None]:
+def _process_image(source: str, repo: str, current_image: str | None) -> tuple[str | None, str | None]:
     repo_url = build_repo_url(source, repo)
     try:
         image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
         if GIT_HOSTS[source]["api"] == "gitea" and image_url:
             remote_sha, _ = get_conditional_file(image_url, current_image)
         else:
-            remote_sha = get_remote_file_hash(image_url, source) if image_url else None
+            remote_sha = _get_remote_file_hash(image_url, source) if image_url else None
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES:
             return None, None
@@ -219,7 +219,7 @@ def refresh_bundle_images(
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         futures = [
             executor.submit(
-                process_image,
+                _process_image,
                 repo_id.split(":", 1)[0],
                 repos_data[repo_id]["repo"],
                 repos_data[repo_id].get("image"),
