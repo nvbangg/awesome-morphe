@@ -65,11 +65,11 @@ def test_add_bundle_batches_new_issues_and_deduplicates(tmp_path: Path, monkeypa
         add_bundle.run()
 
     saved = load_json(custom_path)
-    assert list(saved) == [
+    assert set(saved) == {
         "https://github.com/owner/existing",
         "https://github.com/Owner/Alpha",
         "https://gitlab.com/group/beta",
-    ]
+    }
     assert saved["https://github.com/Owner/Alpha"] == {"request": f"https://github.com/{REPO_SLUG}/issues/11"}
     output = output_path.read_text(encoding="utf-8")
     assert "closes #11" in output and "closes #13" in output

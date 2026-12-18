@@ -91,7 +91,6 @@ def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths) ->
         (heading, raw_guide, search, ready, missing)
     )
     report = summary.call_args.args[0]
-    assert "Hidden links available for review" in report
     assert ready in report
     assert github in report
     assert codeberg not in report

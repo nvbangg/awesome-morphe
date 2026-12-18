@@ -44,6 +44,16 @@ def _clone_repo_state(metadata: Mapping[str, Any]) -> dict[str, Any]:
     return cloned
 
 
+def _get_or_create_repo_state(
+    repo_id: str,
+    repositories: dict[str, dict[str, Any]],
+    existing: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    if repo_id not in repositories:
+        repositories[repo_id] = _clone_repo_state(existing.get(repo_id, {}))
+    return repositories[repo_id]
+
+
 def _canonical_repo_url(repo_id: str | None, repos: Mapping[str, Any]) -> str | None:
     if not repo_id:
         return None
@@ -86,6 +96,7 @@ def refresh_repo_metadata(
     repositories = {
         repo_id: _clone_repo_state(metadata) for repo_id, metadata in existing.items() if metadata.get("repo")
     }
+
     warnings: list[tuple[str, str, bool]] = []
     disabled_urls, disabled_owners, disabled_ids = get_disabled_rules(sources, custom)
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -110,9 +121,7 @@ def refresh_repo_metadata(
             canonical_url = fetched_canonical[url]
             if details.get("not_modified"):
                 if previous_id and url == canonical_url and (etag := details.get("etag")):
-                    repositories.setdefault(previous_id, _clone_repo_state(existing.get(previous_id, {})))["etag"] = (
-                        etag
-                    )
+                    _get_or_create_repo_state(previous_id, repositories, existing)["etag"] = etag
                 if previous_id and repositories.get(previous_id, {}).get("isArchived"):
                     warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE, True))
                 continue
@@ -130,7 +139,7 @@ def refresh_repo_metadata(
             new_canonical_lower = new_canonical_url.lower() if new_canonical_url else None
             if new_canonical_lower:
                 sources.setdefault(new_canonical_lower, {})["id"] = repo_id
-            metadata = repositories.setdefault(repo_id, _clone_repo_state(existing.get(repo_id, {})))
+            metadata = _get_or_create_repo_state(repo_id, repositories, existing)
             previous_repo = metadata.get("repo")
             avatar_url = normalize_image_url(details.get("avatar_url"))
             if not metadata.get("image") and avatar_url != metadata.get("avatarUrl"):

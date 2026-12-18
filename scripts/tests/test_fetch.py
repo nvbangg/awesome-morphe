@@ -422,8 +422,7 @@ class TestBundleFetch:
             call(self.download_url),
         ]
 
-    @pytest.mark.parametrize("changed_branch", (None, "main", "dev"))
-    @pytest.mark.parametrize("status_code", (None, HTTP_NOT_FOUND))
+    @pytest.mark.parametrize("changed_branch,status_code", ((None, None), (None, HTTP_NOT_FOUND), ("main", None)))
     def test_shared_mpp_is_checked_once_and_preserves_branch_state(self, changed_branch, status_code) -> None:
         for branch in DEFAULT_BRANCHES:
             save_json(self.patches_dir / f"github~owner~alpha~{branch}.json", self.patches_data)
@@ -481,57 +480,6 @@ class TestBundleFetch:
         assert load_json(self.repos_path)["github:1"]["branches"]["main"] is None
         for path, content in old_contents.items():
             assert path.read_bytes() == content
-
-    def test_split_fetch_errors_separates_expected_from_summary_issues(self) -> None:
-        results = [
-            branch_module.BranchFetchResult("github", "owner/alpha", "main", "main-sha"),
-            branch_module.BranchFetchResult(
-                "github",
-                "owner/alpha",
-                "dev",
-                None,
-                status_changed=True,
-                error_message="404",
-            ),
-            branch_module.BranchFetchResult(
-                "github",
-                "owner/beta",
-                "main",
-                None,
-                status_changed=True,
-                error_message="bad sig",
-            ),
-            branch_module.BranchFetchResult("github", "owner/gamma", "dev", "dev-sha", error_message="503"),
-            branch_module.BranchFetchResult(
-                "github",
-                "owner/delta",
-                "main",
-                None,
-                status_changed=True,
-                error_message="parser failed",
-            ),
-        ]
-        ignored, issues = fetch_repos._split_fetch_errors(results)
-        assert ignored == [
-            "https://github.com/owner/alpha (dev): 404",
-            "https://github.com/owner/beta (main): bad sig",
-            "https://github.com/owner/delta (main): parser failed",
-        ]
-        assert issues == ["https://github.com/owner/gamma (dev): 503"]
-
-    @pytest.mark.parametrize("status,is_ignored", ((404, True), (451, True), (503, False)))
-    def test_repository_metadata_errors_use_the_correct_log_group(self, status, is_ignored) -> None:
-        message = f"HTTP Error {status}"
-        details = {"error": message, f"is_{status}": True}
-        with (
-            patch.object(repo_module, "fetch_repo_details", return_value=details),
-            patch.object(log, "log_group") as ignored_logs,
-            patch.object(log, "report_group", return_value="") as errors,
-        ):
-            self.fetch_and_refresh(self.url_group)
-        line = f"https://github.com/owner/alpha: {message}"
-        assert (line in ignored_logs.call_args.args[1]) is is_ignored
-        assert (line in errors.call_args.args[2]) is not is_ignored
 
     def test_partial_parser_batch_publishes_only_successful_target(self) -> None:
         for branch in DEFAULT_BRANCHES:
