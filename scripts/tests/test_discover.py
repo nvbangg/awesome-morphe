@@ -6,7 +6,7 @@ import pytest
 
 import discover_sources
 from common.files import load_json, save_json
-from discovery import codeberg, github, gitlab, official
+from discovery import codeberg, github, gitlab, jman, official
 
 
 class TestDiscover:
@@ -269,18 +269,59 @@ def test_github_search_keeps_results_and_warns_on_incomplete_or_truncated_result
     total_count, incomplete, monkeypatch
 ) -> None:
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
-    with patch.object(
-        github,
-        "request",
-        return_value=httpx2.Response(
-            200,
-            json={
-                "total_count": total_count,
-                "incomplete_results": incomplete,
-                "items": [{"path": "patches-bundle.json", "repository": {"html_url": "https://github.com/owner/new"}}],
-            },
+    with (
+        patch.object(
+            github,
+            "request",
+            return_value=httpx2.Response(
+                200,
+                json={
+                    "total_count": total_count,
+                    "incomplete_results": incomplete,
+                    "items": [
+                        {"path": "patches-bundle.json", "repository": {"html_url": "https://github.com/owner/new"}}
+                    ],
+                },
+            ),
         ),
     ):
         sources, error = github.discover()
     assert sources == ["https://github.com/owner/new"]
+    assert error
+
+
+def test_jman_discovers_enabled_supported_repositories() -> None:
+    payload = {
+        "enabled-github": {"patches": "https://github.com/Owner/Patches.git", "disabled": False},
+        "enabled-gitlab": {"patches": "https://gitlab.com/group/sub/patches"},
+        "enabled-codeberg": {"patches": "https://codeberg.org/owner/patches"},
+        "disabled-entry": {"patches": "https://github.com/owner/disabled", "disabled": True},
+        "unsupported-host": {"patches": "https://git.reseam.app/reseam/patches"},
+    }
+    with patch.object(jman, "request", return_value=httpx2.Response(200, json=payload)):
+        sources, error = jman.discover()
+    assert error is None
+    assert sources == [
+        "https://github.com/Owner/Patches",
+        "https://gitlab.com/group/sub/patches",
+        "https://codeberg.org/owner/patches",
+    ]
+
+
+@pytest.mark.parametrize(
+    "response",
+    (
+        httpx2.ConnectError("DNS lookup failed"),
+        httpx2.Response(200, content=b"{broken"),
+        httpx2.Response(200, json={"bad": {"patches": ""}}),
+    ),
+)
+def test_jman_returns_error_on_failure_or_invalid_data(response) -> None:
+    if isinstance(response, Exception):
+        patcher = patch.object(jman, "request", side_effect=response)
+    else:
+        patcher = patch.object(jman, "request", return_value=response)
+    with patcher:
+        sources, error = jman.discover()
+    assert sources == []
     assert error

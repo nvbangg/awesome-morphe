@@ -204,6 +204,7 @@ scripts/
 │   ├── github.py           # Search GitHub bundle manifests
 │   ├── gitlab.py           # Search GitLab repositories
 │   ├── codeberg.py         # Search Codeberg repositories
+│   ├── jman.py             # Fetch Jman sources
 │   └── official.py         # Fetch official Morphe sources
 ├── fetcher/                # Repo metadata, branch fetch, .mpp verification and parser helpers
 │   ├── repo.py             # Fetch repository metadata, images and GitHub funding links
@@ -228,6 +229,7 @@ Finds repository URLs through the providers below and adds new URLs to [`data/so
 #### Discovered Sources
 
 - [Morphe Community Patches](https://morphe-patches.software)
+- [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry)
 - Searches on [GitHub](https://github.com/search?q=path%3A%2F%5Epatches-bundle%5C.json%24%2F&type=code), [GitLab](https://gitlab.com/explore/projects?name=morphe) and [Codeberg](https://codeberg.org/explore/repos?q=morphe).
 
 #### Custom Configuration
