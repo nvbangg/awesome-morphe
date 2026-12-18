@@ -51,7 +51,6 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
                 "https://codeberg.org/owner/project": {},
             },
             "repositories": {},
-            "excludedRepos": [],
         },
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", projects_path)

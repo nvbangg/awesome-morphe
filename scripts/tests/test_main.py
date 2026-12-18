@@ -21,7 +21,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
     tasks.fetch_patches.side_effect = sync.fetch_patches.run
     tasks.fetch_repos.side_effect = sync.fetch_repos.run
     monkeypatch.setattr(sync, "REPOS_JSON_PATH", tmp_path / "repos.json")
-    save_json(sync.REPOS_JSON_PATH, {"repositories": {}, "sources": {}, "excludedRepos": []})
+    save_json(sync.REPOS_JSON_PATH, {"repositories": {}, "sources": {}})
     monkeypatch.setattr(sync, "STATE_PATH", tmp_path / "state.json")
     for module in (sync.fetch_patches, sync.fetch_repos):
         monkeypatch.setattr(module, "STATE_PATH", sync.STATE_PATH)

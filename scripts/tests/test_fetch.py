@@ -156,7 +156,6 @@ class TestBundleFetch:
         save_json(
             self.repos_path,
             {
-                "excludedRepos": [],
                 "repositories": self.initial_repos,
                 "sources": {
                     "https://github.com/owner/alpha": {
@@ -621,7 +620,7 @@ class TestBundleFetch:
         assert registry["repositories"]["github:1"]["repo"] == "Owner/Renamed"
         assert self.fetch_request.call_args_list.count(call(download_url)) == 1
 
-    @pytest.mark.parametrize("failure", (404, "disabled", "excluded", "cycle"))
+    @pytest.mark.parametrize("failure", (404, "disabled", "source_disabled", "cycle"))
     def test_download_targets_resolve_metadata_unless_disabled(self, failure) -> None:
         target_url = "https://github.com/blocked/target"
         download_url = f"{target_url}/releases/download/latest/bundle.mpp"
@@ -632,9 +631,9 @@ class TestBundleFetch:
         self.responses[download_url] = self.mpp_bytes
         if failure == "disabled":
             save_json(self.custom_path, {"https://github.com/blocked": {"disabled": True}})
-        elif failure == "excluded":
+        elif failure == "source_disabled":
             registry = load_json(self.repos_path)
-            registry["excludedRepos"] = [target_url]
+            registry["sources"][target_url] = {"disabled": True}
             save_json(self.repos_path, registry)
         elif failure == "cycle":
             self.responses[manifest_url] = json.dumps(self.bundle_data).encode()
@@ -644,7 +643,7 @@ class TestBundleFetch:
             fetch_repos, "fetch_repo_details", return_value={"error": "404 Not Found", "is_404": True}
         ) as lookup:
             self.fetch_and_refresh(1)
-        if failure in ("disabled", "excluded"):
+        if failure in ("disabled", "source_disabled"):
             lookup.assert_not_called()
         else:
             lookup.assert_called_once_with(target_url, None)
@@ -664,7 +663,6 @@ class TestBundleFetch:
                     else {},
                     dead_url: {},
                 },
-                "excludedRepos": [],
                 "repositories": {"github:55": {"repo": "owner/custom"}} if known_repo else {},
             },
         )
@@ -740,18 +738,17 @@ class TestBundleFetch:
             assert result.new_sha is None
             assert call(download_url) not in self.fetch_request.call_args_list
 
-    @pytest.mark.parametrize("rule", ("excluded", "custom"))
+    @pytest.mark.parametrize("rule", ("source", "custom"))
     def test_disabled_repository_skips_source_and_known_aliases_before_bundle_requests(self, rule) -> None:
-        excluded = ["https://github.com/OWNER/ALPHA"] if rule == "excluded" else []
+        alpha_entry = {"id": "github:1", "disabled": True} if rule == "source" else {"id": "github:1"}
         if rule == "custom":
             save_json(self.custom_path, {"https://github.com/OWNER/ALPHA": {"disabled": True}})
         save_json(
             self.repos_path,
             {
-                "excludedRepos": excluded,
                 "repositories": self.initial_repos,
                 "sources": {
-                    "https://github.com/owner/alpha": {"id": "github:1"},
+                    "https://github.com/owner/alpha": alpha_entry,
                     "https://github.com/owner/alias": {"id": "github:1"},
                 },
             },
@@ -817,7 +814,6 @@ class TestBundleFetch:
         new_url = "https://github.com/owner/new"
         inactive_urls = [f"https://github.com/owner/dead-{index}" for index in range(1, 9)]
         registry = {
-            "excludedRepos": [],
             "repositories": self.initial_repos,
             "sources": {
                 active_url: {"id": "github:1", "branches": {"main": self.branch_state("main-old")}},
@@ -949,7 +945,7 @@ def test_run_rotates_groups_and_preserves_other_state(module, worker, key, monke
     save_json(state_path, state)
     monkeypatch.setattr(module, "STATE_PATH", state_path)
     monkeypatch.setattr(module, "REPO_GROUPS", 4)
-    registry = {"sources": {}, "repositories": {}, "excludedRepos": []}
+    registry = {"sources": {}, "repositories": {}}
     with patch.object(module, worker) as fetch:
         for next_group in (3, 0, 1, 2):
             module.run(registry)

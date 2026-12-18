@@ -12,7 +12,7 @@ from common.files import load_json, save_json
 from common.images import fetch_icon_colors
 from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group, start_timer
 from common.models import REPOSITORY_REGISTRY, SOURCES, UPDATE_STATE, RepositoryRegistry, UpdateState, load_model
-from common.repositories import apply_source_config
+from common.repositories import sync_custom_sources
 from updater import catalog, gplay_scrape, local_data, whats_new
 
 PARALLEL_UPDATE_TASKS = 2
@@ -76,7 +76,7 @@ def run(
     if registry is None:
         registry = load_model(REPOS_JSON_PATH, REPOSITORY_REGISTRY)
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
-    apply_source_config(registry, custom)
+    sync_custom_sources(registry["sources"], custom)
     repos_data = registry["repositories"]
     discovered = registry["sources"]
     if state is None:
@@ -96,7 +96,7 @@ def run(
         update_errors.append("Official bundle catalog is unavailable; preserving saved official metadata")
     official_store = official_data.get("store") if official_data is not None else None
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
-    bundle_sources = catalog.prepare_bundle_sources(repos_data, existing_bundles, discovered)
+    bundle_sources = catalog.prepare_bundle_sources(repos_data, existing_bundles, discovered, custom)
 
     patch_list_errors: list[str] = []
     local_hashes, main_patch_names = local_data.process(

@@ -236,7 +236,7 @@ Finds repository URLs through the providers below and adds new URLs to `sources`
 
 Add sources to [`data/custom.json`](./data/custom.json), or set `disabled: true` to disable a repository or owner.
 
-Fetch and Update apply this configuration and `excludedRepos` independently of Discover. Removing a rule clears its cached settings without removing the source or its fetch cache.
+Fetch and Update merge this configuration with `sources` in memory independently of Discover, without writing `disabled` or `revancedStars` back to `data/repos.json`. Removing a rule from `data/custom.json` takes effect immediately without touching the source cache, while manual `disabled: true` entries in `sources` remain disabled on their own.
 
 ```json
 {

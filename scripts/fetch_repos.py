@@ -3,9 +3,10 @@
 import json
 import os
 import urllib.parse
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
+from typing import Any
 
 import httpx2
 
@@ -34,12 +35,14 @@ from common.models import (
     load_model,
 )
 from common.repositories import (
-    apply_source_config,
     build_raw_url,
     build_repo_url,
     get_disabled_ids,
+    get_disabled_rules,
     get_repo_branches,
     is_in_repo_group,
+    is_source_disabled,
+    sync_custom_sources,
 )
 
 ARCHIVED_REPOSITORY_MESSAGE = "Repository is archived"
@@ -75,6 +78,7 @@ def refresh_repo_metadata(
     discovered: dict,
     existing: dict,
     repo_group: int,
+    custom: Mapping[str, Any] | None = None,
 ) -> tuple[dict, list[tuple[str, str, bool]]]:
     repositories = {
         entry["id"]: dict(existing[entry["id"]])
@@ -82,12 +86,12 @@ def refresh_repo_metadata(
         if existing.get(entry.get("id"), {}).get("repo")
     }
     warnings = []
-    disabled_ids = get_disabled_ids(discovered)
+    disabled_urls, disabled_owners, disabled_ids = get_disabled_rules(discovered, custom)
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         futures = {}
         for url, entry in discovered.items():
             repo_id = entry.get("id")
-            if entry.get("disabled") is True or repo_id in disabled_ids:
+            if is_source_disabled(url, entry, disabled_urls, disabled_owners, disabled_ids):
                 continue
             cached = existing.get(repo_id, {})
             if cached.get("repo") and not is_in_repo_group(url, repo_group):
@@ -145,7 +149,7 @@ def refresh_repo_metadata(
         for branch in list(branches):
             if branch not in allowed:
                 del branches[branch]
-    disabled_ids = get_disabled_ids(discovered)
+    disabled_ids = get_disabled_ids(discovered, custom)
     warnings = [
         (url, message, is_ignored)
         for url, message, is_ignored in warnings
@@ -266,11 +270,12 @@ def refresh_github_funding_links(
 def refresh_repositories(registry: RepositoryRegistry, repo_group: int) -> None:
     started_at = start_timer()
     discovered = registry["sources"]
-    apply_source_config(registry, load_model(CUSTOM_JSON_PATH, SOURCES))
+    custom = load_model(CUSTOM_JSON_PATH, SOURCES)
+    sync_custom_sources(discovered, custom)
     initial_repos = registry["repositories"]
     print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
-    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group)
-    disabled_ids = get_disabled_ids(discovered)
+    repos_data, repository_warnings = refresh_repo_metadata(discovered, initial_repos, repo_group, custom)
+    disabled_ids = get_disabled_ids(discovered, custom)
     active_ids = {
         entry["id"]
         for entry in discovered.values()

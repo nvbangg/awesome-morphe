@@ -4,11 +4,12 @@ import httpx2
 import pytest
 
 from common import http, repositories
-from common.models import SOURCES, RepositoryRegistry, RepositorySource
+from common.models import SOURCES, RepositorySource
 
 
-def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
+def test_custom_config_merges_in_memory_without_mutating_sources() -> None:
     saved = "https://github.com/owner/saved"
+    manual_disabled = "https://github.com/owner/noise"
     cache: RepositorySource = {
         "id": "github:1",
         "etag": '"saved"',
@@ -22,13 +23,9 @@ def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
             "dev": None,
         },
     }
-    registry: RepositoryRegistry = {
-        "repositories": {},
-        "sources": {
-            saved: {**cache, "disabled": True, "revancedStars": 99},
-            "https://github.com/owner/old": {"id": "github:2", "disabled": True, "revancedStars": 20},
-        },
-        "excludedRepos": [],
+    sources: dict[str, RepositorySource] = {
+        saved: cache.copy(),
+        manual_disabled: {"id": "github:2", "disabled": True},
     }
     custom = SOURCES.validate_python(
         {
@@ -37,16 +34,23 @@ def test_source_config_preserves_cache_and_last_case_variant_wins() -> None:
             "https://gitlab.com/owner/new": {"disabled": True},
         }
     )
-    repositories.apply_source_config(registry, custom)
-    assert registry["sources"] == {
-        saved: {**cache, "revancedStars": 8},
-        "https://github.com/owner/old": {"id": "github:2"},
-        "https://gitlab.com/owner/new": {"disabled": True},
+    repositories.sync_custom_sources(sources, custom)
+    assert sources == {
+        saved: cache,
+        manual_disabled: {"id": "github:2", "disabled": True},
+        "https://gitlab.com/owner/new": {},
     }
+    disabled_urls, disabled_owners, disabled_ids = repositories.get_disabled_rules(sources, custom)
+    assert disabled_urls == {manual_disabled, "https://gitlab.com/owner/new"}
+    assert disabled_owners == set()
+    assert disabled_ids == {"github:2"}
+    assert not repositories.is_source_disabled(saved, sources[saved], disabled_urls, disabled_owners, disabled_ids)
+    assert repositories.get_revanced_stars_by_id(sources, custom) == {"github:1": 8}
 
 
-def test_excluded_repositories_preserve_identity_and_can_be_restored() -> None:
+def test_source_disabled_identity_disables_all_aliases_and_can_be_restored() -> None:
     url = "https://github.com/owner/saved"
+    alias_url = "https://github.com/owner/old-name"
     cache: RepositorySource = {
         "id": "github:1",
         "branches": {
@@ -58,12 +62,17 @@ def test_excluded_repositories_preserve_identity_and_can_be_restored() -> None:
             }
         },
     }
-    registry: RepositoryRegistry = {"repositories": {}, "sources": {url: cache.copy()}, "excludedRepos": [url.upper()]}
-    repositories.apply_source_config(registry, {url: {"disabled": False}})
-    assert registry["sources"][url] == {**cache, "disabled": True}
-    registry["excludedRepos"] = []
-    repositories.apply_source_config(registry, {})
-    assert registry["sources"][url] == cache
+    sources: dict[str, RepositorySource] = {
+        url: cache.copy(),
+        alias_url: {"id": "github:1", "disabled": True},
+    }
+    disabled_urls, disabled_owners, disabled_ids = repositories.get_disabled_rules(sources, {url: {"disabled": False}})
+    assert disabled_ids == {"github:1"}
+    assert repositories.is_source_disabled(url, sources[url], disabled_urls, disabled_owners, disabled_ids)
+    del sources[alias_url]["disabled"]
+    disabled_urls, disabled_owners, disabled_ids = repositories.get_disabled_rules(sources, {})
+    assert disabled_ids == set()
+    assert not repositories.is_source_disabled(url, sources[url], disabled_urls, disabled_owners, disabled_ids)
 
 
 @pytest.mark.parametrize("unblock", ("remove", "override"))
@@ -78,32 +87,80 @@ def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock) -> None:
         }
     )
     cache: RepositorySource = {"id": "gitlab:1", "etag": '"saved"'}
-    registry: RepositoryRegistry = {
-        "repositories": {},
-        "sources": {
-            f"{owner_base}/saved": cache.copy(),
-            "https://gitlab.com/owner-extra/repo": {},
-            "https://gitlab.com/owner/subgroup/nested/repo": {},
-            "https://gitlab.com/other/owner/repo": {},
-        },
-        "excludedRepos": [],
+    sources: dict[str, RepositorySource] = {
+        f"{owner_base}/saved": cache.copy(),
+        "https://gitlab.com/owner-extra/repo": {},
+        "https://gitlab.com/owner/subgroup/nested/repo": {},
+        "https://gitlab.com/other/owner/repo": {},
+        "https://gitlab.com/noise/repo": {"disabled": True},
     }
-    disabled_owners = repositories.apply_source_config(registry, custom)
+    repositories.sync_custom_sources(sources, custom)
+    disabled_urls, disabled_owners, disabled_ids = repositories.get_disabled_rules(sources, custom)
     assert disabled_owners == {owner_base}
-    assert registry["sources"][f"{owner_base}/saved"] == {**cache, "disabled": True}
-    assert registry["sources"][f"{owner_base}/manual"] == {"disabled": True, "revancedStars": 5}
-    assert registry["sources"]["https://gitlab.com/owner-extra/repo"] == {}
-    assert registry["sources"]["https://gitlab.com/other/owner/repo"] == {}
-    assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == {"disabled": True}
+    assert disabled_ids == {"gitlab:1"}
+    assert repositories.is_source_disabled(
+        f"{owner_base}/saved", sources[f"{owner_base}/saved"], disabled_urls, disabled_owners, disabled_ids
+    )
+    assert repositories.is_source_disabled(
+        f"{owner_base}/manual", sources[f"{owner_base}/manual"], disabled_urls, disabled_owners, disabled_ids
+    )
+    assert not repositories.is_source_disabled(
+        "https://gitlab.com/owner-extra/repo",
+        sources["https://gitlab.com/owner-extra/repo"],
+        disabled_urls,
+        disabled_owners,
+        disabled_ids,
+    )
+    assert not repositories.is_source_disabled(
+        "https://gitlab.com/other/owner/repo",
+        sources["https://gitlab.com/other/owner/repo"],
+        disabled_urls,
+        disabled_owners,
+        disabled_ids,
+    )
+    assert repositories.is_source_disabled(
+        "https://gitlab.com/owner/subgroup/nested/repo",
+        sources["https://gitlab.com/owner/subgroup/nested/repo"],
+        disabled_urls,
+        disabled_owners,
+        disabled_ids,
+    )
+    assert sources[f"{owner_base}/saved"] == cache
+    assert sources[f"{owner_base}/manual"] == {}
     if unblock == "remove":
         custom.pop(owner_url)
     else:
         custom[owner_base] = {}
-    assert repositories.apply_source_config(registry, custom) == set()
-    assert registry["sources"][f"{owner_base}/saved"] == cache
-    assert registry["sources"][f"{owner_base}/manual"] == {"revancedStars": 5}
-    assert registry["sources"]["https://gitlab.com/owner/subgroup/nested/repo"] == {}
-    assert registry["sources"]["https://gitlab.com/other/disabled"]["disabled"] is True
+    disabled_urls, disabled_owners, disabled_ids = repositories.get_disabled_rules(sources, custom)
+    assert disabled_owners == set()
+    assert disabled_ids == set()
+    assert not repositories.is_source_disabled(
+        f"{owner_base}/saved", sources[f"{owner_base}/saved"], disabled_urls, disabled_owners, disabled_ids
+    )
+    assert not repositories.is_source_disabled(
+        f"{owner_base}/manual", sources[f"{owner_base}/manual"], disabled_urls, disabled_owners, disabled_ids
+    )
+    assert not repositories.is_source_disabled(
+        "https://gitlab.com/owner/subgroup/nested/repo",
+        sources["https://gitlab.com/owner/subgroup/nested/repo"],
+        disabled_urls,
+        disabled_owners,
+        disabled_ids,
+    )
+    assert repositories.is_source_disabled(
+        "https://gitlab.com/other/disabled",
+        sources["https://gitlab.com/other/disabled"],
+        disabled_urls,
+        disabled_owners,
+        disabled_ids,
+    )
+    assert repositories.is_source_disabled(
+        "https://gitlab.com/noise/repo",
+        sources["https://gitlab.com/noise/repo"],
+        disabled_urls,
+        disabled_owners,
+        disabled_ids,
+    )
 
 
 def test_cache_filename_keeps_url_components_inside_one_file() -> None:

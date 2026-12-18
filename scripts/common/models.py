@@ -152,13 +152,11 @@ class RepositorySource(TypedDict, total=False):
     id: RepositoryId
     etag: str
     disabled: bool
-    revancedStars: int
     branches: dict[str, BranchState | None]
 
 
 @with_config(strict=True)
 class RepositoryRegistry(TypedDict):
-    excludedRepos: list[NonEmptyString]
     sources: dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource]
     repositories: dict[RepositoryId, RepositoryState]
 

@@ -17,8 +17,9 @@ from common.files import load_json, save_json
 from common.repositories import (
     SOURCES_BY_HOST,
     build_repo_url,
-    get_disabled_ids,
-    parse_owner_url,
+    get_disabled_rules,
+    is_source_disabled,
+    parse_custom_config,
 )
 from common.repositories import parse_repo_url as parse_repository_url
 
@@ -116,14 +117,8 @@ def run() -> None:
     custom: dict[str, dict[str, Any]] = load_json(CUSTOM_JSON_PATH)
     registry: dict[str, Any] = load_json(REPOS_JSON_PATH)
     sources: dict[str, dict[str, Any]] = registry.get("sources", {})
-    excluded_repos = {url.lower() for url in registry.get("excludedRepos", [])}
-    custom_by_lower = {url.lower(): config for url, config in custom.items() if isinstance(config, dict)}
-    disabled_owners = {
-        owner_url: config
-        for url, config in custom_by_lower.items()
-        if (owner_url := parse_owner_url(url)) and config.get("disabled") is True
-    }
-    disabled_ids = get_disabled_ids(sources)
+    source_configs, owner_configs = parse_custom_config(custom)
+    disabled_urls, disabled_owners, disabled_ids = get_disabled_rules(sources, custom)
 
     added: list[tuple[str, int, bool]] = []
     for issue in issues:
@@ -146,18 +141,12 @@ def run() -> None:
         assert canonical_url is not None
         lower_url = canonical_url.lower()
         source_entry = sources.get(lower_url, {})
-        custom_entry = custom_by_lower.get(lower_url)
+        custom_entry = source_configs.get(lower_url)
         owner_entry = next(
-            (config for owner_url, config in disabled_owners.items() if lower_url.startswith(f"{owner_url}/")),
+            (owner_configs[owner_url] for owner_url in disabled_owners if lower_url.startswith(f"{owner_url}/")),
             None,
         )
-        if (
-            (custom_entry is not None and custom_entry.get("disabled") is True)
-            or owner_entry is not None
-            or lower_url in excluded_repos
-            or source_entry.get("disabled") is True
-            or source_entry.get("id") in disabled_ids
-        ):
+        if is_source_disabled(lower_url, source_entry, disabled_urls, disabled_owners, disabled_ids):
             note = (custom_entry or {}).get("note") or (owner_entry or {}).get("note")
             reason = f" ({note.strip()})" if isinstance(note, str) and note.strip() else ""
             upsert_comment(
@@ -179,7 +168,7 @@ def run() -> None:
 
         entry = {"request": issue["html_url"]}
         custom[canonical_url] = entry
-        custom_by_lower[lower_url] = entry
+        source_configs[lower_url] = entry
         added.append((repo, issue_number, has_comments))
 
     if not added:

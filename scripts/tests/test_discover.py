@@ -23,7 +23,6 @@ class TestDiscover:
             self.repos_path,
             {
                 "sources": self.saved_sources,
-                "excludedRepos": [],
                 "repositories": {},
             },
         )
@@ -112,7 +111,6 @@ class TestDiscover:
                 "dev": None,
             },
             "disabled": True,
-            "revancedStars": 5,
         }
         registry = load_json(self.repos_path)
         registry["sources"][url] = entry
