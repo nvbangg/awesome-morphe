@@ -262,19 +262,21 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path)[0]["bundles"]["gitea:1"]["repoUrl"] == bundle["repoUrl"]
         assert "bundle=gitea%3A1" in self.markdown_path.read_text(encoding="utf-8")
 
-    def test_default_branch_only_bundle_is_prerelease_and_keeps_cache(self) -> None:
-        self.add_target(branch="rvx-latest")
+    @pytest.mark.parametrize(
+        "branch,cache_filename",
+        (("rvx-latest", "github~owner~alpha~rvx-latest.json"), ("feat/abc", "github~owner~alpha~feat%2Fabc.json")),
+    )
+    def test_default_branch_only_bundle_is_prerelease_and_keeps_cache(self, branch, cache_filename) -> None:
+        self.add_target(branch=branch)
         repos = load_json(self.repos_path)
-        repos[repo_key("owner/alpha")]["defaultBranch"] = "rvx-latest"
+        repos[repo_key("owner/alpha")]["defaultBranch"] = branch
         self.save_repos(repos)
         bundle = self.run_update()["bundles"][0]
-        assert bundle["branch"] == "rvx-latest"
+        assert bundle["branch"] == branch
         assert bundle["isPreRelease"] is True
-        assert bundle["deepLink"] == "https://morphe.software/add-source?github=owner/alpha/tree/rvx-latest"
-        assert bundle["changelogUrl"] == repositories.build_raw_url(
-            "github", "owner/alpha", "rvx-latest", "CHANGELOG.md"
-        )
-        assert (self.patches_dir / "github~owner~alpha~rvx-latest.json").is_file()
+        assert bundle["deepLink"] == f"https://morphe.software/add-source?github=owner/alpha/tree/{branch}"
+        assert bundle["changelogUrl"] == repositories.build_raw_url("github", "owner/alpha", branch, "CHANGELOG.md")
+        assert (self.patches_dir / cache_filename).is_file()
 
     @pytest.mark.parametrize(
         "rejected",

@@ -242,17 +242,22 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
     (
         ("github", "main", "https://morphe.software/add-source?github=owner/patches"),
         ("github", "rvx-latest", "https://morphe.software/add-source?github=owner/patches/tree/rvx-latest"),
-        ("github", "fix/v1", "https://raw.githubusercontent.com/owner/patches/fix/v1/patches-bundle.json"),
+        ("github", "fix/v1", "https://morphe.software/add-source?github=owner/patches/tree/fix/v1"),
         ("gitlab", "dev", "https://morphe.software/add-source?gitlab=owner/patches/-/tree/dev"),
+        ("gitlab", "fix/v1", "https://morphe.software/add-source?gitlab=owner/patches/-/tree/fix/v1"),
         ("codeberg", "dev", "https://morphe.software/add-source?codeberg=owner/patches/src/branch/dev"),
+        ("codeberg", "fix/v1", "https://morphe.software/add-source?codeberg=owner/patches/src/branch/fix/v1"),
         ("gitea", "dev", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),
+        ("gitea", "fix/v1", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=fix%2Fv1"),
+        ("gitdab", "dev", "https://gitdab.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),
+        ("gitdab", "fix/v1", "https://gitdab.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=fix%2Fv1"),
     ),
 )
 def test_source_links_use_morphe_only_for_configured_platforms(source, branch, target):
     links = repositories.build_source_links(source, "owner/patches", branch)
     assert links["deepLink"] == target
     assert links["repoUrl"] == repositories.build_repo_url(source, "owner/patches")
-    if source == "gitea":
+    if source in ("gitea", "gitdab"):
         assert "source" not in links and "repo" not in links
         assert repositories.parse_repo_url(target) == (source, "owner/patches")
     else:
