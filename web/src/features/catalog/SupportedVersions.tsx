@@ -2,6 +2,8 @@ import { FlaskConical } from "lucide-react";
 import { useState } from "react";
 import type { VersionItem } from "@/features/catalog/types";
 
+const ANY_VERSION_ITEMS: VersionItem[] = [{ version: "Any version" }];
+
 interface VersionChipProps {
 	versionItem: VersionItem;
 	chipKey: string;
@@ -20,8 +22,8 @@ function VersionChip({
 	return (
 		<button
 			type="button"
-			onClick={(e) => {
-				e.stopPropagation();
+			onClick={(event) => {
+				event.stopPropagation();
 				copyToClipboard(versionItem.version, chipKey);
 			}}
 			className={`inline-grid grid-cols-1 items-center justify-center px-1 py-0 rounded-full text-xs font-normal transition-all cursor-pointer border ${
@@ -53,8 +55,6 @@ function VersionChip({
 		</button>
 	);
 }
-
-const ANY_VERSION_ITEMS: VersionItem[] = [{ version: "Any version" }];
 
 interface SupportedVersionsProps {
 	patchId: string;

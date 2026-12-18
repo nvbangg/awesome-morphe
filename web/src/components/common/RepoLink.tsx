@@ -24,7 +24,7 @@ export function RepoLink({
 			href={repoUrl}
 			target="_blank"
 			title={tooltipTitle}
-			onClick={(e) => e.stopPropagation()}
+			onClick={(event) => event.stopPropagation()}
 			className={`text-xs text-primary hover:underline font-medium dark:text-secondary inline-flex items-center gap-1.5 min-h-6 mt-0.5 max-w-full w-fit self-start ${className}`}
 			rel="noopener"
 		>

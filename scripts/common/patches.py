@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass

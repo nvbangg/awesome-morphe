@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
 
@@ -18,7 +16,7 @@ INSTALL_ROUNDING_STEPS = (
 )
 
 
-def round_installs(installs: int) -> int:
+def _round_installs(installs: int) -> int:
     if installs <= 0:
         return 0
     for threshold, step in INSTALL_ROUNDING_STEPS:
@@ -27,7 +25,7 @@ def round_installs(installs: int) -> int:
     return installs
 
 
-def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]:
+def _fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]:
     try:
         result = gplay_app(package_name, lang="en", country="us")
         if not result:
@@ -39,7 +37,7 @@ def fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]
                 "name": result.get("title") or None,
                 "iconUrl": result.get("icon") or None,
                 "description": result.get("summary") or None,
-                "installs": round_installs(result.get("realInstalls") or 0),
+                "installs": _round_installs(result.get("realInstalls") or 0),
                 "category": category,
             },
             False,
@@ -62,7 +60,7 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
             for package_name, (details, is_404, error) in zip(
                 apps_to_scrape,
-                executor.map(fetch_app_details, apps_to_scrape),
+                executor.map(_fetch_app_details, apps_to_scrape),
             ):
                 current_app = apps_dict[package_name]
                 if details:

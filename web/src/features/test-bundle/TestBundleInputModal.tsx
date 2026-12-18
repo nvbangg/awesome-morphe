@@ -29,8 +29,8 @@ export function TestBundleInputModal({
 		>
 			<ModalBody className="pt-6">
 				<form
-					onSubmit={(e) => {
-						e.preventDefault();
+					onSubmit={(event) => {
+						event.preventDefault();
 						if (link.trim() && !isLoading) {
 							const targetLink = link.trim();
 							setLink("");

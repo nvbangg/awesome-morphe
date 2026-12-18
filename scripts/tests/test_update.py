@@ -100,7 +100,7 @@ class TestBundleUpdate:
             )
         )
         self.fetch_app = self.patch_context.enter_context(
-            patch.object(gplay_scrape, "fetch_app_details", return_value=(None, False, None))
+            patch.object(gplay_scrape, "_fetch_app_details", return_value=(None, False, None))
         )
         self.patch_context.enter_context(patch.object(bundle_update, "append_step_summary"))
 
@@ -111,7 +111,7 @@ class TestBundleUpdate:
         branch: str = "main",
         timestamp: int = BUNDLE_TIME_MS,
         patches: list | None = None,
-        sha: str | None = "downloaded-sha",
+        manifest_hash: str | None = "downloaded-sha",
         version: str = "1.0.0",
     ) -> Path:
         sources = load_json(self.sources_path)
@@ -121,12 +121,12 @@ class TestBundleUpdate:
         sources.setdefault(url, {"id": repository_id})
         repos.setdefault(repository_id, {"repo": repo}).setdefault("branches", {})[branch] = (
             {
-                "hash": sha,
+                "hash": manifest_hash,
                 "name": "",
                 "updatedAt": timestamp,
                 "version": version,
             }
-            if sha is not None
+            if manifest_hash is not None
             else None
         )
         save_json(self.sources_path, sources)
@@ -292,7 +292,7 @@ class TestBundleUpdate:
         baseline = self.run_update()
         baseline_hashes = load_json(self.state_path)["appHashes"]
         self.add_target(
-            sha="next-sha",
+            manifest_hash="next-sha",
             patches=[valid_patch, {"compatiblePackages": valid_patch["compatiblePackages"], **rejected}],
         )
         assert self.run_update() == baseline
@@ -311,7 +311,7 @@ class TestBundleUpdate:
         self.add_target(patches=[valid_patch])
         self.run_update()
         previous_hashes = load_json(self.state_path)["appHashes"]
-        self.add_target(sha="next-sha", patches=[{**valid_patch, field: value}], timestamp=BUNDLE_TIME_MS + 1)
+        self.add_target(manifest_hash="next-sha", patches=[{**valid_patch, field: value}], timestamp=BUNDLE_TIME_MS + 1)
         catalog = self.run_update()
         assert load_json(self.state_path)["appHashes"] != previous_hashes
         assert catalog["bundles"][0]["appUpdates"]["com.test.app"] == BUNDLE_TIME_MS + 1
@@ -369,7 +369,7 @@ class TestBundleUpdate:
     @pytest.mark.parametrize("valid_branch", ("main", "dev"))
     def test_valid_branch_remains_available_when_other_branch_is_unavailable(self, valid_branch) -> None:
         invalid_branch = "dev" if valid_branch == "main" else "main"
-        self.add_target(branch=invalid_branch, sha=None)
+        self.add_target(branch=invalid_branch, manifest_hash=None)
         self.add_target(branch=valid_branch, patches=[self.app_patch("Valid patch")])
         catalog = self.run_update()
         bundle = catalog["bundles"][0]
@@ -379,7 +379,7 @@ class TestBundleUpdate:
 
     def test_main_patch_names_track_prerelease_across_dev_and_main_updates(self) -> None:
         main_path = self.add_target(
-            sha="main-1",
+            manifest_hash="main-1",
             version="1.0.0",
             patches=[self.app_patch("Patch A"), self.app_patch("Patch B")],
         )
@@ -389,7 +389,7 @@ class TestBundleUpdate:
         main_path.unlink()
         self.add_target(
             branch="dev",
-            sha="dev-1",
+            manifest_hash="dev-1",
             version="1.1.0-dev.1",
             patches=[self.app_patch("Patch A"), self.app_patch("Patch C")],
         )
@@ -401,7 +401,7 @@ class TestBundleUpdate:
 
         self.add_target(
             branch="dev",
-            sha="dev-2",
+            manifest_hash="dev-2",
             version="1.1.0-dev.2",
             patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
         )
@@ -412,7 +412,7 @@ class TestBundleUpdate:
 
         (self.patches_dir / "github~owner~alpha~dev.json").unlink()
         self.add_target(
-            sha="main-2",
+            manifest_hash="main-2",
             version="1.0.1",
             patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
         )
@@ -421,7 +421,7 @@ class TestBundleUpdate:
         assert "isPreRelease" not in patches["Patch C"]
 
         self.add_target(
-            sha="main-3",
+            manifest_hash="main-3",
             version="1.1.0",
             patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
         )
@@ -431,7 +431,7 @@ class TestBundleUpdate:
 
     def test_unconfirmed_branch_cannot_restore_stale_patches(self) -> None:
         self.add_target(branch="main", patches=[])
-        self.add_target(branch="dev", sha=None)
+        self.add_target(branch="dev", manifest_hash=None)
         assert self.run_update()["bundles"] == []
 
     @pytest.mark.parametrize(
@@ -646,7 +646,7 @@ class TestBundleUpdate:
             repo_key("owner/removed"): {"com.removed.app": ["Old patch"]},
         }
         self.save_history(saved_history)
-        self.add_target(repo="owner/unavailable", sha=None)
+        self.add_target(repo="owner/unavailable", manifest_hash=None)
         self.add_target(repo="owner/invalid", patches=[])
         self.add_target(repo="owner/template", patches=[self.app_patch(package_name="com.example.app")])
         catalog = self.run_update("daily")
@@ -659,12 +659,12 @@ class TestBundleUpdate:
 
     def test_returning_bundle_only_announces_added_patches(self) -> None:
         self.save_history({repo_key("owner/alpha"): {"com.test.app": ["Patch"]}})
-        self.add_target(sha=None)
+        self.add_target(manifest_hash=None)
         self.run_update("daily")
         self.add_target()
         self.run_update("daily")
         assert load_json(self.changelog_path) == []
-        self.add_target(sha="next-sha", patches=[self.app_patch(), self.app_patch(name="Added patch")])
+        self.add_target(manifest_hash="next-sha", patches=[self.app_patch(), self.app_patch(name="Added patch")])
         self.run_update("daily")
         changes = load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]
         assert "isNew" not in changes
@@ -673,7 +673,7 @@ class TestBundleUpdate:
     def test_known_app_in_new_bundle_is_not_a_new_app_in_telegram(self) -> None:
         old_id = repo_key("owner/unavailable")
         self.save_history({old_id: {"com.test.app": ["Patch"]}})
-        self.add_target(repo="owner/unavailable", sha=None)
+        self.add_target(repo="owner/unavailable", manifest_hash=None)
         self.add_target()
         self.run_update("daily")
         assert old_id in load_json(self.state_path)["history"]
@@ -688,7 +688,7 @@ class TestBundleUpdate:
                 repo_key("owner/alpha"): {"com.other.app": ["Other patch"]},
             }
         )
-        self.add_target(repo="owner/unavailable", sha=None)
+        self.add_target(repo="owner/unavailable", manifest_hash=None)
         self.add_target(
             patches=[
                 self.app_patch(),
@@ -719,7 +719,7 @@ class TestBundleUpdate:
         assert load_json(self.changelog_path)[0]["date"] == "November 15, 2026"
         history = load_json(self.state_path)["history"]
         changelog = self.changelog_path.read_bytes()
-        self.add_target(sha="next-sha", patches=[self.app_patch(name="Next patch")])
+        self.add_target(manifest_hash="next-sha", patches=[self.app_patch(name="Next patch")])
         self.run_update("daily")
         assert load_json(self.state_path)["history"] == history
         assert self.changelog_path.read_bytes() == changelog
@@ -845,7 +845,7 @@ def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> Non
     ),
 )
 def test_round_installs_matches_compact_display_precision(raw: int, expected: int) -> None:
-    assert gplay_scrape.round_installs(raw) == expected
+    assert gplay_scrape._round_installs(raw) == expected
 
 
 @pytest.mark.parametrize("mode", ("default", "daily"))
@@ -860,7 +860,7 @@ def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
             }
         }
     }
-    with patch.object(gplay_scrape, "fetch_app_details", return_value=({"name": "Real app"}, False, None)) as request:
+    with patch.object(gplay_scrape, "_fetch_app_details", return_value=({"name": "Real app"}, False, None)) as request:
         gplay_scrape.process(apps, official["store"], mode == "daily")
     request.assert_called_once_with("com.test.app")
     assert apps[PACKAGE_UNIVERSAL] == official["store"][PACKAGE_UNIVERSAL]
@@ -892,7 +892,7 @@ def test_app_colors_retry_missing_daily_and_skip_saved_unchanged_urls(daily) -> 
         }
 
     with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
-        bundle_update.refresh_app_colors(apps, previous, daily)
+        bundle_update._refresh_app_colors(apps, previous, daily)
     assert requested == [
         "https://example.org/new.png",
         *([f"https://example.org/{name}.png" for name in ("missing", "failed")] if daily else []),
@@ -911,7 +911,7 @@ def test_bundle_color_download_failure_keeps_saved_color() -> None:
     repos = {repo_id: dict(metadata) for repo_id, metadata in bundles.items()}
     repos["github:2"]["image"] = "unchanged-hash"
     with patch.object(bundle_update, "fetch_icon_colors", return_value={}) as colors:
-        assert not bundle_update.refresh_bundle_colors(bundles, repos, {}, True)
+        assert not bundle_update._refresh_bundle_colors(bundles, repos, {}, True)
     assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png", "https://example.org/bundle.png"]
     assert bundles["github:1"]["accentColor"] == repos["github:1"]["accentColor"] == "#518cfc"
     assert bundles["github:2"]["accentColor"] == repos["github:2"]["accentColor"] == "#dc3c28"

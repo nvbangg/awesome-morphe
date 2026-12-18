@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import re
 import unicodedata
 import urllib.parse
@@ -30,11 +28,11 @@ DEFAULT_BUNDLE_RANK = 9999
 WHATS_NEW_URL = "https://awesome-morphe.pages.dev/whats-new"
 
 
-def format_app_name(package_name: str, app_metadata: dict) -> str:
+def _format_app_name(package_name: str, app_metadata: dict) -> str:
     return app_metadata.get(package_name, {}).get("name") or package_name
 
 
-def normalize_patch_name(name: str) -> str:
+def _normalize_patch_name(name: str) -> str:
     text = unicodedata.normalize("NFKC", name).lower()
     text = re.sub(r"['\"\u2018\u2019\u201c\u201d`\u300c\u300d\u300e\u300f]", "", text)
     text = re.sub(
@@ -45,7 +43,7 @@ def normalize_patch_name(name: str) -> str:
     return " ".join(text.split())
 
 
-def should_show_bundle_owner(display_name: str, owner: str) -> bool:
+def _should_show_bundle_owner(display_name: str, owner: str) -> bool:
     if not owner:
         return False
     clean_name = re.sub(r"[^a-zA-Z]", "", display_name).lower()
@@ -55,7 +53,7 @@ def should_show_bundle_owner(display_name: str, owner: str) -> bool:
     return not (clean_owner in clean_name or clean_name in clean_owner)
 
 
-def make_url(
+def _make_url(
     bundle_source: str | None = None,
     bundle_repo: str | None = None,
     app: str | None = None,
@@ -74,7 +72,7 @@ def make_url(
     return f"{WHATS_NEW_URL}?{urllib.parse.urlencode(params, safe='/')}" if params else ""
 
 
-def sort_packages(
+def _sort_packages(
     packages: Iterable[str],
     app_metadata: dict,
     app_patch_counts: dict[str, int],
@@ -85,7 +83,7 @@ def sort_packages(
             1 if package_name == PACKAGE_UNIVERSAL else 0,
             -(app_metadata.get(package_name, {}).get("installs") or 0),
             -app_patch_counts[package_name],
-            format_app_name(package_name, app_metadata).lower(),
+            _format_app_name(package_name, app_metadata).lower(),
             package_name.lower(),
         ),
     )
@@ -109,7 +107,7 @@ def collect_patch_history(
         bundle_apps.setdefault(package_name, set()).add(patch_name)
 
 
-def build_json_diff(
+def _build_json_diff(
     old_bundles: dict,
     new_bundles: dict,
     app_metadata: dict,
@@ -124,7 +122,7 @@ def build_json_diff(
     ):
         old_patches_dict = old_bundles.get(repo_id, {})
         apps_dict = {}
-        for package_name in sort_packages(patches_dict, app_metadata, app_patch_counts):
+        for package_name in _sort_packages(patches_dict, app_metadata, app_patch_counts):
             if package_name not in old_patches_dict:
                 apps_dict[package_name] = {
                     "patches": patches_dict[package_name],
@@ -140,7 +138,7 @@ def build_json_diff(
     return json_diff
 
 
-def render_patches(
+def _render_patches(
     package_name: str,
     patches: Iterable[str],
     limit: int = DISPLAY_ITEM_LIMIT,
@@ -151,7 +149,7 @@ def render_patches(
     display_count = total_patches if total_patches <= limit + 1 else limit
 
     for patch_name in sorted_patches[:display_count]:
-        patch_url = make_url(app=package_name, patch=patch_name)
+        patch_url = _make_url(app=package_name, patch=patch_name)
         lines.append(f"    + 🧩 [{patch_name}]({patch_url})")
 
     if total_patches > display_count:
@@ -161,7 +159,7 @@ def render_patches(
     return lines
 
 
-def generate_markdown(
+def _generate_markdown(
     json_diff: dict,
     old_history: dict,
     app_metadata: dict,
@@ -175,7 +173,7 @@ def generate_markdown(
         for package_name, patches in bundle.items():
             if package_name in changed_apps:
                 known_patches_by_app.setdefault(package_name, set()).update(
-                    normalize_patch_name(patch_name) for patch_name in patches
+                    _normalize_patch_name(patch_name) for patch_name in patches
                 )
 
     new_bundle_ids = [repo_id for repo_id, data in json_diff.items() if data.get("isNew", False)]
@@ -204,11 +202,11 @@ def generate_markdown(
             if package_name not in known_patches_by_app:
                 target_map = new_apps_map.setdefault(package_name, {})
                 for patch_name in patches:
-                    target_map.setdefault(normalize_patch_name(patch_name), patch_name)
+                    target_map.setdefault(_normalize_patch_name(patch_name), patch_name)
             else:
                 known_set = known_patches_by_app[package_name]
                 for patch_name in patches:
-                    normalized_name = normalize_patch_name(patch_name)
+                    normalized_name = _normalize_patch_name(patch_name)
                     if normalized_name not in known_set:
                         target_map = existing_apps_new_patches_map.setdefault(package_name, {})
                         target_map.setdefault(normalized_name, patch_name)
@@ -226,9 +224,9 @@ def generate_markdown(
                 continue
             display_name = bundle_names.get(repo_id) or repo_path.split("/")[-1]
             owner = repo_path.split("/")[0]
-            owner_suffix = f" (by {owner})" if should_show_bundle_owner(display_name, owner) else ""
+            owner_suffix = f" (by {owner})" if _should_show_bundle_owner(display_name, owner) else ""
             morphe_source = source if source in MORPHE_SOURCES else None
-            bundle_url = make_url(morphe_source, repo_path, bundle_id=repo_id)
+            bundle_url = _make_url(morphe_source, repo_path, bundle_id=repo_id)
             bundle_lines.append(f"+ 📦 (✨New) [{display_name}]({bundle_url}){owner_suffix}")
         remaining_count = len(bundle_lines) - NEW_ENTRY_LIMIT
         if remaining_count > 0:
@@ -240,13 +238,13 @@ def generate_markdown(
     if new_apps_map:
         app_lines = []
         is_compact = len(new_apps_map) > NEW_APP_THRESHOLD
-        sorted_new_packages = sort_packages(new_apps_map, app_metadata, app_patch_counts)
+        sorted_new_packages = _sort_packages(new_apps_map, app_metadata, app_patch_counts)
         for package_name in sorted_new_packages[:NEW_ENTRY_LIMIT]:
-            app_name = format_app_name(package_name, app_metadata)
-            app_url = make_url(app=package_name)
+            app_name = _format_app_name(package_name, app_metadata)
+            app_url = _make_url(app=package_name)
             app_lines.append(f"+ 📱 (✨New) [{app_name}]({app_url})")
             if not is_compact:
-                app_lines.extend(render_patches(package_name, new_apps_map[package_name].values()))
+                app_lines.extend(_render_patches(package_name, new_apps_map[package_name].values()))
         remaining_count = len(sorted_new_packages) - NEW_ENTRY_LIMIT
         if remaining_count > 0:
             app_label = "app" if remaining_count == 1 else "apps"
@@ -255,15 +253,15 @@ def generate_markdown(
 
     if existing_apps_new_patches_map:
         app_lines = []
-        sorted_packages = sort_packages(existing_apps_new_patches_map, app_metadata, app_patch_counts)
+        sorted_packages = _sort_packages(existing_apps_new_patches_map, app_metadata, app_patch_counts)
         total_apps = len(sorted_packages)
         display_count = total_apps if total_apps <= EXISTING_ENTRY_LIMIT + 1 else EXISTING_ENTRY_LIMIT
 
         for package_name in sorted_packages[:display_count]:
-            app_name = format_app_name(package_name, app_metadata)
+            app_name = _format_app_name(package_name, app_metadata)
             app_lines.append(f"- 📱 {app_name}")
             app_lines.extend(
-                render_patches(
+                _render_patches(
                     package_name,
                     existing_apps_new_patches_map[package_name].values(),
                     EXISTING_ITEM_LIMIT,
@@ -315,7 +313,7 @@ def generate(
     for bundle_apps in new_bundles.values():
         for package_name, patches in bundle_apps.items():
             app_patch_counts[package_name] += len(patches)
-    json_diff = build_json_diff(
+    json_diff = _build_json_diff(
         old_history,
         new_bundles,
         app_metadata,
@@ -337,7 +335,7 @@ def generate(
         return old_history
 
     generated_markdown = False
-    if markdown_str := generate_markdown(
+    if markdown_str := _generate_markdown(
         json_diff,
         old_history,
         app_metadata,

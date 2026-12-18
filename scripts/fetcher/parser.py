@@ -1,12 +1,11 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import json
 import subprocess
 import sys
+import time
 
 from common.constants import PATCHES_DIR, SCRIPTS_DIR
 from common.files import load_json
-from common.log import format_elapsed, log_block, start_timer
+from common.log import format_elapsed, log_block
 from common.patches import parse_patches_list
 from fetcher.branch import BranchFetchResult
 
@@ -22,7 +21,7 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
     if not targets:
         UPDATED_FILES_PATH.unlink(missing_ok=True)
         return
-    started_at = start_timer()
+    started_at = time.perf_counter()
     UPDATED_FILES_PATH.write_text(
         "\n".join(f"mpp/{target.target_name}.mpp" for target in targets),
         encoding="utf-8",
@@ -54,6 +53,6 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             target.error_message = reason or "Invalid data"
         else:
             target.error_message = "Failed to generate `patches-list.json`"
-        target.new_sha = None
+        target.new_hash = None
         target.bundle_name = None
     print(f"[fetch-repos] Parsed {parsed_count}/{len(targets)} targets ({format_elapsed(started_at)})")

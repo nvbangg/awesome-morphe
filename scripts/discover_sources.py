@@ -1,10 +1,11 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import SOURCES_JSON_PATH
 from common.files import save_json
-from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
+from common.log import append_step_summary, format_elapsed, format_summary, report_group
 from common.models import SOURCE_MAP, SourceMap, load_model
 from discovery import codeberg, github, gitlab, jman, official
 
@@ -18,7 +19,7 @@ PROVIDERS = {
 
 
 def run(sources: SourceMap | None = None) -> None:
-    started_at = start_timer()
+    started_at = time.perf_counter()
     print("[discover] Discovering sources...")
     if sources is None:
         sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)

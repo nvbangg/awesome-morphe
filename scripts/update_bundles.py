@@ -1,5 +1,6 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import (
@@ -11,7 +12,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.images import fetch_icon_colors
-from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group, start_timer
+from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group
 from common.models import (
     REPOSITORY_MAP,
     SOURCE_MAP,
@@ -22,24 +23,24 @@ from common.models import (
     UpdateState,
     load_model,
 )
-from common.repositories import get_disabled_ids, sync_custom_sources
+from common.repositories import get_disabled_rules, sync_custom_sources
 from updater import catalog, gplay_scrape, local_data, whats_new
 
 PARALLEL_UPDATE_TASKS = 2
 
 
-def prune_history(
+def _prune_history(
     history: dict[str, dict[str, list[str]]],
     sources: SourceMap,
 ) -> dict[str, dict[str, list[str]]]:
-    source_disabled_ids = get_disabled_ids(sources)
+    _, _, source_disabled_ids = get_disabled_rules(sources)
     retained_ids = {
         repo_id for entry in sources.values() if (repo_id := entry.get("id")) and repo_id not in source_disabled_ids
     }
     return {repo_id: patches for repo_id, patches in history.items() if repo_id in retained_ids}
 
 
-def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
+def _refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
     targets = {}
     for package_name, metadata in apps.items():
         icon_url = metadata.get("iconUrl")
@@ -59,7 +60,7 @@ def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
             apps[package_name].pop("accentColor", None)
 
 
-def refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundles: dict, daily: bool) -> bool:
+def _refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundles: dict, daily: bool) -> bool:
     targets = {
         repo_id: bundle["avatarUrl"]
         for repo_id, bundle in bundle_sources.items()
@@ -92,7 +93,7 @@ def run(
     repos: RepositoryMap | None = None,
     state: UpdateState | None = None,
 ) -> None:
-    started_at = start_timer()
+    started_at = time.perf_counter()
     mode_suffix = " (daily)" if daily else ""
     print(f"[update] Updating catalog{mode_suffix}...")
     if sources is None:
@@ -138,7 +139,7 @@ def run(
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
     with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
-        colors_future = executor.submit(refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)
+        colors_future = executor.submit(_refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)
         gplay_future = executor.submit(
             gplay_scrape.process,
             active_metadata,
@@ -149,7 +150,7 @@ def run(
         gplay_future.result()
         if colors_future.result():
             save_json(REPOS_JSON_PATH, repos_data)
-    refresh_app_colors(active_metadata, previous_icons, daily)
+    _refresh_app_colors(active_metadata, previous_icons, daily)
     catalog_data, current_history, incomplete_apps = catalog.build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
     )
@@ -161,7 +162,7 @@ def run(
     log_group("[update] Ignored logs", sorted(patch_list_errors, key=str.lower))
     summary_body = "\n\n".join(filter(None, (errors_summary, apps_summary)))
     append_step_summary(format_summary("🔄 Update", summary_body, len(update_errors)))
-    history_data = prune_history(existing_history, discovered)
+    history_data = _prune_history(existing_history, discovered)
     if daily:
         history_data = whats_new.generate(current_history, history_data, catalog_data["bundles"], catalog_data["store"])
     state["history"] = dict(sorted(history_data.items()))

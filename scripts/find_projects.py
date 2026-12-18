@@ -1,6 +1,7 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
@@ -14,7 +15,7 @@ from common.constants import (
 )
 from common.files import save_json
 from common.http import request
-from common.log import append_step_summary, format_elapsed, format_summary, log_block, start_timer
+from common.log import append_step_summary, format_elapsed, format_summary, log_block
 from common.models import PROJECTS, SOURCE_MAP, load_model
 from common.repositories import build_raw_url, parse_repo_url
 
@@ -34,7 +35,7 @@ PAGE_SIZE = 100
 MAX_PAGES = 10
 
 
-def build_queries() -> list[str]:
+def _build_queries() -> list[str]:
     date_filters = []
     if CREATED_WITHIN_DAYS:
         created_after = (datetime.now(UTC) - timedelta(days=CREATED_WITHIN_DAYS)).strftime("%Y-%m-%d")
@@ -78,7 +79,7 @@ def _check_readme(repo: dict) -> bool | None:
         return None
 
 
-def matches_filter_criteria(repo: dict) -> bool:
+def _matches_filter_criteria(repo: dict) -> bool:
     owner = repo.get("full_name", "").split("/")[0].lower()
     if owner in {user.lower() for user in TARGET_USERS}:
         return True
@@ -137,7 +138,7 @@ def _search_repos(queries: list[str]) -> list[dict] | None:
     return list(unique_repos.values())
 
 
-def filter_repos(repos: list[dict]) -> list[dict]:
+def _filter_repos(repos: list[dict]) -> list[dict]:
     if not repos:
         return []
 
@@ -152,12 +153,12 @@ def filter_repos(repos: list[dict]) -> list[dict]:
         if f"github:{repo['id']}" not in excluded_ids
         and repo.get("full_name", "").lower() not in readme_repos
         and repo.get("html_url", "").lower() not in sources
-        and matches_filter_criteria(repo)
+        and _matches_filter_criteria(repo)
     ]
 
 
-def verify_and_export_repos(candidates: list[dict], scanned_count: int, started_at: float | None = None) -> str:
-    elapsed_start = start_timer() if started_at is None else started_at
+def _verify_and_export_repos(candidates: list[dict], scanned_count: int, started_at: float | None = None) -> str:
+    elapsed_start = time.perf_counter() if started_at is None else started_at
     valid_repos = []
     if candidates:
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
@@ -211,8 +212,8 @@ def verify_and_export_repos(candidates: list[dict], scanned_count: int, started_
 
 
 def run() -> None:
-    started_at = start_timer()
-    queries = build_queries()
+    started_at = time.perf_counter()
+    queries = _build_queries()
     if not queries:
         print(f"[projects] Done: no search queries ({format_elapsed(started_at)})")
         return
@@ -224,6 +225,6 @@ def run() -> None:
     if raw_repos is None:
         print(f"[projects] Skipped: search incomplete ({format_elapsed(started_at)})")
         return
-    candidates = filter_repos(raw_repos)
-    summary = verify_and_export_repos(candidates, len(raw_repos), started_at)
+    candidates = _filter_repos(raw_repos)
+    summary = _verify_and_export_repos(candidates, len(raw_repos), started_at)
     append_step_summary(summary)

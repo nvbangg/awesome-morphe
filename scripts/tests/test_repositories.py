@@ -33,7 +33,6 @@ def test_custom_config_merges_in_memory_without_mutating_sources() -> None:
     assert disabled_owners == set()
     assert disabled_ids == {"github:2"}
     assert not repositories.is_source_disabled(saved, sources[saved], disabled_urls, disabled_owners, disabled_ids)
-    assert repositories.get_revanced_stars_by_id(sources, custom) == {"github:1": 8}
 
 
 def test_source_disabled_identity_disables_all_aliases_and_can_be_restored() -> None:

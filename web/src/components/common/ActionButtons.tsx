@@ -48,7 +48,7 @@ export function BundleSourceButton({
 		<a
 			href={deepLink}
 			target="_blank"
-			onClick={(e) => e.stopPropagation()}
+			onClick={(event) => event.stopPropagation()}
 			className={buttonClass}
 			rel="noopener"
 		>
@@ -77,7 +77,7 @@ export function GooglePlayButton({
 		<a
 			href={`https://play.google.com/store/apps/details?id=${packageName}`}
 			target="_blank"
-			onClick={(e) => e.stopPropagation()}
+			onClick={(event) => event.stopPropagation()}
 			className={`${LINK_BUTTON_CLASS} ${LINK_BUTTON_SIZES[size]} ${className}`}
 			rel="noopener"
 		>
@@ -107,8 +107,8 @@ export function PatchButton({
 	return (
 		<button
 			type="button"
-			onClick={(e) => {
-				e.stopPropagation();
+			onClick={(event) => {
+				event.stopPropagation();
 				onClick();
 			}}
 			className={`inline-flex items-center justify-center font-semibold rounded-full text-xs px-2.5 py-1 bg-card hover:bg-divider text-foreground-muted hover:text-foreground transition-all cursor-pointer outline-none shrink-0 max-w-full truncate border border-divider active:scale-95 ${className}`}

@@ -82,7 +82,7 @@ class TestBundleParser:
         assert self.updated_path.read_text(encoding="utf-8").splitlines() == [
             f"mpp/{target.target_name}.mpp" for target in targets
         ]
-        assert all(target.new_sha == "new-sha" for target in targets)
+        assert all(target.new_hash == "new-sha" for target in targets)
 
     def test_process_failure_rejects_stale_success(self) -> None:
         target = self.target()
@@ -106,9 +106,9 @@ class TestBundleParser:
         )
         self.complete_parser([main_target])
         parser.run_bundle_parser([main_target, dev_target])
-        assert main_target.new_sha == "new-sha"
+        assert main_target.new_hash == "new-sha"
         assert main_target.bundle_name == "owner/alpha main"
-        assert dev_target.new_sha is None
+        assert dev_target.new_hash is None
         assert dev_target.bundle_name is None
         assert dev_target.error_message
 
@@ -121,4 +121,4 @@ class TestBundleParser:
 
         self.run_process.side_effect = run_parser
         parser.run_bundle_parser([target])
-        assert target.new_sha is None
+        assert target.new_hash is None

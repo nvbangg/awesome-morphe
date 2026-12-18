@@ -1,5 +1,6 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
+import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -14,7 +15,7 @@ from common.constants import (
     STATE_PATH,
 )
 from common.files import load_json, save_json
-from common.log import format_elapsed, report_sync_errors, start_timer
+from common.log import format_elapsed, report_sync_errors
 from common.models import (
     REPOSITORY_MAP,
     SOURCE_MAP,
@@ -30,7 +31,7 @@ from common.patches import select_repo_branch
 from common.repositories import (
     build_repo_url,
     get_repo_branches,
-    is_id_in_repo_group,
+    is_in_repo_group,
     parse_repo_url,
     sync_custom_sources,
 )
@@ -50,7 +51,7 @@ def _replace_sorted(target: dict, items: dict) -> None:
     target.update(ordered)
 
 
-def save_branch_files(results: list[BranchFetchResult], sources: SourceMap, repos: RepositoryMap) -> None:
+def _save_branch_files(results: list[BranchFetchResult], sources: SourceMap, repos: RepositoryMap) -> None:
     pending = [result for result in results if result.mpp_content is not None or result.patches_content is not None]
     if not pending:
         return
@@ -79,7 +80,7 @@ def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str]
     return ignored, issues
 
 
-def add_download_repositories(sources: SourceMap, results: list[BranchFetchResult]) -> None:
+def _add_download_repositories(sources: SourceMap, results: list[BranchFetchResult]) -> None:
     urls: set[str] = set()
     for result in results:
         if not result.download_url:
@@ -93,10 +94,10 @@ def add_download_repositories(sources: SourceMap, results: list[BranchFetchResul
 
 
 def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
-    if result.new_sha is None:
+    if result.new_hash is None:
         return None
     branch: BranchState = {
-        "hash": result.new_sha,
+        "hash": result.new_hash,
         "name": result.bundle_name or "",
         "updatedAt": result.updated_at,
         "version": result.version,
@@ -161,23 +162,23 @@ def _collect_refetch_targets(
     return list(refetch_map.values())
 
 
-def apply_branch_results(repos: RepositoryMap, results: list[BranchFetchResult]) -> int:
+def _apply_branch_results(repos: RepositoryMap, results: list[BranchFetchResult]) -> int:
     updated_count = 0
     for result in results:
         if result.status_changed and result.repo_id in repos:
             branches = repos[result.repo_id].setdefault("branches", {})
-            updated_count += result.new_sha is not None or branches.get(result.branch) is not None
+            updated_count += result.new_hash is not None or branches.get(result.branch) is not None
             branches[result.branch] = _result_to_branch_state(result)
     return updated_count
 
 
-def refresh_repositories(
+def _refresh_repositories(
     sources: SourceMap,
     repos: RepositoryMap,
     repo_group: int,
     main_patch_names: dict[str, list[str]] | None = None,
 ) -> None:
-    started_at = start_timer()
+    started_at = time.perf_counter()
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
     sync_custom_sources(sources, custom)
     if not sources:
@@ -202,7 +203,9 @@ def refresh_repositories(
             continue
         source = repo_id.split(":", 1)[0]
         default_branch = metadata.get("defaultBranch")
-        in_group = is_id_in_repo_group(repo_id, repo_group)
+        repo_url = build_repo_url(source, repo)
+        assert repo_url is not None
+        in_group = is_in_repo_group(repo_url.lower(), repo_group)
         branches = metadata.get("branches")
         if (
             branches is not None
@@ -226,16 +229,16 @@ def refresh_repositories(
                     source,
                     repo,
                     branch,
-                    sha,
+                    manifest_hash,
                     bundle_downloads=downloads,
                     repo_id=repo_id,
                     source_ids=source_ids,
                     verify=verify,
                 )
-                for repo_id, source, repo, branch, sha, verify in tasks
+                for repo_id, source, repo, branch, manifest_hash, verify in tasks
             )
             results.extend(future.result() for future in as_completed(futures))
-            add_download_repositories(sources, results)
+            _add_download_repositories(sources, results)
         verify_bundle_downloads(results, downloads)
         existing_bundles = {
             bundle["id"]: (
@@ -260,13 +263,13 @@ def refresh_repositories(
                     source,
                     repo,
                     branch,
-                    sha,
+                    manifest_hash,
                     bundle_downloads=downloads,
                     repo_id=repo_id,
                     source_ids=source_ids,
                     force=True,
                 )
-                for repo_id, source, repo, branch, sha in refetch_targets
+                for repo_id, source, repo, branch, manifest_hash in refetch_targets
             )
             refetched = {
                 (res.repo_id, res.branch): res for res in (future.result() for future in as_completed(refetch_futures))
@@ -276,9 +279,9 @@ def refresh_repositories(
     del downloads
 
     results.sort(key=lambda result: (result.repo_url, result.branch))
-    save_branch_files(results, sources, repos)
+    _save_branch_files(results, sources, repos)
     parser.run_bundle_parser([result for result in results if result.needs_parse])
-    updated_targets = apply_branch_results(repos, results)
+    updated_targets = _apply_branch_results(repos, results)
 
     active_ids = {repo_id for repo_id, metadata in repos.items() if any((metadata.get("branches") or {}).values())}
     issues, updated_images = refresh_bundle_images(repos, active_ids, repo_group, initial_repos)
@@ -312,6 +315,6 @@ def run(
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
     repo_group = state.get("nextRepoGroup", 0) % REPO_GROUPS
-    refresh_repositories(sources, repos, repo_group, state["mainPatchNames"])
+    _refresh_repositories(sources, repos, repo_group, state["mainPatchNames"])
     state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
     save_json(STATE_PATH, state)

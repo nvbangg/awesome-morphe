@@ -1,5 +1,3 @@
-# Copyright (c) 2026 nvbangg (github.com/nvbangg)
-
 import json
 import os
 import urllib.parse
@@ -23,10 +21,8 @@ from common.models import GITHUB_FUNDING_RESPONSE
 from common.repositories import (
     build_raw_url,
     build_repo_url,
-    get_disabled_ids,
     get_disabled_rules,
     get_repo_branches,
-    is_id_in_repo_group,
     is_in_repo_group,
     is_source_disabled,
 )
@@ -77,14 +73,14 @@ def _process_image(source: str, repo: str, current_image: str | None) -> tuple[s
     try:
         image_url = build_raw_url(source, repo, "main", "patches-bundle.png")
         if GIT_HOSTS[source]["api"] == "gitea" and image_url:
-            remote_sha, _ = get_conditional_file(image_url, current_image)
+            remote_hash, _ = get_conditional_file(image_url, current_image)
         else:
-            remote_sha = _get_remote_file_hash(image_url, source) if image_url else None
+            remote_hash = _get_remote_file_hash(image_url, source) if image_url else None
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in UNAVAILABLE_HTTP_CODES:
             return None, None
         return current_image, f"{repo_url}: {error}"
-    return remote_sha, None
+    return remote_hash, None
 
 
 def refresh_repo_metadata(
@@ -172,7 +168,7 @@ def refresh_repo_metadata(
                 metadata.pop("forkedFrom", None)
             if metadata.get("isArchived"):
                 warnings.append((url, ARCHIVED_REPOSITORY_MESSAGE, True))
-    disabled_ids = get_disabled_ids(sources, custom)
+    _, _, disabled_ids = get_disabled_rules(sources, custom)
     enabled_ids = {
         repo_id for entry in sources.values() if (repo_id := entry.get("id")) and repo_id not in disabled_ids
     }
@@ -212,7 +208,11 @@ def refresh_bundle_images(
     image_ids = [
         repo_id
         for repo_id in repo_ids
-        if not (existing and "image" in existing.get(repo_id, {})) or is_id_in_repo_group(repo_id, repo_group)
+        if not (existing and "image" in existing.get(repo_id, {}))
+        or (
+            (repo_url := _canonical_repo_url(repo_id, repos_data)) is not None
+            and is_in_repo_group(repo_url, repo_group)
+        )
     ]
     if not image_ids:
         return [], 0
@@ -227,16 +227,50 @@ def refresh_bundle_images(
             for repo_id in image_ids
         ]
         for repo_id, future in zip(image_ids, futures):
-            image_sha, error = future.result()
+            image_hash, error = future.result()
             if error:
                 image_errors.append(error)
                 continue
             metadata = repos_data[repo_id]
-            if image_sha != metadata.get("image"):
+            if image_hash != metadata.get("image"):
                 metadata.pop("accentColor", None)
                 updated_count += 1
-            metadata["image"] = image_sha
+            metadata["image"] = image_hash
     return image_errors, updated_count
+
+
+def _fetch_github_funding_batch(batch: tuple[tuple[str, str], ...]) -> tuple[dict[str, str | None], str | None]:
+    fields = " ".join(
+        f"r{index}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ fundingLinks {{ platform url }} }}"
+        for index, (_, repo) in enumerate(batch)
+        for owner, name in (repo.split("/", 1),)
+    )
+    try:
+        data = GITHUB_FUNDING_RESPONSE.validate_python(
+            request(
+                GITHUB_GRAPHQL_URL,
+                method="POST",
+                json={"query": f"query {{ {fields} }}"},
+            ).json()
+        )["data"]
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+        return {}, f"Failed to refresh GitHub funding links: {error}"
+    results: dict[str, str | None] = {}
+    for index, (repo_id, _) in enumerate(batch):
+        repository = data.get(f"r{index}")
+        if repository is None:
+            continue
+        donate_url = None
+        if repository["fundingLinks"]:
+            link = repository["fundingLinks"][0]
+            donate_url = link["url"]
+            if link["platform"] == "GITHUB":
+                parsed = urllib.parse.urlsplit(donate_url)
+                path = parsed.path.strip("/")
+                if parsed.hostname == "github.com" and path and "/" not in path:
+                    donate_url = f"https://github.com/sponsors/{path}"
+        results[repo_id] = donate_url
+    return results, None
 
 
 def refresh_github_funding_links(
@@ -255,48 +289,20 @@ def refresh_github_funding_links(
         and "/" in repos_data[repo_id].get("repo", "")
         and (
             not (existing and any((existing.get(repo_id, {}).get("branches") or {}).values()))
-            or is_id_in_repo_group(repo_id, repo_group)
+            or (
+                (repo_url := _canonical_repo_url(repo_id, repos_data)) is not None
+                and is_in_repo_group(repo_url, repo_group)
+            )
         )
     )
     if not github_repos:
         return 0
 
-    def fetch_batch(batch: tuple[tuple[str, str], ...]) -> tuple[dict[str, str | None], str | None]:
-        fields = " ".join(
-            f"r{index}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ fundingLinks {{ platform url }} }}"
-            for index, (_, repo) in enumerate(batch)
-            for owner, name in (repo.split("/", 1),)
-        )
-        try:
-            data = GITHUB_FUNDING_RESPONSE.validate_python(
-                request(
-                    GITHUB_GRAPHQL_URL,
-                    method="POST",
-                    json={"query": f"query {{ {fields} }}"},
-                ).json()
-            )["data"]
-        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-            return {}, f"Failed to refresh GitHub funding links: {error}"
-        results: dict[str, str | None] = {}
-        for index, (repo_id, _) in enumerate(batch):
-            repository = data.get(f"r{index}")
-            if repository is None:
-                continue
-            donate_url = None
-            if repository["fundingLinks"]:
-                link = repository["fundingLinks"][0]
-                donate_url = link["url"]
-                if link["platform"] == "GITHUB":
-                    parsed = urllib.parse.urlsplit(donate_url)
-                    path = parsed.path.strip("/")
-                    if parsed.hostname == "github.com" and path and "/" not in path:
-                        donate_url = f"https://github.com/sponsors/{path}"
-            results[repo_id] = donate_url
-        return results, None
-
     updated_count = 0
     with ThreadPoolExecutor(max_workers=GITHUB_FUNDING_CONCURRENCY) as executor:
-        for batch_results, error in executor.map(fetch_batch, batched(github_repos, GITHUB_FUNDING_BATCH_SIZE)):
+        for batch_results, error in executor.map(
+            _fetch_github_funding_batch, batched(github_repos, GITHUB_FUNDING_BATCH_SIZE)
+        ):
             if error and errors is not None:
                 errors.append(error)
             for repo_id, donate_url in batch_results.items():

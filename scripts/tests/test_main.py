@@ -38,7 +38,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
         },
     )
     monkeypatch.setattr(sync.discover_sources, "run", tasks.discover_sources)
-    monkeypatch.setattr(sync.fetch_repos, "refresh_repositories", MagicMock())
+    monkeypatch.setattr(sync.fetch_repos, "_refresh_repositories", MagicMock())
     monkeypatch.setattr(sync.fetch_repos, "run", tasks.fetch_repos)
     monkeypatch.setattr(sync.update_bundles, "run", tasks.update_bundles)
     monkeypatch.setattr(sync.send_telegram, "run", tasks.send_telegram)

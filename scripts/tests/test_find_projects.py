@@ -62,7 +62,7 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
             (5, "owner/project"),
         )
     ]
-    assert find_projects.filter_repos(candidates) == [candidates[-1]]
+    assert find_projects._filter_repos(candidates) == [candidates[-1]]
 
 
 @pytest.mark.parametrize("rejected_check", (False, None))
@@ -94,7 +94,7 @@ def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check)
             side_effect=lambda repo: True if repo["full_name"] == "owner/valid" else rejected_check,
         ),
     ):
-        find_projects.verify_and_export_repos(candidates, len(candidates))
+        find_projects._verify_and_export_repos(candidates, len(candidates))
     if rejected_check is None:
         assert load_json(output_path) == saved
         return
@@ -119,7 +119,7 @@ def test_project_search_replaces_results_only_on_success(
         },
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", output_path)
-    monkeypatch.setattr(find_projects, "build_queries", lambda: ["morphe", "user:owner"])
+    monkeypatch.setattr(find_projects, "_build_queries", lambda: ["morphe", "user:owner"])
     block_network.side_effect = [
         httpx2.Response(200, json={"items": [], "total_count": 0}),
         httpx2.Response(429) if search_failed else httpx2.Response(200, json={"items": [], "total_count": 0}),
