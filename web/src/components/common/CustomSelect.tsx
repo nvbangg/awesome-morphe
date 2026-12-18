@@ -56,7 +56,7 @@ export function CustomSelect({
 							<Select.Item
 								key={option.value}
 								value={option.value}
-								className={`px-3 py-2 text-sm font-medium rounded-lg text-left cursor-pointer transition-colors flex items-center justify-between whitespace-normal wrap-break-word outline-none ${option.value === value ? "bg-primary/10 text-primary font-semibold" : "text-foreground hover:bg-card data-highlighted:bg-card"}`}
+								className="px-3 py-2 text-sm font-medium rounded-lg text-left cursor-pointer transition-colors flex items-center justify-between whitespace-normal wrap-break-word outline-none text-foreground data-selected:bg-primary/10 data-selected:text-primary data-selected:font-semibold not-data-selected:hover:bg-card not-data-selected:data-highlighted:bg-card"
 							>
 								<Select.ItemText>{option.label}</Select.ItemText>
 								<Select.ItemIndicator className="text-xs text-primary font-bold ml-2">
