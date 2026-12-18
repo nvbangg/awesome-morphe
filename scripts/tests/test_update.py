@@ -653,7 +653,10 @@ class TestBundleUpdate:
         self.add_target(repo="owner/template", patches=[self.app_patch(package_name="com.example.app")])
         catalog = self.run_update("daily")
         assert catalog["bundles"] == []
-        assert load_json(self.state_path)["history"] == saved_history
+        assert load_json(self.state_path)["history"] == {
+            repo_key("owner/unavailable"): {"com.old.app": ["Old patch"]},
+            repo_key("owner/invalid"): {"com.invalid.app": ["Old patch"]},
+        }
         assert load_json(self.changelog_path) == []
 
     def test_returning_bundle_only_announces_added_patches(self) -> None:
@@ -672,6 +675,7 @@ class TestBundleUpdate:
     def test_known_app_in_new_bundle_is_not_a_new_app_in_telegram(self) -> None:
         old_id = repo_key("owner/unavailable")
         self.save_history({old_id: {"com.test.app": ["Patch"]}})
+        self.add_target(repo="owner/unavailable", sha=None)
         self.add_target()
         self.run_update("daily")
         assert old_id in load_json(self.state_path)["history"]
@@ -686,6 +690,7 @@ class TestBundleUpdate:
                 repo_key("owner/alpha"): {"com.other.app": ["Other patch"]},
             }
         )
+        self.add_target(repo="owner/unavailable", sha=None)
         self.add_target(
             patches=[
                 self.app_patch(),
@@ -777,6 +782,40 @@ class TestBundleUpdate:
         assert bundles[("gitlab", "owner/alpha")]["stars"] == 5
         assert bundles[("github", "owner/alpha")]["isArchived"]
         assert "isArchived" not in bundles[("gitlab", "owner/alpha")]
+
+    @pytest.mark.parametrize("mode", ("default", "daily"))
+    def test_update_prunes_history_for_removed_and_source_disabled_repos(self, mode: str) -> None:
+        self.add_target("owner/alpha")
+        active_id = repo_key("owner/alpha")
+        unavailable_id = repo_key("owner/unavailable")
+        custom_disabled_id = repo_key("owner/beta")
+        source_disabled_id = repo_key("owner/invalid")
+        removed_id = repo_key("owner/removed")
+
+        sources = load_json(self.sources_path)
+        sources["https://github.com/owner/unavailable"] = {"id": unavailable_id}
+        sources["https://github.com/owner/beta"] = {"id": custom_disabled_id}
+        sources["https://github.com/owner/invalid"] = {"id": source_disabled_id}
+        sources["https://github.com/owner/invalid-alias"] = {"id": source_disabled_id, "disabled": True}
+        save_json(self.sources_path, sources)
+        save_json(self.custom_path, {"https://github.com/owner/beta": {"disabled": True}})
+
+        state = load_json(self.state_path)
+        state["history"] = {
+            active_id: {"com.test.app": ["Patch A"]},
+            unavailable_id: {"com.test.unavailable": ["Patch U"]},
+            custom_disabled_id: {"com.test.custom": ["Patch C"]},
+            source_disabled_id: {"com.test.source": ["Patch S"]},
+            removed_id: {"com.test.removed": ["Patch R"]},
+        }
+        save_json(self.state_path, state)
+
+        self.run_update(mode)
+
+        saved_history = load_json(self.state_path)["history"]
+        assert set(saved_history) == {active_id, unavailable_id, custom_disabled_id}
+        assert saved_history[unavailable_id] == {"com.test.unavailable": ["Patch U"]}
+        assert saved_history[custom_disabled_id] == {"com.test.custom": ["Patch C"]}
 
 
 def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> None:

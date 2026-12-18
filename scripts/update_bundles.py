@@ -22,10 +22,21 @@ from common.models import (
     UpdateState,
     load_model,
 )
-from common.repositories import sync_custom_sources
+from common.repositories import get_disabled_ids, sync_custom_sources
 from updater import catalog, gplay_scrape, local_data, whats_new
 
 PARALLEL_UPDATE_TASKS = 2
+
+
+def prune_history(
+    history: dict[str, dict[str, list[str]]],
+    sources: SourceMap,
+) -> dict[str, dict[str, list[str]]]:
+    source_disabled_ids = get_disabled_ids(sources)
+    retained_ids = {
+        repo_id for entry in sources.values() if (repo_id := entry.get("id")) and repo_id not in source_disabled_ids
+    }
+    return {repo_id: patches for repo_id, patches in history.items() if repo_id in retained_ids}
 
 
 def refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
@@ -150,12 +161,10 @@ def run(
     log_group("[update] Ignored logs", sorted(patch_list_errors, key=str.lower))
     summary_body = "\n\n".join(filter(None, (errors_summary, apps_summary)))
     append_step_summary(format_summary("🔄 Update", summary_body, len(update_errors)))
+    history_data = prune_history(existing_history, discovered)
     if daily:
-        history_data = whats_new.generate(
-            current_history, existing_history, catalog_data["bundles"], catalog_data["store"]
-        )
-        if history_data != existing_history:
-            state["history"] = dict(sorted(history_data.items()))
+        history_data = whats_new.generate(current_history, history_data, catalog_data["bundles"], catalog_data["store"])
+    state["history"] = dict(sorted(history_data.items()))
     state["mainPatchNames"] = dict(sorted(main_patch_names.items()))
     state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)
