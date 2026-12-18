@@ -67,7 +67,7 @@ class TestBundleUpdate:
             },
         )
         save_json(self.changelog_path, [])
-        save_json(self.repos_path, {"repositories": {}, "sources": {}, "excludedRepos": []})
+        save_json(self.repos_path, {"repositories": {}, "sources": {}})
         self.patch_context.enter_context(
             patch.multiple(
                 whats_new,
@@ -154,7 +154,6 @@ class TestBundleUpdate:
             bundle_update.run(mode == "daily")
         state = load_json(self.state_path)
         registry = load_json(self.repos_path)
-        assert registry["excludedRepos"] == previous_registry["excludedRepos"]
         assert registry["sources"] == previous_registry["sources"]
         assert state["lastDaily"] == previous_state["lastDaily"]
         assert state["nextRepoGroup"] == previous_state["nextRepoGroup"]
@@ -166,12 +165,11 @@ class TestBundleUpdate:
         patch_path.unlink()
         assert self.run_update() == catalog
 
-    def test_excluded_identity_cannot_be_published_through_another_alias(self) -> None:
+    def test_disabled_source_identity_cannot_be_published_through_another_alias(self) -> None:
         self.add_target()
         registry = load_json(self.repos_path)
-        excluded_url = "https://github.com/owner/old-name"
-        registry["excludedRepos"] = [excluded_url]
-        registry["sources"][excluded_url] = {"id": repo_key("owner/alpha")}
+        disabled_url = "https://github.com/owner/old-name"
+        registry["sources"][disabled_url] = {"id": repo_key("owner/alpha"), "disabled": True}
         save_json(self.repos_path, registry)
         assert self.run_update()["bundles"] == []
 

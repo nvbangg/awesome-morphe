@@ -3,6 +3,7 @@
 import html
 import json
 import time
+from collections.abc import Mapping
 from typing import Any
 
 from common.constants import (
@@ -17,6 +18,7 @@ from common.repositories import (
     build_repo_url,
     build_source_links,
     get_disabled_ids,
+    get_revanced_stars_by_id,
 )
 from updater import whats_new
 
@@ -40,10 +42,14 @@ def _parse_hot_rank(value: Any) -> int | float | None:
 
 
 def prepare_bundle_sources(
-    repos_data: dict[str, RepositoryState], existing_bundles: dict, discovered: dict
+    repos_data: dict[str, RepositoryState],
+    existing_bundles: dict,
+    discovered: dict,
+    custom: Mapping[str, Any] | None = None,
 ) -> dict[str, dict[str, Any]]:
     bundle_sources: dict[str, dict[str, Any]] = {}
-    disabled_ids = get_disabled_ids(discovered)
+    disabled_ids = get_disabled_ids(discovered, custom)
+    revanced_stars_by_id = get_revanced_stars_by_id(discovered, custom or {}, repos_data)
     grouped: dict[str, list[tuple[str, dict]]] = {}
     for url, entry in discovered.items():
         if entry.get("id") in repos_data:
@@ -59,9 +65,7 @@ def prepare_bundle_sources(
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
                 source_entry[field] = existing[field]
-        source_entry["stars"] = repo_metadata.get("stars", 0) - max(
-            (entry.get("revancedStars", 0) for _, entry in entries), default=0
-        )
+        source_entry["stars"] = repo_metadata.get("stars", 0) - revanced_stars_by_id.get(repo_id, 0)
         source_entry["repoDescription"] = repo_metadata.get("description") or ""
         source_entry["avatarUrl"] = (
             build_raw_url(source, repo, "main", "patches-bundle.png")

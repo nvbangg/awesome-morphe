@@ -41,7 +41,7 @@ def test_add_bundle_batches_new_issues_and_deduplicates(tmp_path: Path, monkeypa
     repos_path = tmp_path / "repos.json"
     output_path = tmp_path / "output"
     save_json(custom_path, {"https://github.com/owner/existing": {"disabled": True}})
-    save_json(repos_path, {"excludedRepos": [], "sources": {}, "repositories": {}})
+    save_json(repos_path, {"sources": {}, "repositories": {}})
     monkeypatch.setattr(add_bundle, "CUSTOM_JSON_PATH", custom_path)
     monkeypatch.setattr(add_bundle, "REPOS_JSON_PATH", repos_path)
     monkeypatch.setenv("GITHUB_REPOSITORY", REPO_SLUG)
@@ -94,8 +94,10 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
     save_json(
         repos_path,
         {
-            "excludedRepos": ["https://github.com/owner/excluded"],
-            "sources": {"https://github.com/owner/existing": {"branches": {"main": None}}},
+            "sources": {
+                "https://github.com/owner/existing": {"branches": {"main": None}},
+                "https://github.com/owner/excluded": {"disabled": True},
+            },
             "repositories": {},
         },
     )

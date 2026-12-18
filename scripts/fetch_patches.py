@@ -25,12 +25,13 @@ from common.models import (
 )
 from common.patches import select_repo_branch
 from common.repositories import (
-    apply_source_config,
     build_repo_url,
-    get_disabled_ids,
+    get_disabled_rules,
     get_repo_branches,
     is_in_repo_group,
+    is_source_disabled,
     parse_repo_url,
+    sync_custom_sources,
 )
 from fetcher import parser
 from fetcher.branch import BranchFetchResult, process_repo_branch, verify_bundle_downloads
@@ -63,9 +64,7 @@ def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str]
     return ignored, issues
 
 
-def add_download_repositories(
-    registry: RepositoryRegistry, results: list[BranchFetchResult], disabled_owners: set[str]
-) -> set[str]:
+def add_download_repositories(registry: RepositoryRegistry, results: list[BranchFetchResult]) -> set[str]:
     urls = set()
     for result in results:
         if not result.download_url:
@@ -74,11 +73,8 @@ def add_download_repositories(
         url = build_repo_url(source, repo)
         if url and url.lower() != result.repo_url:
             urls.add(url.lower())
-    disabled_owner_prefixes = tuple(f"{owner_url}/" for owner_url in disabled_owners)
     for url in sorted(urls):
-        entry = registry["sources"].setdefault(url, {})
-        if url.startswith(disabled_owner_prefixes):
-            entry["disabled"] = True
+        registry["sources"].setdefault(url, {})
     return urls
 
 
@@ -101,10 +97,12 @@ def _collect_refetch_targets(
     results: list[BranchFetchResult],
     main_patch_names: dict[str, list[str]],
     existing_bundles: dict[str, tuple[str, str, int]],
+    disabled_urls: set[str],
+    disabled_owners: set[str],
+    disabled_ids: set[str],
 ) -> list[tuple[str, str, str, str]]:
     discovered = registry["sources"]
     repos_data = registry["repositories"]
-    disabled_ids = get_disabled_ids(discovered)
     preview_branches: dict[str, dict[str, BranchState | None]] = {
         url: dict(entry.get("branches", {})) for url, entry in discovered.items()
     }
@@ -118,7 +116,7 @@ def _collect_refetch_targets(
     grouped: dict[str, list[tuple[str, dict]]] = {}
     for url, entry in discovered.items():
         repo_id = entry.get("id")
-        if repo_id in repos_data and repo_id not in disabled_ids and entry.get("disabled") is not True:
+        if repo_id in repos_data and not is_source_disabled(url, entry, disabled_urls, disabled_owners, disabled_ids):
             grouped.setdefault(repo_id, []).append((url, {"branches": preview_branches.get(url, {})}))
 
     refetch_map: dict[tuple[str, str], tuple[str, str, str, str]] = {}
@@ -171,11 +169,12 @@ def fetch_branches(
 ) -> None:
     started_at = start_timer()
     discovered = registry["sources"]
-    disabled_owners = apply_source_config(registry, load_model(CUSTOM_JSON_PATH, SOURCES))
+    custom = load_model(CUSTOM_JSON_PATH, SOURCES)
+    sync_custom_sources(discovered, custom)
     if not discovered:
         raise ValueError("No discovered repositories; fetch stopped")
     initial_repos = registry["repositories"]
-    disabled_ids = get_disabled_ids(discovered)
+    disabled_urls, disabled_owners, disabled_ids = get_disabled_rules(discovered, custom)
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     for stale_file in PATCHES_DIR.glob("*.json"):
         stale_file.unlink()
@@ -190,7 +189,7 @@ def fetch_branches(
             for url in pending:
                 processed.add(url)
                 entry = discovered[url]
-                if entry.get("disabled") is True or entry.get("id") in disabled_ids:
+                if is_source_disabled(url, entry, disabled_urls, disabled_owners, disabled_ids):
                     continue
                 default_branch = initial_repos.get(entry.get("id"), {}).get("defaultBranch")
                 in_group = is_in_repo_group(url, repo_group)
@@ -218,7 +217,7 @@ def fetch_branches(
             )
             batch = [future.result() for future in as_completed(futures)]
             results.extend(batch)
-            download_urls = add_download_repositories(registry, batch, disabled_owners)
+            download_urls = add_download_repositories(registry, batch)
             pending = sorted(download_urls - processed)
         verify_bundle_downloads(results, downloads)
         existing_bundles = {
@@ -235,6 +234,9 @@ def fetch_branches(
             results,
             main_patch_names if main_patch_names is not None else {},
             existing_bundles,
+            disabled_urls,
+            disabled_owners,
+            disabled_ids,
         )
         if refetch_targets:
             print(f"[fetch-patches] Refetching {len(refetch_targets)} branch targets for catalog sync...")

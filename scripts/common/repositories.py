@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import urllib.parse
 import zlib
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
+from typing import Any
 
 from common.constants import DEFAULT_BRANCHES, GIT_HOSTS, MORPHE_SOURCES, REPO_GROUPS
-
-if TYPE_CHECKING:
-    from common.models import RepositoryRegistry, SourceConfig
 
 SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
 
@@ -26,34 +24,99 @@ def parse_owner_url(url: str) -> str | None:
     return None
 
 
-def get_disabled_ids(discovered: dict) -> set[str]:
-    return {entry["id"] for entry in discovered.values() if entry.get("disabled") is True and entry.get("id")}
-
-
-def apply_source_config(registry: RepositoryRegistry, custom: dict[str, SourceConfig]) -> set[str]:
-    sources = registry["sources"]
-    excluded_repos = {url.lower() for url in registry["excludedRepos"]}
-    source_configs = {}
-    owner_rules = {}
+def parse_custom_config(
+    custom: Mapping[str, Any],
+) -> tuple[dict[str, Mapping[str, Any]], dict[str, Mapping[str, Any]]]:
+    source_configs: dict[str, Mapping[str, Any]] = {}
+    owner_configs: dict[str, Mapping[str, Any]] = {}
     for url, config in custom.items():
-        url = url.lower()
-        if owner_url := parse_owner_url(url):
-            owner_rules[owner_url] = config.get("disabled") is True
+        if not isinstance(config, Mapping):
+            continue
+        lower_url = url.lower()
+        if owner_url := parse_owner_url(lower_url):
+            owner_configs[owner_url] = config
         else:
-            source_configs[url] = config
-    disabled_owners = {url for url, disabled in owner_rules.items() if disabled}
-    disabled_owner_prefixes = tuple(f"{owner_url}/" for owner_url in disabled_owners)
-    for url in sorted(excluded_repos | source_configs.keys()):
+            source_configs[lower_url] = config
+    return source_configs, owner_configs
+
+
+def sync_custom_sources(sources: dict[str, Any], custom: Mapping[str, Any]) -> None:
+    source_configs, _ = parse_custom_config(custom)
+    for url in sorted(source_configs):
         sources.setdefault(url, {})
+
+
+def get_disabled_rules(
+    sources: Mapping[str, Any],
+    custom: Mapping[str, Any] | None = None,
+) -> tuple[set[str], set[str], set[str]]:
+    source_configs, owner_configs = parse_custom_config(custom or {})
+    disabled_owners = {url for url, config in owner_configs.items() if config.get("disabled") is True}
+    disabled_owner_prefixes = tuple(f"{owner_url}/" for owner_url in disabled_owners)
+    disabled_urls: set[str] = set()
+    disabled_ids: set[str] = set()
     for url, entry in sources.items():
-        entry.pop("disabled", None)
-        entry.pop("revancedStars", None)
-        config = source_configs.get(url, {})
-        if "revancedStars" in config:
-            entry["revancedStars"] = config["revancedStars"]
-        if config.get("disabled") is True or url in excluded_repos or url.startswith(disabled_owner_prefixes):
-            entry["disabled"] = True
-    return disabled_owners
+        if (
+            entry.get("disabled") is True
+            or source_configs.get(url, {}).get("disabled") is True
+            or url.startswith(disabled_owner_prefixes)
+        ):
+            disabled_urls.add(url)
+            if repo_id := entry.get("id"):
+                disabled_ids.add(repo_id)
+    for url, config in source_configs.items():
+        if config.get("disabled") is True or url.startswith(disabled_owner_prefixes):
+            disabled_urls.add(url)
+    return disabled_urls, disabled_owners, disabled_ids
+
+
+def is_source_disabled(
+    url: str,
+    entry: Mapping[str, Any],
+    disabled_urls: set[str],
+    disabled_owners: set[str],
+    disabled_ids: set[str],
+) -> bool:
+    return (
+        url in disabled_urls
+        or entry.get("disabled") is True
+        or entry.get("id") in disabled_ids
+        or any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners)
+    )
+
+
+def get_disabled_ids(
+    sources: Mapping[str, Any],
+    custom: Mapping[str, Any] | None = None,
+) -> set[str]:
+    _, _, disabled_ids = get_disabled_rules(sources, custom)
+    return disabled_ids
+
+
+def get_revanced_stars_by_id(
+    sources: Mapping[str, Any],
+    custom: Mapping[str, Any],
+    repos: Mapping[str, Any] | None = None,
+) -> dict[str, int]:
+    source_configs, _ = parse_custom_config(custom)
+    stars_by_url = {
+        url: config["revancedStars"]
+        for url, config in source_configs.items()
+        if isinstance(config.get("revancedStars"), int) and not isinstance(config.get("revancedStars"), bool)
+    }
+    if not stars_by_url:
+        return {}
+    stars_by_id: dict[str, int] = {}
+    for url, entry in sources.items():
+        if (repo_id := entry.get("id")) and url in stars_by_url:
+            stars_by_id[repo_id] = max(stars_by_id.get(repo_id, 0), stars_by_url[url])
+    if repos:
+        for repo_id, metadata in repos.items():
+            repo = metadata.get("repo")
+            canonical_url = build_repo_url(repo_id.split(":", 1)[0], repo) if repo else None
+            if canonical_url and (lower_url := canonical_url.lower()) in stars_by_url:
+                stars_by_id[repo_id] = max(stars_by_id.get(repo_id, 0), stars_by_url[lower_url])
+    return stars_by_id
 
 
 def get_repo_branches(default_branch: str | None) -> tuple[str, ...]:
