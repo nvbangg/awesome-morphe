@@ -88,6 +88,12 @@ class OfficialCatalog(TypedDict):
 
 
 @with_config(strict=True)
+class JmanSource(TypedDict):
+    patches: NonEmptyString
+    disabled: NotRequired[bool]
+
+
+@with_config(strict=True)
 class GitHubSearchRepository(TypedDict):
     html_url: NonEmptyString
 
@@ -234,6 +240,7 @@ PATCH_LIST = TypeAdapter(PatchList)
 SOURCES = TypeAdapter(dict[str, SourceConfig])
 PROJECTS = TypeAdapter(ProjectLists)
 OFFICIAL_CATALOG = TypeAdapter(OfficialCatalog)
+JMAN_SOURCES = TypeAdapter(dict[str, JmanSource])
 GITHUB_SEARCH_RESULT = TypeAdapter(GitHubSearchResult)
 GITLAB_SEARCH_PROJECTS = TypeAdapter(list[GitLabSearchProject])
 CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)

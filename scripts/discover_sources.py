@@ -6,10 +6,11 @@ from common.constants import SOURCES_JSON_PATH
 from common.files import save_json
 from common.log import append_step_summary, format_elapsed, format_summary, report_group, start_timer
 from common.models import SOURCE_MAP, SourceMap, load_model
-from discovery import codeberg, github, gitlab, official
+from discovery import codeberg, github, gitlab, jman, official
 
 PROVIDERS = {
     "official": official,
+    "jman": jman,
     "github": github,
     "gitlab": gitlab,
     "codeberg": codeberg,
