@@ -11,6 +11,7 @@ import {
 	type CatalogArtifact,
 	catalogSchema,
 } from "../src/features/catalog/schema.ts";
+import { historySchema } from "../src/features/whats-new/schema.ts";
 
 const PUBLIC_DIR = fileURLToPath(new URL("../public/", import.meta.url));
 export const PATCH_HASH_LENGTH = 12;
@@ -131,6 +132,9 @@ export function createCatalogArtifacts(input: unknown) {
 }
 
 export async function generateCatalog(publicDir = PUBLIC_DIR) {
+	historySchema.parse(
+		JSON.parse(await readFile(join(publicDir, "whats-new.json"), "utf8")),
+	);
 	const artifacts = createCatalogArtifacts(
 		JSON.parse(await readFile(join(publicDir, "bundles.json"), "utf8")),
 	);
