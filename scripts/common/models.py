@@ -145,6 +145,7 @@ class RepositoryState(TypedDict, total=False):
     donate: str
     stars: int
     isArchived: bool
+    forkedFrom: str
     branches: dict[str, BranchState | None]
 
 
@@ -165,6 +166,16 @@ class RepositoryAvatar(TypedDict, total=False):
 
 
 @with_config(strict=True)
+class RepositoryParent(TypedDict, total=False):
+    full_name: str | None
+
+
+@with_config(strict=True)
+class GitLabRepositoryParent(TypedDict, total=False):
+    path_with_namespace: str | None
+
+
+@with_config(strict=True)
 class GitHubRepository(TypedDict):
     id: int
     full_name: NonEmptyString
@@ -173,6 +184,7 @@ class GitHubRepository(TypedDict):
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
     default_branch: NotRequired[str | None]
+    parent: NotRequired[RepositoryParent | None]
 
 
 @with_config(strict=True)
@@ -185,6 +197,7 @@ class GiteaRepository(TypedDict):
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
     default_branch: NotRequired[str | None]
+    parent: NotRequired[RepositoryParent | None]
 
 
 @with_config(strict=True)
@@ -197,6 +210,7 @@ class GitLabRepository(TypedDict):
     avatar_url: NotRequired[str | None]
     namespace: NotRequired[RepositoryAvatar | None]
     default_branch: NotRequired[str | None]
+    forked_from_project: NotRequired[GitLabRepositoryParent | None]
 
 
 @with_config(strict=True)
