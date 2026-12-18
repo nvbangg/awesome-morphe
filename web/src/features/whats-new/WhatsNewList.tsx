@@ -61,12 +61,7 @@ export function WhatsNewList({
 		);
 	}
 
-	const days = new Map<string, typeof visibleItems>();
-	for (const entry of visibleItems) {
-		const day = days.get(entry.date);
-		if (day) day.push(entry);
-		else days.set(entry.date, [entry]);
-	}
+	const days = Map.groupBy(visibleItems, (entry) => entry.date);
 
 	return (
 		<div className="flex flex-col gap-6">

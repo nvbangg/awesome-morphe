@@ -10,6 +10,11 @@ import type {
 } from "@/features/catalog/types";
 import { slugifyCategory } from "@/lib/stringUtils";
 
+const VERSION_COLLATOR = new Intl.Collator(undefined, {
+	numeric: true,
+	sensitivity: "base",
+});
+
 export function isAllPatchesPreRelease(patches: RowItem[]): boolean {
 	return (
 		patches.length > 0 &&
@@ -31,10 +36,7 @@ export function extractVersions(
 		});
 	}
 	return [...versions.values()].sort((versionA, versionB) =>
-		versionB.version.localeCompare(versionA.version, undefined, {
-			numeric: true,
-			sensitivity: "base",
-		}),
+		VERSION_COLLATOR.compare(versionB.version, versionA.version),
 	);
 }
 
