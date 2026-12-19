@@ -18,9 +18,9 @@ import send_telegram
 import update_bundles
 from common import http
 from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, SOURCES_JSON_PATH, STATE_PATH, WHATS_NEW_PATH
-from common.files import save_json
+from common.files import load_model, save_json
 from common.log import append_step_summary, format_elapsed
-from common.models import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE, load_model
+from common.models import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -50,6 +50,12 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=argparse.SUPPRESS,
         help="Refresh all app metadata, generate What's New, and update history",
     )
+    task_parsers["fetch-repos"].add_argument(
+        "--daily",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Also verify unchanged bundle download URLs",
+    )
     notification = task_parsers["send-telegram"]
     notification.add_argument(
         "title", nargs="?", metavar="TITLE", help="Notification title (default: generated from the UTC date)"
@@ -65,7 +71,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.normal and args.task is not None:
         parser.error("--normal is only supported for full sync")
-    if args.daily and args.task not in (None, "update-bundles"):
+    if args.daily and args.task not in (None, "update-bundles", "fetch-repos"):
         parser.error(f"{args.task} does not accept --daily")
     return args
 
@@ -83,7 +89,7 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     append_step_summary(f"# Mode: {mode.title()}")
 
     discover_sources.run(sources)
-    fetch_repos.run(sources, repos, state)
+    fetch_repos.run(sources, repos, state, daily=daily)
     update_bundles.run(daily, sources, repos, state)
 
     if daily:
@@ -95,7 +101,7 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
         commit_message = f"Sync ({today})" if daily else "Sync"
         with Path(output_path).open("a", encoding="utf-8") as file:
             file.write(f"mode={mode}\ncommit_message={commit_message}\n")
-    print(f"[sync] Done ({format_elapsed(started_at)})")
+    print(f"[sync] Done | {format_elapsed(started_at)}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -112,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
             case "discover-sources":
                 discover_sources.run()
             case "fetch-repos":
-                fetch_repos.run()
+                fetch_repos.run(daily=args.daily)
             case "update-bundles":
                 update_bundles.run(args.daily)
             case "send-telegram":

@@ -5,6 +5,8 @@ from collections.abc import Mapping
 from typing import Any
 
 from common.constants import (
+    GIT_HOSTS,
+    MORPHE_SOURCES,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
@@ -14,7 +16,6 @@ from common.models import RepositoryState
 from common.repositories import (
     build_raw_url,
     build_repo_url,
-    build_source_links,
     get_disabled_rules,
 )
 from updater import whats_new
@@ -22,6 +23,26 @@ from updater import whats_new
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 HTTP_URL_PREFIXES = ("http://", "https://")
+
+
+def _build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
+    if source not in GIT_HOSTS:
+        raise ValueError(f"Unsupported repository host: {source}")
+    host = GIT_HOSTS[source]["host"]
+    api = GIT_HOSTS[source]["api"]
+    repo_url = f"https://{host}/{repo}"
+    links = {"repoUrl": repo_url}
+    if source in MORPHE_SOURCES:
+        links.update(source=source, repo=repo)
+        branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
+        target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
+        links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
+    else:
+        manifest_url = build_raw_url(source, repo, branch, "patches-bundle.json")
+        assert manifest_url is not None
+        links["deepLink"] = manifest_url
+    links["releasesUrl"] = f"{repo_url}/{'-/releases' if api == 'gitlab' else 'releases'}"
+    return links
 
 
 def load_official_data() -> dict | None:
@@ -60,7 +81,7 @@ def prepare_bundle_sources(
         source_entry["repoDescription"] = repo_metadata.get("description") or ""
         source_entry["avatarUrl"] = (
             build_raw_url(source, repo, "main", "patches-bundle.png")
-            if repo_metadata.get("image")
+            if repo_metadata.get("imageHash")
             else repo_metadata.get("avatarUrl") or ""
         )
         if source_entry["avatarUrl"] and (color := repo_metadata.get("accentColor")):
@@ -163,7 +184,7 @@ def _build_bundle_entries(
     for key in sorted_keys:
         bundle = bundle_sources[key]
         link_branch = bundle["branch"] if bundle.get("isPreRelease") else "main"
-        links = build_source_links(key.split(":", 1)[0], bundle["repo"], link_branch)
+        links = _build_source_links(key.split(":", 1)[0], bundle["repo"], link_branch)
         ordered_bundle: dict[str, Any] = {
             "id": key,
             "repoUrl": links["repoUrl"],

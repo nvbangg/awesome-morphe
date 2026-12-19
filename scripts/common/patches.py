@@ -1,27 +1,14 @@
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import Any
 
 from pydantic import ValidationError
 
 from common.constants import PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
-from common.models import PATCH_LIST, BranchState, Patch
-from common.repositories import bundle_file_stem, get_repo_branches
+from common.models import PATCH_LIST, BranchState, BranchTarget, Patch
+from common.repositories import get_repo_branches
 
 _SEMVER_RE = re.compile(r"^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
-
-
-@dataclass(frozen=True)
-class BranchTarget:
-    source: str
-    repo: str
-    branch: str
-    metadata: BranchState
-
-    @property
-    def file_stem(self) -> str:
-        return bundle_file_stem(self.source, self.repo, self.branch)
 
 
 def _parse_semver(version: str) -> tuple[tuple[int, ...], int, tuple[tuple[int, int, str], ...]] | None:

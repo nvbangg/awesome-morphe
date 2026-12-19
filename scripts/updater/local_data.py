@@ -6,7 +6,8 @@ from collections.abc import Iterable
 
 from common.constants import PACKAGE_UNIVERSAL, PATCHES_DIR
 from common.files import load_json
-from common.patches import BranchTarget, parse_patches_list, select_repo_branch
+from common.models import BranchTarget
+from common.patches import parse_patches_list, select_repo_branch
 from common.repositories import build_raw_url, build_repo_url
 
 _BUNDLE_NAME_SUFFIX_RE = re.compile(

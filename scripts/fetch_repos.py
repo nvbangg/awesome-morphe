@@ -1,7 +1,7 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from common.constants import (
@@ -9,40 +9,35 @@ from common.constants import (
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     PATCHES_DIR,
-    REPO_GROUPS,
     REPOS_JSON_PATH,
     SOURCES_JSON_PATH,
     STATE_PATH,
 )
-from common.files import load_json, save_json
-from common.log import format_elapsed, report_sync_errors
+from common.files import load_json, load_model, save_json
+from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group
 from common.models import (
     REPOSITORY_MAP,
     SOURCE_MAP,
     SOURCES,
     UPDATE_STATE,
+    BranchFetchResult,
     BranchState,
+    FileSnapshot,
     RepositoryMap,
     SourceMap,
     UpdateState,
-    load_model,
 )
 from common.patches import select_repo_branch
 from common.repositories import (
     build_repo_url,
     get_repo_branches,
-    is_in_repo_group,
     parse_repo_url,
     sync_custom_sources,
 )
 from fetcher import parser
-from fetcher.branch import BranchFetchResult, process_repo_branch, verify_bundle_downloads
+from fetcher.branch import process_repo_branch, verify_bundle_downloads
 from fetcher.mpp import BundleDownloads
-from fetcher.repo import (
-    refresh_bundle_images,
-    refresh_github_funding_links,
-    refresh_repo_metadata,
-)
+from fetcher.repo import refresh_bundle_images, refresh_repo_metadata
 
 
 def _replace_sorted(target: dict, items: dict) -> None:
@@ -55,11 +50,12 @@ def _save_branch_files(results: list[BranchFetchResult], sources: SourceMap, rep
     pending = [result for result in results if result.mpp_content is not None or result.patches_content is not None]
     if not pending:
         return
+    print(f"[fetch-repos] Processing patch data for {len(pending)} branch targets...")
     for result in pending:
         repos[result.repo_id].setdefault("branches", {})[result.branch] = None
     _replace_sorted(repos, repos)
     _replace_sorted(sources, sources)
-    save_json(REPOS_JSON_PATH, repos)
+    save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos))
     save_json(SOURCES_JSON_PATH, sources)
     for result in pending:
         if result.mpp_content is not None:
@@ -78,6 +74,19 @@ def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str]
         entry = f"{result.repo_url} ({result.branch}): {result.error_message}"
         (ignored if result.status_changed else issues).append(entry)
     return ignored, issues
+
+
+def _report_fetch_errors(sections: Mapping[str, tuple[Sequence[str], Sequence[str]]]) -> None:
+    summaries = []
+    error_count = 0
+    for section, (issues, ignored) in sections.items():
+        errors = sorted(set(issues), key=str.lower)
+        summary = report_group("fetch-repos", f"{section} errors", errors)
+        log_group(f"[fetch-repos] {section} ignored logs", sorted(set(ignored), key=str.lower))
+        if summary:
+            summaries.append(f"### {section}\n\n{summary}")
+        error_count += len(errors)
+    append_step_summary(format_summary("🔄 Fetch repos", "\n\n".join(summaries), error_count))
 
 
 def _add_download_repositories(sources: SourceMap, results: list[BranchFetchResult]) -> None:
@@ -175,7 +184,7 @@ def _apply_branch_results(repos: RepositoryMap, results: list[BranchFetchResult]
 def _refresh_repositories(
     sources: SourceMap,
     repos: RepositoryMap,
-    repo_group: int,
+    daily: bool,
     main_patch_names: dict[str, list[str]] | None = None,
 ) -> None:
     started_at = time.perf_counter()
@@ -184,9 +193,7 @@ def _refresh_repositories(
     if not sources:
         raise ValueError("No discovered repositories; fetch stopped")
 
-    initial_repos = repos.copy()
-    print(f"[fetch-repos] Refreshing metadata (group {repo_group + 1}/{REPO_GROUPS})...")
-    refreshed_repos, repository_warnings = refresh_repo_metadata(sources, initial_repos, repo_group, custom)
+    refreshed_repos, repository_warnings, snapshots = refresh_repo_metadata(sources, repos, custom)
     _replace_sorted(repos, refreshed_repos)
     _replace_sorted(sources, sources)
 
@@ -196,33 +203,29 @@ def _refresh_repositories(
     parser.MPP_DIR.mkdir(parents=True, exist_ok=True)
 
     source_ids = {url: repo_id for url, entry in sources.items() if (repo_id := entry.get("id"))}
-    tasks: list[tuple[str, str, str, str, str | None, bool]] = []
+    tasks: list[tuple[str, str, str, str, str | None]] = []
+    manifests: dict[tuple[str, str], FileSnapshot] = {}
     for repo_id, metadata in repos.items():
         repo = metadata.get("repo")
         if not repo:
             continue
         source = repo_id.split(":", 1)[0]
         default_branch = metadata.get("defaultBranch")
-        repo_url = build_repo_url(source, repo)
-        assert repo_url is not None
-        in_group = is_in_repo_group(repo_url.lower(), repo_group)
         branches = metadata.get("branches")
-        if (
-            branches is not None
-            and not any(branches.values())
-            and (not default_branch or default_branch in branches)
-            and not in_group
-        ):
-            continue
+        snapshot = snapshots.get(repo_id)
         for branch in get_repo_branches(default_branch):
             branch_state = (branches or {}).get(branch)
-            tasks.append((repo_id, source, repo, branch, branch_state["hash"] if branch_state else None, in_group))
+            tasks.append((repo_id, source, repo, branch, branch_state["hash"] if branch_state else None))
+            if source in ("github", "gitlab"):
+                manifest = snapshot.manifests.get(branch) if snapshot else None
+                manifests[repo_id, branch] = manifest or FileSnapshot(
+                    error=(snapshot.details.get("error") if snapshot else None) or "Missing GraphQL manifest result"
+                )
 
     results: list[BranchFetchResult] = []
     downloads = BundleDownloads()
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         if tasks:
-            print(f"[fetch-repos] Checking {len(tasks)} branch targets...")
             futures = (
                 executor.submit(
                     process_repo_branch,
@@ -233,9 +236,10 @@ def _refresh_repositories(
                     bundle_downloads=downloads,
                     repo_id=repo_id,
                     source_ids=source_ids,
-                    verify=verify,
+                    verify=daily,
+                    manifest=manifests.get((repo_id, branch)),
                 )
-                for repo_id, source, repo, branch, manifest_hash, verify in tasks
+                for repo_id, source, repo, branch, manifest_hash in tasks
             )
             results.extend(future.result() for future in as_completed(futures))
             _add_download_repositories(sources, results)
@@ -256,7 +260,6 @@ def _refresh_repositories(
             existing_bundles,
         )
         if refetch_targets:
-            print(f"[fetch-repos] Refetching {len(refetch_targets)} branch targets for catalog sync...")
             refetch_futures = (
                 executor.submit(
                     process_repo_branch,
@@ -268,6 +271,7 @@ def _refresh_repositories(
                     repo_id=repo_id,
                     source_ids=source_ids,
                     force=True,
+                    manifest=manifests.get((repo_id, branch)),
                 )
                 for repo_id, source, repo, branch, manifest_hash in refetch_targets
             )
@@ -284,22 +288,27 @@ def _refresh_repositories(
     updated_targets = _apply_branch_results(repos, results)
 
     active_ids = {repo_id for repo_id, metadata in repos.items() if any((metadata.get("branches") or {}).values())}
-    issues, updated_images = refresh_bundle_images(repos, active_ids, repo_group, initial_repos)
-    updated_funding = refresh_github_funding_links(repos, active_ids, repo_group, initial_repos, issues)
+    image_issues, updated_images = refresh_bundle_images(repos, active_ids, snapshots)
 
     _replace_sorted(repos, repos)
     _replace_sorted(sources, sources)
-    save_json(REPOS_JSON_PATH, repos)
+    save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos))
     save_json(SOURCES_JSON_PATH, sources)
 
-    ignored, patch_issues = _split_fetch_errors(results)
-    issues.extend(patch_issues)
+    patch_ignored, patch_issues = _split_fetch_errors(results)
+    repository_issues = []
+    repository_ignored = []
     for url, message, is_ignored in repository_warnings:
-        (ignored if is_ignored else issues).append(f"{url}: {message}")
-    report_sync_errors("fetch-repos", "🔄 Fetch repos", issues, ignored)
+        (repository_ignored if is_ignored else repository_issues).append(f"{url}: {message}")
+    _report_fetch_errors(
+        {
+            "Metadata": (repository_issues, repository_ignored),
+            "Patches": (patch_issues, patch_ignored),
+            "Images": (image_issues, ()),
+        },
+    )
     print(
-        f"[fetch-repos] Done: {updated_targets} targets, {updated_images} images "
-        f"and {updated_funding} funding links updated ({format_elapsed(started_at)})"
+        f"[fetch-repos] Done: {updated_targets} targets and {updated_images} images updated | {format_elapsed(started_at)}"
     )
 
 
@@ -307,6 +316,8 @@ def run(
     sources: SourceMap | None = None,
     repos: RepositoryMap | None = None,
     state: UpdateState | None = None,
+    *,
+    daily: bool = False,
 ) -> None:
     if sources is None:
         sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
@@ -314,7 +325,4 @@ def run(
         repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
-    repo_group = state.get("nextRepoGroup", 0) % REPO_GROUPS
-    _refresh_repositories(sources, repos, repo_group, state["mainPatchNames"])
-    state["nextRepoGroup"] = (repo_group + 1) % REPO_GROUPS
-    save_json(STATE_PATH, state)
+    _refresh_repositories(sources, repos, daily, state["mainPatchNames"])

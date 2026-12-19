@@ -1,0 +1,93 @@
+from io import BytesIO
+from unittest.mock import patch
+
+import httpx2
+import pytest
+from PIL import Image
+
+from common.models import FileSnapshot, RepositoryResult
+from fetcher import repo
+
+
+def png(pixel):
+    content = BytesIO()
+    Image.new("RGB", (8, 8), pixel).save(content, format="PNG")
+    return content.getvalue()
+
+
+@pytest.mark.parametrize("pixel,color", (((90, 90, 90), None), ((220, 60, 40), "#dc3c28")))
+def test_image_hash_advances_only_after_success_even_without_a_color(pixel, color):
+    metadata = {"repo": "owner/repo", "imageHash": "old", "accentColor": "#123456"}
+    snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(hash="new"))}
+    with patch.object(repo, "request", return_value=httpx2.Response(200, content=png(pixel))) as request:
+        errors, count = repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+        assert errors == [] and count == 1
+        assert metadata["imageHash"] == "new"
+        assert "accentColor" in metadata and metadata["accentColor"] == color
+        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+    request.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    (
+        httpx2.ConnectError("offline"),
+        httpx2.HTTPStatusError(
+            "404", request=httpx2.Request("GET", "https://example.org"), response=httpx2.Response(404)
+        ),
+        b"invalid image",
+    ),
+)
+def test_image_failure_keeps_old_hash_and_color_and_retries_next_normal(failure):
+    metadata = {"repo": "owner/repo", "imageHash": "old", "accentColor": None}
+    snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(hash="new"))}
+    response = httpx2.Response(200, content=failure) if isinstance(failure, bytes) else None
+    with patch.object(
+        repo, "request", side_effect=failure if response is None else None, return_value=response
+    ) as request:
+        for _ in range(2):
+            errors, count = repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+            assert errors and count == 0
+            assert metadata == {"repo": "owner/repo", "imageHash": "old", "accentColor": None}
+    assert request.call_count == 2
+
+
+def test_missing_color_is_unknown_but_null_is_success():
+    metadata = {"repo": "owner/repo", "imageHash": "same"}
+    snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(hash="same"))}
+    with patch.object(repo, "request", return_value=httpx2.Response(200, content=png((90, 90, 90)))) as request:
+        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+    request.assert_called_once()
+    assert metadata["accentColor"] is None
+
+
+def test_missing_image_switches_to_avatar_and_is_checked_each_normal():
+    metadata = {"repo": "owner/repo", "imageHash": "old", "accentColor": "#123456"}
+    snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(unavailable=True))}
+    repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+    assert metadata["imageHash"] is None and "accentColor" not in metadata
+    snapshots["github:1"].image = FileSnapshot(hash="returned")
+    with patch.object(repo, "request", return_value=httpx2.Response(200, content=png((90, 90, 90)))):
+        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+    assert metadata["imageHash"] == "returned" and metadata["accentColor"] is None
+
+
+@pytest.mark.parametrize("status,etag", ((200, '"new"'), (200, None), (304, None), (404, None), (503, None)))
+def test_forge_images_keep_conditional_raw_transport_and_reuse_body(status, etag, block_network):
+    block_network.side_effect = None
+    block_network.return_value = httpx2.Response(
+        status, headers={"ETag": etag} if etag else None, content=png((220, 60, 40)) if status == 200 else b""
+    )
+    snapshot, color = repo._process_image("codeberg", "owner/repo", '"old"', True, None)
+    assert block_network.call_count == 1
+    sent = block_network.call_args.args[0]
+    assert sent.method == "GET" and sent.headers["If-None-Match"] == '"old"'
+    if status == 200 and etag:
+        assert snapshot.hash == '"new"' and color == "#dc3c28"
+    elif status == 304:
+        assert snapshot.hash == '"old"' and not snapshot.error
+    elif status == 404:
+        assert snapshot.unavailable
+    else:
+        assert snapshot.error and not snapshot.unavailable

@@ -6,19 +6,22 @@ from html.parser import HTMLParser
 from http import HTTPStatus
 from urllib.parse import urldefrag, urlsplit
 
+import httpx2
 from markdown_it import MarkdownIt
 
 from common.constants import (
     CONCURRENCY,
+    DEAD_LINK_HTTP_CODES,
     GIT_HOSTS,
     PROJECTS_JSON_PATH,
     ROOT_DIR,
 )
-from common.files import save_json
-from common.http import check_link_status, fetch_repo_details
+from common.files import load_model, save_json
+from common.http import request
 from common.log import append_step_summary, format_elapsed, format_summary, report_group
-from common.models import PROJECTS, load_model
+from common.models import PROJECTS
 from common.repositories import build_repo_url, parse_repo_url
+from common.repository_api import fetch_repositories
 
 README_PATH = ROOT_DIR / "README.md"
 IGNORED_COMMENT_PREFIX = "ignore:"
@@ -87,7 +90,19 @@ def _check_readme_link(url: str) -> dict:
     if parsed.hostname == "github.com" and len(parts) == 4 and parts[2] == "blob":
         owner, repo, _, file_path = parts
         url = parsed._replace(netloc="raw.githubusercontent.com", path=f"/{owner}/{repo}/{file_path}").geturl()
-    return check_link_status(url)
+    try:
+        response = request(url)
+        final_url = str(response.url).rstrip("/")
+        original_url = str(httpx2.URL(url)).rstrip("/")
+        if final_url != original_url:
+            return {"is_redirect": True, "final_url": final_url}
+        return {"is_active": True}
+    except httpx2.HTTPStatusError as error:
+        if error.response.status_code in DEAD_LINK_HTTP_CODES:
+            return {"is_dead": True, "error": str(error)}
+        return {"error": str(error), "status_code": error.response.status_code}
+    except (httpx2.RequestError, httpx2.InvalidURL, ValueError) as error:
+        return {"error": str(error)}
 
 
 def run() -> None:
@@ -97,7 +112,7 @@ def run() -> None:
         public_urls, hidden_urls = _read_links(README_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         append_step_summary(format_summary("📋 README Audit", "- Could not read README links", 1))
-        print(f"[audit] Could not read README links: {error} ({format_elapsed(started_at)})")
+        print(f"[audit] Could not read README links: {error} | {format_elapsed(started_at)}")
         return
 
     projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
@@ -117,12 +132,12 @@ def run() -> None:
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         repos = hidden_repos | public_repos
-        repo_futures = {key: executor.submit(fetch_repo_details, url) for key, url in repos.items()}
+        repo_future = executor.submit(fetch_repositories, repos.values())
         link_futures = {url: executor.submit(_check_readme_link, url) for url in (*link_urls, *hidden_links)}
 
-        for key, future in repo_futures.items():
-            url = repos[key]
-            details = future.result()
+        repo_results = repo_future.result()
+        for key, url in repos.items():
+            details = repo_results[url].details
             if details.get("is_404"):
                 unavailable = "404 Not Found"
             elif details.get("is_451"):
@@ -134,6 +149,8 @@ def run() -> None:
             if unavailable:
                 if key in public_repos:
                     issues.append(f"{url}: {unavailable}")
+            elif details.get("error"):
+                other_errors.append(f"{url}: {details['error']}")
             elif full_name := details.get("full_name"):
                 source, original_repo = parse_repo_url(url)
                 renamed = original_repo and full_name.lower() != original_repo.lower()
@@ -142,8 +159,6 @@ def run() -> None:
                     issues.append(line)
                 if key in hidden_repos:
                     available.append(line)
-            elif details.get("error"):
-                other_errors.append(f"{url}: {details['error']}")
 
         hidden_link_set = set(hidden_links)
         for url, future in link_futures.items():
@@ -174,6 +189,6 @@ def run() -> None:
     summary = format_summary("📋 README Audit", summary_body, len(issues))
     append_step_summary(summary)
     print(
-        f"[audit] Done: {len(repo_futures)} repos and {len(link_futures)} links checked, "
-        f"{len(issues) + len(other_errors)} issues ({format_elapsed(started_at)})"
+        f"[audit] Done: {len(repos)} repos and {len(link_futures)} links checked, "
+        f"{len(issues) + len(other_errors)} issues | {format_elapsed(started_at)}"
     )

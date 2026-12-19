@@ -122,6 +122,7 @@ For GitHub Actions, add the corresponding values to repository secrets as needed
 | `uv run main.py find-projects`          | Find new projects                                  |
 | `uv run main.py discover-sources`       | Discover bundle sources                            |
 | `uv run main.py fetch-repos`            | Fetch repository metadata and patch data           |
+| `uv run main.py fetch-repos --daily`    | Fetch repositories and verify unchanged bundle URLs |
 | `uv run main.py update-bundles`         | Update catalog and app metadata                    |
 | `uv run main.py update-bundles --daily` | Update with daily refresh and changelog generation |
 | `uv run main.py send-telegram`          | Send Telegram notification                         |
@@ -254,10 +255,12 @@ Fetch and Update merge this configuration with [`data/sources.json`](./data/sour
 
 ```mermaid
 flowchart TD
-    Sources["data/sources.json"] --> Meta["Fetch repo metadata by URL (new & missing-repo immediately; id:null & cached rotate by group)"]
-    Meta --> Filter["Exclude disabled IDs & save active repos to data/repos.json"]
-    Filter --> Manifest["Check main, dev & defaultBranch manifests (inactive repos rotate by group)"]
-    Manifest --> Source{"Download repo matches source or repo ID?"}
+    Sources["data/sources.json"] --> Meta["Fetch every enabled repo: GitHub/GitLab GraphQL; other hosts REST"]
+    Meta --> Manifest["Read main, dev & default branch manifests and PNG fingerprint"]
+    Manifest --> Result{"Fetch result?"}
+    Result -->|Temporary error| Keep["Keep cached data"]
+    Result -->|Unavailable or invalid manifest| Exclude["Exclude affected branch"]
+    Result -->|Success| Source{"Download repo matches source or repo ID?"}
     Source -->|No| Reject["Exclude branch & add download repo URL to sources.json"]
     Source -->|Yes| Changed{"Manifest changed?"}
     Changed -->|Yes| Download["Download .mpp, verify Ed25519 signature & read name"]
@@ -266,18 +269,17 @@ flowchart TD
     Valid -->|No| Parser["Generate patch list with Kotlin parser"]
     Valid -->|Yes| Media
     Parser --> Media
-    Changed -->|No| Verify["Verify .mpp availability (by group)"]
-    Verify --> Media["Refresh bundle images & GitHub funding links"]
-    Media --> Save["Save data/repos.json, data/sources.json & data/state.json"]
+    Changed -->|No| Needed{"Selected branch needs patch data?"}
+    Needed -->|Yes| Download
+    Needed -->|No| Verify["Daily: verify unchanged .mpp URL"]
+    Verify --> Media["Refresh PNG color when fingerprint changes or color is unknown"]
+    Media --> Save["Save data/repos.json & data/sources.json"]
+    Keep --> Save
+    Exclude --> Save
+    Reject --> Save
 ```
 
-- [`data/sources.json`](./data/sources.json) maps lowercase repository URLs to `id` (`null` after 404/451 or broken alias redirects, rotated by group to recover if recreated), optional `disabled`, and optional `note`.
-- [`data/repos.json`](./data/repos.json) stores active, non-disabled repositories keyed by repository ID (`repo`, metadata, `etag`, `image`, `accentColor`, `donate`, and per-branch `branches`).
-- Bundle downloads skip disabled URLs, disabled owners, and known disabled repository IDs; disabled repositories are removed from `data/repos.json`.
-- A branch in `branches` stores its manifest hash, bundle name, update timestamp, and version. An unnamed bundle uses an empty name. A verified signing key is stored when available. `null` marks an unavailable branch.
-- Only `.mpp` downloads are accepted; recognizable download repositories must match the source repository or resolve to the same repository ID in `data/sources.json` (external hosts and numeric GitLab URLs remain allowed). New cross-repository download URLs are recorded in `data/sources.json` for the next sync.
-- Temporary request errors keep saved data, while unavailable branches, invalid signatures, invalid patch lists, and parser failures exclude that branch.
-- Newly downloaded or parsed patch lists are saved temporarily under `scripts/temp/patches/`; unchanged branches are only refetched when their selected branch is missing from `web/public/bundles.json`.
+[`data/sources.json`](./data/sources.json) maps repository URLs to IDs, optional `disabled` rules and notes. [`data/repos.json`](./data/repos.json) stores metadata and branch state by repository ID; only valid branches are exported.
 
 ### Update catalog and app metadata ([update_bundles.py](./scripts/update_bundles.py))
 
@@ -285,8 +287,8 @@ flowchart TD
 flowchart TD
     Local["Read bundles.json, temp patch lists & repo metadata"] --> Select["Pick highest SemVer branch (main, dev, or defaultBranch)"]
     Select --> Daily{"--daily?"}
-    Daily -->|Yes| RefreshAll["Refresh all Google Play apps, bundle colors & missing app colors"]
-    Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & new/changed colors"]
+    Daily -->|Yes| RefreshAll["Refresh all Google Play apps, unversioned fallback avatar colors & missing app colors"]
+    Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & needed app/avatar colors"]
     RefreshAll --> Official["Apply official overrides & write web/public/bundles.json"]
     RefreshNeeded --> Official
     Official --> Changelog{"--daily?"}

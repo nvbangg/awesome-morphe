@@ -13,10 +13,10 @@ from common.constants import (
     PROJECTS_JSON_PATH,
     SOURCES_JSON_PATH,
 )
-from common.files import save_json
+from common.files import load_model, save_json
 from common.http import request
 from common.log import append_step_summary, format_elapsed, format_summary, log_block
-from common.models import PROJECTS, SOURCE_MAP, load_model
+from common.models import PROJECTS, SOURCE_MAP
 from common.repositories import build_raw_url, parse_repo_url
 
 SEARCH_KEYWORDS = ["morphe"]
@@ -164,7 +164,7 @@ def _verify_and_export_repos(candidates: list[dict], scanned_count: int, started
         with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
             for repo, has_readme in zip(candidates, executor.map(_check_readme, candidates), strict=True):
                 if has_readme is None:
-                    print(f"[projects] Skipped: README check failed ({format_elapsed(elapsed_start)})")
+                    print(f"[projects] Skipped: README check failed | {format_elapsed(elapsed_start)}")
                     return ""
                 if has_readme:
                     valid_repos.append(repo)
@@ -206,7 +206,7 @@ def _verify_and_export_repos(candidates: list[dict], scanned_count: int, started
         save_json(PROJECTS_JSON_PATH, projects)
     print(
         f"[projects] Done: {len(repos)} new projects ({scanned_count} scanned, {len(candidates)} candidates) "
-        f"({format_elapsed(elapsed_start)})"
+        f"| {format_elapsed(elapsed_start)}"
     )
     return format_summary("🧭 New Projects", "\n\n".join(summary_sections), len(repos))
 
@@ -215,7 +215,7 @@ def run() -> None:
     started_at = time.perf_counter()
     queries = _build_queries()
     if not queries:
-        print(f"[projects] Done: no search queries ({format_elapsed(started_at)})")
+        print(f"[projects] Done: no search queries | {format_elapsed(started_at)}")
         return
     with log_block("[projects] Search queries"):
         print("\n".join(queries))
@@ -223,7 +223,7 @@ def run() -> None:
             print(f"\nExcluded keywords: {', '.join(EXCLUDED_KEYWORDS)}")
     raw_repos = _search_repos(queries)
     if raw_repos is None:
-        print(f"[projects] Skipped: search incomplete ({format_elapsed(started_at)})")
+        print(f"[projects] Skipped: search incomplete | {format_elapsed(started_at)}")
         return
     candidates = _filter_repos(raw_repos)
     summary = _verify_and_export_repos(candidates, len(raw_repos), started_at)

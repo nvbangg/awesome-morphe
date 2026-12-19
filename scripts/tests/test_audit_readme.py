@@ -1,10 +1,12 @@
 from unittest.mock import patch
 
+import httpx2
 import pytest
 
 import audit_readme
-from common import http, repositories
+from common import repositories
 from common.files import load_json, save_json
+from common.models import RepositoryResult
 
 
 @pytest.fixture
@@ -22,7 +24,11 @@ def test_audit_reports_unavailable_repositories(source, code, http_error, paths)
     repo_url = f"https://{source}.com/owner/alpha"
     paths[0].write_text(f"[Repository]({repo_url})", encoding="utf-8")
     with (
-        patch.object(http, "request", side_effect=http_error(repo_url, code)),
+        patch.object(
+            audit_readme,
+            "fetch_repositories",
+            return_value={repo_url: RepositoryResult({"error": str(code), f"is_{code}": True})},
+        ),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
         audit_readme.run()
@@ -38,8 +44,11 @@ def test_audit_continues_after_one_repository_fails(paths) -> None:
     with (
         patch.object(
             audit_readme,
-            "fetch_repo_details",
-            side_effect=lambda url: {"error": "Invalid data"} if url == failed_url else {"is_archived": True},
+            "fetch_repositories",
+            return_value={
+                failed_url: RepositoryResult({"error": "Invalid data"}),
+                archived_url: RepositoryResult({"is_archived": True}),
+            },
         ),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
@@ -49,7 +58,7 @@ def test_audit_continues_after_one_repository_fails(paths) -> None:
     assert archived_url in report
 
 
-def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths) -> None:
+def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths, http_error) -> None:
     readme, projects_path = paths
     github = "https://github.com/owner/project"
     gitlab = "https://gitlab.com/group/subgroup/project"
@@ -69,16 +78,26 @@ def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths) ->
         f'<!-- <a href="{ready}">Ready</a>\n\n[Missing]({missing}) [GitHub]({github}) [Duplicate]({codeberg}) -->',
         encoding="utf-8",
     )
+
+    def respond(url):
+        if url == missing:
+            raise http_error(url, 404)
+        return httpx2.Response(200, request=httpx2.Request("GET", url))
+
     with (
         patch.object(
             audit_readme,
-            "fetch_repo_details",
-            side_effect=lambda url: {"full_name": repositories.parse_repo_url(url)[1]},
+            "fetch_repositories",
+            side_effect=lambda urls: {
+                url: RepositoryResult({"full_name": repo})
+                for url in urls
+                if (repo := repositories.parse_repo_url(url)[1]) is not None
+            },
         ) as fetch_repo,
         patch.object(
             audit_readme,
-            "check_link_status",
-            side_effect=lambda url: {"is_dead": True} if url == missing else {"is_active": True},
+            "request",
+            side_effect=respond,
         ) as check_link,
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
@@ -86,7 +105,7 @@ def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths) ->
     projects = load_json(projects_path)
     assert projects["readmeRepos"] == [codeberg, github, gitlab]
     assert projects["readmeLinks"] == [heading, guide, search]
-    assert sorted(call.args[0] for call in fetch_repo.call_args_list) == sorted((github, gitlab, codeberg))
+    assert sorted(fetch_repo.call_args.args[0]) == sorted((github, gitlab, codeberg))
     assert sorted(call.args[0] for call in check_link.call_args_list) == sorted(
         (heading, raw_guide, search, ready, missing)
     )
