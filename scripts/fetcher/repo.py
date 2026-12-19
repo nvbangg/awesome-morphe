@@ -1,3 +1,4 @@
+import time
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
@@ -9,6 +10,7 @@ import httpx2
 from common.constants import CONCURRENCY, DEFAULT_BRANCHES, HASH_REQUEST_HEADERS, UNAVAILABLE_HTTP_CODES
 from common.http import request
 from common.images import extract_accent_color, normalize_image_url
+from common.log import format_elapsed
 from common.models import FileSnapshot, RepositoryResult
 from common.repositories import (
     build_raw_url,
@@ -42,6 +44,7 @@ def refresh_repo_metadata(
     existing: dict,
     custom: Mapping[str, Any] | None = None,
 ) -> tuple[dict, list[tuple[str, str, bool]], dict[str, RepositoryResult]]:
+    started_at = time.perf_counter()
     repositories = {
         repo_id: _clone_repo_state(metadata) for repo_id, metadata in existing.items() if metadata.get("repo")
     }
@@ -148,6 +151,8 @@ def refresh_repo_metadata(
         for url, message, ignored in warnings
         if sources.get(url, {}).get("id") not in disabled_ids
     ]
+    if counts:
+        print(f"[fetch-repos] Refreshed repository metadata | {format_elapsed(started_at)}")
     return repositories, warnings, snapshots
 
 
@@ -220,7 +225,7 @@ def refresh_bundle_images(
             snapshot, color = future.result()
             metadata = repos_data[repo_id]
             if snapshot.error and not snapshot.unavailable:
-                errors.append(f"{_canonical_repo_url(repo_id, repos_data)}: {snapshot.error}")
+                errors.append(f"{_canonical_repo_url(repo_id, repos_data)} | {snapshot.error}")
                 continue
             if snapshot.unavailable:
                 if metadata.get("imageHash"):

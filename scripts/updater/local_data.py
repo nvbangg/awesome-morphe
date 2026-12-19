@@ -185,7 +185,7 @@ def process(
             if not has_cached_bundle:
                 keys_to_remove.append(repo_id)
                 if reason:
-                    errors.append(f"{repo_url}: ({chosen.branch}) {reason}")
+                    errors.append(f"{repo_url} ({chosen.branch}) | {reason}")
                 continue
             assert existing_bundle is not None
             same_branch = existing_bundle.get("branch", "main") == chosen.branch
@@ -243,7 +243,7 @@ def process(
                 continue
             keys_to_remove.append(repo_id)
             if reason:
-                errors.append(f"{repo_url}: ({chosen.branch}) {reason}")
+                errors.append(f"{repo_url} ({chosen.branch}) | {reason}")
             continue
 
         app_first_seen_map = dict(source_entry.get("appFirstSeen", {}))

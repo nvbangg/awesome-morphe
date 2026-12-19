@@ -75,7 +75,7 @@ def _check_readme(repo: dict) -> bool | None:
     except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
         if isinstance(error, httpx2.HTTPStatusError) and error.response.status_code in DEAD_LINK_HTTP_CODES:
             return False
-        print(f"[warning] Failed to check {readme_url}: {error}")
+        print(f"[warning] Failed to check {readme_url} | {error}")
         return None
 
 
