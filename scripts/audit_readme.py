@@ -148,9 +148,9 @@ def run() -> None:
                 unavailable = None
             if unavailable:
                 if key in public_repos:
-                    issues.append(f"{url}: {unavailable}")
+                    issues.append(f"{url} | {unavailable}")
             elif details.get("error"):
-                other_errors.append(f"{url}: {details['error']}")
+                other_errors.append(f"{url} | {details['error']}")
             elif full_name := details.get("full_name"):
                 source, original_repo = parse_repo_url(url)
                 renamed = original_repo and full_name.lower() != original_repo.lower()
@@ -175,10 +175,10 @@ def run() -> None:
                 if not is_login_redirect:
                     (available if hidden else issues).append(f"{url} -> {status['final_url']}")
             elif status.get("status_code") in OTHER_ERROR_HTTP_CODES:
-                other_errors.append(f"{url}: {status['error']}")
+                other_errors.append(f"{url} | {status['error']}")
             elif status.get("is_dead") or status.get("error"):
                 if not hidden:
-                    issues.append(f"{url}: {status.get('error', 'Dead')}")
+                    issues.append(f"{url} | {status.get('error', 'Dead')}")
             elif hidden and status.get("is_active"):
                 available.append(url)
 
