@@ -213,10 +213,12 @@ def _refresh_repositories(
             continue
         source = repo_id.split(":", 1)[0]
         default_branch = metadata.get("defaultBranch")
-        branches = metadata.get("branches")
+        branches = metadata.get("branches", {})
         snapshot = snapshots.get(repo_id)
         for branch in get_repo_branches(default_branch):
-            branch_state = (branches or {}).get(branch)
+            branch_state = branches.get(branch)
+            if not daily and branch in branches and branch_state is None:
+                continue
             tasks.append((repo_id, source, repo, branch, branch_state["hash"] if branch_state else None))
             if source in ("github", "gitlab"):
                 manifest = snapshot.manifests.get(branch) if snapshot else None
