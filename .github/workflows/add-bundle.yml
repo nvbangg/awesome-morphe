@@ -2,7 +2,7 @@ name: Add Bundle
 
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [edited, labeled]
   workflow_dispatch:
 
 concurrency:
@@ -18,7 +18,9 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.issue.state == 'open' &&
-      contains(github.event.issue.labels.*.name, 'add-bundle'))
+      contains(github.event.issue.labels.*.name, 'add-bundle') &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'add-bundle') ||
+      (github.event.action == 'edited' && github.event.changes.body != null)))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
