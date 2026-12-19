@@ -469,12 +469,22 @@ class TestBundleFetch:
         self.api_fetch.assert_called_once()
         assert all("patches-bundle.json" not in request.args[0] for request in self.fetch_request.call_args_list)
 
-    def test_normal_rechecks_a_previously_invalid_branch(self) -> None:
+    @pytest.mark.parametrize("known_invalid,daily", ((True, False), (True, True), (False, False)))
+    def test_invalid_branches_wait_for_daily_while_new_branches_are_checked(self, known_invalid, daily) -> None:
         repos = load_json(self.repos_path)
-        repos["github:1"]["branches"] = {"main": None}
+        repos["github:1"]["branches"] = {"main": None} if known_invalid else {}
         save_json(self.repos_path, repos)
-        self.fetch_and_refresh(False)
-        assert load_json(self.repos_path)["github:1"]["branches"]["main"]["hash"] == "main-new"
+        with patch.object(fetch_repos, "process_repo_branch", wraps=branch_module.process_repo_branch) as process:
+            self.fetch_and_refresh(daily)
+        branch = load_json(self.repos_path)["github:1"]["branches"]["main"]
+        if known_invalid and not daily:
+            assert branch is None
+            process.assert_not_called()
+            self.fetch_request.assert_not_called()
+            self.run_process.assert_not_called()
+        else:
+            assert branch["hash"] == "main-new"
+            process.assert_called_once()
         self.api_fetch.assert_called_once()
 
     @pytest.mark.parametrize("daily", (False, True))
