@@ -4,9 +4,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import SOURCES_JSON_PATH
-from common.files import save_json
+from common.files import load_model, save_json
 from common.log import append_step_summary, format_elapsed, format_summary, report_group
-from common.models import SOURCE_MAP, SourceMap, load_model
+from common.models import SOURCE_MAP, SourceMap
 from discovery import codeberg, github, gitlab, jman, official
 
 PROVIDERS = {
@@ -44,5 +44,5 @@ def run(sources: SourceMap | None = None) -> None:
     save_json(SOURCES_JSON_PATH, sources)
     summary = report_group("discover", "Errors", sorted(warnings))
     append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))
-    details = f"{', '.join(counts)} -> " if counts else ""
-    print(f"[discover] Done: {details}{len(sources)} total ({format_elapsed(started_at)})")
+    details = f": {', '.join(counts)}" if counts else ""
+    print(f"[discover] Done{details} | {format_elapsed(started_at)}")

@@ -10,8 +10,8 @@ from common.constants import (
     SOURCES_JSON_PATH,
     STATE_PATH,
 )
-from common.files import load_json, save_json
-from common.images import fetch_icon_colors
+from common.files import load_json, load_model, save_json
+from common.images import fetch_icon_colors, has_versioned_avatar_url
 from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group
 from common.models import (
     REPOSITORY_MAP,
@@ -21,7 +21,6 @@ from common.models import (
     RepositoryMap,
     SourceMap,
     UpdateState,
-    load_model,
 )
 from common.repositories import get_disabled_rules, sync_custom_sources
 from updater import catalog, gplay_scrape, local_data, whats_new
@@ -60,17 +59,13 @@ def _refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
             apps[package_name].pop("accentColor", None)
 
 
-def _refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bundles: dict, daily: bool) -> bool:
+def _refresh_bundle_colors(bundle_sources: dict, repos_data: dict, daily: bool) -> bool:
     targets = {
         repo_id: bundle["avatarUrl"]
         for repo_id, bundle in bundle_sources.items()
         if bundle.get("avatarUrl")
-        and (
-            daily
-            or repo_id not in existing_bundles
-            or bundle["avatarUrl"] != existing_bundles[repo_id].get("avatarUrl")
-            or (not bundle.get("accentColor") and bool(existing_bundles[repo_id].get("accentColor")))
-        )
+        and not repos_data[repo_id].get("imageHash")
+        and ("accentColor" not in repos_data[repo_id] or (daily and not has_versioned_avatar_url(bundle["avatarUrl"])))
     }
     colors = fetch_icon_colors(targets.values())
     changed = False
@@ -78,12 +73,12 @@ def _refresh_bundle_colors(bundle_sources: dict, repos_data: dict, existing_bund
         if url not in colors:
             continue
         color = colors[url]
-        changed |= repos_data[repo_id].get("accentColor") != color
-        for metadata in (bundle_sources[repo_id], repos_data[repo_id]):
-            if color:
-                metadata["accentColor"] = color
-            else:
-                metadata.pop("accentColor", None)
+        changed |= "accentColor" not in repos_data[repo_id] or repos_data[repo_id]["accentColor"] != color
+        repos_data[repo_id]["accentColor"] = color
+        if color:
+            bundle_sources[repo_id]["accentColor"] = color
+        else:
+            bundle_sources[repo_id].pop("accentColor", None)
     return changed
 
 
@@ -139,7 +134,7 @@ def run(
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
     with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
-        colors_future = executor.submit(_refresh_bundle_colors, bundle_sources, repos_data, existing_bundles, daily)
+        colors_future = executor.submit(_refresh_bundle_colors, bundle_sources, repos_data, daily)
         gplay_future = executor.submit(
             gplay_scrape.process,
             active_metadata,
@@ -149,7 +144,7 @@ def run(
         )
         gplay_future.result()
         if colors_future.result():
-            save_json(REPOS_JSON_PATH, repos_data)
+            save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos_data))
     _refresh_app_colors(active_metadata, previous_icons, daily)
     catalog_data, current_history, incomplete_apps = catalog.build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
@@ -170,5 +165,5 @@ def run(
     state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)
     print(
-        f"[update] Done: {len(catalog_data['bundles'])} bundles and {app_count} apps saved ({format_elapsed(started_at)})"
+        f"[update] Done: {len(catalog_data['bundles'])} bundles and {app_count} apps saved | {format_elapsed(started_at)}"
     )

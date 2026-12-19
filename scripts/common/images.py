@@ -3,6 +3,7 @@ from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from itertools import batched
+from urllib.parse import parse_qs, urlsplit
 
 import httpx2
 from PIL import Image
@@ -17,7 +18,7 @@ MIN_COLOR_ALPHA = 200
 MIN_COLOR_RANGE = 40
 
 
-def _extract_accent_color(content: bytes) -> tuple[str | None, bool]:
+def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
     try:
         with Image.open(BytesIO(content)) as image:
             pixels = (
@@ -40,7 +41,7 @@ def _extract_accent_color(content: bytes) -> tuple[str | None, bool]:
 
 def _fetch_icon_color(url: str) -> tuple[str | None, bool]:
     try:
-        return _extract_accent_color(request(url).content)
+        return extract_accent_color(request(url).content)
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
         return None, False
 
@@ -55,6 +56,18 @@ def fetch_icon_colors(urls: Iterable[str]) -> dict[str, str | None]:
             for url, (color, loaded) in zip(unique_urls, executor.map(_fetch_icon_color, unique_urls))
             if loaded
         }
+
+
+def has_versioned_avatar_url(url: str) -> bool:
+    try:
+        parsed = urlsplit(url)
+        query = parse_qs(parsed.query)
+        return bool(
+            (parsed.hostname == "avatars.githubusercontent.com" and query.get("u"))
+            or (parsed.hostname == "gitlab.com" and parsed.path.startswith("/uploads/") and query.get("v"))
+        )
+    except ValueError:
+        return False
 
 
 def _set_query_param(url: str, pattern: str, param: str) -> str:

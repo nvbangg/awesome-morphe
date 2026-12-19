@@ -31,7 +31,6 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
         sync.STATE_PATH,
         {
             "lastDaily": TODAY,
-            "nextRepoGroup": 0,
             "mainPatchNames": {},
             "appHashes": {},
             "history": {},
@@ -73,7 +72,7 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
     assert sync.main(arguments) == 0
     expected_calls = [
         call.discover_sources(ANY),
-        call.fetch_repos(ANY, ANY, ANY),
+        call.fetch_repos(ANY, ANY, ANY, daily=daily),
         call.update_bundles(daily, ANY, ANY, ANY),
     ]
     if daily:
@@ -83,7 +82,6 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
     assert output["mode"] == ("daily" if daily else "normal")
     assert output["commit_message"]
     final_state = load_json(sync.STATE_PATH)
-    assert final_state["nextRepoGroup"] == 1
     assert final_state["lastDaily"] == (TODAY if daily else last_daily)
 
 
@@ -92,7 +90,6 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
     tasks, client = pipeline
     state = {
         "lastDaily": PREVIOUS_DAY,
-        "nextRepoGroup": 0,
         "mainPatchNames": {},
         "appHashes": {},
         "history": {},
@@ -103,10 +100,7 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
         sync.main(["--daily"])
     stages = ["discover_sources", "fetch_repos", "update_bundles"]
     assert [task[0] for task in tasks.mock_calls] == stages[: stages.index(stage) + 1]
-    assert load_json(sync.STATE_PATH) == {
-        **state,
-        "nextRepoGroup": int(stage == "update_bundles"),
-    }
+    assert load_json(sync.STATE_PATH) == state
     assert not (tmp_path / "output").exists()
     client.__exit__.assert_called_once()
 
@@ -115,7 +109,8 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
     "arguments,expected",
     (
         (["discover-sources"], call.discover_sources()),
-        (["fetch-repos"], call.fetch_repos()),
+        (["fetch-repos"], call.fetch_repos(daily=False)),
+        (["fetch-repos", "--daily"], call.fetch_repos(daily=True)),
         (["update-bundles"], call.update_bundles(False)),
         (["update-bundles", "--daily"], call.update_bundles(True)),
         (
@@ -128,7 +123,6 @@ def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, e
     tasks, _client = pipeline
     state = {
         "lastDaily": PREVIOUS_DAY,
-        "nextRepoGroup": 0,
         "mainPatchNames": {},
         "appHashes": {},
         "history": {},
@@ -136,10 +130,7 @@ def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, e
     save_json(sync.STATE_PATH, state)
     assert sync.main(arguments) == 0
     assert tasks.mock_calls == [expected]
-    assert load_json(sync.STATE_PATH) == {
-        **state,
-        "nextRepoGroup": int(expected[0] == "fetch_repos"),
-    }
+    assert load_json(sync.STATE_PATH) == state
     assert not (tmp_path / "output").exists()
 
 
@@ -148,7 +139,7 @@ def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, e
     (
         ["--normal", "--daily"],
         ["--normal", "update-bundles"],
-        ["--daily", "fetch-repos"],
+        ["--daily", "discover-sources"],
     ),
 )
 def test_conflicting_or_unsupported_mode_flags_stop_before_running_tasks(arguments, pipeline) -> None:

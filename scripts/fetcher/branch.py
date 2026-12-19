@@ -1,21 +1,20 @@
 import contextlib
-import hashlib
 import json
 import re
 import urllib.parse
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import Any
 
 import httpx2
 
-from common.constants import CONCURRENCY, GIT_HOSTS, UNAVAILABLE_HTTP_CODES
-from common.http import get_conditional_file, request
-from common.models import BUNDLE_MANIFEST
+from common.constants import CONCURRENCY, HASH_REQUEST_HEADERS, UNAVAILABLE_HTTP_CODES
+from common.http import request
+from common.models import BUNDLE_MANIFEST, BranchFetchResult, FileSnapshot
 from common.patches import parse_patches_list
-from common.repositories import build_raw_url, build_repo_url, bundle_file_stem, parse_repo_url
+from common.repositories import build_raw_url, build_repo_url, parse_repo_url
 from fetcher.mpp import BundleDownloads, extract_mpp_name, verify_mpp_signature
 
 
@@ -33,36 +32,6 @@ def _parse_timestamp(timestamp: Any) -> int:
     return 0
 
 
-@dataclass
-class BranchFetchResult:
-    source: str
-    repo: str
-    branch: str
-    new_hash: str | None
-    status_changed: bool = False
-    needs_parse: bool = False
-    bundle_name: str | None = None
-    signing_key: str | None = None
-    error_message: str | None = None
-    verification_url: str | None = None
-    download_url: str | None = None
-    updated_at: int = 0
-    version: str = ""
-    patches_content: bytes | None = None
-    mpp_content: bytes | None = None
-    repo_id: str = ""
-
-    @property
-    def target_name(self) -> str:
-        return bundle_file_stem(self.source, self.repo, self.branch)
-
-    @property
-    def repo_url(self) -> str:
-        url = build_repo_url(self.source, self.repo)
-        assert url is not None
-        return url.lower()
-
-
 def process_repo_branch(
     source: str,
     repo: str,
@@ -74,10 +43,11 @@ def process_repo_branch(
     source_ids: Mapping[str, str] | None = None,
     verify: bool = False,
     force: bool = False,
+    manifest: FileSnapshot | None = None,
 ) -> BranchFetchResult:
     download_url: str | None = None
 
-    def failed(message: str, unavailable: bool = False) -> BranchFetchResult:
+    def failed(message: str | None, unavailable: bool = False) -> BranchFetchResult:
         return BranchFetchResult(
             source,
             repo,
@@ -89,23 +59,35 @@ def process_repo_branch(
             repo_id=repo_id,
         )
 
-    bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
-    if not bundle_url:
-        return failed("Metadata hash is unavailable", unavailable=True)
-    try:
-        if GIT_HOSTS[source]["api"] in ("github", "gitea"):
-            remote_hash, bundle_content = get_conditional_file(bundle_url, None if (verify or force) else current_hash)
-        else:
-            response = request(bundle_url)
+    if source in ("github", "gitlab"):
+        if manifest is None:
+            return failed("Missing GraphQL manifest result")
+        if manifest.error or manifest.unavailable:
+            return failed(manifest.error, unavailable=manifest.unavailable)
+        remote_hash, bundle_content = manifest.hash, manifest.content
+        if not remote_hash or bundle_content is None:
+            return failed("Incomplete GraphQL manifest result")
+    else:
+        bundle_url = build_raw_url(source, repo, branch, "patches-bundle.json")
+        if not bundle_url:
+            return failed("Metadata hash is unavailable", unavailable=True)
+        try:
+            response = request(
+                bundle_url, HASH_REQUEST_HEADERS, current_hash=None if (verify or force) else current_hash
+            )
+            if response.status_code == HTTPStatus.NOT_MODIFIED:
+                return BranchFetchResult(source, repo, branch, current_hash, repo_id=repo_id)
+            remote_hash = response.headers.get("ETag")
+            if not remote_hash:
+                return failed("Missing file ETag")
             bundle_content = response.content
-            remote_hash = response.headers.get("x-gitlab-content-sha256") or hashlib.sha256(bundle_content).hexdigest()
-    except httpx2.HTTPStatusError as error:
-        return failed(str(error), unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES)
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
-        return failed(str(error))
-
-    if bundle_content is None:
-        return BranchFetchResult(source, repo, branch, current_hash, repo_id=repo_id)
+        except httpx2.HTTPStatusError as error:
+            return failed(
+                None if error.response.status_code == HTTPStatus.NOT_FOUND else str(error),
+                unavailable=error.response.status_code in UNAVAILABLE_HTTP_CODES,
+            )
+        except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
+            return failed(str(error))
 
     try:
         bundle_data = BUNDLE_MANIFEST.validate_json(bundle_content)

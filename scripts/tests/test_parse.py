@@ -5,7 +5,8 @@ from unittest.mock import patch
 import pytest
 
 from common.files import save_json
-from fetcher import branch, parser
+from common.models import BranchFetchResult
+from fetcher import parser
 
 
 class TestBundleParser:
@@ -30,10 +31,8 @@ class TestBundleParser:
         )
         self.run_process = self.patch_context.enter_context(patch.object(parser.subprocess, "run"))
 
-    def target(
-        self, repo: str = "owner/alpha", branch_name: str = "main", source: str = "github"
-    ) -> branch.BranchFetchResult:
-        return branch.BranchFetchResult(
+    def target(self, repo: str = "owner/alpha", branch_name: str = "main", source: str = "github") -> BranchFetchResult:
+        return BranchFetchResult(
             source,
             repo,
             branch_name,
@@ -45,7 +44,7 @@ class TestBundleParser:
 
     def complete_parser(
         self,
-        targets: list[branch.BranchFetchResult],
+        targets: list[BranchFetchResult],
     ) -> None:
 
         def run_parser(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess:

@@ -13,6 +13,34 @@ from common import files, http, images, repositories
 GITLAB_RATE_LIMIT_INTERVAL = http.GITLAB_RATE_LIMITER.interval
 
 
+def test_request_preserves_etag_and_returns_304_without_changing_response_type(block_network):
+    url = "https://example.org/file"
+    headers = {"Accept-Encoding": "identity"}
+    block_network.side_effect = [
+        httpx2.Response(200, headers={"ETag": 'W/"new"'}, content=b"file"),
+        httpx2.Response(304),
+        httpx2.Response(200, json={"data": {}}),
+    ]
+    response = http.request(url, headers, current_hash='W/"old"')
+    assert isinstance(response, httpx2.Response)
+    assert response.headers["ETag"] == 'W/"new"' and response.content == b"file"
+    assert block_network.call_args_list[0].args[0].headers["If-None-Match"] == 'W/"old"'
+    assert headers == {"Accept-Encoding": "identity"}
+    response = http.request(url, current_hash='W/"new"')
+    assert isinstance(response, httpx2.Response)
+    assert response.status_code == 304 and response.content == b""
+    assert block_network.call_args_list[1].args[0].headers["If-None-Match"] == 'W/"new"'
+    assert http.request(url).json() == {"data": {}}
+    assert "If-None-Match" not in block_network.call_args_list[2].args[0].headers
+
+
+def test_request_rejects_unexpected_304_without_current_hash(block_network):
+    block_network.side_effect = None
+    block_network.return_value = httpx2.Response(304)
+    with pytest.raises(httpx2.HTTPStatusError):
+        http.request("https://example.org/file")
+
+
 @pytest.fixture
 def rate_limit_clock(monkeypatch):
     elapsed = [0.0]
@@ -72,7 +100,7 @@ def test_accent_color_ignores_transparent_and_neutral_pixels(pixel, expected) ->
     image = Image.new("RGBA", (16, 16), pixel)
     content = BytesIO()
     image.save(content, format="PNG")
-    assert images._extract_accent_color(content.getvalue()) == (expected, True)
+    assert images.extract_accent_color(content.getvalue()) == (expected, True)
 
 
 @pytest.mark.parametrize("result", ("unreadable", "neutral", "unavailable"))
@@ -146,6 +174,7 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
     "url,header,expected",
     (
         ("https://api.github.com/repos/owner/repo", "Authorization", "Bearer core-token"),
+        ("https://api.github.com/graphql", "Authorization", "Bearer core-token"),
         ("https://api.github.com/search/code?q=patches", "Authorization", "Bearer search-token"),
         ("https://raw.githubusercontent.com/owner/repo/main/file.json", "Authorization", None),
         ("https://github.com/owner/repo", "Authorization", None),
@@ -153,6 +182,10 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
         ("http://api.github.com/search/code", "Authorization", None),
         ("https://api.github.com.evil.example/repos/owner/repo", "Authorization", None),
         ("https://gitlab.com/api/v4/projects/owner%2Frepo", "Authorization", "Bearer gitlab-token"),
+        ("https://gitlab.com/api/graphql", "Authorization", "Bearer gitlab-token"),
+        ("http://gitlab.com/api/graphql", "Authorization", None),
+        ("https://gitlab.com.evil.example/api/graphql", "Authorization", None),
+        ("https://gitlab.com/api/graphql-extra", "Authorization", None),
         ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", "Authorization", None),
         ("http://gitlab.com/api/v4/projects/123", "Authorization", None),
         ("https://gitlab.com.evil.example/api/v4/projects/123", "Authorization", None),

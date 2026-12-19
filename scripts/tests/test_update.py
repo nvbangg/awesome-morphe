@@ -6,7 +6,7 @@ import pytest
 from google_play_scraper.exceptions import ExtraHTTPError
 
 import update_bundles as bundle_update
-from common import http, repositories
+from common import repositories, repository_api
 from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
 from updater import catalog as catalog_module
@@ -64,7 +64,6 @@ class TestBundleUpdate:
                 "mainPatchNames": {},
                 "appHashes": {},
                 "lastDaily": "2026-01-01",
-                "nextRepoGroup": 1,
             },
         )
         save_json(self.changelog_path, [])
@@ -94,8 +93,8 @@ class TestBundleUpdate:
         self.patch_context.enter_context(patch.object(local_data, "PATCHES_DIR", self.patches_dir))
         self.fetch_repo = self.patch_context.enter_context(
             patch.object(
-                http,
-                "fetch_repo_details",
+                repository_api,
+                "fetch_repository",
                 side_effect=AssertionError("Update must not request repository metadata"),
             )
         )
@@ -158,7 +157,6 @@ class TestBundleUpdate:
         state = load_json(self.state_path)
         assert load_json(self.sources_path) == previous_sources
         assert state["lastDaily"] == previous_state["lastDaily"]
-        assert state["nextRepoGroup"] == previous_state["nextRepoGroup"]
         return load_json(self.public_path)
 
     def test_update_reuses_catalog_without_temp_patch_files(self) -> None:
@@ -198,13 +196,18 @@ class TestBundleUpdate:
 
     @pytest.mark.parametrize("mode", ("default", "daily"))
     def test_bundle_colors_refresh_when_needed_and_daily(self, mode) -> None:
+        neutral_avatar_url = "https://avatars.githubusercontent.com/u/1?u=avatar-hash&v=4"
         for repo in ("owner/alpha", "owner/beta", "owner/saved", "owner/removed"):
             self.add_target(repo=repo)
         repos = load_json(self.repos_path)
-        repos[repo_key("owner/alpha")].update(image="image-hash", avatarUrl="https://example.org/owner.png")
+        repos[repo_key("owner/alpha")].update(
+            imageHash="image-hash", avatarUrl="https://example.org/owner.png", accentColor="#dc3c28"
+        )
         repos[repo_key("owner/beta")].update(avatarUrl="https://example.org/beta.png", accentColor="#518cfc")
-        repos[repo_key("owner/saved")].update(image="image-v2", avatarUrl="https://example.org/saved.png")
-        repos[repo_key("owner/removed")].update(avatarUrl="https://example.org/neutral.png")
+        repos[repo_key("owner/saved")].update(
+            imageHash="image-v2", avatarUrl="https://example.org/saved.png", accentColor="#dc3c28"
+        )
+        repos[repo_key("owner/removed")].update(avatarUrl=neutral_avatar_url)
         self.save_repos(repos)
         saved_image_url = repositories.build_raw_url("github", "owner/saved", "main", "patches-bundle.png")
         save_json(
@@ -217,7 +220,7 @@ class TestBundleUpdate:
                         "accentColor": "#518cfc",
                     },
                     {"id": repo_key("owner/saved"), "avatarUrl": saved_image_url, "accentColor": "#518cfc"},
-                    {"id": repo_key("owner/removed"), "avatarUrl": "https://example.org/neutral.png"},
+                    {"id": repo_key("owner/removed"), "avatarUrl": neutral_avatar_url},
                 ]
             },
         )
@@ -232,13 +235,13 @@ class TestBundleUpdate:
         with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
             catalog = self.run_update(mode)
         expected_urls = (
-            [alpha_image_url, "https://example.org/beta.png", saved_image_url, "https://example.org/neutral.png"]
-            if mode == "daily"
-            else [alpha_image_url, saved_image_url]
+            ["https://example.org/beta.png", neutral_avatar_url] if mode == "daily" else [neutral_avatar_url]
         )
         assert requested == expected_urls
         bundles = {bundle["id"]: bundle for bundle in catalog["bundles"]}
         saved_repos = load_json(self.repos_path)
+        fields = list(saved_repos[repo_key("owner/removed")])
+        assert fields.index("accentColor") == fields.index("avatarUrl") + 1
         assert bundles[repo_key("owner/alpha")].get("accentColor") == "#dc3c28"
         assert saved_repos[repo_key("owner/alpha")].get("accentColor") == "#dc3c28"
         assert bundles[repo_key("owner/saved")].get("accentColor") == "#dc3c28"
@@ -594,7 +597,7 @@ class TestBundleUpdate:
             save_json(self.official_path, {})
         else:
             self.official_path.write_bytes(b"{broken")
-        with pytest.raises(ValueError, match="Official bundle catalog is unavailable"):
+        with pytest.raises(ValueError):
             bundle_update.run()
         assert load_json(self.public_path) == {}
 
@@ -909,9 +912,56 @@ def test_bundle_color_download_failure_keeps_saved_color() -> None:
         "github:2": {"avatarUrl": "https://example.org/bundle.png", "accentColor": "#dc3c28"},
     }
     repos = {repo_id: dict(metadata) for repo_id, metadata in bundles.items()}
-    repos["github:2"]["image"] = "unchanged-hash"
+    repos["github:2"]["imageHash"] = "unchanged-hash"
     with patch.object(bundle_update, "fetch_icon_colors", return_value={}) as colors:
-        assert not bundle_update._refresh_bundle_colors(bundles, repos, {}, True)
-    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png", "https://example.org/bundle.png"]
+        assert not bundle_update._refresh_bundle_colors(bundles, repos, True)
+    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
     assert bundles["github:1"]["accentColor"] == repos["github:1"]["accentColor"] == "#518cfc"
     assert bundles["github:2"]["accentColor"] == repos["github:2"]["accentColor"] == "#dc3c28"
+
+
+@pytest.mark.parametrize(
+    "url,versioned",
+    (
+        ("https://avatars.githubusercontent.com/u/1?u=avatar-hash&v=4", True),
+        ("https://avatars.githubusercontent.com/u/1?v=4", False),
+        ("https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png?v=123", True),
+        ("https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png", False),
+        ("https://secure.gravatar.com/avatar/email-hash?s=128", False),
+    ),
+)
+def test_daily_avatar_refresh_uses_url_version(url, versioned):
+    bundles = {"github:1": {"avatarUrl": url}}
+    repos = {"github:1": {"accentColor": None}}
+    with patch.object(bundle_update, "fetch_icon_colors", return_value={url: None}) as colors:
+        bundle_update._refresh_bundle_colors(bundles, repos, True)
+        assert list(colors.call_args.args[0]) == ([] if versioned else [url])
+    assert repos["github:1"]["accentColor"] is None
+
+
+@pytest.mark.parametrize(
+    "source,branch,target",
+    (
+        ("github", "main", "https://morphe.software/add-source?github=owner/patches"),
+        ("github", "rvx-latest", "https://morphe.software/add-source?github=owner/patches/tree/rvx-latest"),
+        ("github", "fix/v1", "https://morphe.software/add-source?github=owner/patches/tree/fix/v1"),
+        ("gitlab", "dev", "https://morphe.software/add-source?gitlab=owner/patches/-/tree/dev"),
+        ("gitlab", "fix/v1", "https://morphe.software/add-source?gitlab=owner/patches/-/tree/fix/v1"),
+        ("codeberg", "dev", "https://morphe.software/add-source?codeberg=owner/patches/src/branch/dev"),
+        ("codeberg", "fix/v1", "https://morphe.software/add-source?codeberg=owner/patches/src/branch/fix/v1"),
+        ("gitea", "dev", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),
+        ("gitea", "fix/v1", "https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=fix%2Fv1"),
+        ("gitdab", "dev", "https://gitdab.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev"),
+        ("gitdab", "fix/v1", "https://gitdab.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=fix%2Fv1"),
+    ),
+)
+def test_source_links_use_morphe_only_for_configured_platforms(source, branch, target):
+    links = catalog_module._build_source_links(source, "owner/patches", branch)
+    assert links["deepLink"] == target
+    assert links["repoUrl"] == repositories.build_repo_url(source, "owner/patches")
+    if source in ("gitea", "gitdab"):
+        assert "source" not in links and "repo" not in links
+        assert repositories.parse_repo_url(target) == (source, "owner/patches")
+    else:
+        assert links["source"] == source
+        assert links["repo"] == "owner/patches"

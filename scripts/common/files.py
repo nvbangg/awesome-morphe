@@ -1,7 +1,12 @@
+from __future__ import annotations
+
 import json
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pydantic import TypeAdapter
 
 
 def load_json(path: str | Path, default: Any = None) -> Any:
@@ -11,6 +16,12 @@ def load_json(path: str | Path, default: Any = None) -> Any:
             return json.load(file)
     except FileNotFoundError:
         return default if default is not None else {}
+
+
+def load_model[T](path: str | Path, adapter: TypeAdapter[T]) -> T:
+    data = load_json(path)
+    adapter.validate_python(data)
+    return data
 
 
 def save_json(path: str | Path, data: Any, *, compact_items: bool = False) -> None:

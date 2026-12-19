@@ -6,8 +6,8 @@ import time
 from common.constants import PATCHES_DIR, SCRIPTS_DIR
 from common.files import load_json
 from common.log import format_elapsed, log_block
+from common.models import BranchFetchResult
 from common.patches import parse_patches_list
-from fetcher.branch import BranchFetchResult
 
 BUNDLE_PARSER_DIR = SCRIPTS_DIR / "bundle-parser"
 MPP_DIR = BUNDLE_PARSER_DIR / "mpp"
@@ -55,4 +55,4 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             target.error_message = "Failed to generate `patches-list.json`"
         target.new_hash = None
         target.bundle_name = None
-    print(f"[fetch-repos] Parsed {parsed_count}/{len(targets)} targets ({format_elapsed(started_at)})")
+    print(f"[fetch-repos] Parsed {parsed_count}/{len(targets)} targets | {format_elapsed(started_at)}")

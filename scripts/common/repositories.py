@@ -1,17 +1,12 @@
 from __future__ import annotations
 
 import urllib.parse
-import zlib
 from collections.abc import Mapping
 from typing import Any
 
-from common.constants import DEFAULT_BRANCHES, GIT_HOSTS, MORPHE_SOURCES, REPO_GROUPS
+from common.constants import DEFAULT_BRANCHES, GIT_HOSTS
 
 SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
-
-
-def is_in_repo_group(key: str, repo_group: int) -> bool:
-    return zlib.crc32(key.encode()) % REPO_GROUPS == repo_group
 
 
 def parse_custom_config(
@@ -151,23 +146,3 @@ def build_raw_url(source: str, repo: str, branch: str, file_path: str) -> str | 
     encoded_repo = urllib.parse.quote(repo, safe="")
     encoded_file = urllib.parse.quote(file_path, safe="")
     return f"https://{host}/api/v4/projects/{encoded_repo}/repository/files/{encoded_file}/raw?ref={urllib.parse.quote(branch, safe='')}"
-
-
-def build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
-    if source not in GIT_HOSTS:
-        raise ValueError(f"Unsupported repository host: {source}")
-    host = GIT_HOSTS[source]["host"]
-    api = GIT_HOSTS[source]["api"]
-    repo_url = f"https://{host}/{repo}"
-    links = {"repoUrl": repo_url}
-    if source in MORPHE_SOURCES:
-        links.update(source=source, repo=repo)
-        branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
-        target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
-        links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
-    else:
-        manifest_url = build_raw_url(source, repo, branch, "patches-bundle.json")
-        assert manifest_url is not None
-        links["deepLink"] = manifest_url
-    links["releasesUrl"] = f"{repo_url}/{'-/releases' if api == 'gitlab' else 'releases'}"
-    return links

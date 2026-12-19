@@ -1,12 +1,11 @@
-from pathlib import Path
-from typing import Annotated, Literal, NotRequired, TypedDict
+from dataclasses import dataclass, field
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
 
 from pydantic import Field, OnErrorOmit, TypeAdapter, with_config
 
-from common.files import load_json
+from common.repositories import build_repo_url, bundle_file_stem
 
 NonEmptyString = Annotated[str, Field(min_length=1)]
-HttpUrlString = Annotated[str, Field(pattern=r"^https?://\S+$")]
 RepositoryId = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*$")]
 
 
@@ -67,10 +66,9 @@ class ProjectLists(TypedDict):
     excludedRepos: dict[RepositoryId, NonEmptyString]
 
 
-@with_config(strict=True)
+@with_config(strict=True, extra="forbid")
 class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
-    nextRepoGroup: NotRequired[Annotated[int, Field(ge=0)]]
     mainPatchNames: dict[str, list[str]]
     appHashes: dict[str, dict[str, str]]
     history: dict[str, dict[str, list[str]]]
@@ -139,19 +137,18 @@ class BranchState(TypedDict):
     signingKey: NotRequired[str]
 
 
-@with_config(strict=True)
+@with_config(strict=True, extra="forbid")
 class RepositoryState(TypedDict, total=False):
     repo: str
-    defaultBranch: str
-    etag: str
-    image: str | None
     description: str
-    avatarUrl: str
-    accentColor: str
     donate: str
     stars: int
     isArchived: bool
     forkedFrom: str
+    imageHash: str | None
+    avatarUrl: str
+    accentColor: str | None
+    defaultBranch: str
     branches: dict[str, BranchState | None]
 
 
@@ -164,6 +161,80 @@ class RepositorySource(TypedDict, total=False):
 
 SourceMap = dict[str, RepositorySource]
 RepositoryMap = dict[str, RepositoryState]
+
+
+class RepositoryDetails(TypedDict, total=False):
+    id: str
+    full_name: str
+    stars: int
+    description: str | None
+    avatar_url: str | None
+    is_archived: bool
+    default_branch: str | None
+    forked_from: str | None
+    donate: str | None
+    etag: str
+    not_modified: bool
+    error: str
+    is_404: bool
+    is_451: bool
+
+
+@dataclass
+class FileSnapshot:
+    hash: str | None = None
+    content: bytes | None = None
+    error: str | None = None
+    unavailable: bool = False
+
+
+@dataclass
+class RepositoryResult:
+    details: RepositoryDetails
+    manifests: dict[str, FileSnapshot] = field(default_factory=dict)
+    image: FileSnapshot | None = None
+
+
+@dataclass(frozen=True)
+class BranchTarget:
+    source: str
+    repo: str
+    branch: str
+    metadata: BranchState
+
+    @property
+    def file_stem(self) -> str:
+        return bundle_file_stem(self.source, self.repo, self.branch)
+
+
+@dataclass
+class BranchFetchResult:
+    source: str
+    repo: str
+    branch: str
+    new_hash: str | None
+    status_changed: bool = False
+    needs_parse: bool = False
+    bundle_name: str | None = None
+    signing_key: str | None = None
+    error_message: str | None = None
+    verification_url: str | None = None
+    download_url: str | None = None
+    updated_at: int = 0
+    version: str = ""
+    patches_content: bytes | None = None
+    mpp_content: bytes | None = None
+    repo_id: str = ""
+
+    @property
+    def target_name(self) -> str:
+        return bundle_file_stem(self.source, self.repo, self.branch)
+
+    @property
+    def repo_url(self) -> str:
+        url = build_repo_url(self.source, self.repo)
+        assert url is not None
+        return url.lower()
 
 
 @with_config(strict=True)
@@ -183,7 +254,7 @@ class GitLabRepositoryParent(TypedDict, total=False):
 
 @with_config(strict=True)
 class GitHubRepository(TypedDict):
-    id: int
+    id: Annotated[int, Field(gt=0)]
     full_name: NonEmptyString
     stargazers_count: NotRequired[int]
     description: NotRequired[str | None]
@@ -195,7 +266,7 @@ class GitHubRepository(TypedDict):
 
 @with_config(strict=True)
 class GiteaRepository(TypedDict):
-    id: int
+    id: Annotated[int, Field(gt=0)]
     full_name: NonEmptyString
     stars_count: NotRequired[int]
     description: NotRequired[str | None]
@@ -208,9 +279,9 @@ class GiteaRepository(TypedDict):
 
 @with_config(strict=True)
 class GitLabRepository(TypedDict):
+    id: Annotated[int, Field(gt=0)]
     path_with_namespace: NonEmptyString
     archived: bool
-    id: int
     star_count: NotRequired[int]
     description: NotRequired[str | None]
     avatar_url: NotRequired[str | None]
@@ -220,19 +291,129 @@ class GitLabRepository(TypedDict):
 
 
 @with_config(strict=True)
-class GitHubFundingLink(TypedDict):
+class GraphQLError(TypedDict, total=False):
+    message: str
+    path: list[str | int] | None
+    type: str
+
+
+@with_config(strict=True)
+class GraphQLResponse(TypedDict, total=False):
+    data: dict[str, Any] | None
+    errors: list[GraphQLError]
+
+
+@with_config(strict=True)
+class GraphQLConnection[T](TypedDict):
+    nodes: list[T]
+
+
+@with_config(strict=True)
+class GraphQLObjectId(TypedDict):
+    oid: NonEmptyString
+
+
+@with_config(strict=True)
+class GitHubGraphQLIdentity(TypedDict):
+    fullDatabaseId: Annotated[str, Field(pattern=r"^[1-9]\d*$")]
+    nameWithOwner: Annotated[str, Field(pattern=r"^[^/]+/.+$")]
+    isArchived: bool
+    isDisabled: bool
+
+
+@with_config(strict=True)
+class GitHubGraphQLOwner(TypedDict):
+    avatarUrl: str
+
+
+@with_config(strict=True)
+class GitHubGraphQLParent(TypedDict):
+    nameWithOwner: str
+
+
+@with_config(strict=True)
+class GitHubGraphQLRefName(TypedDict):
+    name: NonEmptyString
+
+
+@with_config(strict=True)
+class GitHubGraphQLFundingLink(TypedDict):
     platform: str
-    url: HttpUrlString
+    url: str
 
 
 @with_config(strict=True)
-class GitHubFundingRepository(TypedDict):
-    fundingLinks: list[OnErrorOmit[GitHubFundingLink]]
+class GitHubGraphQLRepository(GitHubGraphQLIdentity):
+    description: str | None
+    stargazerCount: int
+    owner: GitHubGraphQLOwner
+    defaultBranchRef: GitHubGraphQLRefName | None
+    parent: GitHubGraphQLParent | None
+    fundingLinks: list[GitHubGraphQLFundingLink]
 
 
 @with_config(strict=True)
-class GitHubFundingResponse(TypedDict):
-    data: dict[str, GitHubFundingRepository | None]
+class GitHubGraphQLFileRef(TypedDict):
+    target: dict[str, Any] | None
+
+
+@with_config(strict=True)
+class GitHubGraphQLFileEntry(TypedDict):
+    type: str
+
+
+@with_config(strict=True)
+class GitHubGraphQLBlob(GraphQLObjectId):
+    text: str | None
+    isTruncated: bool
+    byteSize: Annotated[int, Field(ge=0)]
+
+
+@with_config(strict=True)
+class GitLabGraphQLPath(TypedDict):
+    fullPath: Annotated[str, Field(pattern=r"^[^/]+/.+$")]
+
+
+@with_config(strict=True)
+class GitLabGraphQLIdentity(GitLabGraphQLPath):
+    id: Annotated[str, Field(pattern=r"^gid://gitlab/Project/[1-9]\d*$")]
+    archived: bool
+
+
+@with_config(strict=True)
+class GitLabGraphQLAvatar(TypedDict):
+    avatarUrl: str | None
+
+
+@with_config(strict=True)
+class GitLabGraphQLUser(GitLabGraphQLAvatar):
+    username: str
+
+
+@with_config(strict=True)
+class GitLabGraphQLRoot(TypedDict):
+    rootRef: str | None
+
+
+@with_config(strict=True)
+class GitLabGraphQLRepository(GitLabGraphQLIdentity, GitLabGraphQLAvatar):
+    description: str | None
+    starCount: int
+    namespace: GitLabGraphQLAvatar | None
+    repository: GitLabGraphQLRoot | None
+    forkedFrom: GitLabGraphQLPath | None
+
+
+@with_config(strict=True)
+class GitLabGraphQLBlobs(TypedDict):
+    nodes: Annotated[list[dict[str, Any]], Field(max_length=1)]
+
+
+@with_config(strict=True)
+class GitLabGraphQLBlob(GraphQLObjectId):
+    rawTextBlob: str | None
+    size: Annotated[int, Field(ge=0)] | Annotated[str, Field(pattern=r"^\d+$")]
+    storedExternally: bool | None
 
 
 BUNDLE_MANIFEST = TypeAdapter(BundleManifest)
@@ -247,13 +428,22 @@ CODEBERG_SEARCH_RESULT = TypeAdapter(CodebergSearchResult)
 SOURCE_MAP: TypeAdapter[SourceMap] = TypeAdapter(dict[Annotated[str, Field(pattern=r"^[^A-Z]+$")], RepositorySource])
 REPOSITORY_MAP: TypeAdapter[RepositoryMap] = TypeAdapter(dict[RepositoryId, RepositoryState])
 UPDATE_STATE = TypeAdapter(UpdateState)
-GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITEA_REPOSITORY = TypeAdapter(GiteaRepository)
+GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
 GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)
-GITHUB_FUNDING_RESPONSE = TypeAdapter(GitHubFundingResponse)
-
-
-def load_model[T](path: str | Path, adapter: TypeAdapter[T]) -> T:
-    data = load_json(path)
-    adapter.validate_python(data)
-    return data
+GRAPHQL_RESPONSE = TypeAdapter(GraphQLResponse)
+GRAPHQL_CONNECTION = TypeAdapter(GraphQLConnection[Any])
+GRAPHQL_OBJECT_ID = TypeAdapter(GraphQLObjectId)
+GITHUB_GRAPHQL_IDENTITY = TypeAdapter(GitHubGraphQLIdentity)
+GITHUB_GRAPHQL_REPOSITORY = TypeAdapter(GitHubGraphQLRepository)
+GITHUB_GRAPHQL_REF_NAME = TypeAdapter(GitHubGraphQLRefName)
+GITHUB_GRAPHQL_FILE_REF = TypeAdapter(GitHubGraphQLFileRef)
+GITHUB_GRAPHQL_FILE_ENTRY = TypeAdapter(GitHubGraphQLFileEntry)
+GITHUB_GRAPHQL_BLOB = TypeAdapter(GitHubGraphQLBlob)
+GITLAB_GRAPHQL_PATH = TypeAdapter(GitLabGraphQLPath)
+GITLAB_GRAPHQL_IDENTITY = TypeAdapter(GitLabGraphQLIdentity)
+GITLAB_GRAPHQL_REPOSITORY = TypeAdapter(GitLabGraphQLRepository)
+GITLAB_GRAPHQL_USERS = TypeAdapter(GraphQLConnection[GitLabGraphQLUser])
+GITLAB_GRAPHQL_ROOT = TypeAdapter(GitLabGraphQLRoot)
+GITLAB_GRAPHQL_BLOBS = TypeAdapter(GitLabGraphQLBlobs)
+GITLAB_GRAPHQL_BLOB = TypeAdapter(GitLabGraphQLBlob)
