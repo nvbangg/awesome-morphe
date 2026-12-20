@@ -93,8 +93,8 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     update_bundles.run(daily, sources, repos, state)
 
     if daily:
-        audit_readme.run()
-        find_projects.run()
+        readme_repos = audit_readme.run()
+        find_projects.run(sources, readme_repos)
         state["lastDaily"] = today
         save_json(STATE_PATH, state)
     if output_path := os.environ.get("GITHUB_OUTPUT"):

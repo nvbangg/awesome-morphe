@@ -5,24 +5,20 @@ import pytest
 
 import audit_readme
 from common import repositories
-from common.files import load_json, save_json
 from common.models import RepositoryResult
 
 
 @pytest.fixture
-def paths(tmp_path, monkeypatch):
+def readme_path(tmp_path, monkeypatch):
     readme = tmp_path / "README.md"
-    projects = tmp_path / "projects.json"
     monkeypatch.setattr(audit_readme, "README_PATH", readme)
-    monkeypatch.setattr(audit_readme, "PROJECTS_JSON_PATH", projects)
-    save_json(projects, {"readmeRepos": [], "readmeLinks": [], "newRepos": {}, "excludedRepos": {}})
-    return readme, projects
+    return readme
 
 
 @pytest.mark.parametrize("source,code", (("github", 404), ("gitlab", 451)))
-def test_audit_reports_unavailable_repositories(source, code, http_error, paths) -> None:
+def test_audit_reports_unavailable_repositories(source, code, http_error, readme_path) -> None:
     repo_url = f"https://{source}.com/owner/alpha"
-    paths[0].write_text(f"[Repository]({repo_url})", encoding="utf-8")
+    readme_path.write_text(f"[Repository]({repo_url})", encoding="utf-8")
     with (
         patch.object(
             audit_readme,
@@ -31,16 +27,16 @@ def test_audit_reports_unavailable_repositories(source, code, http_error, paths)
         ),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
-        audit_readme.run()
+        assert audit_readme.run() == [repo_url]
     report = "\n".join(call.args[0] for call in summary.call_args_list)
     assert repo_url in report
     assert str(code) in report
 
 
-def test_audit_continues_after_one_repository_fails(paths) -> None:
+def test_audit_continues_after_one_repository_fails(readme_path) -> None:
     failed_url = "https://gitlab.com/owner/failed"
     archived_url = "https://github.com/owner/archived"
-    paths[0].write_text(f"- [Failed]({failed_url})\n- [Archived]({archived_url})", encoding="utf-8")
+    readme_path.write_text(f"- [Failed]({failed_url})\n- [Archived]({archived_url})", encoding="utf-8")
     with (
         patch.object(
             audit_readme,
@@ -52,14 +48,13 @@ def test_audit_continues_after_one_repository_fails(paths) -> None:
         ),
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
-        audit_readme.run()
+        assert audit_readme.run() == [failed_url, archived_url]
     report = "\n".join(call.args[0] for call in summary.call_args_list)
     assert failed_url in report
     assert archived_url in report
 
 
-def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths, http_error) -> None:
-    readme, projects_path = paths
+def test_audit_returns_public_repos_and_reports_reachable_hidden_links(readme_path, http_error) -> None:
     github = "https://github.com/owner/project"
     gitlab = "https://gitlab.com/group/subgroup/project"
     codeberg = "https://codeberg.org/owner/project"
@@ -69,7 +64,7 @@ def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths, ht
     ready = "https://example.org/ready"
     missing = "https://example.org/missing"
     heading = "https://example.org/heading"
-    readme.write_text(
+    readme_path.write_text(
         f"# [Heading]({heading})\n\n"
         "- [Jump to section](#section)\n\n"
         f"[![Repo](https://img.shields.io/badge/repo)]({codeberg})\n\n"
@@ -101,10 +96,9 @@ def test_audit_saves_public_targets_and_reports_reachable_hidden_links(paths, ht
         ) as check_link,
         patch.object(audit_readme, "append_step_summary") as summary,
     ):
-        audit_readme.run()
-    projects = load_json(projects_path)
-    assert projects["readmeRepos"] == [codeberg, github, gitlab]
-    assert projects["readmeLinks"] == [heading, guide, search]
+        returned_repos = audit_readme.run()
+    assert returned_repos == [codeberg, github, gitlab]
+    assert audit_readme.read_readme_repos() == [codeberg, github, gitlab]
     assert sorted(fetch_repo.call_args.args[0]) == sorted((github, gitlab, codeberg))
     assert sorted(call.args[0] for call in check_link.call_args_list) == sorted(
         (heading, raw_guide, search, ready, missing)

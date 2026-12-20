@@ -60,10 +60,8 @@ class SourceConfig(TypedDict, total=False):
 
 @with_config(strict=True)
 class ProjectLists(TypedDict):
-    readmeRepos: list[NonEmptyString]
-    readmeLinks: list[NonEmptyString]
-    newRepos: dict[RepositoryId, NonEmptyString]
-    excludedRepos: dict[RepositoryId, NonEmptyString]
+    new: dict[RepositoryId, NonEmptyString]
+    excluded: dict[RepositoryId, NonEmptyString]
 
 
 @with_config(strict=True, extra="forbid")
