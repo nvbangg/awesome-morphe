@@ -103,7 +103,7 @@ def run(
         state = load_model(STATE_PATH, UPDATE_STATE)
     existing_hashes = state["appHashes"]
     existing_history = state["history"]
-    existing_main_patch_names = state["mainPatchNames"]
+    existing_main_patches = state["mainPatches"]
     existing_bundles_data = load_json(BUNDLES_JSON_PATH)
     existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
     existing_compatibilities = existing_bundles_data.get("compatibilities", [])
@@ -119,7 +119,7 @@ def run(
     bundle_sources = catalog.prepare_bundle_sources(repos_data, existing_bundles, discovered, custom)
 
     patch_list_errors: list[str] = []
-    local_hashes, main_patch_names = local_data.process(
+    local_hashes, main_patches = local_data.process(
         bundle_sources,
         apps_dict,
         repos_data,
@@ -127,7 +127,7 @@ def run(
         patch_list_errors,
         existing_bundles,
         existing_compatibilities,
-        existing_main_patch_names,
+        existing_main_patches,
     )
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
     active_metadata = {
@@ -161,7 +161,7 @@ def run(
     if daily:
         history_data = whats_new.generate(current_history, history_data, catalog_data["bundles"], catalog_data["store"])
     state["history"] = dict(sorted(history_data.items()))
-    state["mainPatchNames"] = dict(sorted(main_patch_names.items()))
+    state["mainPatches"] = dict(sorted(main_patches.items()))
     state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)
     print(

@@ -138,7 +138,7 @@ class TestBundleFetch:
             self.public_path,
             {"bundles": [{"id": "github:1", "branch": "main", "version": "1.0.0", "updatedAt": 1_700_000_000_000}]},
         )
-        self.main_patch_names: dict[str, list[str]] = {}
+        self.main_patches: dict[str, dict[str, list[str]]] = {}
         self.updated_path = self.parser_dir / "updated_files.txt"
         self.parsed_path = self.parser_dir / "parsed_files.txt"
         self.initial_repos: dict[str, dict] = {
@@ -295,7 +295,7 @@ class TestBundleFetch:
             load_json(self.sources_path),
             load_json(self.repos_path),
             daily,
-            self.main_patch_names,
+            self.main_patches,
         )
 
     def test_full_sync_and_separate_commands_save_the_same_data(self, monkeypatch) -> None:
@@ -305,7 +305,7 @@ class TestBundleFetch:
         official_path = self.root / "official.json"
         initial_sources = load_json(self.sources_path)
         initial_repos = load_json(self.repos_path)
-        initial_state = {"mainPatchNames": {}, "appHashes": {}, "history": {}}
+        initial_state = {"mainPatches": {}, "appHashes": {}, "history": {}}
         official_payload = {
             "bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}],
             "store": {},
@@ -455,7 +455,7 @@ class TestBundleFetch:
                 ]
             },
         )
-        self.main_patch_names = {"github:1": ["Valid patch"]}
+        self.main_patches = {"github:1": {"com.test.app": ["Valid patch"]}}
         self.fetch_hash.side_effect = lambda url, _source: (
             self.http_error(url, HTTP_NOT_FOUND) if "/dev/" in url else "main-old"
         )

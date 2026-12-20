@@ -61,7 +61,7 @@ class TestBundleUpdate:
             self.state_path,
             {
                 "history": {},
-                "mainPatchNames": {},
+                "mainPatches": {},
                 "appHashes": {},
                 "lastDaily": "2026-01-01",
             },
@@ -380,57 +380,95 @@ class TestBundleUpdate:
         assert bool(bundle.get("isPreRelease")) == (valid_branch == "dev")
         assert bool(catalog["store"]["com.test.app"].get("isPreRelease")) == (valid_branch == "dev")
 
-    def test_main_patch_names_track_prerelease_across_dev_and_main_updates(self) -> None:
+    def test_main_patches_track_prerelease_per_package_across_dev_and_main_updates(self) -> None:
         main_path = self.add_target(
             manifest_hash="main-1",
             version="1.0.0",
             patches=[self.app_patch("Patch A"), self.app_patch("Patch B")],
         )
         self.run_update()
-        assert load_json(self.state_path)["mainPatchNames"] == {}
+        assert load_json(self.state_path)["mainPatches"] == {}
 
         main_path.unlink()
         self.add_target(
             branch="dev",
             manifest_hash="dev-1",
             version="1.1.0-dev.1",
-            patches=[self.app_patch("Patch A"), self.app_patch("Patch C")],
+            patches=[
+                self.app_patch("Patch A"),
+                self.app_patch("Patch A", package_name="com.other.app"),
+                self.app_patch("Patch C"),
+            ],
         )
         catalog = self.run_update()
-        patches = {patch["name"]: patch for patch in catalog["bundles"][0]["patches"]}
-        assert "isPreRelease" not in patches["Patch A"]
-        assert patches["Patch C"]["isPreRelease"]
-        assert load_json(self.state_path)["mainPatchNames"] == {repo_key("owner/alpha"): ["Patch A", "Patch B"]}
+        compatibilities = catalog["compatibilities"]
+        patches = {
+            (compatibilities[patch["compatiblePackagesKey"]][0]["packageName"], patch["name"]): patch
+            for patch in catalog["bundles"][0]["patches"]
+        }
+        assert "isPreRelease" not in patches[("com.test.app", "Patch A")]
+        assert patches[("com.other.app", "Patch A")]["isPreRelease"]
+        assert patches[("com.test.app", "Patch C")]["isPreRelease"]
+        assert "isPreRelease" not in catalog["store"]["com.test.app"]
+        assert catalog["store"]["com.other.app"]["isPreRelease"]
+        assert load_json(self.state_path)["mainPatches"] == {
+            repo_key("owner/alpha"): {"com.test.app": ["Patch A", "Patch B"]}
+        }
 
         self.add_target(
             branch="dev",
             manifest_hash="dev-2",
             version="1.1.0-dev.2",
-            patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
+            patches=[
+                self.app_patch("Patch A"),
+                self.app_patch("Patch A", package_name="com.other.app"),
+                self.app_patch("Patch B"),
+                self.app_patch("Patch C"),
+            ],
         )
         catalog = self.run_update()
-        patches = {patch["name"]: patch for patch in catalog["bundles"][0]["patches"]}
-        assert "isPreRelease" not in patches["Patch B"]
-        assert patches["Patch C"]["isPreRelease"]
+        compatibilities = catalog["compatibilities"]
+        patches = {
+            (compatibilities[patch["compatiblePackagesKey"]][0]["packageName"], patch["name"]): patch
+            for patch in catalog["bundles"][0]["patches"]
+        }
+        assert "isPreRelease" not in patches[("com.test.app", "Patch B")]
+        assert patches[("com.other.app", "Patch A")]["isPreRelease"]
+        assert patches[("com.test.app", "Patch C")]["isPreRelease"]
 
         (self.patches_dir / "github~owner~alpha~dev.json").unlink()
         self.add_target(
             manifest_hash="main-2",
             version="1.0.1",
-            patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
+            patches=[
+                self.app_patch("Patch A"),
+                self.app_patch("Patch A", package_name="com.other.app"),
+                self.app_patch("Patch B"),
+                self.app_patch("Patch C"),
+            ],
         )
         catalog = self.run_update()
-        patches = {patch["name"]: patch for patch in catalog["bundles"][0]["patches"]}
-        assert "isPreRelease" not in patches["Patch C"]
+        compatibilities = catalog["compatibilities"]
+        patches = {
+            (compatibilities[patch["compatiblePackagesKey"]][0]["packageName"], patch["name"]): patch
+            for patch in catalog["bundles"][0]["patches"]
+        }
+        assert "isPreRelease" not in patches[("com.other.app", "Patch A")]
+        assert "isPreRelease" not in patches[("com.test.app", "Patch C")]
 
         self.add_target(
             manifest_hash="main-3",
             version="1.1.0",
-            patches=[self.app_patch("Patch A"), self.app_patch("Patch B"), self.app_patch("Patch C")],
+            patches=[
+                self.app_patch("Patch A"),
+                self.app_patch("Patch A", package_name="com.other.app"),
+                self.app_patch("Patch B"),
+                self.app_patch("Patch C"),
+            ],
         )
         catalog = self.run_update()
         assert "branch" not in catalog["bundles"][0]
-        assert load_json(self.state_path)["mainPatchNames"] == {}
+        assert load_json(self.state_path)["mainPatches"] == {}
 
     def test_unconfirmed_branch_cannot_restore_stale_patches(self) -> None:
         self.add_target(branch="main", patches=[])

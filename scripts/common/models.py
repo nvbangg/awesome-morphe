@@ -67,7 +67,7 @@ class ProjectLists(TypedDict):
 @with_config(strict=True, extra="forbid")
 class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
-    mainPatchNames: dict[str, list[str]]
+    mainPatches: dict[str, dict[str, list[str]]]
     appHashes: dict[str, dict[str, str]]
     history: dict[str, dict[str, list[str]]]
 

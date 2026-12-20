@@ -119,7 +119,7 @@ def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
 def _collect_refetch_targets(
     repos: RepositoryMap,
     results: list[BranchFetchResult],
-    main_patch_names: dict[str, list[str]],
+    main_patches: dict[str, dict[str, list[str]]],
     existing_bundles: dict[str, tuple[str, str, int]],
 ) -> list[tuple[str, str, str, str, str]]:
     preview_branches: dict[str, dict[str, BranchState | None]] = {
@@ -159,7 +159,7 @@ def _collect_refetch_targets(
             )
 
         if chosen.branch != "main" and main_target is not None:
-            has_saved_main = repo_id in main_patch_names or (existing_sig is not None and existing_sig[0] == "main")
+            has_saved_main = repo_id in main_patches or (existing_sig is not None and existing_sig[0] == "main")
             if not has_saved_main and (repo_id, "main") not in fetched_keys:
                 refetch_map[(repo_id, "main")] = (
                     repo_id,
@@ -185,7 +185,7 @@ def _refresh_repositories(
     sources: SourceMap,
     repos: RepositoryMap,
     daily: bool,
-    main_patch_names: dict[str, list[str]] | None = None,
+    main_patches: dict[str, dict[str, list[str]]] | None = None,
 ) -> None:
     started_at = time.perf_counter()
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
@@ -258,7 +258,7 @@ def _refresh_repositories(
         refetch_targets = _collect_refetch_targets(
             repos,
             results,
-            main_patch_names if main_patch_names is not None else {},
+            main_patches if main_patches is not None else {},
             existing_bundles,
         )
         if refetch_targets:
@@ -327,4 +327,4 @@ def run(
         repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
-    _refresh_repositories(sources, repos, daily, state["mainPatchNames"])
+    _refresh_repositories(sources, repos, daily, state["mainPatches"])
