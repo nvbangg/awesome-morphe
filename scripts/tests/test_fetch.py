@@ -134,13 +134,7 @@ class TestBundleFetch:
         self.sources_path = self.root / "sources.json"
         self.repos_path = self.root / "repos.json"
         self.custom_path = self.root / "custom.json"
-        self.public_path = self.root / "bundles.json"
         save_json(self.custom_path, {})
-        save_json(
-            self.public_path,
-            {"bundles": [{"id": "github:1", "branch": "main", "version": "1.0.0", "updatedAt": 1_700_000_000_000}]},
-        )
-        self.main_patches: dict[str, dict[str, list[str]]] = {}
         self.updated_path = self.parser_dir / "updated_files.txt"
         self.parsed_path = self.parser_dir / "parsed_files.txt"
         self.initial_repos: dict[str, dict] = {
@@ -194,7 +188,6 @@ class TestBundleFetch:
                 SOURCES_JSON_PATH=self.sources_path,
                 REPOS_JSON_PATH=self.repos_path,
                 CUSTOM_JSON_PATH=self.custom_path,
-                BUNDLES_JSON_PATH=self.public_path,
             )
         )
         self.patch_context.enter_context(
@@ -300,7 +293,6 @@ class TestBundleFetch:
             load_json(self.sources_path),
             load_json(self.repos_path),
             daily,
-            self.main_patches,
         )
 
     def test_full_sync_and_separate_commands_save_the_same_data(self, monkeypatch) -> None:
@@ -324,9 +316,8 @@ class TestBundleFetch:
             monkeypatch.setattr(module, "SOURCES_JSON_PATH", self.sources_path)
         for module in (sync, sync.update_bundles):
             monkeypatch.setattr(module, "REPOS_JSON_PATH", self.repos_path)
-        for module in (sync, fetch_repos, sync.update_bundles):
+        for module in (sync, sync.update_bundles):
             monkeypatch.setattr(module, "STATE_PATH", state_path)
-        monkeypatch.setattr(fetch_repos, "BUNDLES_JSON_PATH", catalog_path)
         monkeypatch.setattr(
             sync.discover_sources,
             "PROVIDERS",
@@ -452,15 +443,6 @@ class TestBundleFetch:
         repos = load_json(self.repos_path)
         repos["github:1"]["branches"]["dev"] = self.branch_state("dev-old", version="1.1.0-dev.1")
         save_json(self.repos_path, repos)
-        save_json(
-            self.public_path,
-            {
-                "bundles": [
-                    {"id": "github:1", "branch": "dev", "version": "1.1.0-dev.1", "updatedAt": 1_700_000_000_000}
-                ]
-            },
-        )
-        self.main_patches = {"github:1": {"com.test.app": ["Valid patch"]}}
         self.fetch_hash.side_effect = lambda url, _source: (
             self.http_error(url, HTTP_NOT_FOUND) if "/dev/" in url else "main-old"
         )

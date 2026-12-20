@@ -89,7 +89,7 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     append_step_summary(f"# Mode: {mode.title()}")
 
     discover_sources.run(sources)
-    fetch_repos.run(sources, repos, state, daily=daily)
+    fetch_repos.run(sources, repos, daily=daily)
     update_bundles.run(daily, sources, repos, state)
 
     if daily:

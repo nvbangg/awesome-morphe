@@ -24,7 +24,6 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
     save_json(sync.SOURCES_JSON_PATH, {})
     save_json(sync.REPOS_JSON_PATH, {})
     monkeypatch.setattr(sync, "STATE_PATH", tmp_path / "state.json")
-    monkeypatch.setattr(sync.fetch_repos, "STATE_PATH", sync.STATE_PATH)
     monkeypatch.setattr(sync.fetch_repos, "SOURCES_JSON_PATH", sync.SOURCES_JSON_PATH)
     monkeypatch.setattr(sync.fetch_repos, "REPOS_JSON_PATH", sync.REPOS_JSON_PATH)
     save_json(
@@ -72,7 +71,7 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
     assert sync.main(arguments) == 0
     expected_calls = [
         call.discover_sources(ANY),
-        call.fetch_repos(ANY, ANY, ANY, daily=daily),
+        call.fetch_repos(ANY, ANY, daily=daily),
         call.update_bundles(daily, ANY, ANY, ANY),
     ]
     if daily:
