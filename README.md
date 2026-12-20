@@ -1,4 +1,8 @@
-<h1 align="center"><img src="web/public/assets/favicon.svg" width="30" height="30"/> <a href="https://github.com/nvbangg/awesome-morphe">Awesome Morphe</a></h1>
+<p align="center">
+  <a href="https://github.com/nvbangg/awesome-morphe">
+    <img src="web/public/assets/readme-banner.png" alt="Awesome Morphe" width="600" />
+  </a>
+</p>
 
 ### 🔗 Jump to:
 
@@ -8,16 +12,16 @@
 - [🔍 Patch Indexes](#patch-indexes)
 - [⬇️ Download Helpers](#download-helpers)
 - [📚 Other Resources](#other-resources)
-- [🛠️ Other Projects](#other-projects)
+- [🛠️ Other Tools and Projects](#other-tools-and-projects)
 - [ℹ️ About](#about)
 
 ### 🔥 **Feature Highlights**
 
-- 🌐 A curated list of [Morphe](https://morphe.software) resources and community projects.
-- 🔍 An interactive [website](https://awesome-morphe.pages.dev/) to explore all patch bundles from the Morphe community, with data aggregated automatically.
-- 🔔 Automatic notifications via the [Telegram channel](https://t.me/awesome_morphe) whenever there's a new update.
-- 🛡️ Automated filtering of taken-down or unavailable bundles, along with detection of archived or renamed repositories.
-- 🧩 Automated fallback parsing from `.mpp` files whenever `patches-list.json` is missing, invalid, or has a version mismatch.
+- A curated list of [Morphe](https://morphe.software) resources and community projects.
+- An interactive [website](https://awesome-morphe.pages.dev/) to explore all patch bundles from the Morphe community, with data aggregated automatically.
+- Automatic notifications via the [Telegram channel](https://t.me/awesome_morphe) whenever there's a new update.
+- Automated filtering of taken-down or unavailable bundles, along with detection of archived or renamed repositories.
+- Automated fallback parsing from `.mpp` files whenever `patches-list.json` is missing, invalid, or has a version mismatch.
 
 ### 📬 Contributing
 
@@ -79,8 +83,8 @@ Places to discover Morphe patch sources.
 - [Fresh Morphe](https://drnx64.github.io/fresh-morphe/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/drnx64/fresh-morphe)
 - [Morphe Archive](https://rushiforai.github.io/morphe-archive/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/rushiforai/morphe-archive)
 - [Patch Bundle Registry](https://patch-bundles.jmancentral.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/Jman-Github/Patch-Bundle-Registry)
-<!-- ignore: - [Revanced External Bundles](https://revanced-external-bundles.brosssh.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/brosssh/revanced-external-bundles) -->
 - [MétaMorphe](https://metamorphe.vercel.app/)
+<!-- ignore: - [Revanced External Bundles](https://revanced-external-bundles.brosssh.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/brosssh/revanced-external-bundles) -->
 <!-- ignore: - <details><summary><a href="https://patch-explorer.web.app/">Patch Explorer</a> <a href="https://gitlab.com/Paresh-Maheshwari/patch-explorer"><img src="https://img.shields.io/badge/Repo-black?style=social&logo=gitlab" alt="Repo"></a></summary>
 
   Alternative: [Patch Explorer](https://paresh-maheshwari.github.io/patch-explorer/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/Paresh-Maheshwari/patch-explorer)
@@ -105,7 +109,7 @@ Helpers for downloading original APKs.
 - [All About Morphe](https://github.com/gojoyadav/All-About-Morphe)
 <!-- ignore: - [Beginner Morphe CLI Guide](https://gist.github.com/akshay-abraham/01d63dc1911a8879943d781efd04ddfe) -->
 
-## <a id="other-projects"></a> 🛠️ Other Projects
+## <a id="other-tools-and-projects"></a> 🛠️ Other Tools and Projects
 
 [![Paresh-Maheshwari/morphe-ai](https://github-stats-extended.vercel.app/api/pin?username=Paresh-Maheshwari&repo=morphe-ai&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Paresh-Maheshwari/morphe-ai)
 [![d3ffen/patchit](https://github-stats-extended.vercel.app/api/pin?username=d3ffen&repo=patchit&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/d3ffen/patchit)
@@ -114,11 +118,11 @@ Helpers for downloading original APKs.
 [![pkok1099/morphe-iconpack](https://github-stats-extended.vercel.app/api/pin?username=pkok1099&repo=morphe-iconpack&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/pkok1099/morphe-iconpack)
 [![hoo-dles/jadx-morphe](https://github-stats-extended.vercel.app/api/pin?username=hoo-dles&repo=jadx-morphe&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/hoo-dles/jadx-morphe)
 [![crimera/morphe-bytecode](https://github-stats-extended.vercel.app/api/pin?username=crimera&repo=morphe-bytecode&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/crimera/morphe-bytecode)
-<!-- [![brosssh/morphe-mcp](https://github-stats-extended.vercel.app/api/pin?username=brosssh&repo=morphe-mcp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/brosssh/morphe-mcp) -->
 [![jpa102/morphe_feature_flags](https://github-stats-extended.vercel.app/api/pin?username=jpa102&repo=morphe_feature_flags&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/jpa102/morphe_feature_flags)
 [![Jman-Github/Awesome-Android-Patching](https://github-stats-extended.vercel.app/api/pin?username=Jman-Github&repo=Awesome-Android-Patching&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Jman-Github/Awesome-Android-Patching)
 [![aaronmurniadi/morphe-autodetach](https://github-stats-extended.vercel.app/api/pin?username=aaronmurniadi&repo=morphe-autodetach&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/aaronmurniadi/morphe-autodetach)
 [![valonsodev/patch-tools](https://github-stats-extended.vercel.app/api/pin?username=valonsodev&repo=patch-tools&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/valonsodev/patch-tools)
+<!-- [![brosssh/morphe-mcp](https://github-stats-extended.vercel.app/api/pin?username=brosssh&repo=morphe-mcp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/brosssh/morphe-mcp) -->
 <!-- [![ngocthanhgl/morphe-audit-bot](https://github-stats-extended.vercel.app/api/pin?username=ngocthanhgl&repo=morphe-audit-bot&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/ngocthanhgl/morphe-audit-bot) -->
 
 <details>

@@ -34,7 +34,7 @@ export function Header() {
 							</Link>
 						</h1>
 						<span className="hidden lg:block text-xs text-foreground-muted font-normal leading-tight mt-0.5">
-							Explore all patch bundles from the{" "}
+							Explore all patches, resources and tools from the{" "}
 							<a
 								href="https://morphe.software/"
 								target="_blank"
@@ -43,7 +43,7 @@ export function Header() {
 							>
 								Morphe
 							</a>{" "}
-							community
+							community.
 						</span>
 					</div>
 				</div>

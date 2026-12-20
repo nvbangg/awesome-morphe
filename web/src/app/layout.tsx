@@ -8,7 +8,8 @@ import { Providers } from "./providers";
 import "@/index.css";
 
 const SITE_URL = "https://awesome-morphe.pages.dev";
-const SITE_DESCRIPTION = "Explore all patch bundles from the Morphe community.";
+const SITE_DESCRIPTION =
+	"Explore all patches, resources and tools from the Morphe community.";
 
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),

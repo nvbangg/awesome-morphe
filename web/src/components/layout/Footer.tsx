@@ -44,7 +44,7 @@ export function Footer() {
 								<span className="text-foreground">Morphe</span>
 							</a>
 							<span className="text-xs text-foreground-muted font-normal leading-tight mt-0.5">
-								Explore all patch bundles from the{" "}
+								Explore all patches, resources and tools from the{" "}
 								<a
 									href="https://morphe.software/"
 									target="_blank"
@@ -53,7 +53,7 @@ export function Footer() {
 								>
 									Morphe
 								</a>{" "}
-								community
+								community.
 							</span>
 						</div>
 					</div>
