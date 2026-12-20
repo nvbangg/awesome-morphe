@@ -18,7 +18,7 @@ export function WhatsNewHeader() {
 				whenever there's a new update.
 			</p>
 			<p className="text-sm text-foreground-muted">
-				🔍 Explore all Morphe resources and community projects on the{" "}
+				🔍 Explore all patches, resources and tools from the Morphe community.{" "}
 				<a
 					href="https://github.com/nvbangg/awesome-morphe"
 					target="_blank"
