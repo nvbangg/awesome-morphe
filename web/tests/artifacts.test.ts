@@ -1,154 +1,185 @@
-import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	createCatalogArtifacts,
 	generateCatalog,
-	PATCH_HASH_LENGTH,
 } from "../scripts/generate-catalog";
 import {
 	bundleDetailsSchema,
 	catalogSchema,
 } from "../src/features/catalog/schema";
-import { source } from "./catalog";
+import {
+	ALPHA_PACKAGE,
+	BETA_PACKAGE,
+	COMMUNITY_ID,
+	CORE_ID,
+	data as source,
+	TEST_TIMESTAMP,
+} from "./catalog";
 
 describe("catalog artifacts", () => {
-	it("preserves full patches and compatibility while removing patch data from the catalog", () => {
+	it("preserves patches with local and global compatibility references without mutating snapshots", () => {
 		const original = structuredClone(source);
-		const artifacts = createCatalogArtifacts(source);
-		expect(catalogSchema.safeParse(artifacts.catalog).success).toBe(true);
-		expect(artifacts.catalog).not.toHaveProperty("compatibilities");
-		for (const [index, bundle] of artifacts.catalog.bundles.entries()) {
-			expect(bundle).not.toHaveProperty("patches");
-			expect(bundle).not.toHaveProperty("changelogUrl");
-			expect(bundle).not.toHaveProperty("appFirstSeen");
-			expect(bundle).not.toHaveProperty("appUpdates");
-			expect(bundle).not.toHaveProperty("donate");
-			expect(bundle).not.toHaveProperty("signingKey");
-			expect(bundle).not.toHaveProperty("avatarUrl");
-			const filename = bundle.patchesUrl.split("/").at(-1) ?? "";
-			const content = artifacts.details.get(filename) ?? "";
-			const expectedHash = createHash("sha256")
-				.update(content)
-				.digest("hex")
-				.slice(0, PATCH_HASH_LENGTH);
-			expect(filename).toBe(
-				`${bundle.id.replace(":", "-")}-${expectedHash}.json`,
+		const output = createCatalogArtifacts(source);
+		expect(catalogSchema.safeParse(output.catalog).success).toBe(true);
+		for (const bundle of output.catalog.bundles) {
+			const snapshot = source.bundles[bundle.id];
+			const detail = bundleDetailsSchema.parse(
+				JSON.parse(
+					output.details.get(bundle.patchesUrl.split("/").at(-1) ?? "") ??
+						"null",
+				),
 			);
-			const details = bundleDetailsSchema.parse(JSON.parse(content));
-			expect(details.changelogUrl).toBe(source.bundles[index].changelogUrl);
-			expect(details.appFirstSeen).toEqual(source.bundles[index].appFirstSeen);
-			for (const [patchIndex, patch] of details.patches.entries()) {
-				const oldPatch = source.bundles[index].patches[patchIndex];
-				expect({
-					...patch,
-					compatiblePackagesKey: oldPatch.compatiblePackagesKey,
-				}).toEqual(oldPatch);
-				if (oldPatch.compatiblePackagesKey !== undefined) {
+			expect(detail.patches).toEqual(snapshot.patches);
+			expect(detail.compatibilities).toEqual(snapshot.compatibilities);
+			expect(bundle).not.toHaveProperty("patches");
+			const publicBundle = output.publicCatalog.bundles.find(
+				(item) => item.id === bundle.id,
+			);
+			if (!publicBundle) throw new Error("Missing public bundle");
+			for (const [index, patch] of publicBundle.patches.entries()) {
+				const localKey = snapshot.patches[index].compatiblePackagesKey;
+				if (localKey !== undefined)
 					expect(
-						details.compatibilities[patch.compatiblePackagesKey as number],
-					).toEqual(source.compatibilities[oldPatch.compatiblePackagesKey]);
-				}
+						output.publicCatalog.compatibilities[
+							patch.compatiblePackagesKey ?? -1
+						],
+					).toEqual(snapshot.compatibilities[localKey]);
 			}
 		}
 		expect(source).toEqual(original);
 	});
 
-	it("exports generic hosts and derives distinct app counts while retaining the full source store", () => {
+	it("derives metadata, overrides, app updates and prerelease status while excluding inactive apps", () => {
 		const input = structuredClone(source);
-		const bundle = input.bundles[0];
-		bundle.id = "example:123";
-		delete bundle.source;
-		delete bundle.repo;
-		bundle.repoUrl = "https://git.example.org/owner/patches";
-		bundle.deepLink =
-			"https://git.example.org/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=main";
-		bundle.repoDescription = "";
-		bundle.stars = 0;
-		bundle.donate = "https://example.org/donate";
-		bundle.signingKey = "abc123";
-		bundle.appUpdates = {
-			"com.example.alpha": bundle.updatedAt,
-			"com.example.beta": bundle.updatedAt - 1000,
+		const main = input.repos[CORE_ID].branches?.main;
+		if (!main) throw new Error("Missing test branch");
+		main.name = "Owner’s Morphe patches";
+		Object.assign(input.repos[CORE_ID], {
+			description: "A &amp; B &#x1f600;",
+			avatarUrl: "https://example.org/avatar.png",
+			imageHash: "image-sha",
+			accentColor: "#518cfc",
+			donate: "https://example.org/repo",
+		});
+		main.signingKey = "public-key";
+		Object.assign(input.bundles[CORE_ID], {
+			stars: 0,
+			donate: "https://example.org/override",
+		});
+		input.bundles[CORE_ID].appUpdates = {
+			[ALPHA_PACKAGE]: TEST_TIMESTAMP,
+			[BETA_PACKAGE]: TEST_TIMESTAMP - 1000,
 		};
-		input.bundles[1].appUpdates = {
-			"com.example.alpha": input.bundles[1].updatedAt,
-		};
-		input.compatibilities[0].push({ packageName: "com.example.alpha" });
-		input.store["com.example.alpha"].installs = 0;
-		input.store["com.old.app"] = {
-			name: "Manual app",
-			iconUrl: "https://example.org/icon.png",
-			firstSeen: null,
+		input.apps["com.old.app"] = {
+			name: "Cached app",
+			firstSeen: TEST_TIMESTAMP,
 		};
 		const output = createCatalogArtifacts(input);
-		expect(output.catalog.bundles[0]).toMatchObject({
-			id: bundle.id,
-			repoUrl: bundle.repoUrl,
-			deepLink: bundle.deepLink,
-			patchCount: 3,
-			appCount: 3,
-			appPatchCounts: {
-				"com.example.alpha": 2,
-				"com.example.beta": 1,
-				__universal__: 1,
-			},
+		expect(output.publicCatalog.bundles[0]).toMatchObject({
+			name: "Owner",
+			repoDescription: input.repos[CORE_ID].description,
+			stars: 0,
+			avatarUrl:
+				"https://raw.githubusercontent.com/Example/core/main/patches-bundle.png",
+			accentColor: "#518cfc",
+			donate: "https://example.org/override",
+			signingKey: "public-key",
 		});
-		expect(output.catalog.bundles[0]).not.toHaveProperty("source");
-		expect(output.catalog.bundles[0]).not.toHaveProperty("changelogUrl");
-		expect(output.catalog.bundles[0]).not.toHaveProperty("repoDescription");
-		expect(output.catalog.bundles[0]).not.toHaveProperty("avatarUrl");
-		expect(output.catalog.bundles[0]).not.toHaveProperty("stars");
-		expect(output.catalog.store["com.example.alpha"]).not.toHaveProperty(
-			"iconUrl",
+		expect(output.publicCatalog.store[ALPHA_PACKAGE].updatedAt).toBe(
+			TEST_TIMESTAMP,
 		);
-		expect(output.catalog.store["com.example.alpha"]).not.toHaveProperty(
-			"installs",
+		expect(output.publicCatalog.store[BETA_PACKAGE].updatedAt).toBe(
+			TEST_TIMESTAMP - 1000,
 		);
-		const firstDetails = JSON.parse(
-			output.details.get(
-				output.catalog.bundles[0].patchesUrl.split("/").at(-1) ?? "",
-			) ?? "null",
+		expect(output.publicCatalog.store[BETA_PACKAGE]).not.toHaveProperty(
+			"isPreRelease",
 		);
-		expect(firstDetails).toMatchObject({
-			changelogUrl: bundle.changelogUrl,
-			donate: bundle.donate,
-			signingKey: bundle.signingKey,
-			appUpdates: { "com.example.beta": bundle.updatedAt - 1000 },
-		});
-		const secondDetails = JSON.parse(
-			output.details.get(
-				output.catalog.bundles[1].patchesUrl.split("/").at(-1) ?? "",
-			) ?? "null",
+		expect(output.publicCatalog.store[ALPHA_PACKAGE]).not.toHaveProperty(
+			"isPreRelease",
 		);
-		expect(secondDetails).not.toHaveProperty("appUpdates");
+		delete input.bundles[CORE_ID];
+		const preview = createCatalogArtifacts(input);
+		expect(preview.publicCatalog.store[ALPHA_PACKAGE].isPreRelease).toBe(true);
 		expect(output.catalog.store).not.toHaveProperty("com.old.app");
-		expect(input.store["com.old.app"].iconUrl).toBe(
-			"https://example.org/icon.png",
-		);
+		expect(output.publicCatalog.store).not.toHaveProperty("com.old.app");
+		expect(input.apps).toHaveProperty("com.old.app");
+		expect(
+			createCatalogArtifacts(source).publicCatalog.store.__universal__
+				.updatedAt,
+		).toBe(0);
 	});
 
-	it("changes only the affected detail URL and keeps it stable across metadata changes and repeated generation", () => {
+	it.each([
+		[
+			"github",
+			"https://morphe.software/add-source?github=owner/patches/tree/dev",
+		],
+		[
+			"gitlab",
+			"https://morphe.software/add-source?gitlab=owner/patches/-/tree/dev",
+		],
+		[
+			"codeberg",
+			"https://morphe.software/add-source?codeberg=owner/patches/src/branch/dev",
+		],
+		[
+			"gitea",
+			"https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev",
+		],
+		[
+			"gitdab",
+			"https://gitdab.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=dev",
+		],
+	])(
+		"builds links for %s with stable and prerelease branch rules",
+		(host, deepLink) => {
+			const id = `${host}:123`;
+			const input = structuredClone(source);
+			input.repos = {
+				[id]: {
+					repo: "owner/patches",
+					branches: {
+						dev: {
+							name: "Morphe patches",
+							version: "1",
+							updatedAt: TEST_TIMESTAMP,
+						},
+					},
+				},
+			};
+			input.bundles = {
+				[id]: { ...input.bundles[CORE_ID], branch: "dev", isPreRelease: true },
+			};
+			let bundle = createCatalogArtifacts(input).publicCatalog.bundles[0];
+			expect(bundle.deepLink).toBe(deepLink);
+			expect(bundle.name).toBe("owner");
+			expect(bundle.source).toBe(
+				["github", "gitlab", "codeberg"].includes(host) ? host : undefined,
+			);
+			input.bundles[id].isPreRelease = false;
+			bundle = createCatalogArtifacts(input).publicCatalog.bundles[0];
+			expect(bundle.deepLink).not.toContain("dev");
+			expect(bundle.changelogUrl).toContain("dev");
+		},
+	);
+
+	it("keeps detail URLs stable for metadata changes and changes only affected patch content", () => {
 		const original = createCatalogArtifacts(source);
-		expect(createCatalogArtifacts(source)).toEqual(original);
-		const renamed = structuredClone(source);
-		renamed.bundles[0].repo = "Example/renamed";
-		renamed.store["com.example.alpha"].iconUrl = "https://example.com/icon.png";
-		Object.assign(renamed.bundles[0], { accentColor: "#dc3c28" });
-		Object.assign(renamed.store["com.example.alpha"], {
-			accentColor: "#518cfc",
-		});
-		const colored = createCatalogArtifacts(renamed);
-		expect(colored.catalog.bundles[0].accentColor).toBe("#dc3c28");
-		expect(colored.catalog.store["com.example.alpha"].accentColor).toBe(
-			"#518cfc",
-		);
-		expect(colored.details).toEqual(original.details);
-		const changed = structuredClone(source);
-		changed.bundles[0].patches[0].description = "Updated description";
-		const updated = createCatalogArtifacts(changed);
+		const input = structuredClone(source);
+		input.repos[CORE_ID].stars = 200;
+		expect(createCatalogArtifacts(input).details).toEqual(original.details);
+		input.bundles[CORE_ID].patches[0].description = "Updated";
+		const updated = createCatalogArtifacts(input);
 		expect(updated.catalog.bundles[0].patchesUrl).not.toBe(
 			original.catalog.bundles[0].patchesUrl,
 		);
@@ -157,69 +188,59 @@ describe("catalog artifacts", () => {
 		);
 	});
 
-	it("removes only obsolete generated files and leaves output intact when input validation fails", async () => {
-		const directory = await mkdtemp(join(tmpdir(), "morphe-catalog-"));
+	it("validates inputs before writing and removes only obsolete generated patch files", async () => {
+		const root = await mkdtemp(join(tmpdir(), "morphe-catalog-"));
+		const dataDir = join(root, "data");
+		const publicDir = join(root, "public");
+		await mkdir(dataDir);
+		async function saveInput(input: typeof source) {
+			for (const [name, value] of Object.entries(input))
+				await writeFile(join(dataDir, `${name}.json`), JSON.stringify(value));
+			await writeFile(join(dataDir, "whats-new.json"), "[]");
+		}
 		try {
-			const sourcePath = join(directory, "bundles.json");
-			const historyPath = join(directory, "whats-new.json");
-			const catalogPath = join(directory, "catalog.json");
-			const patchesPath = join(directory, "patches");
-			const codebergSource = structuredClone(source);
-			codebergSource.bundles[0].source = "codeberg";
-			codebergSource.bundles[0].id = "codeberg:123";
-			const originalText = JSON.stringify(codebergSource);
-			await writeFile(sourcePath, originalText);
-			await writeFile(historyPath, "[]");
-			await generateCatalog(directory);
-			await writeFile(join(patchesPath, "keep.txt"), "unrelated");
-			const changed = structuredClone(source);
-			changed.bundles.pop();
-			await writeFile(sourcePath, JSON.stringify(changed));
-			await generateCatalog(directory);
-			const expectedFiles = [
-				...createCatalogArtifacts(changed).details.keys(),
-				"keep.txt",
-			];
-			expect(new Set(await readdir(patchesPath))).toEqual(
-				new Set(expectedFiles),
-			);
-			expect(await readFile(join(patchesPath, "keep.txt"), "utf8")).toBe(
-				"unrelated",
-			);
-			const saved = await readFile(catalogPath, "utf8");
-			const savedFiles = await readdir(patchesPath);
-			for (const invalidHistory of [
-				"{broken",
-				"{}",
-				JSON.stringify([
-					{
-						date: "2026-01-15",
-						bundles: {
-							"github:1": {
-								repoUrl: "https://github.com/owner/repo",
-								apps: { "com.example.app": { patches: [42] } },
-							},
-						},
+			await saveInput(source);
+			await generateCatalog(dataDir, publicDir);
+			const patchesDir = join(publicDir, "patches");
+			await writeFile(join(patchesDir, "keep.txt"), "unrelated");
+			const saved = await readFile(join(publicDir, "catalog.json"), "utf8");
+			for (const invalid of [
+				{ ...source, repos: {} },
+				{
+					...source,
+					bundles: {
+						[CORE_ID]: { ...source.bundles[CORE_ID], compatibilities: [] },
 					},
-				]),
+				},
 			]) {
-				await writeFile(historyPath, invalidHistory);
-				await expect(generateCatalog(directory)).rejects.toThrow();
-				expect(await readFile(catalogPath, "utf8")).toBe(saved);
-				expect(await readdir(patchesPath)).toEqual(savedFiles);
+				await saveInput(invalid);
+				await expect(generateCatalog(dataDir, publicDir)).rejects.toThrow();
+				expect(await readFile(join(publicDir, "catalog.json"), "utf8")).toBe(
+					saved,
+				);
 			}
-			await writeFile(historyPath, "[]");
-			changed.bundles[0].patches[0].compatiblePackagesKey =
-				source.compatibilities.length;
-			await writeFile(sourcePath, JSON.stringify(changed));
-			await expect(generateCatalog(directory)).rejects.toThrow();
-			expect(await readFile(catalogPath, "utf8")).toBe(saved);
-			expect(await readdir(patchesPath)).toEqual(savedFiles);
-			await writeFile(sourcePath, originalText);
-			await generateCatalog(directory);
-			expect(await readFile(sourcePath, "utf8")).toBe(originalText);
+			const changed = structuredClone(source);
+			delete changed.bundles[COMMUNITY_ID];
+			await saveInput(changed);
+			await generateCatalog(dataDir, publicDir);
+			expect(new Set(await readdir(patchesDir))).toEqual(
+				new Set([
+					...createCatalogArtifacts(changed).details.keys(),
+					"keep.txt",
+				]),
+			);
+			for (const filename of [
+				"catalog.json",
+				"bundles.json",
+				"whats-new.json",
+			]) {
+				const text = await readFile(join(publicDir, filename), "utf8");
+				expect(JSON.stringify(JSON.parse(text))).toBe(text);
+			}
+			await writeFile(join(dataDir, "whats-new.json"), "{}");
+			await expect(generateCatalog(dataDir, publicDir)).rejects.toThrow();
 		} finally {
-			await rm(directory, { recursive: true, force: true });
+			await rm(root, { recursive: true, force: true });
 		}
 	});
 });

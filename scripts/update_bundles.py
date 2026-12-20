@@ -4,6 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import (
+    APPS_JSON_PATH,
     BUNDLES_JSON_PATH,
     CUSTOM_JSON_PATH,
     REPOS_JSON_PATH,
@@ -75,10 +76,6 @@ def _refresh_bundle_colors(bundle_sources: dict, repos_data: dict, daily: bool) 
         color = colors[url]
         changed |= "accentColor" not in repos_data[repo_id] or repos_data[repo_id]["accentColor"] != color
         repos_data[repo_id]["accentColor"] = color
-        if color:
-            bundle_sources[repo_id]["accentColor"] = color
-        else:
-            bundle_sources[repo_id].pop("accentColor", None)
     return changed
 
 
@@ -104,10 +101,8 @@ def run(
     existing_hashes = state["appHashes"]
     existing_history = state["history"]
     existing_main_patches = state["mainPatches"]
-    existing_bundles_data = load_json(BUNDLES_JSON_PATH)
-    existing_bundles = {bundle["id"]: bundle for bundle in existing_bundles_data.get("bundles", [])}
-    existing_compatibilities = existing_bundles_data.get("compatibilities", [])
-    apps_dict = existing_bundles_data.get("store", {})
+    existing_bundles = load_json(BUNDLES_JSON_PATH)
+    apps_dict = load_json(APPS_JSON_PATH)
     official_data = catalog.load_official_data()
     update_errors: list[str] = []
     if official_data is None:
@@ -126,7 +121,6 @@ def run(
         existing_hashes,
         patch_list_errors,
         existing_bundles,
-        existing_compatibilities,
         existing_main_patches,
     )
     active_apps = {package_name for bundle in bundle_sources.values() for package_name in bundle["appFirstSeen"]}
@@ -146,10 +140,11 @@ def run(
         if colors_future.result():
             save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos_data))
     _refresh_app_colors(active_metadata, previous_icons, daily)
-    catalog_data, current_history, incomplete_apps = catalog.build_catalog(
+    bundles_data, apps_data, current_history, incomplete_apps = catalog.build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
     )
-    save_json(BUNDLES_JSON_PATH, catalog_data)
+    save_json(BUNDLES_JSON_PATH, bundles_data)
+    save_json(APPS_JSON_PATH, apps_data)
     app_count = len(active_metadata)
     errors_summary = report_group("update", "Errors", sorted(update_errors, key=str.lower))
     app_issues = [app_issue for _has_name, app_issue in sorted(incomplete_apps)]
@@ -159,11 +154,9 @@ def run(
     append_step_summary(format_summary("🔄 Update", summary_body, len(update_errors)))
     history_data = _prune_history(existing_history, discovered)
     if daily:
-        history_data = whats_new.generate(current_history, history_data, catalog_data["bundles"], catalog_data["store"])
+        history_data = whats_new.generate(current_history, history_data, bundles_data, apps_data, repos_data)
     state["history"] = dict(sorted(history_data.items()))
     state["mainPatches"] = dict(sorted(main_patches.items()))
     state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)
-    print(
-        f"[update] Done: {len(catalog_data['bundles'])} bundles and {app_count} apps saved | {format_elapsed(started_at)}"
-    )
+    print(f"[update] Done: {len(bundles_data)} bundles and {app_count} apps saved | {format_elapsed(started_at)}")

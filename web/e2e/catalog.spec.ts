@@ -7,6 +7,7 @@ import {
 	artifacts,
 	CORE_ID,
 	catalog,
+	data,
 	previewDev,
 	previewMain,
 	source,
@@ -62,7 +63,7 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 	).toBeVisible();
 	await page.getByRole("link", { name: "Bundles", exact: true }).click();
 	await expect(
-		page.getByRole("button", { name: "Core patches", exact: true }),
+		page.getByRole("button", { name: "Core", exact: true }),
 	).toBeVisible();
 	await page.getByRole("link", { name: "What's New", exact: true }).click();
 	await expect(
@@ -72,9 +73,7 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 	await expect(changedBundle).toContainText("Example/core");
 	await expect(changedBundle).not.toContainText("Example/old-core");
 	await changedBundle.click();
-	await expect(
-		page.getByRole("dialog", { name: "Core patches" }),
-	).toBeVisible();
+	await expect(page.getByRole("dialog", { name: "Core" })).toBeVisible();
 	await expect(page).toHaveURL(
 		(url) => url.searchParams.get("github") === "Example/core",
 	);
@@ -220,8 +219,8 @@ test("loads popup icons without CORS or Referer and falls back when icons fail",
 	await expect(appDialog.locator(`img[src="${brokenIconUrl}"]`)).toHaveCount(0);
 	await appDialog.getByRole("button", { name: "Close modal" }).click();
 	await page.goto("/bundles");
-	await page.getByRole("button", { name: "Core patches", exact: true }).click();
-	const bundleDialog = page.getByRole("dialog", { name: "Core patches" });
+	await page.getByRole("button", { name: "Core", exact: true }).click();
+	const bundleDialog = page.getByRole("dialog", { name: "Core" });
 	await expect(bundleDialog).toBeVisible();
 	await expect
 		.poll(() =>
@@ -253,8 +252,8 @@ test("opens deep links independently of the background tab", async ({
 		}),
 	);
 	for (const [href, title, background] of [
-		["/?github=Example/core", "Core patches", "/"],
-		["/apps?gitlab=group/community", "Community patches", "/apps"],
+		["/?github=Example/core", "Core", "/"],
+		["/apps?gitlab=group/community", "Community", "/apps"],
 		["/bundles?codeberg=Example/codeberg", "Codeberg patches", "/bundles"],
 		[
 			`/whats-new?app=${ALPHA_PACKAGE}&patch=audio`,
@@ -333,7 +332,7 @@ test("keeps the catalog and modal accessible without horizontal overflow", async
 		).violations,
 	).toEqual([]);
 	await page.goto(`/?github=${source.bundles[0].repo}`);
-	const dialog = page.getByRole("dialog", { name: "Core patches" });
+	const dialog = page.getByRole("dialog", { name: "Core" });
 	await expect(dialog).toBeVisible();
 	expect(
 		(
@@ -391,12 +390,10 @@ test("shows popup metadata immediately and loads bundle details independently", 
 		exact: true,
 	});
 	await expect(dialog).toBeVisible();
-	await dialog
-		.getByRole("button", { name: "Core patches", exact: true })
-		.click();
+	await dialog.getByRole("button", { name: "Core", exact: true }).click();
 	await expect(dialog.getByRole("status")).toBeVisible();
 	await dialog
-		.getByRole("button", { name: "Community patches", exact: true })
+		.getByRole("button", { name: "Community", exact: true })
 		.click({ position: GROUP_TOGGLE_POSITION });
 	await expect(
 		dialog.getByText("Theme controls", { exact: true }),
@@ -421,7 +418,7 @@ test("reuses detail queries across modal reopen", async ({ page }) => {
 	});
 	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", {
-		name: "Core patches",
+		name: "Core",
 		exact: true,
 	});
 	await dialog.getByRole("textbox").fill("audio language");
@@ -431,7 +428,7 @@ test("reuses detail queries across modal reopen", async ({ page }) => {
 	await dialog.getByRole("button", { name: "Close modal" }).click();
 	await expect(dialog).toBeHidden();
 	await page.getByRole("link", { name: "Bundles", exact: true }).click();
-	await page.getByRole("button", { name: "Core patches", exact: true }).click();
+	await page.getByRole("button", { name: "Core", exact: true }).click();
 	await dialog.getByRole("textbox").fill("audio language");
 	await expect(
 		dialog.getByText("Playback options", { exact: true }),
@@ -442,8 +439,8 @@ test("reuses detail queries across modal reopen", async ({ page }) => {
 test("refreshes a stale catalog once when its hashed detail file is gone", async ({
 	page,
 }) => {
-	const changed = structuredClone(source);
-	changed.bundles[0].patches[0].description =
+	const changed = structuredClone(data);
+	changed.bundles[CORE_ID].patches[0].description =
 		"Recovered details after a new deployment";
 	const updated = createCatalogArtifacts(changed);
 	let catalogRequests = 0;
@@ -467,7 +464,7 @@ test("refreshes a stale catalog once when its hashed detail file is gone", async
 	);
 	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", {
-		name: "Core patches",
+		name: "Core",
 		exact: true,
 	});
 	await dialog.getByRole("textbox").fill("Recovered details");
@@ -554,15 +551,15 @@ test("opens a self-hosted bundle by ID and copies its manifest URL", async ({
 	page,
 	context,
 }) => {
-	const input = structuredClone(source);
-	const bundle = input.bundles[0];
-	bundle.id = "gitea:123";
-	delete bundle.source;
-	delete bundle.repo;
-	bundle.repoUrl = "https://gitea.com/owner/patches";
-	bundle.deepLink =
-		"https://gitea.com/api/v1/repos/owner/patches/raw/patches-bundle.json?ref=main";
+	const input = structuredClone(data);
+	const id = "gitea:123";
+	input.repos[id] = { ...input.repos[CORE_ID], repo: "owner/patches" };
+	input.bundles[id] = input.bundles[CORE_ID];
+	delete input.repos[CORE_ID];
+	delete input.bundles[CORE_ID];
 	const generated = createCatalogArtifacts(input);
+	const bundle = generated.publicCatalog.bundles.find((item) => item.id === id);
+	if (!bundle) throw new Error("Missing test bundle");
 	await page.route("**/catalog.json", (route) =>
 		route.fulfill({ json: generated.catalog }),
 	);

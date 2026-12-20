@@ -2,21 +2,21 @@ import re
 import unicodedata
 import urllib.parse
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 
 from common.constants import (
     MORPHE_SOURCES,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
-    PUBLIC_DIR,
+    WHATS_NEW_JSON_PATH,
     WHATS_NEW_PATH,
 )
 from common.files import load_json, save_json
 from common.log import append_step_summary, format_summary
-from common.repositories import parse_repo_url
-
-WHATS_NEW_JSON_PATH = PUBLIC_DIR / "whats-new.json"
+from common.models import RepositoryState
+from common.repositories import build_repo_url, parse_repo_url
+from updater.local_data import format_bundle_name
 
 WHATS_NEW_MAX_ENTRIES = 14
 DISPLAY_ITEM_LIMIT = 2
@@ -285,21 +285,23 @@ def _report_status(message: str) -> None:
 def generate(
     current_bundles: dict[str, dict[str, set[str]]],
     old_history: dict,
-    bundles: list[dict],
+    bundles: Mapping[str, dict],
     app_metadata: dict,
+    repos: Mapping[str, RepositoryState],
 ) -> dict:
     WHATS_NEW_PATH.unlink(missing_ok=True)
     whats_new_data = load_json(WHATS_NEW_JSON_PATH, [])
     bundle_names: dict[str, str] = {}
     bundle_order: dict[str, int] = {}
     bundle_urls: dict[str, str] = {}
-    for bundle in bundles:
-        repo_id = bundle["id"]
-        repo_url = bundle["repoUrl"]
+    for repo_id, bundle in bundles.items():
+        repo = repos[repo_id]
+        branch = repo["branches"][bundle.get("branch", "main")]
+        assert branch is not None
+        repo_url = build_repo_url(repo_id.split(":", 1)[0], repo["repo"])
+        assert repo_url is not None
         bundle_urls[repo_id] = repo_url
-        bundle_names[repo_id] = (
-            bundle.get("name") or urllib.parse.urlsplit(repo_url).path.rstrip("/").rsplit("/", 1)[-1]
-        )
+        bundle_names[repo_id] = format_bundle_name(branch["name"], repo["repo"].split("/", 1)[0])
         bundle_order[repo_id] = bundle["hotRank"]
 
     current_time = datetime.now(UTC)
