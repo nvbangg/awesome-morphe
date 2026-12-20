@@ -303,11 +303,11 @@ flowchart TD
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
 
-Runs during daily sync (or standalone) to audit [`README.md`](./README.md) and refresh its public repository and link lists in [`data/projects.json`](./data/projects.json). Hidden links that are reachable appear separately in the summary.
+Runs during daily sync (or standalone) to audit [`README.md`](./README.md) repositories and links. Hidden links that are reachable appear separately in the summary.
 
 ### Find new projects ([find_projects.py](./scripts/find_projects.py))
 
-Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README, skipping known README, excluded, and bundle repositories. A successful run replaces `newRepos` in [`data/projects.json`](./data/projects.json). An incomplete search or a temporary error preserves the saved list.
+Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README, skipping known README, excluded, and bundle repositories. A successful run replaces `new` in [`data/projects.json`](./data/projects.json). An incomplete search or a temporary error preserves the saved list.
 
 ### Send Telegram notification ([send_telegram.py](./scripts/send_telegram.py))
 

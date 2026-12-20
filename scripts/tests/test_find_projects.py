@@ -4,6 +4,7 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
+import audit_readme
 import find_projects
 from common.files import load_json, save_json
 
@@ -33,13 +34,13 @@ def test_project_checks_only_readme_on_default_branch(readme_status, expected, b
 def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_path, monkeypatch) -> None:
     projects_path = tmp_path / "projects.json"
     sources_path = tmp_path / "sources.json"
+    readme_path = tmp_path / "README.md"
+    readme_path.write_text("[Known](https://github.com/owner/known)", encoding="utf-8")
     save_json(
         projects_path,
         {
-            "readmeRepos": ["https://github.com/owner/known"],
-            "excludedRepos": {"github:3": "https://github.com/owner/old-excluded"},
-            "newRepos": {},
-            "readmeLinks": [],
+            "excluded": {"github:3": "https://github.com/owner/old-excluded"},
+            "new": {},
         },
     )
     save_json(
@@ -52,6 +53,7 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", projects_path)
     monkeypatch.setattr(find_projects, "SOURCES_JSON_PATH", sources_path)
+    monkeypatch.setattr(audit_readme, "README_PATH", readme_path)
     candidates = [
         {"id": repo_id, "full_name": name, "html_url": f"https://github.com/{name}"}
         for repo_id, name in (
@@ -63,6 +65,11 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
         )
     ]
     assert find_projects._filter_repos(candidates) == [candidates[-1]]
+    assert find_projects._filter_repos(
+        candidates,
+        sources={"https://github.com/owner/bundle": {}, "https://github.com/owner/old-disabled": {"id": "github:4"}},
+        readme_repos=["https://github.com/owner/known"],
+    ) == [candidates[-1]]
 
 
 @pytest.mark.parametrize("rejected_check", (False, None))
@@ -77,13 +84,11 @@ def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check)
     ]
     output_path = tmp_path / "projects.json"
     saved = {
-        "newRepos": {"github:99": "https://github.com/owner/saved-project"},
-        "excludedRepos": {
+        "new": {"github:99": "https://github.com/owner/saved-project"},
+        "excluded": {
             "github:2": "https://github.com/owner/last",
             "github:1": "https://github.com/owner/first",
         },
-        "readmeRepos": ["https://github.com/owner/zebra", "https://github.com/owner/alpha"],
-        "readmeLinks": ["https://example.com/second", "https://example.com/first"],
     }
     save_json(output_path, saved)
     with (
@@ -100,7 +105,7 @@ def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check)
         return
     assert load_json(output_path) == {
         **saved,
-        "newRepos": {"github:10": "https://github.com/owner/valid"},
+        "new": {"github:10": "https://github.com/owner/valid"},
     }
 
 
@@ -109,16 +114,17 @@ def test_project_search_replaces_results_only_on_success(
     tmp_path: Path, monkeypatch, block_network, search_failed
 ) -> None:
     output_path = tmp_path / "projects.json"
+    readme_path = tmp_path / "README.md"
+    readme_path.write_text("", encoding="utf-8")
     save_json(
         output_path,
         {
-            "readmeRepos": [],
-            "readmeLinks": [],
-            "newRepos": {"github:99": "https://github.com/owner/saved-project"},
-            "excludedRepos": {},
+            "new": {"github:99": "https://github.com/owner/saved-project"},
+            "excluded": {},
         },
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", output_path)
+    monkeypatch.setattr(audit_readme, "README_PATH", readme_path)
     monkeypatch.setattr(find_projects, "_build_queries", lambda: ["morphe", "user:owner"])
     block_network.side_effect = [
         httpx2.Response(200, json={"items": [], "total_count": 0}),
@@ -126,4 +132,4 @@ def test_project_search_replaces_results_only_on_success(
     ]
     original = load_json(output_path)
     find_projects.run()
-    assert load_json(output_path) == (original if search_failed else {**original, "newRepos": {}})
+    assert load_json(output_path) == (original if search_failed else {**original, "new": {}})

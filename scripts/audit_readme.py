@@ -13,13 +13,10 @@ from common.constants import (
     CONCURRENCY,
     DEAD_LINK_HTTP_CODES,
     GIT_HOSTS,
-    PROJECTS_JSON_PATH,
     ROOT_DIR,
 )
-from common.files import load_model, save_json
 from common.http import request
 from common.log import append_step_summary, format_elapsed, format_summary, report_group
-from common.models import PROJECTS
 from common.repositories import build_repo_url, parse_repo_url
 from common.repository_api import fetch_repositories
 
@@ -105,7 +102,13 @@ def _check_readme_link(url: str) -> dict:
         return {"error": str(error)}
 
 
-def run() -> None:
+def read_readme_repos() -> list[str]:
+    public_urls, _ = _read_links(README_PATH.read_text(encoding="utf-8"))
+    public_repos, _ = _targets(public_urls, include_parent_repos=True)
+    return list(public_repos.values())
+
+
+def run() -> list[str] | None:
     started_at = time.perf_counter()
     print("[audit] Auditing README...")
     try:
@@ -113,18 +116,13 @@ def run() -> None:
     except (OSError, ValueError) as error:
         append_step_summary(format_summary("📋 README Audit", "- Could not read README links", 1))
         print(f"[audit] Could not read README links: {error} | {format_elapsed(started_at)}")
-        return
+        return None
 
-    projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
     public_repos, link_urls = _targets(public_urls, include_parent_repos=True)
     hidden_repos, hidden_links = _targets(hidden_urls, include_parent_repos=False)
     public_url_keys = {url.lower().rstrip("/").removesuffix(".git") for url in public_urls}
     hidden_repos = {key: url for key, url in hidden_repos.items() if key not in public_url_keys}
     repo_urls = list(public_repos.values())
-    if repo_urls != projects["readmeRepos"] or link_urls != projects["readmeLinks"]:
-        projects["readmeRepos"] = repo_urls
-        projects["readmeLinks"] = link_urls
-        save_json(PROJECTS_JSON_PATH, projects)
 
     issues: list[str] = []
     other_errors: list[str] = []
@@ -192,3 +190,4 @@ def run() -> None:
         f"[audit] Done: {len(repos)} repos and {len(link_futures)} links checked, "
         f"{len(issues) + len(other_errors)} issues | {format_elapsed(started_at)}"
     )
+    return repo_urls

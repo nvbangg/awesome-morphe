@@ -15,7 +15,7 @@ from common.constants import (
 
 BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 GIT_HOST_NAMES = frozenset(config["host"] for config in GIT_HOSTS.values())
-HTTP_TIMEOUT_SECONDS = 30
+HTTP_TIMEOUT_SECONDS = 60
 HTTP_MAX_CONNECTIONS = 100
 HTTP_CLIENT = httpx2.Client(
     follow_redirects=True,

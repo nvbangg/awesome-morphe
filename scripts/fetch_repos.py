@@ -50,7 +50,6 @@ def _save_branch_files(results: list[BranchFetchResult], sources: SourceMap, rep
     pending = [result for result in results if result.mpp_content is not None or result.patches_content is not None]
     if not pending:
         return
-    started_at = time.perf_counter()
     print(f"[fetch-repos] Processing patch data for {len(pending)} branch targets...")
     for result in pending:
         repos[result.repo_id].setdefault("branches", {})[result.branch] = None
@@ -64,7 +63,6 @@ def _save_branch_files(results: list[BranchFetchResult], sources: SourceMap, rep
             result.mpp_content = None
         if result.patches_content is not None:
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
-    print(f"[fetch-repos] Processed patch data for {len(pending)} branch targets | {format_elapsed(started_at)}")
 
 
 def _split_fetch_errors(results: Iterable[BranchFetchResult]) -> tuple[list[str], list[str]]:

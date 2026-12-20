@@ -76,7 +76,7 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         call.update_bundles(daily, ANY, ANY, ANY),
     ]
     if daily:
-        expected_calls.extend([call.audit(), call.find_projects()])
+        expected_calls.extend([call.audit(), call.find_projects(ANY, tasks.audit.return_value)])
     assert tasks.mock_calls == expected_calls
     output = dict(line.split("=", 1) for line in (tmp_path / "output").read_text(encoding="utf-8").splitlines())
     assert output["mode"] == ("daily" if daily else "normal")

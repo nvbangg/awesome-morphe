@@ -2,11 +2,13 @@
 
 import re
 import time
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import httpx2
 
+import audit_readme
 from common.constants import (
     CONCURRENCY,
     DEAD_LINK_HTTP_CODES,
@@ -16,7 +18,7 @@ from common.constants import (
 from common.files import load_model, save_json
 from common.http import request
 from common.log import append_step_summary, format_elapsed, format_summary, log_block
-from common.models import PROJECTS, SOURCE_MAP
+from common.models import PROJECTS, SOURCE_MAP, SourceMap
 from common.repositories import build_raw_url, parse_repo_url
 
 SEARCH_KEYWORDS = ["morphe"]
@@ -138,20 +140,27 @@ def _search_repos(queries: list[str]) -> list[dict] | None:
     return list(unique_repos.values())
 
 
-def _filter_repos(repos: list[dict]) -> list[dict]:
+def _filter_repos(
+    repos: list[dict],
+    sources: SourceMap | None = None,
+    readme_repos: Iterable[str] | None = None,
+) -> list[dict]:
     if not repos:
         return []
 
     projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
-    sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
-    readme_repos = {(parse_repo_url(link)[1] or link).lower() for link in projects["readmeRepos"]}
-    excluded_ids = set(projects["excludedRepos"]) | {entry["id"] for entry in sources.values() if entry.get("id")}
+    if sources is None:
+        sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
+    if readme_repos is None:
+        readme_repos = audit_readme.read_readme_repos()
+    readme_repo_names = {(parse_repo_url(link)[1] or link).lower() for link in readme_repos}
+    excluded_ids = set(projects["excluded"]) | {entry["id"] for entry in sources.values() if entry.get("id")}
 
     return [
         repo
         for repo in repos
         if f"github:{repo['id']}" not in excluded_ids
-        and repo.get("full_name", "").lower() not in readme_repos
+        and repo.get("full_name", "").lower() not in readme_repo_names
         and repo.get("html_url", "").lower() not in sources
         and _matches_filter_criteria(repo)
     ]
@@ -200,9 +209,9 @@ def _verify_and_export_repos(candidates: list[dict], scanned_count: int, started
         )
 
     projects = load_model(PROJECTS_JSON_PATH, PROJECTS)
-    new_repos = {repo["id"]: repo["url"] for repo in repos}
-    if new_repos != projects["newRepos"]:
-        projects["newRepos"] = new_repos
+    new_projects = {repo["id"]: repo["url"] for repo in repos}
+    if new_projects != projects["new"]:
+        projects["new"] = new_projects
         save_json(PROJECTS_JSON_PATH, projects)
     print(
         f"[projects] Done: {len(repos)} new projects ({scanned_count} scanned, {len(candidates)} candidates) "
@@ -211,8 +220,17 @@ def _verify_and_export_repos(candidates: list[dict], scanned_count: int, started
     return format_summary("🧭 New Projects", "\n\n".join(summary_sections), len(repos))
 
 
-def run() -> None:
+def run(
+    sources: SourceMap | None = None,
+    readme_repos: Iterable[str] | None = None,
+) -> None:
     started_at = time.perf_counter()
+    if readme_repos is None:
+        try:
+            readme_repos = audit_readme.read_readme_repos()
+        except (OSError, ValueError) as error:
+            print(f"[projects] Skipped: could not read README ({error}) | {format_elapsed(started_at)}")
+            return
     queries = _build_queries()
     if not queries:
         print(f"[projects] Done: no search queries | {format_elapsed(started_at)}")
@@ -225,6 +243,6 @@ def run() -> None:
     if raw_repos is None:
         print(f"[projects] Skipped: search incomplete | {format_elapsed(started_at)}")
         return
-    candidates = _filter_repos(raw_repos)
+    candidates = _filter_repos(raw_repos, sources, readme_repos)
     summary = _verify_and_export_repos(candidates, len(raw_repos), started_at)
     append_step_summary(summary)
