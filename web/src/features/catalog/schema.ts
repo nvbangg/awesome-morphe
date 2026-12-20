@@ -78,17 +78,6 @@ const baseBundleSchema = z.object({
 	updatedAt: z.number(),
 });
 
-export const bundleMetadataSchema = baseBundleSchema.extend({
-	repoDescription: z.string(),
-	avatarUrl: z.string(),
-	changelogUrl: z.url(),
-	donate: z.url().optional(),
-	signingKey: z.string().optional(),
-	stars: z.number(),
-	appFirstSeen: z.record(z.string(), z.number()),
-	appUpdates: z.record(z.string(), z.number()).optional(),
-});
-
 export const bundleDetailsSchema = z
 	.object({
 		changelogUrl: z.url(),

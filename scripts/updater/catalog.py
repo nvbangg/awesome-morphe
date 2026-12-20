@@ -1,12 +1,9 @@
-import html
 import json
 import time
 from collections.abc import Mapping
 from typing import Any
 
 from common.constants import (
-    GIT_HOSTS,
-    MORPHE_SOURCES,
     OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
@@ -14,7 +11,6 @@ from common.constants import (
 from common.files import load_json
 from common.models import RepositoryState
 from common.repositories import (
-    build_raw_url,
     build_repo_url,
     get_disabled_rules,
 )
@@ -23,26 +19,6 @@ from updater import whats_new
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 HTTP_URL_PREFIXES = ("http://", "https://")
-
-
-def _build_source_links(source: str, repo: str, branch: str) -> dict[str, str]:
-    if source not in GIT_HOSTS:
-        raise ValueError(f"Unsupported repository host: {source}")
-    host = GIT_HOSTS[source]["host"]
-    api = GIT_HOSTS[source]["api"]
-    repo_url = f"https://{host}/{repo}"
-    links = {"repoUrl": repo_url}
-    if source in MORPHE_SOURCES:
-        links.update(source=source, repo=repo)
-        branch_path = {"github": "tree", "gitlab": "-/tree", "gitea": "src/branch"}[api]
-        target = repo if branch == "main" else f"{repo}/{branch_path}/{branch}"
-        links["deepLink"] = f"https://morphe.software/add-source?{source}={target}"
-    else:
-        manifest_url = build_raw_url(source, repo, branch, "patches-bundle.json")
-        assert manifest_url is not None
-        links["deepLink"] = manifest_url
-    links["releasesUrl"] = f"{repo_url}/{'-/releases' if api == 'gitlab' else 'releases'}"
-    return links
 
 
 def load_official_data() -> dict | None:
@@ -78,18 +54,7 @@ def prepare_bundle_sources(
             if field in existing:
                 source_entry[field] = existing[field]
         source_entry["stars"] = repo_metadata.get("stars", 0)
-        source_entry["repoDescription"] = repo_metadata.get("description") or ""
-        source_entry["avatarUrl"] = (
-            build_raw_url(source, repo, "main", "patches-bundle.png")
-            if repo_metadata.get("imageHash")
-            else repo_metadata.get("avatarUrl") or ""
-        )
-        if source_entry["avatarUrl"] and (color := repo_metadata.get("accentColor")):
-            source_entry["accentColor"] = color
-        if donate := repo_metadata.get("donate"):
-            source_entry["donate"] = donate
-        if repo_metadata.get("isArchived"):
-            source_entry["isArchived"] = True
+        source_entry["avatarUrl"] = repo_metadata.get("avatarUrl") or ""
         bundle_sources[repo_id] = source_entry
     for url, config in (custom or {}).items():
         if "revancedStars" in config:
@@ -151,7 +116,8 @@ def _build_bundle_entries(
     official_repositories: dict[str, int | float | None],
     official_donates: dict[str, str],
     now_ms: int,
-) -> list[dict[str, Any]]:
+    repos_data: Mapping[str, RepositoryState],
+) -> dict[str, dict[str, Any]]:
     def get_bundle_sort_key(repo_key: str) -> tuple:
         bundle_entry = bundle_sources[repo_key]
         repo_url = build_repo_url(bundle_entry["source"], bundle_entry["repo"])
@@ -173,69 +139,43 @@ def _build_bundle_entries(
     hot_ranked_keys = sorted(bundle_sources, key=get_bundle_sort_key)
     bundle_hot_ranks = {key: rank_index for rank_index, key in enumerate(hot_ranked_keys)}
 
-    sorted_keys = sorted(
-        bundle_sources,
-        key=lambda sort_key: (
-            existing_bundles.get(sort_key, {}).get("firstSeen", now_ms),
-            str(build_repo_url(bundle_sources[sort_key]["source"], bundle_sources[sort_key]["repo"])).lower(),
-        ),
-    )
-    final_bundles: list[dict[str, Any]] = []
-    for key in sorted_keys:
+    final_bundles: dict[str, dict[str, Any]] = {}
+    for key in sorted(bundle_sources):
         bundle = bundle_sources[key]
-        link_branch = bundle["branch"] if bundle.get("isPreRelease") else "main"
-        links = _build_source_links(key.split(":", 1)[0], bundle["repo"], link_branch)
-        ordered_bundle: dict[str, Any] = {
-            "id": key,
-            "repoUrl": links["repoUrl"],
-            "name": bundle["name"],
-            "repoDescription": html.unescape(bundle["repoDescription"]),
-            "version": bundle["version"],
-        }
-        if "source" in links:
-            ordered_bundle.update(source=links["source"], repo=links["repo"])
-        if (branch := bundle.get("branch")) and branch != "main":
-            ordered_bundle["branch"] = branch
-        ordered_bundle.update(
-            deepLink=links["deepLink"],
-            avatarUrl=bundle["avatarUrl"],
-        )
-        if color := bundle.get("accentColor"):
-            ordered_bundle["accentColor"] = color
-        ordered_bundle.update(releasesUrl=links["releasesUrl"], changelogUrl=bundle["changelogUrl"])
-        if donate := bundle.get("donate") or official_donates.get(key):
-            ordered_bundle["donate"] = donate
-        if signing_key := bundle.get("signingKey"):
-            ordered_bundle["signingKey"] = signing_key
+        repo = repos_data[key]
+        entry: dict[str, Any] = {}
+        if bundle["branch"] != "main":
+            entry["branch"] = bundle["branch"]
+        if not repo.get("donate") and (donate := official_donates.get(key)):
+            entry["donate"] = donate
+        if bundle["stars"] != repo.get("stars", 0):
+            entry["stars"] = bundle["stars"]
         if key in official_repositories:
-            ordered_bundle["isOfficial"] = True
-        if bundle.get("isArchived"):
-            ordered_bundle["isArchived"] = True
+            entry["isOfficial"] = True
         if bundle.get("isPreRelease"):
-            ordered_bundle["isPreRelease"] = True
-        ordered_bundle.update(
-            stars=bundle["stars"],
+            entry["isPreRelease"] = True
+        entry.update(
             hotRank=bundle_hot_ranks[key],
             firstSeen=existing_bundles.get(key, {}).get("firstSeen", now_ms),
-            updatedAt=bundle["updatedAt"],
             appFirstSeen=bundle["appFirstSeen"],
             appUpdates=bundle["appUpdates"],
             patches=bundle["patches"],
+            compatibilities=[],
         )
-        final_bundles.append(ordered_bundle)
+        final_bundles[key] = entry
     return final_bundles
 
 
 def _build_apps_store(
     apps_dict: dict,
-    app_prerelease: dict[str, bool],
-    app_latest_updates: dict[str, int],
+    active_apps: set[str],
     now_ms: int,
 ) -> tuple[dict[str, Any], list[tuple[bool, str]]]:
     apps_store: dict[str, Any] = {}
     incomplete_apps: list[tuple[bool, str]] = []
-    for package_name, app_data in apps_dict.items():
-        if package_name not in app_prerelease:
+    for package_name, app_data in sorted(apps_dict.items()):
+        if package_name not in active_apps:
+            apps_store[package_name] = dict(app_data)
             continue
         app_data.setdefault("firstSeen", now_ms)
         name = app_data.get("name")
@@ -248,16 +188,12 @@ def _build_apps_store(
         if color := app_data.get("accentColor"):
             app_entry["accentColor"] = color
         if "description" in app_data:
-            description = app_data["description"]
-            app_entry["description"] = html.unescape(description) if isinstance(description, str) else None
+            app_entry["description"] = app_data["description"]
         if "installs" in app_data:
             app_entry["installs"] = app_data["installs"]
         if "category" in app_data:
             app_entry["category"] = app_data["category"]
-        app_entry["updatedAt"] = app_latest_updates.get(package_name, 0)
         app_entry["firstSeen"] = app_data["firstSeen"]
-        if app_prerelease.get(package_name):
-            app_entry["isPreRelease"] = True
         apps_store[package_name] = app_entry
         if package_name not in (PACKAGE_UNIVERSAL, PACKAGE_EXAMPLE):
             issues = []
@@ -284,50 +220,35 @@ def build_catalog(
     repos_data: dict[str, RepositoryState],
     discovered: dict,
     daily: bool,
-) -> tuple[dict, dict, list[tuple[bool, str]]]:
+) -> tuple[dict, dict, dict, list[tuple[bool, str]]]:
     official_repositories, official_donates = _resolve_official_metadata(
         official_data, existing_bundles, repos_data, discovered
     )
     now_ms = int(time.time() * 1000)
     final_bundles = _build_bundle_entries(
-        bundle_sources, existing_bundles, official_repositories, official_donates, now_ms
+        bundle_sources, existing_bundles, official_repositories, official_donates, now_ms, repos_data
     )
 
-    app_prerelease: dict[str, bool] = {}
-    app_latest_updates: dict[str, int] = {}
-    compatibilities = []
-    compatibility_map = {}
+    active_apps: set[str] = set()
     current_history: dict[str, dict[str, set[str]]] = {}
-    for bundle in final_bundles:
+    for repo_id, bundle in final_bundles.items():
         bundle_apps: dict[str, set[str]] = {}
-        for package_name, update_time in bundle["appUpdates"].items():
-            if update_time and update_time > app_latest_updates.get(package_name, 0):
-                app_latest_updates[package_name] = update_time
-
-        is_bundle_prerelease = bool(bundle.get("isPreRelease"))
+        compatibility_map: dict[str, int] = {}
         for patch in bundle["patches"]:
-            is_patch_prerelease = is_bundle_prerelease or bool(patch.get("isPreRelease"))
             compatibility_data = patch.pop("compatiblePackages", None)
             if daily:
                 whats_new.collect_patch_history(bundle_apps, patch["name"], compatibility_data)
             if compatibility_data:
                 compatibility_json = json.dumps(compatibility_data, sort_keys=True)
                 if compatibility_json not in compatibility_map:
-                    compatibility_map[compatibility_json] = len(compatibilities)
-                    compatibilities.append(compatibility_data)
+                    compatibility_map[compatibility_json] = len(bundle["compatibilities"])
+                    bundle["compatibilities"].append(compatibility_data)
                 patch["compatiblePackagesKey"] = compatibility_map[compatibility_json]
-                for compatibility_entry in compatibility_data:
-                    package_name = compatibility_entry.get("packageName")
-                    if package_name:
-                        app_prerelease[package_name] = app_prerelease.get(package_name, True) and is_patch_prerelease
+                active_apps.update(item["packageName"] for item in compatibility_data if item.get("packageName"))
             else:
-                app_prerelease[PACKAGE_UNIVERSAL] = app_prerelease.get(PACKAGE_UNIVERSAL, True) and is_patch_prerelease
+                active_apps.add(PACKAGE_UNIVERSAL)
         if bundle_apps:
-            current_history[bundle["id"]] = bundle_apps
+            current_history[repo_id] = bundle_apps
 
-    apps_store, incomplete_apps = _build_apps_store(apps_dict, app_prerelease, app_latest_updates, now_ms)
-    return (
-        {"bundles": final_bundles, "compatibilities": compatibilities, "store": apps_store},
-        current_history,
-        incomplete_apps,
-    )
+    apps_store, incomplete_apps = _build_apps_store(apps_dict, active_apps, now_ms)
+    return final_bundles, apps_store, current_history, incomplete_apps

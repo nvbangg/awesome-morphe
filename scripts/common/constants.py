@@ -17,14 +17,14 @@ PROJECTS_JSON_PATH = DATA_DIR / "projects.json"
 REPOS_JSON_PATH = DATA_DIR / "repos.json"
 SOURCES_JSON_PATH = DATA_DIR / "sources.json"
 STATE_PATH = DATA_DIR / "state.json"
+BUNDLES_JSON_PATH = DATA_DIR / "bundles.json"
+APPS_JSON_PATH = DATA_DIR / "apps.json"
+WHATS_NEW_JSON_PATH = DATA_DIR / "whats-new.json"
 
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 PATCHES_DIR = SCRIPTS_DIR / "temp" / "patches"
 OFFICIAL_BUNDLES_PATH = SCRIPTS_DIR / "temp" / "official-bundles.json"
 WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.md"
-
-PUBLIC_DIR = ROOT_DIR / "web" / "public"
-BUNDLES_JSON_PATH = PUBLIC_DIR / "bundles.json"
 
 DEFAULT_BRANCHES = ("main", "dev")
 PACKAGE_UNIVERSAL = "__universal__"

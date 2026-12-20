@@ -43,10 +43,6 @@ awesome-morphe/
 ├── data/      # Raw fetched data, source configuration & sync state
 ├── scripts/   # Automated data-processing scripts
 ├── web/       # Website source code
-│   ├── public/
-│   │   ├── bundles.json    # Metadata of all active bundles, patches & apps
-│   │   └── whats-new.json  # Rolling changelog
-│   └── ...
 ├── CONTRIBUTING.md
 ├── LICENSE
 └── README.md
@@ -285,21 +281,21 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Local["Read bundles.json, temp patch lists & repo metadata"] --> Select["Pick highest SemVer branch (main or dev)"]
-    Select --> Daily{"--daily?"}
-    Daily -->|Yes| RefreshAll["Refresh all Google Play apps, unversioned fallback avatar colors & missing app colors"]
-    Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & needed app/avatar colors"]
-    RefreshAll --> Official["Apply official overrides & write web/public/bundles.json"]
-    RefreshNeeded --> Official
-    Official --> Changelog{"--daily?"}
-    Changelog -->|Yes| News["Generate What's New & update history"]
-    News --> State["Save data/state.json"]
-    Changelog -->|No| State
+    Local["Read data/repos.json, bundles.json, apps.json & temporary patch lists"] --> Select["Pick highest SemVer branch: main or dev"]
+    Select --> Patches["Reuse cached patches or parse updates; restore only a valid cached branch"]
+    Patches --> Apps["Refresh active apps only; retain inactive app cache & firstSeen"]
+    Apps --> Daily{"Daily?"}
+    Daily -->|Yes| All["Refresh Google Play, unversioned fallback avatars & missing app colors"]
+    Daily -->|No| Needed["Fetch missing app metadata & needed colors"]
+    All --> Save["Apply official overrides; save data/bundles.json & data/apps.json"]
+    Needed --> Save
+    Save --> News{"Daily?"}
+    News -->|Yes| History["Write data/whats-new.json & Telegram Markdown"]
+    History --> State["Save data/state.json"]
+    News -->|No| State
 ```
 
-- Only `main` is stable; `dev` and non-`main` patches are marked prerelease (apps are prerelease only if all their patches are).
-- The selected branch supplies the bundle name, version, update timestamp, and signing key alongside its patch list.
-- History and exported bundle data key by repository ID to preserve data across renames.
+Only `main` is stable. A bundle without a valid `main` is prerelease; otherwise only patches absent from `main` are marked prerelease. Snapshots key by repository ID and store compatibility references within each bundle.
 
 ### Audit README repositories and links ([audit_readme.py](./scripts/audit_readme.py))
 
@@ -371,14 +367,30 @@ web/
 │   └── index.css          # Global styles and color tokens
 ├── public/                # Static assets and generated data
 │   ├── assets/            # Site icons and images
-│   ├── bundles.json       # Generated app and bundle catalog
-│   └── whats-new.json     # Generated What's New content
+│   ├── catalog.json       # Generated catalog metadata
+│   ├── patches/           # Generated per-bundle details
+│   ├── bundles.json       # Full public catalog for external consumers
+│   └── whats-new.json     # Generated changelog
 ├── tests/                 # Unit tests and fixtures
 ├── e2e/                   # Browser and accessibility tests
 └── ...                    # Other configuration files
 ```
 
-Loads the catalog from [`web/public/bundles.json`](./web/public/bundles.json) and What's New from [`web/public/whats-new.json`](./web/public/whats-new.json).
+```mermaid
+flowchart LR
+    Data["data/repos.json + bundles.json + apps.json"] --> Build["pnpm dev/build: generate-catalog.ts"]
+    History["data/whats-new.json"] --> Build
+    Build --> Derive["Derive metadata, links & active app update/prerelease status"]
+    Derive --> Catalog["public/catalog.json: metadata & active apps"]
+    Derive --> Details["public/patches/id-hash.json: patches & local compatibilities"]
+    Derive --> Public["public/bundles.json: full public schema with global compatibilities"]
+    Build --> News["public/whats-new.json"]
+    Catalog --> UI["Website; load patch details on demand"]
+    Details --> UI
+    News --> UI
+```
+
+Generated JSON files are compact build artifacts and are not tracked in Git.
 
 ### Sorting
 

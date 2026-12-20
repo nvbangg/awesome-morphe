@@ -10,27 +10,43 @@ export const CORE_ID = "github:1";
 export const COMMUNITY_ID = "gitlab:1";
 export const TEST_TIMESTAMP = Date.UTC(2026, 0, 15);
 
-export const source: z.infer<typeof sourceSchema> = {
-	bundles: [
-		{
-			id: "github:1",
-			repoUrl: "https://github.com/Example/core",
-			version: "1.0.0",
-			deepLink: "https://morphe.software/add-source?github=Example/core",
-			releasesUrl: "https://github.com/Example/core/releases",
-			changelogUrl:
-				"https://raw.githubusercontent.com/Example/core/main/CHANGELOG.md",
-			source: "github",
+export const data: z.infer<typeof sourceSchema> = {
+	repos: {
+		[CORE_ID]: {
 			repo: "Example/core",
-			name: "Core patches",
-			repoDescription: "Core patch bundle",
-			avatarUrl: "",
+			description: "Core patch bundle",
 			stars: 100,
-			updatedAt: TEST_TIMESTAMP,
+			branches: {
+				main: {
+					name: "Core patches",
+					version: "1.0.0",
+					updatedAt: TEST_TIMESTAMP,
+				},
+			},
+		},
+		[COMMUNITY_ID]: {
+			repo: "group/community",
+			description: "Community patch bundle",
+			stars: 500,
+			branches: {
+				dev: {
+					name: "Community patches",
+					version: "2.0.0-dev",
+					updatedAt: TEST_TIMESTAMP,
+				},
+			},
+		},
+	},
+	bundles: {
+		[CORE_ID]: {
 			firstSeen: TEST_TIMESTAMP,
 			hotRank: 0,
 			isOfficial: true,
 			appFirstSeen: {
+				[ALPHA_PACKAGE]: TEST_TIMESTAMP,
+				[BETA_PACKAGE]: TEST_TIMESTAMP,
+			},
+			appUpdates: {
 				[ALPHA_PACKAGE]: TEST_TIMESTAMP,
 				[BETA_PACKAGE]: TEST_TIMESTAMP,
 			},
@@ -61,46 +77,42 @@ export const source: z.infer<typeof sourceSchema> = {
 					default: true,
 				},
 			],
+			compatibilities: [
+				[{ packageName: ALPHA_PACKAGE }, { packageName: BETA_PACKAGE }],
+				[
+					{
+						packageName: ALPHA_PACKAGE,
+						targets: [{ version: null }, { version: "2.0" }],
+					},
+				],
+			],
 		},
-		{
-			id: "gitlab:1",
-			repoUrl: "https://gitlab.com/group/community",
-			version: "2.0.0-dev",
-			deepLink:
-				"https://morphe.software/add-source?gitlab=group/community/-/tree/dev",
-			releasesUrl: "https://gitlab.com/group/community/-/releases",
-			changelogUrl: "https://gitlab.com/group/community/-/raw/dev/CHANGELOG.md",
-			source: "gitlab",
-			repo: "group/community",
-			name: "Community patches",
-			repoDescription: "Community patch bundle",
-			avatarUrl: "",
-			stars: 500,
-			updatedAt: TEST_TIMESTAMP,
+		[COMMUNITY_ID]: {
+			branch: "dev",
 			firstSeen: TEST_TIMESTAMP,
 			hotRank: 1,
 			isPreRelease: true,
 			appFirstSeen: { [ALPHA_PACKAGE]: TEST_TIMESTAMP },
+			appUpdates: { [ALPHA_PACKAGE]: TEST_TIMESTAMP },
 			patches: [
 				{
 					name: "Theme controls",
 					description: "Custom themes",
 					default: true,
-					compatiblePackagesKey: 1,
+					compatiblePackagesKey: 0,
 				},
 			],
+			compatibilities: [
+				[
+					{
+						packageName: ALPHA_PACKAGE,
+						targets: [{ version: null }, { version: "2.0" }],
+					},
+				],
+			],
 		},
-	],
-	compatibilities: [
-		[{ packageName: ALPHA_PACKAGE }, { packageName: BETA_PACKAGE }],
-		[
-			{
-				packageName: ALPHA_PACKAGE,
-				targets: [{ version: null }, { version: "2.0" }],
-			},
-		],
-	],
-	store: {
+	},
+	apps: {
 		[ALPHA_PACKAGE]: {
 			name: "Alpha Player",
 			iconUrl: "",
@@ -117,10 +129,12 @@ export const source: z.infer<typeof sourceSchema> = {
 			category: "Books & Reference",
 			firstSeen: TEST_TIMESTAMP,
 		},
+		__universal__: { firstSeen: TEST_TIMESTAMP },
 	},
 };
 
-export const artifacts = createCatalogArtifacts(source);
+export const artifacts = createCatalogArtifacts(data);
+export const source = artifacts.publicCatalog;
 export const catalog = artifacts.catalog;
 
 export const previewMain = {

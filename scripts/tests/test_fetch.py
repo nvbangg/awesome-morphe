@@ -298,7 +298,8 @@ class TestBundleFetch:
     def test_full_sync_and_separate_commands_save_the_same_data(self, monkeypatch) -> None:
         repo_url = "https://github.com/owner/alpha"
         state_path = self.root / "state.json"
-        catalog_path = self.root / "catalog.json"
+        catalog_path = self.root / "bundles.json"
+        apps_path = self.root / "apps.json"
         official_path = self.root / "official.json"
         initial_sources = load_json(self.sources_path)
         initial_repos = load_json(self.repos_path)
@@ -325,6 +326,7 @@ class TestBundleFetch:
         )
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
         monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
+        monkeypatch.setattr(sync.update_bundles, "APPS_JSON_PATH", apps_path)
         monkeypatch.setattr(sync.update_bundles.catalog, "OFFICIAL_BUNDLES_PATH", official_path)
         monkeypatch.setattr(sync.update_bundles.local_data, "PATCHES_DIR", self.patches_dir)
         monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
@@ -336,14 +338,15 @@ class TestBundleFetch:
 
         save_json(state_path, initial_state)
         sync.main(["--normal"])
-        outputs = (self.sources_path, self.repos_path, state_path, catalog_path)
+        outputs = (self.sources_path, self.repos_path, state_path, catalog_path, apps_path)
         expected = [path.read_bytes() for path in outputs]
-        assert load_json(catalog_path)["bundles"][0]["isOfficial"]
+        assert load_json(catalog_path)["github:1"]["isOfficial"]
 
         save_json(self.sources_path, initial_sources)
         save_json(self.repos_path, initial_repos)
         save_json(state_path, initial_state)
         catalog_path.unlink()
+        apps_path.unlink()
         official_path.unlink()
         for command in ("discover-sources", "fetch-repos", "update-bundles"):
             sync.main([command])

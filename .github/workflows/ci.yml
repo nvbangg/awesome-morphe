@@ -30,6 +30,7 @@ jobs:
       GH_SEARCH_TOKEN: ${{ secrets.GH_SEARCH_TOKEN }}
       GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
       CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+      CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,17 +65,23 @@ jobs:
           ${{ inputs.mode == 'normal' && '--normal' || inputs.mode == 'daily' && '--daily' || '' }}
 
       - name: Commit and push changes
+        id: commit
         env:
           COMMIT_MESSAGE: ${{ steps.sync.outputs.commit_message }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ web/public/
-          if ! git diff --cached --quiet; then
+          git add data/
+          if ! git diff --cached --quiet -- data/; then
             git commit -m "$COMMIT_MESSAGE"
             git pull --rebase
             git push
+            echo "deploy_web=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Trigger Cloudflare Pages deploy
+        if: github.ref == 'refs/heads/main' && steps.commit.outputs.deploy_web == 'true' && env.CLOUDFLARE_DEPLOY_HOOK != ''
+        run: curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK"
 
       - name: Send Telegram notification
         if: steps.sync.outputs.mode == 'daily'
