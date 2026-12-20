@@ -31,7 +31,7 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
         sync.STATE_PATH,
         {
             "lastDaily": TODAY,
-            "mainPatchNames": {},
+            "mainPatches": {},
             "appHashes": {},
             "history": {},
         },
@@ -90,7 +90,7 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
     tasks, client = pipeline
     state = {
         "lastDaily": PREVIOUS_DAY,
-        "mainPatchNames": {},
+        "mainPatches": {},
         "appHashes": {},
         "history": {},
     }
@@ -123,7 +123,7 @@ def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, e
     tasks, _client = pipeline
     state = {
         "lastDaily": PREVIOUS_DAY,
-        "mainPatchNames": {},
+        "mainPatches": {},
         "appHashes": {},
         "history": {},
     }

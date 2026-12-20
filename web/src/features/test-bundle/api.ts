@@ -79,10 +79,30 @@ async function fetchBranch(
 	return null;
 }
 
+function buildMainPatchesMap(
+	artifact: TestBundleArtifact | null,
+): Map<string, Set<string>> {
+	const mainPatches = new Map<string, Set<string>>();
+	for (const patch of artifact?.patches ?? []) {
+		const packages = patch.compatiblePackages.length
+			? patch.compatiblePackages.map((item) => item.packageName)
+			: [PACKAGE_UNIVERSAL];
+		for (const packageName of packages) {
+			let names = mainPatches.get(packageName);
+			if (!names) {
+				names = new Set();
+				mainPatches.set(packageName, names);
+			}
+			names.add(patch.name);
+		}
+	}
+	return mainPatches;
+}
+
 function buildTestRows(
 	data: TestBundleArtifact,
 	bundleId: string,
-	mainPatchNames?: Set<string>,
+	mainPatches?: Map<string, Set<string>>,
 	isDev = false,
 ): RowItem[] {
 	return data.patches.flatMap((patch) => {
@@ -95,7 +115,8 @@ function buildTestRows(
 			patchName: patch.name,
 			patchDesc: patch.description,
 			packageName,
-			isPatchPreRelease: isDev && !mainPatchNames?.has(patch.name),
+			isPatchPreRelease:
+				isDev && !mainPatches?.get(packageName)?.has(patch.name),
 			versions: targets,
 			searchPatchesText: simplifyString(`${patch.name} ${patch.description}`),
 			options: patch.options,
@@ -116,7 +137,7 @@ export async function fetchTestBundle(
 		throw new Error(
 			"Could not find valid patches-list.json data in the repository.",
 		);
-	const mainNames = new Set(artifacts[0]?.patches.map((patch) => patch.name));
+	const mainPatches = buildMainPatchesMap(artifacts[0]);
 	const branches: Record<string, RowItem[]> = {};
 	for (const [index, branch] of BRANCHES.entries()) {
 		const artifact = artifacts[index];
@@ -124,7 +145,7 @@ export async function fetchTestBundle(
 			branches[branch] = buildTestRows(
 				artifact,
 				`test-${repository.repoName}-${branch}`,
-				mainNames,
+				mainPatches,
 				branch === "dev",
 			);
 	}

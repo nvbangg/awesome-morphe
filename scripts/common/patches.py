@@ -1,5 +1,5 @@
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 from pydantic import ValidationError
@@ -114,11 +114,36 @@ def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
     return output
 
 
+def patch_packages(patch: Mapping[str, Any]) -> set[str]:
+    packages = {
+        package_name
+        for item in patch.get("compatiblePackages") or []
+        if isinstance(item, Mapping) and (package_name := item.get("packageName"))
+    }
+    return packages or {PACKAGE_UNIVERSAL}
+
+
+def group_patches_by_package(patches: Iterable[Mapping[str, Any]]) -> dict[str, set[str]]:
+    grouped: dict[str, set[str]] = {}
+    for patch in patches:
+        if name := patch.get("name"):
+            for package_name in patch_packages(patch):
+                grouped.setdefault(package_name, set()).add(name)
+    return grouped
+
+
+def is_patch_in_main(patch: Mapping[str, Any], main_patches: Mapping[str, set[str]]) -> bool:
+    name = patch.get("name")
+    if not name:
+        return False
+    return any(name in main_patches.get(package_name, ()) for package_name in patch_packages(patch))
+
+
 def parse_patches_list(
     raw_patches_data: Any,
     discovered_names: dict[str, str],
     is_dev_branch: bool = False,
-    main_patch_names: set[str] | None = None,
+    main_patches: Mapping[str, set[str]] | None = None,
 ) -> tuple[list[dict] | None, str | None]:
     try:
         raw_list = PATCH_LIST.validate_python(raw_patches_data)["patches"]
@@ -130,16 +155,10 @@ def parse_patches_list(
     valid_patches = []
     bundle_apps = set()
     for patch in raw_list:
-        if is_dev_branch and main_patch_names and patch["name"] not in main_patch_names:
-            patch["isPreRelease"] = True
         patch_dict = _strip_patch(patch, discovered_names)
-        compat_packages = patch_dict.get("compatiblePackages")
-        if compat_packages:
-            for item in compat_packages:
-                if package_name := item.get("packageName"):
-                    bundle_apps.add(package_name)
-        else:
-            bundle_apps.add(PACKAGE_UNIVERSAL)
+        if is_dev_branch and main_patches and not is_patch_in_main(patch_dict, main_patches):
+            patch_dict["isPreRelease"] = True
+        bundle_apps.update(patch_packages(patch_dict))
         valid_patches.append(patch_dict)
 
     if not valid_patches:
