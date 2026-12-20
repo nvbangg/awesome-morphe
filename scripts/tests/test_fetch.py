@@ -5,6 +5,7 @@ import json
 import threading
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, call, patch
@@ -16,6 +17,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 import fetch_repos
 import main as sync
+from common import patches as patches_module
 from common import repositories
 from common.constants import DEFAULT_BRANCHES
 from common.files import load_json, save_json
@@ -205,7 +207,7 @@ class TestBundleFetch:
                 PARSED_FILES_PATH=self.parsed_path,
             )
         )
-        self.patch_context.enter_context(patch.object(repositories, "DEFAULT_BRANCHES", ("main",)))
+        self.patch_context.enter_context(self.use_branches(("main",)))
         self.fetch_request = MagicMock(side_effect=self.download)
         self.patch_context.enter_context(patch.object(branch_module, "request", self.fetch_request))
         self.patch_context.enter_context(patch.object(mpp, "request", self.fetch_request))
@@ -240,6 +242,12 @@ class TestBundleFetch:
             missing = isinstance(error, httpx2.HTTPStatusError) and error.response.status_code == HTTP_NOT_FOUND
             return FileSnapshot(error=None if missing else str(error), unavailable=unavailable)
 
+    def use_branches(self, branches: tuple[str, ...]) -> ExitStack:
+        stack = ExitStack()
+        for module in (fetch_repos, repo_module, patches_module):
+            stack.enter_context(patch.object(module, "DEFAULT_BRANCHES", branches))
+        return stack
+
     def fetch_api(self, urls, *, sync=False):
         results = {}
         for url in urls:
@@ -250,10 +258,7 @@ class TestBundleFetch:
             if not repo or details.get("error"):
                 results[url] = RepositoryResult(details)
                 continue
-            manifests = {
-                branch: self.manifest_for(source, repo, branch)
-                for branch in repositories.get_repo_branches(details.get("default_branch"))
-            }
+            manifests = {branch: self.manifest_for(source, repo, branch) for branch in fetch_repos.DEFAULT_BRANCHES}
             try:
                 image = FileSnapshot(
                     hash=self.image_hash(build_raw_url(source, repo, "main", "patches-bundle.png"), source)
@@ -387,7 +392,7 @@ class TestBundleFetch:
     def test_fetches_branches_deduplicates_mpp_and_reads_bundle_name(self) -> None:
         self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-new"
         self.updated_path.write_text("mpp/stale.mpp", encoding="utf-8")
-        with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
+        with self.use_branches(DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.daily)
         for branch in DEFAULT_BRANCHES:
             file_prefix = f"github~owner~alpha~{branch}"
@@ -462,7 +467,7 @@ class TestBundleFetch:
         self.responses[self.url("dev", "patches-bundle.json")] = self.http_error(
             self.url("dev", "patches-bundle.json"), HTTP_NOT_FOUND
         )
-        with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
+        with self.use_branches(DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.daily)
         assert load_json(self.repos_path)["github:1"]["branches"]["dev"] is None
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
@@ -517,7 +522,7 @@ class TestBundleFetch:
         )
         if status_code is not None:
             self.head_request.side_effect = self.http_error(self.download_url, status_code)
-        with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
+        with self.use_branches(DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.daily)
         updated_repo = load_json(self.repos_path)["github:1"]
         for branch in DEFAULT_BRANCHES:
@@ -582,7 +587,7 @@ class TestBundleFetch:
             return parser.subprocess.CompletedProcess([], 0)
 
         self.run_process.side_effect = run_parser
-        with patch.object(repositories, "DEFAULT_BRANCHES", DEFAULT_BRANCHES):
+        with self.use_branches(DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.daily)
         updated_repo = load_json(self.repos_path)["github:1"]
         assert updated_repo["branches"]["main"]["hash"] == "main-new"
@@ -654,7 +659,7 @@ class TestBundleFetch:
         assert load_json(self.sources_path)[target_url] == {}
 
     @pytest.mark.parametrize("known_repo", (False, True))
-    def test_new_default_branch_is_fetched_in_the_same_run_and_dead_url_records_null_id(self, known_repo) -> None:
+    def test_new_dev_branch_is_fetched_in_the_same_run_and_dead_url_records_null_id(self, known_repo) -> None:
         custom_url = "https://github.com/owner/custom"
         dead_url = "https://github.com/owner/dead"
         save_json(
@@ -678,23 +683,26 @@ class TestBundleFetch:
             self.url("main", "patches-bundle.json", "owner/custom"): self.http_error(
                 self.url("main", "patches-bundle.json", "owner/custom"), 404
             ),
-            self.url("rvx-latest", "patches-bundle.json", "owner/custom"): json.dumps(custom_manifest).encode(),
-            self.url("rvx-latest", "patches-list.json", "owner/custom"): json.dumps(self.patches_data).encode(),
+            self.url("dev", "patches-bundle.json", "owner/custom"): json.dumps(custom_manifest).encode(),
+            self.url("dev", "patches-list.json", "owner/custom"): json.dumps(self.patches_data).encode(),
             custom_manifest["download_url"]: self.mpp_bytes,
         }
 
         def lookup(url: str) -> dict:
             if url == custom_url:
-                return {"id": "github:55", "full_name": "owner/custom", "default_branch": "rvx-latest", "stars": 10}
+                return {"id": "github:55", "full_name": "owner/custom", "stars": 10}
             return {"error": "404 Not Found", "is_404": True}
 
-        with patch.object(self, "metadata_lookup", side_effect=lookup) as mock_lookup:
+        with (
+            self.use_branches(DEFAULT_BRANCHES),
+            patch.object(self, "metadata_lookup", side_effect=lookup) as mock_lookup,
+        ):
             self.fetch_and_refresh(False)
             assert {c.args[0] for c in mock_lookup.call_args_list} == {custom_url, dead_url}
         repos = load_json(self.repos_path)
         sources = load_json(self.sources_path)
-        assert repos["github:55"]["defaultBranch"] == "rvx-latest"
-        assert repos["github:55"]["branches"]["rvx-latest"]["hash"] == "main-new"
+        assert "defaultBranch" not in repos["github:55"]
+        assert repos["github:55"]["branches"]["dev"]["hash"] == "main-new"
         assert sources[dead_url] == {"id": None}
 
     @pytest.mark.parametrize(

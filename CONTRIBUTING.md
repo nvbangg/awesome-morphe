@@ -285,7 +285,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Local["Read bundles.json, temp patch lists & repo metadata"] --> Select["Pick highest SemVer branch (main, dev, or defaultBranch)"]
+    Local["Read bundles.json, temp patch lists & repo metadata"] --> Select["Pick highest SemVer branch (main or dev)"]
     Select --> Daily{"--daily?"}
     Daily -->|Yes| RefreshAll["Refresh all Google Play apps, unversioned fallback avatar colors & missing app colors"]
     Daily -->|No| RefreshNeeded["Fetch missing Google Play apps & needed app/avatar colors"]
@@ -297,7 +297,7 @@ flowchart TD
     Changelog -->|No| State
 ```
 
-- Only `main` is stable; `dev`, `defaultBranch`, and non-`main` patches are marked prerelease (apps are prerelease only if all their patches are).
+- Only `main` is stable; `dev` and non-`main` patches are marked prerelease (apps are prerelease only if all their patches are).
 - The selected branch supplies the bundle name, version, update timestamp, and signing key alongside its patch list.
 - History and exported bundle data key by repository ID to preserve data across renames.
 

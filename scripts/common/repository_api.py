@@ -10,7 +10,7 @@ from typing import Any
 import httpx2
 from pydantic import ValidationError
 
-from common.constants import CONCURRENCY, GIT_HOSTS, UNAVAILABLE_HTTP_CODES
+from common.constants import CONCURRENCY, DEFAULT_BRANCHES, GIT_HOSTS, UNAVAILABLE_HTTP_CODES
 from common.http import request
 from common.models import (
     GITEA_REPOSITORY,
@@ -18,7 +18,6 @@ from common.models import (
     GITHUB_GRAPHQL_FILE_ENTRY,
     GITHUB_GRAPHQL_FILE_REF,
     GITHUB_GRAPHQL_IDENTITY,
-    GITHUB_GRAPHQL_REF_NAME,
     GITHUB_GRAPHQL_REPOSITORY,
     GITHUB_REPOSITORY,
     GITLAB_GRAPHQL_BLOB,
@@ -26,7 +25,6 @@ from common.models import (
     GITLAB_GRAPHQL_IDENTITY,
     GITLAB_GRAPHQL_PATH,
     GITLAB_GRAPHQL_REPOSITORY,
-    GITLAB_GRAPHQL_ROOT,
     GITLAB_GRAPHQL_USERS,
     GITLAB_REPOSITORY,
     GRAPHQL_CONNECTION,
@@ -50,14 +48,13 @@ GITHUB_IDENTITY = "fullDatabaseId nameWithOwner isArchived isDisabled"
 GITLAB_IDENTITY = "id fullPath archived"
 GITHUB_SYNC_FIELDS = """description stargazerCount owner { avatarUrl }
 parent { nameWithOwner } fundingLinks { platform url }
-defaultBranchRef { ...ManifestRef }
 main: ref(qualifiedName: "refs/heads/main") {
   ...ManifestRef
   target { ... on Commit { image: file(path: "patches-bundle.png") { oid type } } }
 }
 dev: ref(qualifiedName: "refs/heads/dev") { ...ManifestRef }"""
 GITHUB_FILE_FRAGMENTS = """fragment ManifestRef on Ref {
-  name target { ... on Commit {
+  target { ... on Commit {
     manifest: file(path: "patches-bundle.json") {
       type object { ... on Blob { oid text isTruncated byteSize } }
     }
@@ -66,10 +63,8 @@ GITHUB_FILE_FRAGMENTS = """fragment ManifestRef on Ref {
 GITLAB_SYNC_FIELDS = """description starCount avatarUrl namespace { avatarUrl }
 forkedFrom { fullPath }
 repository {
-  rootRef
   main: blobs(paths: ["patches-bundle.json"], ref: "main", first: 1) { ...ManifestBlobs }
   dev: blobs(paths: ["patches-bundle.json"], ref: "dev", first: 1) { ...ManifestBlobs }
-  defaultManifest: blobs(paths: ["patches-bundle.json"], first: 1) { ...ManifestBlobs }
   image: blobs(paths: ["patches-bundle.png"], ref: "main", first: 1) { nodes { oid } }
 }"""
 GITLAB_FILE_FRAGMENTS = """fragment ManifestBlobs on RepositoryBlobConnection {
@@ -175,8 +170,6 @@ def _metadata(source: str, raw: Any, sync: bool, avatars: dict[str, str | None])
     )
     if github:
         details["avatar_url"] = data["owner"]["avatarUrl"]
-        default_ref = data["defaultBranchRef"]
-        details["default_branch"] = default_ref["name"] if default_ref is not None else None
         parent = data["parent"]
         details["forked_from"] = parent["nameWithOwner"] if parent is not None else None
         links = data["fundingLinks"]
@@ -202,8 +195,6 @@ def _metadata(source: str, raw: Any, sync: bool, avatars: dict[str, str | None])
             if avatar or avatars.get(owner.lower())
             else ""
         )
-        repository = data["repository"]
-        details["default_branch"] = repository["rootRef"] if repository is not None else None
         parent = data["forkedFrom"]
         details["forked_from"] = parent["fullPath"] if parent is not None else None
     return details
@@ -268,23 +259,11 @@ def _github_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
                 pass
         result = RepositoryResult(details)
         if sync:
-            for ref_name in ("main", "dev", "defaultBranchRef"):
-                if ref_name not in raw:
-                    if ref_name != "defaultBranchRef":
-                        result.manifests[ref_name] = FileSnapshot(error="Missing GraphQL reference")
+            for branch in DEFAULT_BRANCHES:
+                if branch not in raw:
+                    result.manifests[branch] = FileSnapshot(error="Missing GraphQL reference")
                     continue
-                ref = raw.get(ref_name)
-                branch = ref_name
-                if ref_name == "defaultBranchRef":
-                    if ref is None:
-                        continue
-                    try:
-                        branch = GITHUB_GRAPHQL_REF_NAME.validate_python(ref)["name"]
-                    except ValidationError:
-                        continue
-                snapshot = _github_file(ref, [alias, ref_name], errors)
-                if branch not in result.manifests or (not result.manifests[branch].hash and snapshot.hash):
-                    result.manifests[branch] = snapshot
+                result.manifests[branch] = _github_file(raw.get(branch), [alias, branch], errors)
             result.image = (
                 _github_file(raw["main"], [alias, "main"], errors, image=True)
                 if "main" in raw
@@ -332,9 +311,7 @@ def _gitlab_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
             owner_error = {"message": str(error), "path": ["owners"]}
     results = {}
     metadata_errors = [
-        error
-        for error in errors
-        if not set(error.get("path") or []).intersection(("main", "dev", "defaultManifest", "image"))
+        error for error in errors if not set(error.get("path") or []).intersection((*DEFAULT_BRANCHES, "image"))
     ]
     for index, group in enumerate(batched(urls, GITLAB_PATH_BATCH_SIZE)):
         alias = f"g{index}"
@@ -388,17 +365,8 @@ def _gitlab_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
             result = RepositoryResult(details)
             if sync:
                 repository = raw.get("repository")
-                for name in ("main", "dev", "defaultManifest"):
-                    branch = name
-                    if name == "defaultManifest":
-                        try:
-                            branch = GITLAB_GRAPHQL_ROOT.validate_python(repository)["rootRef"]
-                        except ValidationError:
-                            continue
-                    if branch:
-                        snapshot = _gitlab_file(repository, [*path, "repository"], errors, name)
-                        if branch not in result.manifests or (not result.manifests[branch].hash and snapshot.hash):
-                            result.manifests[branch] = snapshot
+                for branch in DEFAULT_BRANCHES:
+                    result.manifests[branch] = _gitlab_file(repository, [*path, "repository"], errors, branch)
                 result.image = _gitlab_file(repository, [*path, "repository"], errors, "image")
             results[url] = result
     return results
@@ -449,8 +417,6 @@ def fetch_repository(repo_url: str, etag: str | None = None) -> RepositoryDetail
             "avatar_url": avatar,
             "is_archived": bool(data.get("archived")),
         }
-        if default_branch := data.get("default_branch"):
-            details["default_branch"] = default_branch
         if isinstance(forked_from, str) and (parent_repo := forked_from.strip()):
             details["forked_from"] = parent_repo
         if response_etag := response.headers.get("etag"):

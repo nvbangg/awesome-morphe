@@ -4,7 +4,7 @@ import urllib.parse
 from collections.abc import Mapping
 from typing import Any
 
-from common.constants import DEFAULT_BRANCHES, GIT_HOSTS
+from common.constants import GIT_HOSTS
 
 SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
 
@@ -70,12 +70,6 @@ def is_source_disabled(
         or entry.get("id") in disabled_ids
         or any(url.startswith(f"{owner_url}/") for owner_url in disabled_owners)
     )
-
-
-def get_repo_branches(default_branch: str | None) -> tuple[str, ...]:
-    if default_branch and default_branch not in DEFAULT_BRANCHES:
-        return (*DEFAULT_BRANCHES, default_branch)
-    return DEFAULT_BRANCHES
 
 
 def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:

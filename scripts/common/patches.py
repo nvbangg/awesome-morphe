@@ -4,9 +4,8 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from common.constants import PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
+from common.constants import DEFAULT_BRANCHES, PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
 from common.models import PATCH_LIST, BranchState, BranchTarget, Patch
-from common.repositories import get_repo_branches
 
 _SEMVER_RE = re.compile(r"^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -39,18 +38,16 @@ def _is_newer_branch(candidate: BranchState, current: BranchState) -> bool:
 def select_repo_branch(
     source: str,
     repo: str,
-    default_branch: str | None,
     branches: Mapping[str, BranchState | None],
 ) -> tuple[BranchTarget | None, BranchTarget | None]:
-    allowed_branches = get_repo_branches(default_branch)
     branch_targets: dict[str, BranchTarget] = {}
-    for branch in allowed_branches:
+    for branch in DEFAULT_BRANCHES:
         metadata = branches.get(branch)
         if metadata:
             branch_targets[branch] = BranchTarget(source, repo, branch, metadata)
     main_target = branch_targets.get("main")
     chosen = main_target
-    for branch in allowed_branches[1:]:
+    for branch in DEFAULT_BRANCHES[1:]:
         candidate = branch_targets.get(branch)
         if candidate and (chosen is None or _is_newer_branch(candidate.metadata, chosen.metadata)):
             chosen = candidate

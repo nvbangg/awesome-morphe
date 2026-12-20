@@ -16,7 +16,6 @@ from common.repositories import (
     build_raw_url,
     build_repo_url,
     get_disabled_rules,
-    get_repo_branches,
     is_source_disabled,
     parse_repo_url,
 )
@@ -88,11 +87,10 @@ def refresh_repo_metadata(
                     and previous_id in repositories
                 ):
                     metadata = repositories[previous_id]
-                    branches = get_repo_branches(metadata.get("defaultBranch"))
-                    metadata["branches"] = {branch: None for branch in branches}
+                    metadata["branches"] = {branch: None for branch in DEFAULT_BRANCHES}
                     snapshots[previous_id] = RepositoryResult(
                         details,
-                        {branch: FileSnapshot(unavailable=True) for branch in branches},
+                        {branch: FileSnapshot(unavailable=True) for branch in DEFAULT_BRANCHES},
                         FileSnapshot(unavailable=True),
                     )
                 if url != _canonical_repo_url(previous_id, existing):
@@ -122,11 +120,6 @@ def refresh_repo_metadata(
             avatarUrl=avatar_url,
             stars=details.get("stars", 0),
         )
-        default_branch = details.get("default_branch")
-        if default_branch and default_branch not in DEFAULT_BRANCHES:
-            metadata["defaultBranch"] = default_branch
-        else:
-            metadata.pop("defaultBranch", None)
         for name, value in (("isArchived", details.get("is_archived")), ("forkedFrom", details.get("forked_from"))):
             if value:
                 metadata[name] = value
@@ -144,8 +137,7 @@ def refresh_repo_metadata(
     repositories = {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in enabled_ids}
     for metadata in repositories.values():
         if branches := metadata.get("branches"):
-            allowed = get_repo_branches(metadata.get("defaultBranch"))
-            metadata["branches"] = {branch: value for branch, value in branches.items() if branch in allowed}
+            metadata["branches"] = {branch: value for branch, value in branches.items() if branch in DEFAULT_BRANCHES}
     warnings = [
         (url, message, ignored)
         for url, message, ignored in warnings

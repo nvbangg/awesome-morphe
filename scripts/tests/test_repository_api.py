@@ -9,12 +9,12 @@ from common import repository_api as api
 MANIFEST = '{"version":"1.0","download_url":"https://example.org/bundle.mpp"}'
 
 
-def github_repo(name="owner/alpha", identifier=1, default="main"):
+def github_repo(name="owner/alpha", identifier=1):
     entry = {
         "type": "blob",
         "object": {"oid": "manifest-oid", "text": MANIFEST, "isTruncated": False, "byteSize": len(MANIFEST)},
     }
-    ref = {"name": "main", "target": {"manifest": entry, "image": {"oid": "image-oid", "type": "blob"}}}
+    ref = {"target": {"manifest": entry, "image": {"oid": "image-oid", "type": "blob"}}}
     return {
         "fullDatabaseId": str(identifier),
         "nameWithOwner": name,
@@ -27,7 +27,6 @@ def github_repo(name="owner/alpha", identifier=1, default="main"):
         "fundingLinks": [],
         "main": ref,
         "dev": None,
-        "defaultBranchRef": {"name": default, "target": {"manifest": entry}},
     }
 
 
@@ -47,10 +46,8 @@ def gitlab_repo(name="owner/alpha", identifier=1):
         "namespace": None,
         "forkedFrom": None,
         "repository": {
-            "rootRef": "custom/branch",
             "main": manifest,
             "dev": {"nodes": []},
-            "defaultManifest": manifest,
             "image": {"nodes": [{"oid": "image-oid"}]},
         },
     }
@@ -111,7 +108,7 @@ def test_gitlab_bulk_paths_users_defaults_and_nullable_fields():
         assert result.details["avatar_url"] == "https://gitlab.com/avatar.png"
         assert result.details["description"] is None
         assert result.details["forked_from"] is None
-        assert result.manifests["custom/branch"].content == MANIFEST.encode()
+        assert result.manifests["main"].content == MANIFEST.encode()
         assert result.manifests["dev"].unavailable
         assert result.image is not None and result.image.hash == "image-oid"
 
@@ -236,30 +233,6 @@ def test_graphql_request_error_does_not_retry_or_mark_repo_unavailable():
     request.assert_called_once()
     details = result["https://github.com/owner/alpha"].details
     assert details.get("error") and not details.get("is_404")
-
-
-@pytest.mark.parametrize("source", ("github", "gitlab"))
-def test_default_alias_can_supply_manifest_when_the_named_branch_alias_fails(source):
-    if source == "github":
-        raw = github_repo()
-        raw["main"] = None
-        data = {"r0": raw}
-        path = ["r0", "main", "name"]
-    else:
-        raw = gitlab_repo()
-        raw["repository"].update(rootRef="main", main=None)
-        data = {"g0": {"nodes": [raw]}, "owners": {"nodes": []}}
-        path = ["g0", "nodes", 0, "repository", "main"]
-    payload = {"data": data, "errors": [{"path": path, "type": "INTERNAL", "message": "Temporary failure"}]}
-    url = f"https://{source}.com/owner/alpha"
-    with patch.object(api, "request", return_value=httpx2.Response(200, json=payload)) as request:
-        result = api.fetch_repositories([url], sync=True)[url]
-    request.assert_called_once()
-    assert not result.details.get("error")
-    assert result.manifests["main"].content == MANIFEST.encode()
-    assert not result.manifests["main"].error
-    if source == "github":
-        assert result.image is not None and result.image.error and not result.image.unavailable
 
 
 def test_gitlab_avatar_failure_only_affects_projects_needing_that_fallback():
@@ -396,7 +369,7 @@ def test_rest_metadata_normalizes_github_and_gitlab(source, repo, api_url, paylo
         "request",
         return_value=httpx2.Response(
             200,
-            json={"id": 123, "description": "Bundle", "archived": True, "default_branch": "stable", **payload},
+            json={"id": 123, "description": "Bundle", "archived": True, **payload},
         ),
     ) as request:
         details = api.fetch_repository(f"https://{source}.com/{repo}")
@@ -408,7 +381,6 @@ def test_rest_metadata_normalizes_github_and_gitlab(source, repo, api_url, paylo
         "description": "Bundle",
         "avatar_url": avatar,
         "is_archived": True,
-        "default_branch": "stable",
         "forked_from": "upstream/original",
     }
 

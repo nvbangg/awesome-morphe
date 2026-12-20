@@ -179,7 +179,6 @@ def process(
         chosen, main_target = select_repo_branch(
             source,
             repo,
-            repo_metadata.get("defaultBranch"),
             repo_metadata.get("branches", {}),
         )
         if chosen is None:

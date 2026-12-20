@@ -146,7 +146,6 @@ class RepositoryState(TypedDict, total=False):
     imageHash: str | None
     avatarUrl: str
     accentColor: str | None
-    defaultBranch: str
     branches: dict[str, BranchState | None]
 
 
@@ -168,7 +167,6 @@ class RepositoryDetails(TypedDict, total=False):
     description: str | None
     avatar_url: str | None
     is_archived: bool
-    default_branch: str | None
     forked_from: str | None
     donate: str | None
     etag: str
@@ -258,7 +256,6 @@ class GitHubRepository(TypedDict):
     description: NotRequired[str | None]
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
-    default_branch: NotRequired[str | None]
     parent: NotRequired[RepositoryParent | None]
 
 
@@ -271,7 +268,6 @@ class GiteaRepository(TypedDict):
     avatar_url: NotRequired[str | None]
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
-    default_branch: NotRequired[str | None]
     parent: NotRequired[RepositoryParent | None]
 
 
@@ -284,7 +280,6 @@ class GitLabRepository(TypedDict):
     description: NotRequired[str | None]
     avatar_url: NotRequired[str | None]
     namespace: NotRequired[RepositoryAvatar | None]
-    default_branch: NotRequired[str | None]
     forked_from_project: NotRequired[GitLabRepositoryParent | None]
 
 
@@ -330,11 +325,6 @@ class GitHubGraphQLParent(TypedDict):
 
 
 @with_config(strict=True)
-class GitHubGraphQLRefName(TypedDict):
-    name: NonEmptyString
-
-
-@with_config(strict=True)
 class GitHubGraphQLFundingLink(TypedDict):
     platform: str
     url: str
@@ -345,7 +335,6 @@ class GitHubGraphQLRepository(GitHubGraphQLIdentity):
     description: str | None
     stargazerCount: int
     owner: GitHubGraphQLOwner
-    defaultBranchRef: GitHubGraphQLRefName | None
     parent: GitHubGraphQLParent | None
     fundingLinks: list[GitHubGraphQLFundingLink]
 
@@ -389,16 +378,10 @@ class GitLabGraphQLUser(GitLabGraphQLAvatar):
 
 
 @with_config(strict=True)
-class GitLabGraphQLRoot(TypedDict):
-    rootRef: str | None
-
-
-@with_config(strict=True)
 class GitLabGraphQLRepository(GitLabGraphQLIdentity, GitLabGraphQLAvatar):
     description: str | None
     starCount: int
     namespace: GitLabGraphQLAvatar | None
-    repository: GitLabGraphQLRoot | None
     forkedFrom: GitLabGraphQLPath | None
 
 
@@ -434,7 +417,6 @@ GRAPHQL_CONNECTION = TypeAdapter(GraphQLConnection[Any])
 GRAPHQL_OBJECT_ID = TypeAdapter(GraphQLObjectId)
 GITHUB_GRAPHQL_IDENTITY = TypeAdapter(GitHubGraphQLIdentity)
 GITHUB_GRAPHQL_REPOSITORY = TypeAdapter(GitHubGraphQLRepository)
-GITHUB_GRAPHQL_REF_NAME = TypeAdapter(GitHubGraphQLRefName)
 GITHUB_GRAPHQL_FILE_REF = TypeAdapter(GitHubGraphQLFileRef)
 GITHUB_GRAPHQL_FILE_ENTRY = TypeAdapter(GitHubGraphQLFileEntry)
 GITHUB_GRAPHQL_BLOB = TypeAdapter(GitHubGraphQLBlob)
@@ -442,6 +424,5 @@ GITLAB_GRAPHQL_PATH = TypeAdapter(GitLabGraphQLPath)
 GITLAB_GRAPHQL_IDENTITY = TypeAdapter(GitLabGraphQLIdentity)
 GITLAB_GRAPHQL_REPOSITORY = TypeAdapter(GitLabGraphQLRepository)
 GITLAB_GRAPHQL_USERS = TypeAdapter(GraphQLConnection[GitLabGraphQLUser])
-GITLAB_GRAPHQL_ROOT = TypeAdapter(GitLabGraphQLRoot)
 GITLAB_GRAPHQL_BLOBS = TypeAdapter(GitLabGraphQLBlobs)
 GITLAB_GRAPHQL_BLOB = TypeAdapter(GitLabGraphQLBlob)
