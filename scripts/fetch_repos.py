@@ -8,6 +8,7 @@ from common.constants import (
     BUNDLES_JSON_PATH,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
+    DEFAULT_BRANCHES,
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SOURCES_JSON_PATH,
@@ -30,7 +31,6 @@ from common.models import (
 from common.patches import select_repo_branch
 from common.repositories import (
     build_repo_url,
-    get_repo_branches,
     parse_repo_url,
     sync_custom_sources,
 )
@@ -141,7 +141,6 @@ def _collect_refetch_targets(
         chosen, main_target = select_repo_branch(
             source,
             repo,
-            metadata.get("defaultBranch"),
             preview_branches.get(repo_id, {}),
         )
         if chosen is None:
@@ -210,10 +209,9 @@ def _refresh_repositories(
         if not repo:
             continue
         source = repo_id.split(":", 1)[0]
-        default_branch = metadata.get("defaultBranch")
         branches = metadata.get("branches", {})
         snapshot = snapshots.get(repo_id)
-        for branch in get_repo_branches(default_branch):
+        for branch in DEFAULT_BRANCHES:
             branch_state = branches.get(branch)
             if not daily and branch in branches and branch_state is None:
                 continue
