@@ -5,28 +5,24 @@ from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from common.constants import (
-    BUNDLES_JSON_PATH,
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SOURCES_JSON_PATH,
-    STATE_PATH,
 )
-from common.files import load_json, load_model, save_json
+from common.files import load_model, save_json
 from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group
 from common.models import (
     REPOSITORY_MAP,
     SOURCE_MAP,
     SOURCES,
-    UPDATE_STATE,
     BranchFetchResult,
     BranchState,
     FileSnapshot,
     RepositoryMap,
     SourceMap,
-    UpdateState,
 )
 from common.patches import select_repo_branch
 from common.repositories import (
@@ -119,8 +115,6 @@ def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
 def _collect_refetch_targets(
     repos: RepositoryMap,
     results: list[BranchFetchResult],
-    main_patches: dict[str, dict[str, list[str]]],
-    existing_bundles: dict[str, tuple[str, str, int]],
 ) -> list[tuple[str, str, str, str, str]]:
     preview_branches: dict[str, dict[str, BranchState | None]] = {
         repo_id: dict(metadata.get("branches", {})) for repo_id, metadata in repos.items()
@@ -132,42 +126,27 @@ def _collect_refetch_targets(
         if result.status_changed and result.repo_id in preview_branches:
             preview_branches[result.repo_id][result.branch] = _result_to_branch_state(result)
 
-    refetch_map: dict[tuple[str, str], tuple[str, str, str, str, str]] = {}
+    refetch_targets: list[tuple[str, str, str, str, str]] = []
     for repo_id, metadata in repos.items():
         repo = metadata.get("repo")
         if not repo:
             continue
         source = repo_id.split(":", 1)[0]
-        chosen, main_target = select_repo_branch(
-            source,
-            repo,
-            preview_branches.get(repo_id, {}),
-        )
-        if chosen is None:
+        previous_chosen, _ = select_repo_branch(source, repo, metadata.get("branches", {}))
+        chosen, _ = select_repo_branch(source, repo, preview_branches.get(repo_id, {}))
+        if chosen is None or (repo_id, chosen.branch) in fetched_keys:
             continue
-
-        chosen_sig = (chosen.branch, chosen.metadata["version"], chosen.metadata["updatedAt"])
-        existing_sig = existing_bundles.get(repo_id)
-        if existing_sig != chosen_sig and (repo_id, chosen.branch) not in fetched_keys:
-            refetch_map[(repo_id, chosen.branch)] = (
-                repo_id,
-                chosen.source,
-                chosen.repo,
-                chosen.branch,
-                chosen.metadata["hash"],
-            )
-
-        if chosen.branch != "main" and main_target is not None:
-            has_saved_main = repo_id in main_patches or (existing_sig is not None and existing_sig[0] == "main")
-            if not has_saved_main and (repo_id, "main") not in fetched_keys:
-                refetch_map[(repo_id, "main")] = (
+        if previous_chosen is None or previous_chosen.branch != chosen.branch:
+            refetch_targets.append(
+                (
                     repo_id,
-                    main_target.source,
-                    main_target.repo,
-                    "main",
-                    main_target.metadata["hash"],
+                    chosen.source,
+                    chosen.repo,
+                    chosen.branch,
+                    chosen.metadata["hash"],
                 )
-    return list(refetch_map.values())
+            )
+    return refetch_targets
 
 
 def _apply_branch_results(repos: RepositoryMap, results: list[BranchFetchResult]) -> int:
@@ -184,7 +163,6 @@ def _refresh_repositories(
     sources: SourceMap,
     repos: RepositoryMap,
     daily: bool,
-    main_patches: dict[str, dict[str, list[str]]] | None = None,
 ) -> None:
     started_at = time.perf_counter()
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
@@ -244,21 +222,7 @@ def _refresh_repositories(
             results.extend(future.result() for future in as_completed(futures))
             _add_download_repositories(sources, results)
         verify_bundle_downloads(results, downloads)
-        existing_bundles = {
-            bundle["id"]: (
-                bundle.get("branch", "main"),
-                bundle.get("version", ""),
-                bundle.get("updatedAt", 0),
-            )
-            for bundle in load_json(BUNDLES_JSON_PATH).get("bundles", [])
-            if isinstance(bundle, dict) and bundle.get("id")
-        }
-        refetch_targets = _collect_refetch_targets(
-            repos,
-            results,
-            main_patches if main_patches is not None else {},
-            existing_bundles,
-        )
+        refetch_targets = _collect_refetch_targets(repos, results)
         if refetch_targets:
             refetch_futures = (
                 executor.submit(
@@ -315,7 +279,6 @@ def _refresh_repositories(
 def run(
     sources: SourceMap | None = None,
     repos: RepositoryMap | None = None,
-    state: UpdateState | None = None,
     *,
     daily: bool = False,
 ) -> None:
@@ -323,6 +286,4 @@ def run(
         sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     if repos is None:
         repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
-    if state is None:
-        state = load_model(STATE_PATH, UPDATE_STATE)
-    _refresh_repositories(sources, repos, daily, state["mainPatches"])
+    _refresh_repositories(sources, repos, daily)
