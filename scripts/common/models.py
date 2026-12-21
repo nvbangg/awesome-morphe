@@ -52,6 +52,90 @@ class PatchList(TypedDict):
     patches: list[OnErrorOmit[Patch]]
 
 
+class PatchTarget(TypedDict):
+    version: str | None
+    isExperimental: NotRequired[bool]
+
+
+class AppCompatibility(TypedDict):
+    packageName: str
+    targets: NotRequired[list[PatchTarget]]
+
+
+class ProcessedPatch(TypedDict):
+    name: str
+    description: NotRequired[str]
+    category: NotRequired[str]
+    default: NotRequired[bool]
+    isPreRelease: NotRequired[bool]
+    options: NotRequired[list[PatchOption]]
+    firstSeen: NotRequired[int]
+    compatiblePackages: NotRequired[list[AppCompatibility]]
+    compatiblePackagesKey: NotRequired[int]
+
+
+class AppMetadata(TypedDict, total=False):
+    name: str | None
+    iconUrl: str | None
+    accentColor: str | None
+    description: str | None
+    installs: int | None
+    category: str | None
+    firstSeen: int
+
+
+AppStore = dict[str, AppMetadata]
+AppHashes = dict[str, dict[str, str]]
+PatchHistory = dict[str, dict[str, list[str]]]
+CurrentPatchHistory = dict[str, dict[str, set[str]]]
+
+
+class BundleWorkspace(TypedDict):
+    source: str
+    repo: str
+    stars: int
+    avatarUrl: str
+    branch: NotRequired[str]
+    name: NotRequired[str]
+    updatedAt: NotRequired[int]
+    isPreRelease: NotRequired[bool]
+    appFirstSeen: NotRequired[dict[str, int]]
+    appUpdates: NotRequired[dict[str, int]]
+    patches: NotRequired[list[ProcessedPatch]]
+
+
+class CatalogBundleMetadata(TypedDict, total=False):
+    branch: str
+    donate: str
+    stars: int
+    isOfficial: bool
+    isPreRelease: bool
+
+
+class CatalogBundle(CatalogBundleMetadata):
+    hotRank: int
+    firstSeen: int
+    appFirstSeen: dict[str, int]
+    appUpdates: dict[str, int]
+    patches: list[ProcessedPatch]
+    compatibilities: list[list[AppCompatibility]]
+
+
+BundleCatalog = dict[str, CatalogBundle]
+
+
+class OfficialBundleMetadata(TypedDict, total=False):
+    source: str
+    repo: str
+    hotRank: int | float | None
+    donate: str
+
+
+class OfficialMetadata(TypedDict):
+    bundles: list[OfficialBundleMetadata]
+    store: NotRequired[AppStore]
+
+
 @with_config(strict=True, extra="allow")
 class SourceConfig(TypedDict, total=False):
     disabled: bool
@@ -67,9 +151,9 @@ class ProjectLists(TypedDict):
 @with_config(strict=True, extra="forbid")
 class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
-    mainPatches: dict[str, dict[str, list[str]]]
-    appHashes: dict[str, dict[str, str]]
-    history: dict[str, dict[str, list[str]]]
+    mainPatches: PatchHistory
+    appHashes: AppHashes
+    history: PatchHistory
 
 
 @with_config(strict=True)

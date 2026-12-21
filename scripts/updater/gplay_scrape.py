@@ -1,13 +1,15 @@
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
+from typing import Literal
 
 from google_play_scraper import app as gplay_app
 from google_play_scraper.exceptions import GooglePlayScraperException, NotFoundError
 
 from common.constants import CONCURRENCY, PACKAGE_UNIVERSAL
 from common.images import normalize_image_url
+from common.models import AppMetadata, AppStore
 
-PRESERVED_TEXT_FIELDS = ("name", "iconUrl", "description")
+PRESERVED_TEXT_FIELDS: tuple[Literal["name", "iconUrl", "description"], ...] = ("name", "iconUrl", "description")
 SCRAPED_APP_FIELDS = (*PRESERVED_TEXT_FIELDS, "installs", "category")
 INSTALL_ROUNDING_STEPS = (
     (1_000_000_000, 100_000_000),
@@ -25,7 +27,7 @@ def _round_installs(installs: int) -> int:
     return installs
 
 
-def _fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None]:
+def _fetch_app_details(package_name: str) -> tuple[AppMetadata | None, bool, str | None]:
     try:
         result = gplay_app(package_name, lang="en", country="us")
         if not result:
@@ -49,7 +51,9 @@ def _fetch_app_details(package_name: str) -> tuple[dict | None, bool, str | None
         return None, False, str(error)
 
 
-def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: list[str] | None = None) -> None:
+def process(
+    apps_dict: AppStore, official_store: AppStore, daily: bool = False, errors: list[str] | None = None
+) -> None:
     apps_to_scrape = [
         package_name
         for package_name, app_data in apps_dict.items()
@@ -64,13 +68,18 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
             ):
                 current_app = apps_dict[package_name]
                 if details:
-                    for key, value in details.items():
+                    for key in PRESERVED_TEXT_FIELDS:
+                        if key not in details:
+                            continue
+                        value = details.get(key)
                         if value is not None:
                             current_app[key] = value
-                        elif key in PRESERVED_TEXT_FIELDS:
-                            current_app.setdefault(key, None)
                         else:
-                            current_app[key] = None
+                            current_app.setdefault(key, None)
+                    if "installs" in details:
+                        current_app["installs"] = details["installs"]
+                    if "category" in details:
+                        current_app["category"] = details["category"]
                 elif is_404:
                     current_app["installs"] = None
                     current_app["category"] = None
@@ -86,5 +95,5 @@ def process(apps_dict: dict, official_store: dict, daily: bool = False, errors: 
                 if isinstance(field_value, str) and field_value:
                     app_data[field_name] = field_value
 
-        if app_data.get("iconUrl"):
-            app_data["iconUrl"] = normalize_image_url(app_data["iconUrl"])
+        if icon_url := app_data.get("iconUrl"):
+            app_data["iconUrl"] = normalize_image_url(icon_url)

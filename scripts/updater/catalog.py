@@ -1,7 +1,6 @@
 import json
 import time
 from collections.abc import Mapping
-from typing import Any
 
 from common.constants import (
     OFFICIAL_BUNDLES_PATH,
@@ -9,7 +8,19 @@ from common.constants import (
     PACKAGE_UNIVERSAL,
 )
 from common.files import load_json
-from common.models import RepositoryState
+from common.models import (
+    AppMetadata,
+    AppStore,
+    BundleCatalog,
+    BundleWorkspace,
+    CatalogBundleMetadata,
+    CurrentPatchHistory,
+    OfficialMetadata,
+    RepositoryMap,
+    RepositoryState,
+    SourceConfig,
+    SourceMap,
+)
 from common.repositories import (
     build_repo_url,
     get_disabled_rules,
@@ -21,7 +32,7 @@ HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
 HTTP_URL_PREFIXES = ("http://", "https://")
 
 
-def load_official_data() -> dict | None:
+def load_official_data() -> OfficialMetadata | None:
     try:
         data = load_json(OFFICIAL_BUNDLES_PATH)
     except (json.JSONDecodeError, UnicodeDecodeError, OSError):
@@ -31,17 +42,17 @@ def load_official_data() -> dict | None:
     return None
 
 
-def _parse_hot_rank(value: Any) -> int | float | None:
+def _parse_hot_rank(value: object) -> int | float | None:
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
 def prepare_bundle_sources(
-    repos_data: dict[str, RepositoryState],
-    existing_bundles: dict,
-    discovered: dict,
-    custom: Mapping[str, Any] | None = None,
-) -> dict[str, dict[str, Any]]:
-    bundle_sources: dict[str, dict[str, Any]] = {}
+    repos_data: RepositoryMap,
+    existing_bundles: BundleCatalog,
+    discovered: SourceMap,
+    custom: Mapping[str, SourceConfig] | None = None,
+) -> dict[str, BundleWorkspace]:
+    bundle_sources: dict[str, BundleWorkspace] = {}
     _, _, disabled_ids = get_disabled_rules(discovered, custom)
     for repo_id, repo_metadata in repos_data.items():
         if repo_id in disabled_ids or not any((repo_metadata.get("branches") or {}).values()):
@@ -49,12 +60,15 @@ def prepare_bundle_sources(
         source = repo_id.split(":", 1)[0]
         repo = repo_metadata["repo"]
         existing = existing_bundles.get(repo_id, {})
-        source_entry: dict[str, Any] = {"source": source, "repo": repo}
+        source_entry: BundleWorkspace = {
+            "source": source,
+            "repo": repo,
+            "stars": repo_metadata.get("stars", 0),
+            "avatarUrl": repo_metadata.get("avatarUrl") or "",
+        }
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
                 source_entry[field] = existing[field]
-        source_entry["stars"] = repo_metadata.get("stars", 0)
-        source_entry["avatarUrl"] = repo_metadata.get("avatarUrl") or ""
         bundle_sources[repo_id] = source_entry
     for url, config in (custom or {}).items():
         if "revancedStars" in config:
@@ -65,10 +79,10 @@ def prepare_bundle_sources(
 
 
 def _resolve_official_metadata(
-    official_data: dict | None,
-    existing_bundles: dict,
-    repos_data: dict[str, RepositoryState],
-    discovered: dict,
+    official_data: OfficialMetadata | None,
+    existing_bundles: BundleCatalog,
+    repos_data: RepositoryMap,
+    discovered: SourceMap,
 ) -> tuple[dict[str, int | float | None], dict[str, str]]:
     official_repositories: dict[str, int | float | None] = {}
     official_donates: dict[str, str] = {}
@@ -80,10 +94,10 @@ def _resolve_official_metadata(
             and (repo := bundle.get("repo"))
             and (repo_url := build_repo_url(bundle.get("source"), repo))
         }
-        official_priorities = {}
+        official_priorities: dict[str, tuple[bool, int | float]] = {}
         for url, bundle in official_bundles.items():
             repo_id = discovered.get(url, {}).get("id")
-            if repo_id not in repos_data:
+            if repo_id is None or repo_id not in repos_data:
                 continue
             metadata = repos_data[repo_id]
             rank = _parse_hot_rank(bundle.get("hotRank"))
@@ -105,20 +119,21 @@ def _resolve_official_metadata(
             donate = bundle.get("donate")
             if isinstance(donate, str) and donate.startswith(HTTP_URL_PREFIXES):
                 official_donates[repo_id] = donate
-    if (morphe_id := discovered.get("https://github.com/morpheapp/morphe-patches", {}).get("id")) in repos_data:
+    morphe_id = discovered.get("https://github.com/morpheapp/morphe-patches", {}).get("id")
+    if morphe_id is not None and morphe_id in repos_data:
         official_repositories[morphe_id] = -1
     return official_repositories, official_donates
 
 
 def _build_bundle_entries(
-    bundle_sources: dict,
-    existing_bundles: dict,
+    bundle_sources: dict[str, BundleWorkspace],
+    existing_bundles: BundleCatalog,
     official_repositories: dict[str, int | float | None],
     official_donates: dict[str, str],
     now_ms: int,
     repos_data: Mapping[str, RepositoryState],
-) -> dict[str, dict[str, Any]]:
-    def get_bundle_sort_key(repo_key: str) -> tuple:
+) -> BundleCatalog:
+    def get_bundle_sort_key(repo_key: str) -> tuple[int, int | float, int, int, str, str]:
         bundle_entry = bundle_sources[repo_key]
         repo_url = build_repo_url(bundle_entry["source"], bundle_entry["repo"])
         assert repo_url is not None
@@ -139,11 +154,11 @@ def _build_bundle_entries(
     hot_ranked_keys = sorted(bundle_sources, key=get_bundle_sort_key)
     bundle_hot_ranks = {key: rank_index for rank_index, key in enumerate(hot_ranked_keys)}
 
-    final_bundles: dict[str, dict[str, Any]] = {}
+    final_bundles: BundleCatalog = {}
     for key in sorted(bundle_sources):
         bundle = bundle_sources[key]
         repo = repos_data[key]
-        entry: dict[str, Any] = {}
+        entry: CatalogBundleMetadata = {}
         if bundle["branch"] != "main":
             entry["branch"] = bundle["branch"]
         if not repo.get("donate") and (donate := official_donates.get(key)):
@@ -154,33 +169,33 @@ def _build_bundle_entries(
             entry["isOfficial"] = True
         if bundle.get("isPreRelease"):
             entry["isPreRelease"] = True
-        entry.update(
-            hotRank=bundle_hot_ranks[key],
-            firstSeen=existing_bundles.get(key, {}).get("firstSeen", now_ms),
-            appFirstSeen=bundle["appFirstSeen"],
-            appUpdates=bundle["appUpdates"],
-            patches=bundle["patches"],
-            compatibilities=[],
-        )
-        final_bundles[key] = entry
+        final_bundles[key] = {
+            **entry,
+            "hotRank": bundle_hot_ranks[key],
+            "firstSeen": existing_bundles.get(key, {}).get("firstSeen", now_ms),
+            "appFirstSeen": bundle["appFirstSeen"],
+            "appUpdates": bundle["appUpdates"],
+            "patches": bundle["patches"],
+            "compatibilities": [],
+        }
     return final_bundles
 
 
 def _build_apps_store(
-    apps_dict: dict,
+    apps_dict: AppStore,
     active_apps: set[str],
     now_ms: int,
-) -> tuple[dict[str, Any], list[tuple[bool, str]]]:
-    apps_store: dict[str, Any] = {}
+) -> tuple[AppStore, list[tuple[bool, str]]]:
+    apps_store: AppStore = {}
     incomplete_apps: list[tuple[bool, str]] = []
     for package_name, app_data in sorted(apps_dict.items()):
         if package_name not in active_apps:
-            apps_store[package_name] = dict(app_data)
+            apps_store[package_name] = app_data.copy()
             continue
         app_data.setdefault("firstSeen", now_ms)
         name = app_data.get("name")
         icon_url = app_data.get("iconUrl")
-        app_entry: dict[str, Any] = {}
+        app_entry: AppMetadata = {}
         if "name" in app_data:
             app_entry["name"] = name
         if "iconUrl" in app_data:
@@ -213,14 +228,14 @@ def _build_apps_store(
 
 
 def build_catalog(
-    bundle_sources: dict,
-    apps_dict: dict,
-    existing_bundles: dict,
-    official_data: dict | None,
-    repos_data: dict[str, RepositoryState],
-    discovered: dict,
+    bundle_sources: dict[str, BundleWorkspace],
+    apps_dict: AppStore,
+    existing_bundles: BundleCatalog,
+    official_data: OfficialMetadata | None,
+    repos_data: RepositoryMap,
+    discovered: SourceMap,
     daily: bool,
-) -> tuple[dict, dict, dict, list[tuple[bool, str]]]:
+) -> tuple[BundleCatalog, AppStore, CurrentPatchHistory, list[tuple[bool, str]]]:
     official_repositories, official_donates = _resolve_official_metadata(
         official_data, existing_bundles, repos_data, discovered
     )
@@ -230,7 +245,7 @@ def build_catalog(
     )
 
     active_apps: set[str] = set()
-    current_history: dict[str, dict[str, set[str]]] = {}
+    current_history: CurrentPatchHistory = {}
     for repo_id, bundle in final_bundles.items():
         bundle_apps: dict[str, set[str]] = {}
         compatibility_map: dict[str, int] = {}

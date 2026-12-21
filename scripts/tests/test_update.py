@@ -9,6 +9,7 @@ import update_bundles as bundle_update
 from common import repositories, repository_api
 from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
+from common.models import AppMetadata, AppStore, BundleWorkspace, RepositoryMap
 from updater import catalog as catalog_module
 from updater import gplay_scrape, local_data, whats_new
 
@@ -822,8 +823,8 @@ class TestBundleUpdate:
 
 
 def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> None:
-    saved_app = {"name": "Saved app", "installs": 100, "category": "Tools"}
-    apps = {"com.test.failed": dict(saved_app), "com.test.working": {}}
+    saved_app: AppMetadata = {"name": "Saved app", "installs": 100, "category": "Tools"}
+    apps: AppStore = {"com.test.failed": saved_app.copy(), "com.test.working": {}}
 
     def fetch_app(package_name: str, **_kwargs: object) -> dict:
         if package_name == "com.test.failed":
@@ -856,8 +857,8 @@ def test_round_installs_matches_compact_display_precision(raw: int, expected: in
 
 @pytest.mark.parametrize("mode", ("default", "daily"))
 def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
-    apps = {PACKAGE_UNIVERSAL: {"name": "Saved universal"}, "com.test.app": {}}
-    official = {
+    apps: AppStore = {PACKAGE_UNIVERSAL: {"name": "Saved universal"}, "com.test.app": {}}
+    official: dict[str, AppStore] = {
         "store": {
             PACKAGE_UNIVERSAL: {
                 "name": "Universal patches",
@@ -875,7 +876,7 @@ def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
 
 @pytest.mark.parametrize("daily", (False, True))
 def test_app_colors_retry_missing_daily_and_skip_saved_unchanged_urls(daily) -> None:
-    apps = {
+    apps: AppStore = {
         "changed": {"iconUrl": "https://example.org/new.png", "accentColor": "#123456"},
         "saved": {"iconUrl": "https://example.org/saved.png", "accentColor": "#518cfc"},
         "missing": {"iconUrl": "https://example.org/missing.png"},
@@ -910,17 +911,20 @@ def test_app_colors_retry_missing_daily_and_skip_saved_unchanged_urls(daily) -> 
 
 
 def test_bundle_color_download_failure_keeps_saved_color() -> None:
-    bundles = {
+    repos: RepositoryMap = {
         "github:1": {"avatarUrl": "https://example.org/avatar.png", "accentColor": "#518cfc"},
         "github:2": {"avatarUrl": "https://example.org/bundle.png", "accentColor": "#dc3c28"},
     }
-    repos = {repo_id: dict(metadata) for repo_id, metadata in bundles.items()}
+    bundles: dict[str, BundleWorkspace] = {
+        repo_id: {"source": "github", "repo": "owner/repo", "stars": 0, "avatarUrl": metadata["avatarUrl"]}
+        for repo_id, metadata in repos.items()
+    }
     repos["github:2"]["imageHash"] = "unchanged-hash"
     with patch.object(bundle_update, "fetch_icon_colors", return_value={}) as colors:
         assert not bundle_update._refresh_bundle_colors(bundles, repos, True)
     assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
-    assert bundles["github:1"]["accentColor"] == repos["github:1"]["accentColor"] == "#518cfc"
-    assert bundles["github:2"]["accentColor"] == repos["github:2"]["accentColor"] == "#dc3c28"
+    assert repos["github:1"]["accentColor"] == "#518cfc"
+    assert repos["github:2"]["accentColor"] == "#dc3c28"
 
 
 @pytest.mark.parametrize(
@@ -934,8 +938,10 @@ def test_bundle_color_download_failure_keeps_saved_color() -> None:
     ),
 )
 def test_daily_avatar_refresh_uses_url_version(url, versioned):
-    bundles = {"github:1": {"avatarUrl": url}}
-    repos = {"github:1": {"accentColor": None}}
+    bundles: dict[str, BundleWorkspace] = {
+        "github:1": {"source": "github", "repo": "owner/repo", "stars": 0, "avatarUrl": url}
+    }
+    repos: RepositoryMap = {"github:1": {"accentColor": None}}
     with patch.object(bundle_update, "fetch_icon_colors", return_value={url: None}) as colors:
         bundle_update._refresh_bundle_colors(bundles, repos, True)
         assert list(colors.call_args.args[0]) == ([] if versioned else [url])

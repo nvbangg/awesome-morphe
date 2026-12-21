@@ -6,7 +6,18 @@ from collections.abc import Iterable, Mapping
 
 from common.constants import PACKAGE_UNIVERSAL, PATCHES_DIR
 from common.files import load_json
-from common.models import BranchTarget, RepositoryState
+from common.models import (
+    AppHashes,
+    AppStore,
+    BranchTarget,
+    BundleCatalog,
+    BundleWorkspace,
+    CatalogBundle,
+    PatchHistory,
+    ProcessedPatch,
+    RepositoryMap,
+    RepositoryState,
+)
 from common.patches import (
     group_patches_by_package,
     is_patch_in_main,
@@ -22,10 +33,11 @@ _BUNDLE_NAME_SUFFIX_RE = re.compile(
 APP_HASH_LENGTH = 16
 
 
-def _compute_app_hashes(patches: list[dict], app_packages: Iterable[str]) -> dict[str, str]:
-    app_patches_map: dict[str, list[dict]] = {}
+def _compute_app_hashes(patches: list[ProcessedPatch], app_packages: Iterable[str]) -> dict[str, str]:
+    app_patches_map: dict[str, list[ProcessedPatch]] = {}
     for patch in patches:
-        hashable = {key: value for key, value in patch.items() if key != "firstSeen"}
+        hashable = patch.copy()
+        hashable.pop("firstSeen", None)
         packages = [item["packageName"] for item in patch.get("compatiblePackages") or [] if item.get("packageName")]
         for package_name in packages or [PACKAGE_UNIVERSAL]:
             app_patches_map.setdefault(package_name, []).append(hashable)
@@ -37,11 +49,13 @@ def _compute_app_hashes(patches: list[dict], app_packages: Iterable[str]) -> dic
     return hashes
 
 
-def _restore_existing_patches(existing_bundle: dict) -> list[dict]:
+def _restore_existing_patches(existing_bundle: CatalogBundle | None) -> list[ProcessedPatch]:
+    if existing_bundle is None:
+        return []
     compatibilities = existing_bundle.get("compatibilities", [])
-    restored = []
+    restored: list[ProcessedPatch] = []
     for patch in existing_bundle.get("patches", []):
-        item = dict(patch)
+        item = patch.copy()
         compat_key = item.pop("compatiblePackagesKey", None)
         if compat_key is not None:
             item["compatiblePackages"] = compatibilities[compat_key]
@@ -49,7 +63,7 @@ def _restore_existing_patches(existing_bundle: dict) -> list[dict]:
     return restored
 
 
-def _load_temp_patches_file(target: BranchTarget) -> tuple[dict | None, str | None]:
+def _load_temp_patches_file(target: BranchTarget) -> tuple[dict[str, object] | None, str | None]:
     list_file = PATCHES_DIR / f"{target.file_stem}.json"
     if not list_file.is_file():
         return None, "Missing `patches-list.json`"
@@ -83,7 +97,7 @@ def format_bundle_name(raw_name: str, owner: str) -> str:
 
 
 def _apply_branch_metadata(
-    source_entry: dict,
+    source_entry: BundleWorkspace,
     owner: str,
     chosen: BranchTarget,
     is_prerelease: bool,
@@ -94,15 +108,15 @@ def _apply_branch_metadata(
     source_entry["name"] = format_bundle_name(chosen.metadata["name"], owner)
 
 
-def _ensure_apps(apps_dict: dict, source_entry: dict) -> None:
+def _ensure_apps(apps_dict: AppStore, source_entry: BundleWorkspace) -> None:
     for package_name in source_entry.get("appFirstSeen", {}):
         apps_dict.setdefault(package_name, {})
 
 
 def _restore_cached_bundle(
-    source_entry: dict,
-    existing_bundle: dict,
-    apps_dict: dict,
+    source_entry: BundleWorkspace,
+    existing_bundle: CatalogBundle,
+    apps_dict: AppStore,
     repo_metadata: RepositoryState,
     owner: str,
 ) -> bool:
@@ -122,8 +136,8 @@ def _restore_cached_bundle(
 
 
 def _update_app_updates(
-    source_entry: dict,
-    patches: list[dict],
+    source_entry: BundleWorkspace,
+    patches: list[ProcessedPatch],
     prev_repo_hashes: dict[str, str],
 ) -> dict[str, str]:
     bundle_timestamp = source_entry["updatedAt"]
@@ -144,20 +158,20 @@ def _update_app_updates(
 
 
 def process(
-    bundle_sources: dict,
-    apps_dict: dict,
-    repos_data: dict,
-    existing_hashes: dict,
+    bundle_sources: dict[str, BundleWorkspace],
+    apps_dict: AppStore,
+    repos_data: RepositoryMap,
+    existing_hashes: AppHashes,
     errors: list[str],
-    existing_bundles: dict,
-    existing_main_patches: dict[str, dict[str, list[str]]],
-) -> tuple[dict[str, dict[str, str]], dict[str, dict[str, list[str]]]]:
+    existing_bundles: BundleCatalog,
+    existing_main_patches: PatchHistory,
+) -> tuple[AppHashes, PatchHistory]:
     keys_to_remove = []
     now_ms = int(time.time() * 1000)
-    all_new_hashes: dict[str, dict[str, str]] = {}
-    all_new_main_patches: dict[str, dict[str, list[str]]] = {}
+    all_new_hashes: AppHashes = {}
+    all_new_main_patches: PatchHistory = {}
 
-    def keep_cached_state(repo_id: str, source_entry: dict, main_target: BranchTarget | None) -> None:
+    def keep_cached_state(repo_id: str, source_entry: BundleWorkspace, main_target: BranchTarget | None) -> None:
         all_new_hashes[repo_id] = dict(existing_hashes.get(repo_id, {}))
         if repo_id in existing_main_patches and source_entry["branch"] != "main" and main_target is not None:
             all_new_main_patches[repo_id] = _serialize_main_patches(existing_main_patches[repo_id])
@@ -248,7 +262,7 @@ def process(
         current_apps_in_bundle: set[str] = set()
         bundle_first_seen = (existing_bundle or {}).get("firstSeen", now_ms)
         existing_patch_first_seen: dict[tuple[str, str], int] = {}
-        for existing_patch in _restore_existing_patches(existing_bundle or {}):
+        for existing_patch in _restore_existing_patches(existing_bundle):
             if existing_name := existing_patch.get("name"):
                 saved_first_seen = existing_patch.get("firstSeen", bundle_first_seen)
                 for package_name in patch_packages(existing_patch):
@@ -256,7 +270,7 @@ def process(
                     if key not in existing_patch_first_seen or saved_first_seen < existing_patch_first_seen[key]:
                         existing_patch_first_seen[key] = saved_first_seen
 
-        final_patches = []
+        final_patches: list[ProcessedPatch] = []
         for patch in patches:
             packages_for_patch = patch_packages(patch)
             compatible_packages = patch.pop("compatiblePackages", None)
@@ -284,7 +298,7 @@ def process(
                 default=now_ms,
             )
 
-            ordered_patch = {"name": patch_name}
+            ordered_patch: ProcessedPatch = {"name": patch_name}
             if desc := patch.get("description"):
                 ordered_patch["description"] = desc
             ordered_patch["firstSeen"] = patch_first_seen

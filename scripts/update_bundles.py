@@ -1,6 +1,7 @@
 # Copyright (c) 2026 nvbangg (github.com/nvbangg)
 
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 
 from common.constants import (
@@ -19,6 +20,10 @@ from common.models import (
     SOURCE_MAP,
     SOURCES,
     UPDATE_STATE,
+    AppStore,
+    BundleCatalog,
+    BundleWorkspace,
+    PatchHistory,
     RepositoryMap,
     SourceMap,
     UpdateState,
@@ -30,9 +35,9 @@ PARALLEL_UPDATE_TASKS = 2
 
 
 def _prune_history(
-    history: dict[str, dict[str, list[str]]],
+    history: PatchHistory,
     sources: SourceMap,
-) -> dict[str, dict[str, list[str]]]:
+) -> PatchHistory:
     _, _, source_disabled_ids = get_disabled_rules(sources)
     retained_ids = {
         repo_id for entry in sources.values() if (repo_id := entry.get("id")) and repo_id not in source_disabled_ids
@@ -40,8 +45,8 @@ def _prune_history(
     return {repo_id: patches for repo_id, patches in history.items() if repo_id in retained_ids}
 
 
-def _refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
-    targets = {}
+def _refresh_app_colors(apps: AppStore, previous_icons: Mapping[str, str | None], daily: bool) -> None:
+    targets: dict[str, str] = {}
     for package_name, metadata in apps.items():
         icon_url = metadata.get("iconUrl")
         if icon_url != previous_icons.get(package_name):
@@ -60,7 +65,7 @@ def _refresh_app_colors(apps: dict, previous_icons: dict, daily: bool) -> None:
             apps[package_name].pop("accentColor", None)
 
 
-def _refresh_bundle_colors(bundle_sources: dict, repos_data: dict, daily: bool) -> bool:
+def _refresh_bundle_colors(bundle_sources: dict[str, BundleWorkspace], repos_data: RepositoryMap, daily: bool) -> bool:
     targets = {
         repo_id: bundle["avatarUrl"]
         for repo_id, bundle in bundle_sources.items()
@@ -101,8 +106,8 @@ def run(
     existing_hashes = state["appHashes"]
     existing_history = state["history"]
     existing_main_patches = state["mainPatches"]
-    existing_bundles = load_json(BUNDLES_JSON_PATH)
-    apps_dict = load_json(APPS_JSON_PATH)
+    existing_bundles: BundleCatalog = load_json(BUNDLES_JSON_PATH)
+    apps_dict: AppStore = load_json(APPS_JSON_PATH)
     official_data = catalog.load_official_data()
     update_errors: list[str] = []
     if official_data is None:
