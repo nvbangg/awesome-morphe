@@ -14,7 +14,7 @@ from common.constants import (
 )
 from common.files import load_json, save_json
 from common.log import append_step_summary, format_summary
-from common.models import RepositoryState
+from common.models import AppCompatibility, AppStore, CatalogBundle, CurrentPatchHistory, PatchHistory, RepositoryState
 from common.repositories import build_repo_url, parse_repo_url
 from updater.local_data import format_bundle_name
 
@@ -28,7 +28,7 @@ DEFAULT_BUNDLE_RANK = 9999
 WHATS_NEW_URL = "https://awesome-morphe.pages.dev/whats-new"
 
 
-def _format_app_name(package_name: str, app_metadata: dict) -> str:
+def _format_app_name(package_name: str, app_metadata: AppStore) -> str:
     return app_metadata.get(package_name, {}).get("name") or package_name
 
 
@@ -74,7 +74,7 @@ def _make_url(
 
 def _sort_packages(
     packages: Iterable[str],
-    app_metadata: dict,
+    app_metadata: AppStore,
     app_patch_counts: dict[str, int],
 ) -> list[str]:
     return sorted(
@@ -92,7 +92,7 @@ def _sort_packages(
 def collect_patch_history(
     bundle_apps: dict[str, set[str]],
     patch_name: str,
-    compatibility: list[dict] | None,
+    compatibility: list[AppCompatibility] | None,
 ) -> None:
     package_names = {
         package_name
@@ -108,9 +108,9 @@ def collect_patch_history(
 
 
 def _build_json_diff(
-    old_bundles: dict,
-    new_bundles: dict,
-    app_metadata: dict,
+    old_bundles: PatchHistory,
+    new_bundles: PatchHistory,
+    app_metadata: AppStore,
     bundle_order: dict[str, int],
     app_patch_counts: dict[str, int],
 ) -> dict:
@@ -161,8 +161,8 @@ def _render_patches(
 
 def _generate_markdown(
     json_diff: dict,
-    old_history: dict,
-    app_metadata: dict,
+    old_history: PatchHistory,
+    app_metadata: AppStore,
     bundle_names: dict[str, str],
     app_patch_counts: dict[str, int],
     bundle_urls: dict[str, str],
@@ -283,12 +283,12 @@ def _report_status(message: str) -> None:
 
 
 def generate(
-    current_bundles: dict[str, dict[str, set[str]]],
-    old_history: dict,
-    bundles: Mapping[str, dict],
-    app_metadata: dict,
+    current_bundles: CurrentPatchHistory,
+    old_history: PatchHistory,
+    bundles: Mapping[str, CatalogBundle],
+    app_metadata: AppStore,
     repos: Mapping[str, RepositoryState],
-) -> dict:
+) -> PatchHistory:
     WHATS_NEW_PATH.unlink(missing_ok=True)
     whats_new_data = load_json(WHATS_NEW_JSON_PATH, [])
     bundle_names: dict[str, str] = {}

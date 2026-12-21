@@ -5,7 +5,17 @@ from typing import Any
 from pydantic import ValidationError
 
 from common.constants import DEFAULT_BRANCHES, PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
-from common.models import PATCH_LIST, BranchState, BranchTarget, Patch
+from common.models import (
+    PATCH_LIST,
+    AppCompatibility,
+    BranchState,
+    BranchTarget,
+    Patch,
+    PatchOption,
+    PatchTarget,
+    PatchVersion,
+    ProcessedPatch,
+)
 
 _SEMVER_RE = re.compile(r"^v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -54,7 +64,8 @@ def select_repo_branch(
     return chosen, main_target
 
 
-def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[Any] | None, str | None]]:
+def _iter_compatible_packages(patch: Patch) -> list[tuple[str, list[str | PatchVersion] | None, str | None]]:
+    compatible_packages = patch.get("compatiblePackages")
     if isinstance(compatible_packages, dict):
         return [(package_name, versions, None) for package_name, versions in compatible_packages.items()]
     if isinstance(compatible_packages, list):
@@ -66,8 +77,8 @@ def _iter_compatible_packages(compatible_packages: Any) -> list[tuple[str, list[
     return []
 
 
-def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
-    output: dict = {"name": patch["name"]}
+def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> ProcessedPatch:
+    output: ProcessedPatch = {"name": patch["name"]}
     if desc := patch.get("description"):
         output["description"] = desc
     if category := patch.get("category"):
@@ -78,9 +89,9 @@ def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
         output["default"] = True
 
     if options := patch.get("options"):
-        options_list = []
+        options_list: list[PatchOption] = []
         for opt in options:
-            opt_entry = {"key": opt["key"]}
+            opt_entry: PatchOption = {"key": opt["key"]}
             if opt.get("title"):
                 opt_entry["title"] = opt["title"]
             if opt.get("description"):
@@ -88,20 +99,20 @@ def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
             options_list.append(opt_entry)
         output["options"] = options_list
 
-    compatibility_targets = []
-    for package_name, versions, app_name in _iter_compatible_packages(patch.get("compatiblePackages")):
+    compatibility_targets: list[AppCompatibility] = []
+    for package_name, versions, app_name in _iter_compatible_packages(patch):
         if app_name:
             discovered_names[package_name] = app_name
-        targets = []
+        targets: list[PatchTarget] = []
         for version_item in versions or []:
             if isinstance(version_item, str):
                 targets.append({"version": version_item})
             else:
-                target = {"version": version_item["version"]}
+                target: PatchTarget = {"version": version_item["version"]}
                 if version_item.get("isExperimental") or version_item.get("experimental"):
                     target["isExperimental"] = True
                 targets.append(target)
-        target_entry = {"packageName": package_name}
+        target_entry: AppCompatibility = {"packageName": package_name}
         if targets:
             target_entry["targets"] = targets
         compatibility_targets.append(target_entry)
@@ -111,7 +122,7 @@ def _strip_patch(patch: Patch, discovered_names: dict[str, str]) -> dict:
     return output
 
 
-def patch_packages(patch: Mapping[str, Any]) -> set[str]:
+def patch_packages(patch: ProcessedPatch) -> set[str]:
     packages = {
         package_name
         for item in patch.get("compatiblePackages") or []
@@ -120,7 +131,7 @@ def patch_packages(patch: Mapping[str, Any]) -> set[str]:
     return packages or {PACKAGE_UNIVERSAL}
 
 
-def group_patches_by_package(patches: Iterable[Mapping[str, Any]]) -> dict[str, set[str]]:
+def group_patches_by_package(patches: Iterable[ProcessedPatch]) -> dict[str, set[str]]:
     grouped: dict[str, set[str]] = {}
     for patch in patches:
         if name := patch.get("name"):
@@ -129,7 +140,7 @@ def group_patches_by_package(patches: Iterable[Mapping[str, Any]]) -> dict[str, 
     return grouped
 
 
-def is_patch_in_main(patch: Mapping[str, Any], main_patches: Mapping[str, set[str]]) -> bool:
+def is_patch_in_main(patch: ProcessedPatch, main_patches: Mapping[str, set[str]]) -> bool:
     name = patch.get("name")
     if not name:
         return False
@@ -141,7 +152,7 @@ def parse_patches_list(
     discovered_names: dict[str, str],
     is_dev_branch: bool = False,
     main_patches: Mapping[str, set[str]] | None = None,
-) -> tuple[list[dict] | None, str | None]:
+) -> tuple[list[ProcessedPatch] | None, str | None]:
     try:
         raw_list = PATCH_LIST.validate_python(raw_patches_data)["patches"]
     except ValidationError:
@@ -149,7 +160,7 @@ def parse_patches_list(
     if not raw_patches_data["patches"]:
         return None, "No patches found"
 
-    valid_patches = []
+    valid_patches: list[ProcessedPatch] = []
     bundle_apps = set()
     for patch in raw_list:
         patch_dict = _strip_patch(patch, discovered_names)
