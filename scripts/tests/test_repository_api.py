@@ -215,11 +215,15 @@ def test_audit_validation_only_requires_identity_fields(source):
 
 
 @pytest.mark.parametrize("failure", (httpx2.ConnectError("offline"), 503))
-def test_transport_failure_does_not_retry_or_mark_repo_unavailable(failure, http_error):
+def test_transport_failure_retries_once_without_marking_repo_unavailable(failure, http_error):
     error = http_error(api.GITHUB_GRAPHQL_URL, failure) if isinstance(failure, int) else failure
-    with patch.object(api, "request", side_effect=error) as request:
+    with (
+        patch.object(api, "request", side_effect=error) as request,
+        patch.object(api.time, "sleep") as mock_sleep,
+    ):
         result = api.fetch_repositories(["https://github.com/owner/alpha"], sync=True)
-    request.assert_called_once()
+    assert request.call_count == api.GRAPHQL_MAX_ATTEMPTS
+    mock_sleep.assert_called_once_with(api.GRAPHQL_RETRY_DELAY_SECONDS)
     assert request.call_args.args[0] == api.GITHUB_GRAPHQL_URL
     assert result["https://github.com/owner/alpha"].details.get("error")
     assert not result["https://github.com/owner/alpha"].details.get("is_404")
@@ -405,3 +409,42 @@ def test_rest_etag_preserves_validator_and_handles_empty_304(block_network):
         current_etag,
         current_etag,
     ]
+
+
+@pytest.mark.parametrize("status_code", (502, 503, 504))
+def test_graphql_retries_once_on_transient_gateway_errors(status_code):
+    url = "https://github.com/owner/alpha"
+    gateway_error = httpx2.HTTPStatusError(
+        f"HTTP Error {status_code}",
+        request=httpx2.Request("POST", api.GITHUB_GRAPHQL_URL),
+        response=httpx2.Response(status_code),
+    )
+    with (
+        patch.object(
+            api,
+            "request",
+            side_effect=[gateway_error, httpx2.Response(200, json={"data": {"r0": github_repo()}})],
+        ) as mock_request,
+        patch.object(api.time, "sleep") as mock_sleep,
+    ):
+        results = api.fetch_repositories([url], sync=True)
+    assert mock_request.call_count == 2
+    mock_sleep.assert_called_once_with(api.GRAPHQL_RETRY_DELAY_SECONDS)
+    assert results[url].details["id"] == "github:1"
+
+
+def test_graphql_does_not_retry_client_errors():
+    url = "https://github.com/owner/alpha"
+    forbidden_error = httpx2.HTTPStatusError(
+        "HTTP Error 403",
+        request=httpx2.Request("POST", api.GITHUB_GRAPHQL_URL),
+        response=httpx2.Response(403),
+    )
+    with (
+        patch.object(api, "request", side_effect=forbidden_error) as mock_request,
+        patch.object(api.time, "sleep") as mock_sleep,
+    ):
+        results = api.fetch_repositories([url], sync=True)
+    mock_request.assert_called_once()
+    mock_sleep.assert_not_called()
+    assert "403" in results[url].details["error"]
