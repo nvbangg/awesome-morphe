@@ -1,3 +1,5 @@
+// Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
 package parser
 
 import com.googlecode.d2j.Method
@@ -146,7 +148,8 @@ private fun translateDexBundle(bundleFile: File): PreparedJar {
                     var translatedBytes = 0
                     for (entry in translated.entries()) {
                         if (entry.isDirectory || !entry.name.endsWith(CLASS_EXTENSION)) continue
-                        val classBytes = translated.getInputStream(entry).use { it.readNBytes(MAX_TRANSLATED_BYTES + 1) }
+                        val classBytes =
+                            translated.getInputStream(entry).use { it.readNBytes(MAX_TRANSLATED_BYTES + 1) }
                         translatedBytes += classBytes.size
                         require(translatedBytes <= MAX_TRANSLATED_BYTES) { "Translated classes exceed size limit" }
                         require(writtenNames.add(entry.name)) { "Duplicate translated class: ${entry.name}" }
@@ -218,7 +221,8 @@ internal fun fixTranslatedBytecode(classBytes: ByteArray): ByteArray {
                 signature: String?,
                 exceptions: Array<out String>?,
             ): MethodVisitor =
-                object : MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                object :
+                    MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, descriptor, signature, exceptions)) {
                     override fun visitFrame(
                         type: Int,
                         numLocal: Int,

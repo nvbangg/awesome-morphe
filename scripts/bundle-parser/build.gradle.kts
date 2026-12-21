@@ -6,7 +6,7 @@ plugins {
     application
 }
 
-val localProperties = Properties().apply {
+val localProperties: Properties = Properties().apply {
     sequenceOf(rootDir.resolve("local.properties"), rootDir.parentFile?.resolve("local.properties"))
         .firstOrNull { it?.isFile == true }
         ?.inputStream()
@@ -35,10 +35,10 @@ repositories {
             includeGroup("com.github.MorpheApp.smali")
         }
     }
-    listOf(
+    mapOf(
         "MorphePackages" to "https://maven.pkg.github.com/MorpheApp/morphe-patcher",
         "MorpheRegistryPackages" to "https://maven.pkg.github.com/MorpheApp/registry",
-    ).forEach { (repoName, repoUrl) ->
+    ).forEach { repoName, repoUrl ->
         maven {
             name = repoName
             url = uri(repoUrl)
@@ -73,6 +73,7 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        allWarningsAsErrors.set(true)
         freeCompilerArgs.add("-Xskip-prerelease-check")
     }
 }

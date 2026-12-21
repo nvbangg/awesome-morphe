@@ -1,3 +1,5 @@
+// Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
 package parser
 
 import app.morphe.patcher.patch.AppTarget
@@ -137,9 +139,11 @@ private fun toJsonElement(value: Any?): JsonElement = when (value) {
             add(key, toJsonElement(rawValue))
         }
     }
+
     is Iterable<*> -> JsonArray().apply {
         value.forEach { item -> add(toJsonElement(item)) }
     }
+
     else -> if (value.javaClass.isArray) {
         JsonArray().apply {
             val length = java.lang.reflect.Array.getLength(value)

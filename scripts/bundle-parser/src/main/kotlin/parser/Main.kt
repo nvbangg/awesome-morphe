@@ -1,3 +1,5 @@
+// Copyright (c) 2026 nvbangg (github.com/nvbangg)
+
 package parser
 
 import java.io.BufferedReader
@@ -72,15 +74,16 @@ internal fun resolveTargets(inputPath: File, outputPath: File): List<ParseTarget
     require(inputPath.isFile && inputPath.extension.equals(MPP_EXTENSION, ignoreCase = true)) {
         "Input must be an .$MPP_EXTENSION file or a directory: $inputPath"
     }
-    val resolvedOutput = if (outputPath.isDirectory || !outputPath.extension.equals(JSON_EXTENSION, ignoreCase = true)) {
-        check(outputPath.isDirectory || outputPath.mkdirs()) { "Cannot create output directory: $outputPath" }
-        File(outputPath, "${inputPath.nameWithoutExtension}.$JSON_EXTENSION")
-    } else {
-        outputPath.parentFile?.let { parent ->
-            check(parent.isDirectory || parent.mkdirs()) { "Cannot create output directory: $parent" }
+    val resolvedOutput =
+        if (outputPath.isDirectory || !outputPath.extension.equals(JSON_EXTENSION, ignoreCase = true)) {
+            check(outputPath.isDirectory || outputPath.mkdirs()) { "Cannot create output directory: $outputPath" }
+            File(outputPath, "${inputPath.nameWithoutExtension}.$JSON_EXTENSION")
+        } else {
+            outputPath.parentFile?.let { parent ->
+                check(parent.isDirectory || parent.mkdirs()) { "Cannot create output directory: $parent" }
+            }
+            outputPath
         }
-        outputPath
-    }
     return listOf(ParseTarget(inputPath, resolvedOutput))
 }
 
