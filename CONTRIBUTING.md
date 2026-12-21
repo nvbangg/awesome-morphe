@@ -97,9 +97,9 @@ cp .env.example .env
 
 Configure `.env` as described in [`.env.example`](./scripts/.env.example).
 
-Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version. Set `JAVA_HOME` in `.env` to its installation directory if needed.
+Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) and [Docker](https://docs.docker.com/get-docker/) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version. Set `JAVA_HOME` in `.env` to its installation directory if needed.
 
-Bundle parsing also requires `GITHUB_ACTOR` and a `GITHUB_TOKEN` with `read:packages` for GitHub Packages access.
+Bundle parsing builds the Kotlin parser distribution with Gradle (`GITHUB_ACTOR` and a `GITHUB_TOKEN` with `read:packages` for GitHub Packages access), then executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
 
 For GitHub Actions, add the corresponding values to repository secrets as needed.
 
@@ -262,7 +262,7 @@ flowchart TD
     Changed -->|Yes| Download["Download .mpp, verify Ed25519 signature & read name"]
     Download --> PatchList["Fetch patches-list.json"]
     PatchList --> Valid{"Valid JSON & version matches?"}
-    Valid -->|No| Parser["Generate patch list with Kotlin parser"]
+    Valid -->|No| Parser["Generate patch list with sandboxed Docker Kotlin parser"]
     Valid -->|Yes| Media
     Parser --> Media
     Changed -->|No| Needed{"Selected branch needs patch data?"}

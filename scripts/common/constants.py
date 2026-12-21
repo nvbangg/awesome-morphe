@@ -22,6 +22,7 @@ APPS_JSON_PATH = DATA_DIR / "apps.json"
 WHATS_NEW_JSON_PATH = DATA_DIR / "whats-new.json"
 
 SCRIPTS_DIR = ROOT_DIR / "scripts"
+MPP_DIR = SCRIPTS_DIR / "temp" / "mpp"
 PATCHES_DIR = SCRIPTS_DIR / "temp" / "patches"
 OFFICIAL_BUNDLES_PATH = SCRIPTS_DIR / "temp" / "official-bundles.json"
 WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.md"

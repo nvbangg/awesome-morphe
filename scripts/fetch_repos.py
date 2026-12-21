@@ -8,6 +8,7 @@ from common.constants import (
     CONCURRENCY,
     CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
+    MPP_DIR,
     PATCHES_DIR,
     REPOS_JSON_PATH,
     SOURCES_JSON_PATH,
@@ -55,7 +56,7 @@ def _save_branch_files(results: list[BranchFetchResult], sources: SourceMap, rep
     save_json(SOURCES_JSON_PATH, sources)
     for result in pending:
         if result.mpp_content is not None:
-            (parser.MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
+            (MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
             result.mpp_content = None
         if result.patches_content is not None:
             (PATCHES_DIR / f"{result.target_name}.json").write_bytes(result.patches_content)
@@ -177,7 +178,9 @@ def _refresh_repositories(
     PATCHES_DIR.mkdir(parents=True, exist_ok=True)
     for stale_file in PATCHES_DIR.glob("*.json"):
         stale_file.unlink()
-    parser.MPP_DIR.mkdir(parents=True, exist_ok=True)
+    MPP_DIR.mkdir(parents=True, exist_ok=True)
+    for stale_file in MPP_DIR.glob("*.mpp"):
+        stale_file.unlink()
 
     source_ids = {url: repo_id for url, entry in sources.items() if (repo_id := entry.get("id"))}
     tasks: list[tuple[str, str, str, str, str | None]] = []

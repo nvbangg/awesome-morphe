@@ -130,13 +130,11 @@ class TestBundleFetch:
         self.parser_dir = self.root / "bundle-parser"
         self.parser_dir.mkdir()
         self.patches_dir = self.root / "patches"
-        self.mpp_dir = self.parser_dir / "mpp"
+        self.mpp_dir = self.root / "mpp"
         self.sources_path = self.root / "sources.json"
         self.repos_path = self.root / "repos.json"
         self.custom_path = self.root / "custom.json"
         save_json(self.custom_path, {})
-        self.updated_path = self.parser_dir / "updated_files.txt"
-        self.parsed_path = self.parser_dir / "parsed_files.txt"
         self.initial_repos: dict[str, dict] = {
             "github:1": {
                 "repo": "owner/alpha",
@@ -184,6 +182,7 @@ class TestBundleFetch:
         self.patch_context.enter_context(
             patch.multiple(
                 fetch_repos,
+                MPP_DIR=self.mpp_dir,
                 PATCHES_DIR=self.patches_dir,
                 SOURCES_JSON_PATH=self.sources_path,
                 REPOS_JSON_PATH=self.repos_path,
@@ -194,10 +193,8 @@ class TestBundleFetch:
             patch.multiple(
                 parser,
                 BUNDLE_PARSER_DIR=self.parser_dir,
-                PATCHES_DIR=self.patches_dir,
                 MPP_DIR=self.mpp_dir,
-                UPDATED_FILES_PATH=self.updated_path,
-                PARSED_FILES_PATH=self.parsed_path,
+                PATCHES_DIR=self.patches_dir,
             )
         )
         self.patch_context.enter_context(self.use_branches(("main",)))
@@ -219,6 +216,7 @@ class TestBundleFetch:
             patch.object(repo_module, "fetch_repositories", side_effect=self.fetch_api)
         )
         self.patch_context.enter_context(patch.object(fetch_repos, "append_step_summary"))
+        self.patch_context.enter_context(patch.object(parser.shutil, "which", return_value="docker"))
         self.run_process = self.patch_context.enter_context(patch.object(parser.subprocess, "run"))
 
     def manifest_for(self, source: str, repo: str, branch: str) -> FileSnapshot:
@@ -385,7 +383,9 @@ class TestBundleFetch:
 
     def test_fetches_branches_deduplicates_mpp_and_reads_bundle_name(self) -> None:
         self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-new"
-        self.updated_path.write_text("mpp/stale.mpp", encoding="utf-8")
+        stale_mpp = self.mpp_dir / "stale.mpp"
+        stale_mpp.parent.mkdir(parents=True, exist_ok=True)
+        stale_mpp.write_bytes(b"stale")
         with self.use_branches(DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.daily)
         for branch in DEFAULT_BRANCHES:
@@ -396,7 +396,7 @@ class TestBundleFetch:
         assert "name" not in updated_repo
         for branch in DEFAULT_BRANCHES:
             assert updated_repo["branches"][branch] == self.branch_state(f"{branch}-new", "Alpha new")
-        assert not self.updated_path.exists()
+        assert not stale_mpp.exists()
         self.run_process.assert_not_called()
         assert self.fetch_request.call_args_list.count(call(self.download_url)) == 1
 
@@ -530,7 +530,6 @@ class TestBundleFetch:
         ),
     )
     def test_temporary_request_failure_preserves_saved_target(self, stage, failure) -> None:
-        old_contents = self.seed_target()
         if stage == "hash":
             self.fetch_hash.side_effect = failure
         elif stage == "verify":
@@ -541,19 +540,14 @@ class TestBundleFetch:
             self.responses[url] = self.http_error(url, failure) if isinstance(failure, int) else failure
         self.fetch_and_refresh(self.daily)
         assert load_json(self.repos_path)["github:1"]["branches"]["main"]["hash"] == "main-old"
-        for path, content in old_contents.items():
-            assert path.read_bytes() == content
         self.run_process.assert_not_called()
 
     @pytest.mark.parametrize("stage,value", (("metadata", 404), ("metadata", b"{}"), ("mpp", 451)))
-    def test_unavailable_or_invalid_target_clears_sha_without_deleting_files(self, stage, value) -> None:
-        old_contents = self.seed_target()
+    def test_unavailable_or_invalid_target_clears_sha(self, stage, value) -> None:
         url = self.url("main", "patches-bundle.json") if stage == "metadata" else self.download_url
         self.responses[url] = self.http_error(url, value) if isinstance(value, int) else value
         self.fetch_and_refresh(self.daily)
         assert load_json(self.repos_path)["github:1"]["branches"]["main"] is None
-        for path, content in old_contents.items():
-            assert path.read_bytes() == content
 
     def test_partial_parser_batch_publishes_only_successful_target(self) -> None:
         for branch in DEFAULT_BRANCHES:
@@ -565,11 +559,10 @@ class TestBundleFetch:
         self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-new"
         parsed_data = {**self.patches_data, "version": "2.0.0"}
 
-        def run_parser(*_args: object, **_kwargs: object) -> parser.subprocess.CompletedProcess:
-            assert not self.parsed_path.exists()
-            save_json(self.patches_dir / "github~owner~alpha~main.json", parsed_data)
-            self.parsed_path.write_text("github~owner~alpha~main.json", encoding="utf-8")
-            return parser.subprocess.CompletedProcess([], 0)
+        def run_parser(command: list[str], *_args: object, **_kwargs: object) -> parser.subprocess.CompletedProcess:
+            if command[0] == "docker":
+                save_json(self.patches_dir / "github~owner~alpha~main.json", parsed_data)
+            return parser.subprocess.CompletedProcess(command, 0)
 
         self.run_process.side_effect = run_parser
         with self.use_branches(DEFAULT_BRANCHES):
@@ -578,7 +571,7 @@ class TestBundleFetch:
         assert updated_repo["branches"]["main"]["hash"] == "main-new"
         assert updated_repo["branches"]["dev"] is None
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == parsed_data
-        self.run_process.assert_called_once()
+        assert self.run_process.call_count == 2
 
     def test_parser_failure_clears_pending_branch_before_raising(self) -> None:
         self.seed_target()
