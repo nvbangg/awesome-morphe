@@ -1,4 +1,5 @@
 import json
+import time
 import urllib.parse
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -44,6 +45,15 @@ GITHUB_SYNC_BATCH_SIZE = 50
 GITLAB_PATH_BATCH_SIZE = 50
 GRAPHQL_CONCURRENCY = 16
 GRAPHQL_SLOTS = BoundedSemaphore(GRAPHQL_CONCURRENCY)
+GRAPHQL_MAX_ATTEMPTS = 2
+GRAPHQL_RETRY_DELAY_SECONDS = 2
+GRAPHQL_RETRY_STATUS_CODES = frozenset(
+    {
+        HTTPStatus.BAD_GATEWAY,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        HTTPStatus.GATEWAY_TIMEOUT,
+    }
+)
 GITHUB_IDENTITY = "fullDatabaseId nameWithOwner isArchived isDisabled"
 GITLAB_IDENTITY = "id fullPath archived"
 GITHUB_SYNC_FIELDS = """description stargazerCount owner { avatarUrl }
@@ -200,11 +210,25 @@ def _metadata(source: str, raw: Any, sync: bool, avatars: dict[str, str | None])
     return details
 
 
+def _is_retryable_graphql_error(error: Exception) -> bool:
+    if isinstance(error, httpx2.HTTPStatusError):
+        return error.response.status_code in GRAPHQL_RETRY_STATUS_CODES
+    return isinstance(error, (httpx2.TimeoutException, httpx2.ConnectError))
+
+
 def _graphql(endpoint: str, query: str, variables: dict) -> tuple[dict[str, Any], list[GraphQLError]]:
-    with GRAPHQL_SLOTS:
-        payload = GRAPHQL_RESPONSE.validate_python(
-            request(endpoint, method="POST", json={"query": query, "variables": variables}).json()
-        )
+    attempt = 0
+    while True:
+        try:
+            with GRAPHQL_SLOTS:
+                response = request(endpoint, method="POST", json={"query": query, "variables": variables})
+            payload = GRAPHQL_RESPONSE.validate_python(response.json())
+            break
+        except (httpx2.HTTPError, OSError) as error:
+            attempt += 1
+            if attempt >= GRAPHQL_MAX_ATTEMPTS or not _is_retryable_graphql_error(error):
+                raise
+            time.sleep(GRAPHQL_RETRY_DELAY_SECONDS)
     data, errors = payload.get("data"), payload.get("errors", [])
     if data is None:
         raise ValueError(
