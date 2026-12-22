@@ -2,11 +2,7 @@ import { GooglePlayButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 import { PackageNameCopy } from "@/components/common/PackageNameCopy";
-import {
-	CATEGORY_UNIVERSAL,
-	MIN_DISPLAY_INSTALLS,
-	PACKAGE_UNIVERSAL,
-} from "@/constants";
+import { MIN_DISPLAY_INSTALLS } from "@/constants";
 import type { AppItem } from "@/features/catalog/types";
 import { useCopy } from "@/hooks/useCopy";
 import { isNew } from "@/lib/formatters";
@@ -18,10 +14,7 @@ interface AppCardProps {
 
 export function AppCard({ appItem, onClick }: AppCardProps) {
 	const { copiedText, copyToClipboard } = useCopy();
-
-	const showGooglePlay =
-		appItem.packageName !== PACKAGE_UNIVERSAL &&
-		appItem.categorySlug !== CATEGORY_UNIVERSAL;
+	const showGooglePlay = appItem.isOnGooglePlay;
 
 	return (
 		<div className="relative isolate cursor-pointer p-5 md:p-4 flex flex-col gap-4 md:gap-3 border border-divider rounded-2xl transition-all hover:border-primary hover:shadow-md hover:-translate-y-0.5 h-full bg-card">

@@ -3,7 +3,7 @@ import { CloseButton, ModalHeader } from "@/components/common/CustomModal";
 
 interface TestBundleViewModalHeaderProps {
 	repoUrl: string;
-	branches: string[];
+	branches: readonly string[];
 	availableBranches: string[];
 	currentBranch: string;
 	setCurrentBranch: (branch: string) => void;

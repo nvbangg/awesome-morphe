@@ -1,14 +1,12 @@
 "use client";
 
-import { useCatalog } from "./api";
 import { BundleGrid } from "./BundleGrid";
-import { useCatalogSearch } from "./CatalogShell";
-import { getBundleParams, setTestBundle, useCatalogParams } from "./params";
+import { useCatalogContext, useModalActions } from "./CatalogShell";
+import { setTestBundle } from "./params";
 
 export function BundlesView() {
-	const { data } = useCatalog();
-	const [params, setParams] = useCatalogParams();
-	const search = useCatalogSearch();
+	const { data, search, sort, category } = useCatalogContext();
+	const { openBundle } = useModalActions();
 	return (
 		<>
 			<div className="text-sm sm:text-base text-foreground-muted mb-4 px-1 text-right">
@@ -31,13 +29,15 @@ export function BundlesView() {
 				</a>
 			</div>
 			<BundleGrid
-				activeData={data ?? null}
-				sortOrder={params.sort}
-				selectedCategory={params.category}
+				activeData={data}
+				sortOrder={sort}
+				selectedCategory={category}
 				globalSearch={search}
 				onBundleClick={(bundleId) => {
-					const bundle = data?.bundleMap[bundleId];
-					if (bundle) setParams(getBundleParams(bundle));
+					const bundle = Object.hasOwn(data.bundleMap, bundleId)
+						? data.bundleMap[bundleId]
+						: undefined;
+					if (bundle) openBundle(bundle);
 				}}
 			/>
 		</>

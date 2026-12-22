@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
-import { ITEMS_PER_PAGE, UI_SCROLL_ROOT_MARGIN } from "@/constants";
+import { ITEMS_PER_PAGE } from "@/constants";
+
+const UI_SCROLL_ROOT_MARGIN = "400px";
 
 export function useInfiniteScroll<T>(items: T[], chunkSize = ITEMS_PER_PAGE) {
 	const [visibleCount, setVisibleCount] = useState(chunkSize);

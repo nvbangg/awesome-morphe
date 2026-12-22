@@ -1,16 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useCatalog } from "@/features/catalog/api";
-import { getBundleParams, useCatalogParams } from "@/features/catalog/params";
+import {
+	useCatalogContext,
+	useModalActions,
+} from "@/features/catalog/CatalogShell";
 import { historyQuery } from "./api";
 import { WhatsNewHeader } from "./WhatsNewHeader";
 import { WhatsNewList } from "./WhatsNewList";
 
 export function WhatsNewView() {
-	const { data: catalog } = useCatalog();
+	const { data: catalog } = useCatalogContext();
 	const { data: history, isPending, error } = useQuery(historyQuery);
-	const [, setParams] = useCatalogParams();
+	const { openApp, openBundle, openPatch } = useModalActions();
 	if (error)
 		return (
 			<p role="alert" className="py-12 text-center text-warning">
@@ -23,31 +25,15 @@ export function WhatsNewView() {
 			<WhatsNewList
 				history={history ?? []}
 				isLoading={isPending}
-				activeData={catalog ?? null}
-				onAppClick={(app) =>
-					setParams({
-						app,
-						bundle: "",
-						github: "",
-						gitlab: "",
-						codeberg: "",
-						patch: "",
-					})
-				}
+				activeData={catalog}
+				onAppClick={openApp}
 				onBundleClick={(bundleId) => {
-					const bundle = catalog?.bundleMap[bundleId];
-					if (bundle) setParams(getBundleParams(bundle));
+					const bundle = Object.hasOwn(catalog.bundleMap, bundleId)
+						? catalog.bundleMap[bundleId]
+						: undefined;
+					if (bundle) openBundle(bundle);
 				}}
-				onPatchClick={(app, patch) =>
-					setParams({
-						app,
-						patch,
-						bundle: "",
-						github: "",
-						gitlab: "",
-						codeberg: "",
-					})
-				}
+				onPatchClick={openPatch}
 			/>
 		</div>
 	);

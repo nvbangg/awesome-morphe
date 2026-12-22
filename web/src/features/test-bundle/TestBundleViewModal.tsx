@@ -1,112 +1,73 @@
 import { useMemo, useState } from "react";
-import { CustomModal, ModalBody } from "@/components/common/CustomModal";
-import { ModalSearchBar } from "@/components/common/ModalSearchBar";
-import { BundleAppGroup } from "@/features/catalog/BundleAppGroup";
-import { buildMorpheDeepLink } from "@/features/catalog/helpers";
+import { CustomModal } from "@/components/common/CustomModal";
+import { BundleAppGroupsBody } from "@/features/catalog/BundleAppGroupsBody";
 import { groupPatchesByApp } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
-import { useCopy } from "@/hooks/useCopy";
-import { useExpandedKeys } from "@/hooks/useExpandedKeys";
-import type { TestBundleData } from "./api";
+import { buildMorpheDeepLink } from "@/lib/repositories";
+import { BRANCHES, type TestBundleData } from "./api";
 import { TestBundleViewModalHeader } from "./TestBundleViewModalHeader";
 
 interface TestBundleViewModalProps {
-	isOpen: boolean;
 	onClose: () => void;
-	data: TestBundleData | null;
-	activeData: ActiveData | null;
+	data: TestBundleData;
+	activeData: ActiveData;
 }
 
 export function TestBundleViewModal({
-	isOpen,
 	onClose,
 	data,
 	activeData,
 }: TestBundleViewModalProps) {
-	const { copiedText, copyToClipboard } = useCopy();
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
 
-	const branches = ["main", "dev"];
-
 	const currentBranch =
-		selectedBranch && data?.availableBranches.includes(selectedBranch)
+		selectedBranch && data.availableBranches.includes(selectedBranch)
 			? selectedBranch
-			: data?.availableBranches.includes("main")
+			: data.availableBranches.includes("main")
 				? "main"
-				: data?.availableBranches[0] || "main";
+				: data.availableBranches[0] || "main";
 
-	const handleClose = () => {
-		setSearchQuery("");
-		setSelectedBranch(null);
-		onClose();
-	};
-
-	const currentRows = data?.branches[currentBranch] ?? [];
-
-	const deepLink = data
-		? buildMorpheDeepLink(data.source, data.repoName, currentBranch === "dev")
-		: "";
-
-	const appGroups = useMemo(() => {
-		if (!activeData) return [];
-		return groupPatchesByApp(currentRows, activeData, searchQuery);
-	}, [currentRows, activeData, searchQuery]);
-
-	const appKeys = appGroups.map((group) => group.packageName);
-
-	const { expandedKeys, toggleKey: toggleAppGroup } = useExpandedKeys(
-		isOpen,
-		appKeys,
-		searchQuery,
+	const currentRows = data.branches[currentBranch] ?? [];
+	const deepLink = buildMorpheDeepLink(
+		data.source,
+		data.repoName,
+		currentBranch === "dev",
 	);
 
-	const totalAppsCount = new Set(currentRows.map((row) => row.packageName))
-		.size;
+	const appGroups = useMemo(
+		() => groupPatchesByApp(currentRows, activeData, searchQuery),
+		[currentRows, activeData, searchQuery],
+	);
 
-	if (!data) return null;
+	const uniqueAppCount = useMemo(
+		() => new Set(currentRows.map((row) => row.packageName)).size,
+		[currentRows],
+	);
 
 	return (
-		<CustomModal isOpen={isOpen} onClose={handleClose}>
+		<CustomModal
+			isOpen
+			onClose={onClose}
+			maxWidth="max-w-4xl"
+			label={data.repoUrl}
+			focusPopup
+		>
 			<TestBundleViewModalHeader
 				repoUrl={data.repoUrl}
-				branches={branches}
+				branches={BRANCHES}
 				availableBranches={data.availableBranches}
 				currentBranch={currentBranch}
 				setCurrentBranch={setSelectedBranch}
 				deepLink={deepLink}
 			/>
-
-			<ModalBody>
-				<ModalSearchBar
-					value={searchQuery}
-					onChange={setSearchQuery}
-					count={totalAppsCount}
-					label="app"
-				/>
-
-				<div className="flex flex-col gap-3 pr-1">
-					{appGroups.length === 0 ? (
-						<div className="py-12 text-center text-foreground-subtle text-sm font-medium">
-							No apps found
-						</div>
-					) : (
-						appGroups.map((group) => {
-							const isExpanded = expandedKeys.has(group.packageName);
-							return (
-								<BundleAppGroup
-									key={group.packageName}
-									group={group}
-									isExpanded={isExpanded}
-									toggleAppGroup={toggleAppGroup}
-									copiedText={copiedText}
-									copyToClipboard={copyToClipboard}
-								/>
-							);
-						})
-					)}
-				</div>
-			</ModalBody>
+			<BundleAppGroupsBody
+				key={currentBranch}
+				appGroups={appGroups}
+				appCount={uniqueAppCount}
+				searchQuery={searchQuery}
+				onSearchChange={setSearchQuery}
+			/>
 		</CustomModal>
 	);
 }

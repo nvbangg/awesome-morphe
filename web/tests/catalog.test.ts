@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PACKAGE_UNIVERSAL } from "../src/constants";
-import { buildMorpheDeepLink } from "../src/features/catalog/helpers";
 import { buildCatalog, buildPatchRows } from "../src/features/catalog/model";
 import {
 	bundleDetailsSchema,
@@ -13,6 +12,7 @@ import {
 	getBundleItems,
 } from "../src/features/catalog/search";
 import type { ActiveData } from "../src/features/catalog/types";
+import { buildMorpheDeepLink } from "../src/lib/repositories";
 import {
 	ALPHA_PACKAGE,
 	artifacts,
@@ -56,6 +56,20 @@ describe("catalog rules", () => {
 			data.appItems.find((app) => app.packageName === PACKAGE_UNIVERSAL)
 				?.patchCount,
 		).toBe(1);
+		expect(
+			data.appItems.find((app) => app.packageName === ALPHA_PACKAGE)
+				?.isOnGooglePlay,
+		).toBe(true);
+		expect(
+			data.appItems.find((app) => app.packageName === PACKAGE_UNIVERSAL)
+				?.isOnGooglePlay,
+		).toBe(false);
+		expect(data.categories.map((item) => item.value)).toEqual([
+			"all",
+			"not-on-google-play",
+			"books-reference",
+			"video-players-editors",
+		]);
 		const rows = getRows(data);
 		expect(rows.filter((row) => row.bundleId === CORE_ID)).toHaveLength(4);
 		expect(
@@ -70,8 +84,6 @@ describe("catalog rules", () => {
 	it("merges repeated package compatibility and versions into one patch row", () => {
 		const data = buildCatalog(catalog);
 		const details = bundleDetailsSchema.parse({
-			changelogUrl:
-				"https://raw.githubusercontent.com/Example/core/main/CHANGELOG.md",
 			appFirstSeen: {
 				[ALPHA_PACKAGE]: TEST_TIMESTAMP,
 				[BETA_PACKAGE]: TEST_TIMESTAMP,
@@ -137,6 +149,7 @@ describe("catalog rules", () => {
 				appIcon: "",
 				description: "",
 				installs: 0,
+				isOnGooglePlay: false,
 			});
 			expect(
 				data.appItems.find((app) => app.packageName === BETA_PACKAGE),

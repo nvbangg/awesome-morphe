@@ -146,6 +146,7 @@ export function Badge({
 			<Tag
 				href={href}
 				target={href ? "_blank" : undefined}
+				rel={href ? "noopener" : undefined}
 				onClick={
 					href
 						? (event: React.MouseEvent) => event.stopPropagation()

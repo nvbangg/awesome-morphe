@@ -6,7 +6,7 @@ import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { BundleCard } from "./BundleCard";
 
 interface BundleGridProps {
-	activeData: ActiveData | null;
+	activeData: ActiveData;
 	sortOrder: string;
 	selectedCategory?: string;
 	globalSearch: string;
@@ -22,15 +22,16 @@ export function BundleGrid({
 }: BundleGridProps) {
 	const deferredSearch = useDeferredValue(globalSearch);
 
-	const processedBundles = useMemo(() => {
-		if (!activeData) return [];
-		return getBundleItems(
-			activeData.bundles,
-			deferredSearch,
-			sortOrder,
-			selectedCategory,
-		);
-	}, [activeData, sortOrder, selectedCategory, deferredSearch]);
+	const processedBundles = useMemo(
+		() =>
+			getBundleItems(
+				activeData.bundles,
+				deferredSearch,
+				sortOrder,
+				selectedCategory,
+			),
+		[activeData, sortOrder, selectedCategory, deferredSearch],
+	);
 
 	const { visibleItems, loadMoreRef, hasMore } =
 		useInfiniteScroll(processedBundles);

@@ -30,6 +30,8 @@ describe("repository input and preview conversion", () => {
 			"https://github.com.evil.test/owner/repo",
 			"https://user:password@github.com/owner/repo",
 			"https://github.com/owner",
+			"https://github.com/owner/repo&extra=1",
+			"https://codeberg.org/../users",
 			"invalid",
 		])
 			expect(() => parseRepository(input)).toThrow();
@@ -77,6 +79,57 @@ describe("repository input and preview conversion", () => {
 			]);
 		},
 	);
+
+	it("normalizes versions, merges duplicate packages, and indexes options in preview rows", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string) =>
+				input.includes("/main/")
+					? Response.json({
+							patches: [
+								{
+									name: "Duplicate patch",
+									description: "Audio tweak",
+									options: [
+										{
+											key: "audioCodec",
+											title: "Audio Codec",
+											description: "Select Opus stream",
+										},
+									],
+									compatiblePackages: [
+										{
+											packageName: ALPHA_PACKAGE,
+											targets: [
+												{ version: "1.0", isExperimental: true },
+												{ version: "2.0" },
+											],
+										},
+										{
+											packageName: ALPHA_PACKAGE,
+											targets: [{ version: "1.0" }],
+										},
+									],
+								},
+								{
+									name: "Duplicate patch",
+									description: "Second entry",
+									compatiblePackages: [{ packageName: ALPHA_PACKAGE }],
+								},
+							],
+						})
+					: new Response(null, { status: 404 }),
+			),
+		);
+		const data = await fetchTestBundle("https://github.com/example/preview");
+		expect(data.branches.main).toHaveLength(2);
+		expect(data.branches.main[0].id).not.toBe(data.branches.main[1].id);
+		expect(data.branches.main[0].versions).toEqual([
+			{ version: "2.0", isExperimental: false },
+			{ version: "1.0", isExperimental: false },
+		]);
+		expect(data.branches.main[0].searchPatchesText).toContain("opus");
+	});
 
 	it("rejects malformed external artifacts instead of treating them as an empty preview", async () => {
 		vi.stubGlobal(

@@ -6,7 +6,7 @@ import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { AppCard } from "./AppCard";
 
 interface AppGridProps {
-	activeData: ActiveData | null;
+	activeData: ActiveData;
 	sortOrder: string;
 	selectedCategory?: string;
 	globalSearch: string;
@@ -22,15 +22,16 @@ export function AppGrid({
 }: AppGridProps) {
 	const deferredSearch = useDeferredValue(globalSearch);
 
-	const appList = useMemo(() => {
-		if (!activeData) return [];
-		return getAppItems(
-			activeData.appItems,
-			deferredSearch,
-			sortOrder,
-			selectedCategory,
-		);
-	}, [activeData, sortOrder, selectedCategory, deferredSearch]);
+	const appList = useMemo(
+		() =>
+			getAppItems(
+				activeData.appItems,
+				deferredSearch,
+				sortOrder,
+				selectedCategory,
+			),
+		[activeData, sortOrder, selectedCategory, deferredSearch],
+	);
 
 	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(appList);
 

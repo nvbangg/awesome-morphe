@@ -8,7 +8,7 @@ import { WhatsNewBundleCard } from "./WhatsNewBundleCard";
 interface WhatsNewListProps {
 	history: WhatsNewHistoryItem[];
 	isLoading: boolean;
-	activeData: ActiveData | null;
+	activeData: ActiveData;
 	onBundleClick: (bundleId: string) => void;
 	onAppClick: (packageName: string) => void;
 	onPatchClick: (packageName: string, patchName: string) => void;
@@ -26,14 +26,16 @@ export function WhatsNewList({
 		() =>
 			history.flatMap(({ date, bundles }) =>
 				Object.entries(bundles).flatMap(([bundleId, bundleData]) => {
-					const bundle = activeData?.bundleMap[bundleId];
-					if (activeData && !bundle) return [];
+					const bundle = Object.hasOwn(activeData.bundleMap, bundleId)
+						? activeData.bundleMap[bundleId]
+						: undefined;
+					if (!bundle) return [];
 					const appEntries = Object.entries(bundleData.apps ?? {}).filter(
 						([packageName]) =>
-							!activeData || !!bundle?.appPatchCounts[packageName],
+							Object.hasOwn(bundle.appPatchCounts, packageName),
 					);
 					return bundleData.isNew || appEntries.length
-						? [{ date, bundleId, bundleData, appEntries }]
+						? [{ date, bundle, bundleData, appEntries }]
 						: [];
 				}),
 			),
@@ -73,13 +75,13 @@ export function WhatsNewList({
 					</div>
 
 					<div className="flex flex-col gap-3">
-						{bundles.map(({ bundleId, bundleData, appEntries }) => (
+						{bundles.map(({ bundle, bundleData, appEntries }) => (
 							<WhatsNewBundleCard
-								key={bundleId}
-								bundleId={bundleId}
+								key={bundle.id}
+								bundle={bundle}
 								bundleData={bundleData}
 								appEntries={appEntries}
-								activeData={activeData}
+								namesMap={activeData.namesMap}
 								onBundleClick={onBundleClick}
 								onAppClick={onAppClick}
 								onPatchClick={onPatchClick}
