@@ -9,7 +9,7 @@ import update_bundles as bundle_update
 from common import repositories, repository_api
 from common.constants import PACKAGE_UNIVERSAL
 from common.files import load_json, save_json
-from common.models import AppMetadata, AppStore, BundleWorkspace, RepositoryMap
+from common.models import AppMetadata, AppStore
 from updater import catalog as catalog_module
 from updater import gplay_scrape, local_data, whats_new
 
@@ -54,18 +54,16 @@ class TestBundleUpdate:
         self.apps_path = self.root / "apps.json"
         save_json(self.apps_path, {})
         self.state_path = self.root / "state.json"
-        self.official_path = self.root / "official.json"
+        self.official_data: dict | None = {"bundles": [{"source": "github", "repo": "MorpheApp/morphe-patches"}]}
         self.changelog_path = self.root / "whats-new.json"
-        self.markdown_path = self.root / "whats-new.md"
+        self.html_path = self.root / "whats-new.html"
         for path in (self.repos_path, self.bundles_path, self.state_path):
             save_json(path, {})
-        save_json(self.official_path, {"bundles": [{"source": "github", "repo": "MorpheApp/morphe-patches"}]})
         save_json(
             self.state_path,
             {
                 "history": {},
                 "mainPatches": {},
-                "appHashes": {},
                 "lastDaily": "2026-01-01",
             },
         )
@@ -76,7 +74,7 @@ class TestBundleUpdate:
             patch.multiple(
                 whats_new,
                 WHATS_NEW_JSON_PATH=self.changelog_path,
-                WHATS_NEW_PATH=self.markdown_path,
+                WHATS_NEW_PATH=self.html_path,
             )
         )
         self.clock = self.patch_context.enter_context(patch.object(whats_new, "datetime"))
@@ -93,12 +91,14 @@ class TestBundleUpdate:
                 STATE_PATH=self.state_path,
             )
         )
-        self.patch_context.enter_context(patch.object(catalog_module, "OFFICIAL_BUNDLES_PATH", self.official_path))
+        self.patch_context.enter_context(
+            patch.object(bundle_update.official, "fetch_catalog", side_effect=lambda: (self.official_data, None))
+        )
         self.patch_context.enter_context(patch.object(local_data, "PATCHES_DIR", self.patches_dir))
         self.fetch_repo = self.patch_context.enter_context(
             patch.object(
                 repository_api,
-                "fetch_repository",
+                "fetch_repositories",
                 side_effect=AssertionError("Update must not request repository metadata"),
             )
         )
@@ -198,39 +198,6 @@ class TestBundleUpdate:
         assert "signingKey" not in catalog[repo_key("owner/alpha")]
         assert catalog[repo_key("owner/alpha")]["patches"][0]["name"] == "Patch"
 
-    @pytest.mark.parametrize("mode", ("default", "daily"))
-    def test_bundle_colors_refresh_when_needed_and_daily(self, mode) -> None:
-        neutral_avatar_url = "https://avatars.githubusercontent.com/u/1?u=avatar-hash&v=4"
-        for repo in ("owner/alpha", "owner/beta", "owner/saved", "owner/removed"):
-            self.add_target(repo=repo)
-        repos = load_json(self.repos_path)
-        repos[repo_key("owner/alpha")].update(
-            imageHash="image-hash", avatarUrl="https://example.org/owner.png", accentColor="#dc3c28"
-        )
-        repos[repo_key("owner/beta")].update(avatarUrl="https://example.org/beta.png", accentColor="#518cfc")
-        repos[repo_key("owner/saved")].update(
-            imageHash="image-v2", avatarUrl="https://example.org/saved.png", accentColor="#dc3c28"
-        )
-        repos[repo_key("owner/removed")].update(avatarUrl=neutral_avatar_url)
-        self.save_repos(repos)
-        requested = []
-
-        def colors(urls):
-            urls = list(urls)
-            requested.extend(urls)
-            return {url: None for url in urls}
-
-        with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
-            self.run_update(mode)
-        expected_urls = (
-            ["https://example.org/beta.png", neutral_avatar_url] if mode == "daily" else [neutral_avatar_url]
-        )
-        assert requested == expected_urls
-        saved_repos = load_json(self.repos_path)
-        assert saved_repos[repo_key("owner/alpha")].get("accentColor") == "#dc3c28"
-        assert saved_repos[repo_key("owner/saved")].get("accentColor") == "#dc3c28"
-        assert saved_repos[repo_key("owner/beta")].get("accentColor") == (None if mode == "daily" else "#518cfc")
-
     def test_inactive_app_cache_is_retained_without_refresh(self) -> None:
         self.add_target(source="gitea")
         inactive = {"name": "Manual app", "iconUrl": "https://example.org/icon.png", "firstSeen": FIRST_SEEN_MS}
@@ -242,7 +209,7 @@ class TestBundleUpdate:
         for app in load_json(self.apps_path).values():
             assert "updatedAt" not in app and "isPreRelease" not in app
         assert load_json(self.changelog_path)[0]["bundles"]["gitea:1"]["repoUrl"] == "https://gitea.com/owner/alpha"
-        assert "bundle=gitea%3A1" in self.markdown_path.read_text(encoding="utf-8")
+        assert "bundle=gitea%3A1" in self.html_path.read_text(encoding="utf-8")
         self.add_target(source="gitea", patches=[self.app_patch(package_name="com.old.app")])
         self.run_update()
         assert load_json(self.apps_path)["com.old.app"]["firstSeen"] == FIRST_SEEN_MS
@@ -255,17 +222,18 @@ class TestBundleUpdate:
             {"name": "Patch", "compatiblePackages": [{"packageName": "com.test.app", "targets": "1.0"}]},
         ),
     )
-    def test_rejected_patch_does_not_change_app_hash_or_updates(self, rejected) -> None:
+    def test_rejected_patch_does_not_change_app_updates(self, rejected) -> None:
         valid_patch = self.app_patch()
         self.add_target(patches=[valid_patch])
         baseline = self.run_update()
-        baseline_hashes = load_json(self.state_path)["appHashes"]
         self.add_target(
             manifest_hash="next-sha",
+            timestamp=BUNDLE_TIME_MS + 1,
             patches=[valid_patch, {"compatiblePackages": valid_patch["compatiblePackages"], **rejected}],
         )
-        assert self.run_update() == baseline
-        assert load_json(self.state_path)["appHashes"] == baseline_hashes
+        updated = self.run_update()
+        assert updated == baseline
+        assert updated[repo_key("owner/alpha")]["appUpdates"]["com.test.app"] == BUNDLE_TIME_MS
 
     @pytest.mark.parametrize(
         "field,value",
@@ -275,14 +243,12 @@ class TestBundleUpdate:
             ("compatiblePackages", [{"packageName": "com.test.app", "targets": [{"version": "2.0"}]}]),
         ),
     )
-    def test_accepted_patch_content_still_changes_app_hash(self, field, value) -> None:
+    def test_accepted_patch_content_still_changes_app_updates(self, field, value) -> None:
         valid_patch = self.app_patch()
         self.add_target(patches=[valid_patch])
         self.run_update()
-        previous_hashes = load_json(self.state_path)["appHashes"]
         self.add_target(manifest_hash="next-sha", patches=[{**valid_patch, field: value}], timestamp=BUNDLE_TIME_MS + 1)
         catalog = self.run_update()
-        assert load_json(self.state_path)["appHashes"] != previous_hashes
         assert catalog[repo_key("owner/alpha")]["appUpdates"]["com.test.app"] == BUNDLE_TIME_MS + 1
 
     @pytest.mark.parametrize("invalid_kind", ("missing-file", "invalid-json", "template-only"))
@@ -499,13 +465,10 @@ class TestBundleUpdate:
                 "firstSeen": FIRST_SEEN_MS,
             }
         }
-        save_json(
-            self.official_path,
-            {
-                "bundles": [{"id": repo_key("owner/alpha"), "source": "github", "repo": "owner/alpha", "hotRank": 0}],
-                "store": {"com.test.app": {"name": "Official app"}},
-            },
-        )
+        self.official_data = {
+            "bundles": [{"id": repo_key("owner/alpha"), "source": "github", "repo": "owner/alpha", "hotRank": 0}],
+            "store": {"com.test.app": {"name": "Official app"}},
+        }
         save_json(self.bundles_path, {repo_key("owner/alpha"): {"firstSeen": FIRST_SEEN_MS}})
         save_json(self.apps_path, saved_apps)
         self.fetch_app.reset_mock()
@@ -519,7 +482,7 @@ class TestBundleUpdate:
 
     def test_repository_rename_keeps_id_cache_and_first_seen(self) -> None:
         self.add_target()
-        save_json(self.official_path, {"bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}]})
+        self.official_data = {"bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}]}
         original = self.run_update()
         saved_bundle = original[repo_key("owner/alpha")]
         repos = load_json(self.repos_path)
@@ -548,16 +511,13 @@ class TestBundleUpdate:
         for repo, _timestamp, stars in targets:
             repos[repo_key(repo)]["stars"] = stars
         self.save_repos(repos)
-        save_json(
-            self.official_path,
-            {
-                "bundles": [
-                    {"source": "github", "repo": "owner/invalid", "hotRank": 0},
-                    {"source": "github", "repo": "owner/official-a", "hotRank": 2},
-                    {"source": "github", "repo": "owner/official-b", "hotRank": 8},
-                ]
-            },
-        )
+        self.official_data = {
+            "bundles": [
+                {"source": "github", "repo": "owner/invalid", "hotRank": 0},
+                {"source": "github", "repo": "owner/official-a", "hotRank": 2},
+                {"source": "github", "repo": "owner/official-b", "hotRank": 8},
+            ]
+        }
         catalog = self.run_update()
         expected_order = [
             "MorpheApp/morphe-patches",
@@ -587,21 +547,15 @@ class TestBundleUpdate:
         ]
         if has_current_name:
             official.append({"source": "github", "repo": "owner/renamed", "hotRank": 9})
-        save_json(self.official_path, {"bundles": official})
+        self.official_data = {"bundles": official}
         bundles = self.run_update()
         assert bundles[repo_key("owner/renamed")]["isOfficial"]
         assert bundles[repo_key("owner/renamed")]["hotRank"] == (1 if has_current_name else 0)
         assert bundles[repo_key("owner/beta")]["hotRank"] == (0 if has_current_name else 1)
 
-    @pytest.mark.parametrize("official_state", ("missing", "empty", "invalid"))
-    def test_missing_or_empty_official_catalog_stops_without_saved_catalog(self, official_state) -> None:
+    def test_missing_official_catalog_stops_without_saved_catalog(self) -> None:
         self.add_target()
-        if official_state == "missing":
-            self.official_path.unlink()
-        elif official_state == "empty":
-            save_json(self.official_path, {})
-        else:
-            self.official_path.write_bytes(b"{broken")
+        self.official_data = None
         with pytest.raises(ValueError):
             bundle_update.run()
         assert load_json(self.bundles_path) == {}
@@ -612,23 +566,20 @@ class TestBundleUpdate:
         repos = load_json(self.repos_path)
         repos[repo_key("owner/beta")]["stars"] = 50
         self.save_repos(repos)
-        save_json(
-            self.official_path,
-            {
-                "bundles": [
-                    {
-                        "source": "github",
-                        "repo": "owner/official-a",
-                        "hotRank": 1,
-                        "donate": "https://ko-fi.com/official",
-                    }
-                ]
-            },
-        )
+        self.official_data = {
+            "bundles": [
+                {
+                    "source": "github",
+                    "repo": "owner/official-a",
+                    "hotRank": 1,
+                    "donate": "https://ko-fi.com/official",
+                }
+            ]
+        }
         initial = self.run_update()
         assert initial[repo_key("owner/official-a")]["isOfficial"]
 
-        self.official_path.unlink()
+        self.official_data = None
         bundles = self.run_update()
         assert bundles[repo_key("owner/official-a")]["isOfficial"]
         assert bundles[repo_key("owner/official-a")]["hotRank"] == 0
@@ -644,7 +595,7 @@ class TestBundleUpdate:
         self.run_update("daily")
         assert load_json(self.state_path)["history"] == {repo_key("owner/alpha"): {"com.test.app": ["Patch"]}}
         assert load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]["isNew"]
-        assert self.markdown_path.is_file()
+        assert self.html_path.is_file()
 
     def test_unavailable_and_invalid_bundles_keep_history_without_being_published(self) -> None:
         saved_history = {
@@ -684,9 +635,21 @@ class TestBundleUpdate:
         self.add_target()
         self.run_update("daily")
         assert old_id in load_json(self.state_path)["history"]
-        markdown = self.markdown_path.read_text(encoding="utf-8")
-        assert "owner/alpha" in markdown
-        assert "com.test.app" not in markdown
+        notification = self.html_path.read_text(encoding="utf-8")
+        assert "owner/alpha" in notification
+        assert "com.test.app" not in notification
+
+    def test_telegram_html_escapes_untrusted_names_and_blocks_link_injection(self) -> None:
+        self.add_target(patches=[self.app_patch(name="Click](https://evil.example/phish) <script>*a _b*")])
+        repos = load_json(self.repos_path)
+        repos[repo_key("owner/alpha")]["branches"]["main"]["name"] = "Bundle <x>&y\nline2"
+        self.save_repos(repos)
+        self.run_update("daily")
+        content = self.html_path.read_text(encoding="utf-8")
+        assert 'href="https://evil.example/phish"' not in content
+        assert "<script>" not in content
+        assert "&lt;script&gt;" in content
+        assert "Bundle &lt;x&gt;&amp;y line2" in content
 
     def test_known_app_added_to_existing_bundle_is_not_announced(self) -> None:
         self.save_history(
@@ -706,16 +669,16 @@ class TestBundleUpdate:
         changes = load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]
         assert "isNew" not in changes
         assert changes["apps"] == {"com.test.app": {"patches": ["Patch"], "isNew": True}}
-        assert not self.markdown_path.exists()
+        assert not self.html_path.exists()
 
     def test_unchanged_daily_removes_the_previous_notification(self) -> None:
         self.add_target()
         self.run_update("daily")
         history = load_json(self.state_path)["history"]
         changelog = self.changelog_path.read_bytes()
-        assert self.markdown_path.exists()
+        assert self.html_path.exists()
         self.run_update("daily")
-        assert not self.markdown_path.exists()
+        assert not self.html_path.exists()
         assert load_json(self.state_path)["history"] == history
         assert self.changelog_path.read_bytes() == changelog
 
@@ -730,7 +693,7 @@ class TestBundleUpdate:
         self.run_update("daily")
         assert load_json(self.state_path)["history"] == history
         assert self.changelog_path.read_bytes() == changelog
-        assert not self.markdown_path.exists()
+        assert not self.html_path.exists()
         self.clock.now.return_value += timedelta(days=1)
         self.run_update("daily")
         assert load_json(self.changelog_path)[0]["date"] == "November 16, 2026"
@@ -753,27 +716,24 @@ class TestBundleUpdate:
         )
         repos[repo_key("owner/alpha", "gitlab")].update({"stars": 5, "description": "GitLab"})
         self.save_repos(repos)
-        save_json(
-            self.official_path,
-            {
-                "bundles": [
-                    {
-                        "id": repo_key("owner/alpha"),
-                        "source": "github",
-                        "repo": "owner/alpha",
-                        "hotRank": 0,
-                        "donate": "https://buymeacoffee.com/fallback",
-                    },
-                    {
-                        "id": repo_key("owner/beta"),
-                        "source": "github",
-                        "repo": "owner/beta",
-                        "hotRank": 1,
-                        "donate": "https://buymeacoffee.com/beta",
-                    },
-                ]
-            },
-        )
+        self.official_data = {
+            "bundles": [
+                {
+                    "id": repo_key("owner/alpha"),
+                    "source": "github",
+                    "repo": "owner/alpha",
+                    "hotRank": 0,
+                    "donate": "https://buymeacoffee.com/fallback",
+                },
+                {
+                    "id": repo_key("owner/beta"),
+                    "source": "github",
+                    "repo": "owner/beta",
+                    "hotRank": 1,
+                    "donate": "https://buymeacoffee.com/beta",
+                },
+            ]
+        }
         bundles = self.run_update()
         assert bundles[repo_key("owner/alpha", "github")]["isOfficial"]
         assert "donate" not in bundles[repo_key("owner/alpha", "github")]
@@ -908,41 +868,3 @@ def test_app_colors_retry_missing_daily_and_skip_saved_unchanged_urls(daily) -> 
     assert apps["saved"]["accentColor"] == "#518cfc"
     assert apps["missing"].get("accentColor") == ("#dc3c28" if daily else None)
     assert "accentColor" not in apps["failed"]
-
-
-def test_bundle_color_download_failure_keeps_saved_color() -> None:
-    repos: RepositoryMap = {
-        "github:1": {"avatarUrl": "https://example.org/avatar.png", "accentColor": "#518cfc"},
-        "github:2": {"avatarUrl": "https://example.org/bundle.png", "accentColor": "#dc3c28"},
-    }
-    bundles: dict[str, BundleWorkspace] = {
-        repo_id: {"source": "github", "repo": "owner/repo", "stars": 0, "avatarUrl": metadata["avatarUrl"]}
-        for repo_id, metadata in repos.items()
-    }
-    repos["github:2"]["imageHash"] = "unchanged-hash"
-    with patch.object(bundle_update, "fetch_icon_colors", return_value={}) as colors:
-        assert not bundle_update._refresh_bundle_colors(bundles, repos, True)
-    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
-    assert repos["github:1"]["accentColor"] == "#518cfc"
-    assert repos["github:2"]["accentColor"] == "#dc3c28"
-
-
-@pytest.mark.parametrize(
-    "url,versioned",
-    (
-        ("https://avatars.githubusercontent.com/u/1?u=avatar-hash&v=4", True),
-        ("https://avatars.githubusercontent.com/u/1?v=4", False),
-        ("https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png?v=123", True),
-        ("https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png", False),
-        ("https://secure.gravatar.com/avatar/email-hash?s=128", False),
-    ),
-)
-def test_daily_avatar_refresh_uses_url_version(url, versioned):
-    bundles: dict[str, BundleWorkspace] = {
-        "github:1": {"source": "github", "repo": "owner/repo", "stars": 0, "avatarUrl": url}
-    }
-    repos: RepositoryMap = {"github:1": {"accentColor": None}}
-    with patch.object(bundle_update, "fetch_icon_colors", return_value={url: None}) as colors:
-        bundle_update._refresh_bundle_colors(bundles, repos, True)
-        assert list(colors.call_args.args[0]) == ([] if versioned else [url])
-    assert repos["github:1"]["accentColor"] is None

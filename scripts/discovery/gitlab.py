@@ -30,7 +30,7 @@ def discover() -> tuple[list[str], str | None]:
     discovered = []
     try:
         while url:
-            response = request(url)
+            response = request(url, auth=True)
             projects = GITLAB_SEARCH_PROJECTS.validate_python(response.json())
             for project in projects:
                 if not project.get("forked_from_project") and "mr_default_target_self" not in project:

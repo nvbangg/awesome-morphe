@@ -21,9 +21,7 @@ val githubPackagesUser: String? =
 val githubPackagesToken: String? =
     providers.gradleProperty("gpr.key").orNull?.takeIf(String::isNotBlank)
         ?: localProperties.getProperty("gpr.key")?.takeIf(String::isNotBlank)
-        ?: sequenceOf("GITHUB_PACKAGES_TOKEN", "GITHUB_TOKEN", "GIT_TOKEN")
-            .mapNotNull { System.getenv(it)?.takeIf(String::isNotBlank) }
-            .firstOrNull()
+        ?: System.getenv("GITHUB_TOKEN")?.takeIf(String::isNotBlank)
 
 repositories {
     mavenCentral()
@@ -35,23 +33,18 @@ repositories {
             includeGroup("com.github.MorpheApp.smali")
         }
     }
-    mapOf(
-        "MorphePackages" to "https://maven.pkg.github.com/MorpheApp/morphe-patcher",
-        "MorpheRegistryPackages" to "https://maven.pkg.github.com/MorpheApp/registry",
-    ).forEach { repoName, repoUrl ->
-        maven {
-            name = repoName
-            url = uri(repoUrl)
-            content {
-                includeGroup("app.morphe")
-            }
-            credentials {
-                username = githubPackagesUser
-                password = githubPackagesToken
-            }
-            authentication {
-                create<org.gradle.authentication.http.BasicAuthentication>("basic")
-            }
+    maven {
+        name = "MorphePackages"
+        url = uri("https://maven.pkg.github.com/MorpheApp/morphe-patcher")
+        content {
+            includeGroup("app.morphe")
+        }
+        credentials {
+            username = githubPackagesUser
+            password = githubPackagesToken
+        }
+        authentication {
+            create<org.gradle.authentication.http.BasicAuthentication>("basic")
         }
     }
 }
@@ -80,12 +73,4 @@ kotlin {
 
 application {
     mainClass.set("parser.MainKt")
-}
-
-tasks.named<JavaExec>("run") {
-    val inputPath = providers.gradleProperty("input").orNull
-    val outputPath = providers.gradleProperty("output").orNull
-    if (inputPath != null && outputPath != null) {
-        args(inputPath, outputPath)
-    }
 }

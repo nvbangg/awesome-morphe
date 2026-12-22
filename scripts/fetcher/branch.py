@@ -73,7 +73,10 @@ def process_repo_branch(
             return failed("Metadata hash is unavailable", unavailable=True)
         try:
             response = request(
-                bundle_url, HASH_REQUEST_HEADERS, current_hash=None if (verify or force) else current_hash
+                bundle_url,
+                HASH_REQUEST_HEADERS,
+                current_hash=None if (verify or force) else current_hash,
+                auth=True,
             )
             if response.status_code == HTTPStatus.NOT_MODIFIED:
                 return BranchFetchResult(source, repo, branch, current_hash, repo_id=repo_id)
@@ -96,8 +99,10 @@ def process_repo_branch(
     mpp_url = bundle_data["download_url"]
     download_url = mpp_url
     try:
-        urllib.parse.urlsplit(mpp_url)
+        parsed_mpp_url = urllib.parse.urlsplit(mpp_url)
     except ValueError:
+        return failed("Invalid `download_url`", unavailable=True)
+    if parsed_mpp_url.scheme != "https" or not parsed_mpp_url.hostname:
         return failed("Invalid `download_url`", unavailable=True)
 
     download_source, download_repo = parse_repo_url(mpp_url)
@@ -141,8 +146,8 @@ def process_repo_branch(
     patches_url = build_raw_url(source, repo, branch, "patches-list.json")
     assert patches_url is not None
     try:
-        patches_content = request(patches_url).content
-    except (OSError, httpx2.HTTPError, httpx2.InvalidURL):
+        patches_content = request(patches_url, auth=True).content
+    except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
         patches_content = None
 
     if patches_content is not None:
@@ -161,7 +166,7 @@ def process_repo_branch(
                 parsed, _ = parse_patches_list(patches_data, {})
                 if not parsed:
                     patches_content = None
-        except ValueError:
+        except (ValueError, RecursionError):
             patches_content = None
 
     needs_parse = patches_content is None

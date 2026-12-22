@@ -24,14 +24,14 @@ WHATS_NEW_JSON_PATH = DATA_DIR / "whats-new.json"
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 MPP_DIR = SCRIPTS_DIR / "temp" / "mpp"
 PATCHES_DIR = SCRIPTS_DIR / "temp" / "patches"
-OFFICIAL_BUNDLES_PATH = SCRIPTS_DIR / "temp" / "official-bundles.json"
-WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.md"
+WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.html"
 
 DEFAULT_BRANCHES = ("main", "dev")
 PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 
 CONCURRENCY = 24
+MAX_IMAGE_BYTES = 32 * 1024 * 1024
 HASH_REQUEST_HEADERS = {"Accept-Encoding": "identity"}
 PROJECT_USER_AGENT = "AwesomeMorphe/1.0 (+https://github.com/nvbangg/awesome-morphe)"
 

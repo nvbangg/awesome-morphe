@@ -31,7 +31,6 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
         {
             "lastDaily": TODAY,
             "mainPatches": {},
-            "appHashes": {},
             "history": {},
         },
     )
@@ -73,7 +72,7 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
     expected_calls = [
         call.discover_sources(ANY),
         call.fetch_repos(ANY, ANY, daily=daily),
-        call.update_bundles(daily, ANY, ANY, ANY),
+        call.update_bundles(daily, ANY, ANY, ANY, official_data=tasks.discover_sources.return_value),
         call.export_bundles(),
     ]
     if daily:
@@ -92,7 +91,6 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
     state = {
         "lastDaily": PREVIOUS_DAY,
         "mainPatches": {},
-        "appHashes": {},
         "history": {},
     }
     save_json(sync.STATE_PATH, state)
@@ -115,8 +113,8 @@ def test_sync_failure_stops_without_marking_daily_success_or_publishing_outputs(
         (["update-bundles"], call.update_bundles(False)),
         (["update-bundles", "--daily"], call.update_bundles(True)),
         (
-            ["send-telegram", "Custom title", "notification.md"],
-            call.send_telegram("Custom title", Path("notification.md")),
+            ["send-telegram", "Custom title", "notification.html"],
+            call.send_telegram("Custom title", Path("notification.html")),
         ),
     ),
 )
@@ -125,7 +123,6 @@ def test_selected_task_runs_alone_without_auto_mode_or_sync_outputs(arguments, e
     state = {
         "lastDaily": PREVIOUS_DAY,
         "mainPatches": {},
-        "appHashes": {},
         "history": {},
     }
     save_json(sync.STATE_PATH, state)

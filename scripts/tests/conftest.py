@@ -26,6 +26,7 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
     with httpx2.Client(
         transport=httpx2.MockTransport(request),
         follow_redirects=True,
+        event_hooks=http.HTTP_CLIENT.event_hooks,
     ) as client:
         monkeypatch.setattr(http, "HTTP_CLIENT", client)
         yield request

@@ -17,20 +17,18 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  actions: write
+permissions: {}
 
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: read
+    outputs:
+      mode: ${{ steps.sync.outputs.mode }}
     env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GH_SEARCH_TOKEN: ${{ secrets.GH_SEARCH_TOKEN }}
-      GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-      CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
-      CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,10 +57,21 @@ jobs:
 
       - name: Sync data
         id: sync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_SEARCH_TOKEN: ${{ secrets.GH_SEARCH_TOKEN }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
+          SYNC_MODE: ${{ inputs.mode }}
         working-directory: scripts
-        run: >-
-          uv run --no-sync main.py
-          ${{ inputs.mode == 'normal' && '--normal' || inputs.mode == 'daily' && '--daily' || '' }}
+        run: |
+          if [ "$SYNC_MODE" = "normal" ]; then
+            uv run --no-sync main.py --normal
+          elif [ "$SYNC_MODE" = "daily" ]; then
+            uv run --no-sync main.py --daily
+          else
+            uv run --no-sync main.py
+          fi
 
       - name: Commit and push changes
         id: commit
@@ -82,8 +91,13 @@ jobs:
           fi
 
       - name: Trigger Cloudflare Pages deploy
-        if: github.ref == 'refs/heads/main' && steps.commit.outputs.deploy_web == 'true' && env.CLOUDFLARE_DEPLOY_HOOK != ''
-        run: curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK"
+        if: github.ref == 'refs/heads/main' && steps.commit.outputs.deploy_web == 'true'
+        env:
+          CLOUDFLARE_DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$CLOUDFLARE_DEPLOY_HOOK" ]; then
+            curl -fsS -X POST "$CLOUDFLARE_DEPLOY_HOOK"
+          fi
 
       - name: Send Telegram notification
         if: steps.sync.outputs.mode == 'daily'
@@ -93,7 +107,16 @@ jobs:
         working-directory: scripts
         run: uv run --no-sync main.py send-telegram
 
+  cleanup:
+    needs: sync
+    if: needs.sync.outputs.mode == 'daily'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
       - name: Cleanup old workflow runs
-        if: steps.sync.outputs.mode == 'daily'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh run list -L 500 --json databaseId -q '.[].databaseId' | tail -n +201 | xargs -IID gh api "repos/$GITHUB_REPOSITORY/actions/runs/ID" -X DELETE || :
+          gh run list -R "$GITHUB_REPOSITORY" -L 500 --json databaseId -q '.[].databaseId' | tail -n +201 | xargs -IID gh api "repos/$GITHUB_REPOSITORY/actions/runs/ID" -X DELETE || :

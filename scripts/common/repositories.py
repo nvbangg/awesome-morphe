@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import urllib.parse
 from collections.abc import Mapping
 from typing import Any
@@ -7,6 +8,15 @@ from typing import Any
 from common.constants import GIT_HOSTS
 
 SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
+_REPO_SEGMENT_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_INVALID_REPO_SEGMENTS = frozenset({".", ".."})
+
+
+def _is_valid_repo_path(repo: str) -> bool:
+    segments = repo.split("/")
+    return len(segments) >= 2 and all(
+        segment not in _INVALID_REPO_SEGMENTS and bool(_REPO_SEGMENT_RE.fullmatch(segment)) for segment in segments
+    )
 
 
 def parse_custom_config(
@@ -77,7 +87,7 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
         parsed_url = urllib.parse.urlsplit(repo_url)
     except ValueError:
         return None, None
-    if parsed_url.scheme not in ("http", "https"):
+    if parsed_url.scheme != "https":
         return None, None
     hostname = parsed_url.hostname
     if not hostname:
@@ -106,20 +116,24 @@ def parse_repo_url(repo_url: str) -> tuple[str, str] | tuple[None, None]:
             return None, None
         else:
             project = path.split("/-/", 1)[0].removesuffix(".git")
-        if "/" in project and all(project.split("/")):
+        if _is_valid_repo_path(project):
             return source, project
     else:
         owner, separator, repository_path = path.partition("/")
         repo = repository_path.split("/", 1)[0].removesuffix(".git")
-        if owner and separator and repo:
-            return source, f"{owner}/{repo}"
+        full_repo = f"{owner}/{repo}"
+        if owner and separator and repo and _is_valid_repo_path(full_repo):
+            return source, full_repo
     return None, None
 
 
-def build_repo_url(source: str | None, repo: str | None) -> str | None:
-    if not source or not repo or source not in GIT_HOSTS:
+def build_repo_url(source: object, repo: object) -> str | None:
+    if not isinstance(source, str) or not isinstance(repo, str) or source not in GIT_HOSTS:
         return None
-    return f"https://{GIT_HOSTS[source]['host']}/{repo}"
+    cleaned_repo = repo.strip("/")
+    if not _is_valid_repo_path(cleaned_repo):
+        return None
+    return f"https://{GIT_HOSTS[source]['host']}/{cleaned_repo}"
 
 
 def bundle_file_stem(source: str, repo: str, branch: str) -> str:

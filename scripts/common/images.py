@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx2
 from PIL import Image
 
-from common.constants import CONCURRENCY
+from common.constants import CONCURRENCY, MAX_IMAGE_BYTES
 from common.http import request
 
 IMAGE_SIZE_PIXELS = 128
@@ -41,7 +41,7 @@ def extract_accent_color(content: bytes) -> tuple[str | None, bool]:
 
 def _fetch_icon_color(url: str) -> tuple[str | None, bool]:
     try:
-        return extract_accent_color(request(url).content)
+        return extract_accent_color(request(url, max_bytes=MAX_IMAGE_BYTES).content)
     except (OSError, httpx2.HTTPError, httpx2.InvalidURL, ValueError):
         return None, False
 

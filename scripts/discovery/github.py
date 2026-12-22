@@ -27,7 +27,7 @@ def discover() -> tuple[list[str], str | None]:
             params = {"q": f"{SEARCH_QUERY} {size_filter}", "per_page": PAGE_SIZE}
             url: str | None = f"{SEARCH_URL}?{urllib.parse.urlencode(params)}"
             while url:
-                response = request(url)
+                response = request(url, auth=True)
                 result = GITHUB_SEARCH_RESULT.validate_python(response.json())
                 if result["incomplete_results"]:
                     warning = "GitHub returned incomplete search results"

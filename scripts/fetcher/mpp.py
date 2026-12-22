@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 from common.http import request
 
+MAX_MPP_BYTES = 512 * 1024 * 1024
 MORPHE_SIGNATURE_MAGIC = b"MorpheSig1"
 MORPHE_SIGNATURE_PARTS = 3
 ZIP_EOCD_SIGNATURE = b"PK\x05\x06"
@@ -24,6 +25,7 @@ ZIP_MAX_COMMENT_SIZE = 0xFFFF
 ZIP_COMMENT_LENGTH_BYTES = 2
 SIGNING_KEY_HEX_LENGTH = 16
 SIGNING_KEY_GROUP_SIZE = 4
+MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 
 
 def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None) -> str | None:
@@ -80,7 +82,11 @@ def extract_mpp_name(mpp_file: bytes) -> str | None:
         ),
         zipfile.ZipFile(io.BytesIO(mpp_file), "r") as zip_file,
     ):
-        manifest_text = zip_file.read("META-INF/MANIFEST.MF").decode("utf-8")
+        with zip_file.open("META-INF/MANIFEST.MF") as manifest_file:
+            raw_manifest = manifest_file.read(MAX_MANIFEST_BYTES + 1)
+        if len(raw_manifest) > MAX_MANIFEST_BYTES:
+            return None
+        manifest_text = raw_manifest.decode("utf-8")
         for line in manifest_text.splitlines():
             if line.startswith("Name:"):
                 return line.split(":", 1)[1].strip()
@@ -102,6 +108,11 @@ def _check_mpp_filename(url: str, response: httpx2.Response) -> bool:
     return True
 
 
+def _require_mpp_filename(url: str, response: httpx2.Response) -> None:
+    if not _check_mpp_filename(url, response):
+        raise ValueError("Could not determine an `.mpp` filename")
+
+
 class BundleDownloads:
     def __init__(self) -> None:
         self.futures: dict[str, Future[bytes]] = {}
@@ -118,9 +129,11 @@ class BundleDownloads:
                 owns_download = False
         if owns_download:
             try:
-                response = request(url)
-                if not _check_mpp_filename(url, response):
-                    raise ValueError("Could not determine an `.mpp` filename")
+                response = request(
+                    url,
+                    max_bytes=MAX_MPP_BYTES,
+                    validate_response=lambda response: _require_mpp_filename(url, response),
+                )
                 future.set_result(response.content)
             except BaseException as error:
                 future.set_exception(error)

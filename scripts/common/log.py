@@ -14,10 +14,18 @@ def format_elapsed(started_at: float) -> str:
     return f"{minutes}m {seconds}s"
 
 
+def _sanitize_log_line(line: str, *, escape_command: bool = False) -> str:
+    cleaned = " ".join(line.splitlines()).strip()
+    if escape_command and cleaned.startswith("::"):
+        return cleaned.replace("::", ": :", 1)
+    return cleaned
+
+
 @contextmanager
 def log_block(title: str) -> Generator[None]:
     in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
-    print(f"::group::{title}" if in_ci else title, flush=True)
+    safe_title = _sanitize_log_line(title)
+    print(f"::group::{safe_title}" if in_ci else safe_title, flush=True)
     try:
         yield
     finally:
@@ -28,9 +36,10 @@ def log_block(title: str) -> Generator[None]:
 def log_group(title: str, lines: Sequence[str]) -> None:
     if not lines:
         return
-    prefix = "" if os.environ.get("GITHUB_ACTIONS") == "true" else "  "
+    in_ci = os.environ.get("GITHUB_ACTIONS") == "true"
+    prefix = "" if in_ci else "  "
     with log_block(f"{title} ({len(lines)})"):
-        print("\n".join(f"{prefix}{line}" for line in lines))
+        print("\n".join(f"{prefix}{_sanitize_log_line(line, escape_command=in_ci)}" for line in lines))
 
 
 def format_summary(

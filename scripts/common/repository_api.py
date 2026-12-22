@@ -20,14 +20,12 @@ from common.models import (
     GITHUB_GRAPHQL_FILE_REF,
     GITHUB_GRAPHQL_IDENTITY,
     GITHUB_GRAPHQL_REPOSITORY,
-    GITHUB_REPOSITORY,
     GITLAB_GRAPHQL_BLOB,
     GITLAB_GRAPHQL_BLOBS,
     GITLAB_GRAPHQL_IDENTITY,
     GITLAB_GRAPHQL_PATH,
     GITLAB_GRAPHQL_REPOSITORY,
     GITLAB_GRAPHQL_USERS,
-    GITLAB_REPOSITORY,
     GRAPHQL_CONNECTION,
     GRAPHQL_OBJECT_ID,
     GRAPHQL_RESPONSE,
@@ -184,15 +182,15 @@ def _metadata(source: str, raw: Any, sync: bool, avatars: dict[str, str | None])
         details["forked_from"] = parent["nameWithOwner"] if parent is not None else None
         links = data["fundingLinks"]
         donate = None
-        if links:
-            link = links[0]
-            donate = link["url"]
-            platform = link["platform"]
-            parsed = urllib.parse.urlsplit(donate)
-            if parsed.scheme not in ("http", "https") or not parsed.netloc:
-                raise ValueError("Invalid funding URL")
-            if platform == "GITHUB" and parsed.hostname == "github.com" and "/" not in parsed.path.strip("/"):
-                donate = f"https://github.com/sponsors/{parsed.path.strip('/')}"
+        for link in links:
+            url = link["url"]
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.scheme != "https" or not parsed.netloc:
+                continue
+            if link["platform"] == "GITHUB" and parsed.hostname == "github.com" and "/" not in parsed.path.strip("/"):
+                url = f"https://github.com/sponsors/{parsed.path.strip('/')}"
+            donate = url
+            break
         details["donate"] = donate
     else:
         avatar = data["avatarUrl"]
@@ -221,7 +219,7 @@ def _graphql(endpoint: str, query: str, variables: dict) -> tuple[dict[str, Any]
     while True:
         try:
             with GRAPHQL_SLOTS:
-                response = request(endpoint, method="POST", json={"query": query, "variables": variables})
+                response = request(endpoint, method="POST", json={"query": query, "variables": variables}, auth=True)
             payload = GRAPHQL_RESPONSE.validate_python(response.json())
             break
         except (httpx2.HTTPError, OSError) as error:
@@ -237,11 +235,9 @@ def _graphql(endpoint: str, query: str, variables: dict) -> tuple[dict[str, Any]
     return data, errors
 
 
-def _github_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResult]:
+def _github_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str, RepositoryResult]:
     fields = []
-    for index, url in enumerate(urls):
-        _, repo = parse_repo_url(url)
-        assert repo is not None
+    for index, (_url, repo) in enumerate(targets):
         owner, name = repo.split("/", 1)
         fields.append(
             f"r{index}: repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{ "
@@ -256,7 +252,7 @@ def _github_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
         for error in errors
         if not set(error.get("path") or []).intersection(("main", "dev", "target", "manifest", "image"))
     ]
-    for index, url in enumerate(urls):
+    for index, (url, _repo) in enumerate(targets):
         alias = f"r{index}"
         raw = data.get(alias)
         root_error = _error_for(errors, [alias])
@@ -297,8 +293,8 @@ def _github_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
     return results
 
 
-def _gitlab_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResult]:
-    paths = [repo for url in urls if (repo := parse_repo_url(url)[1]) is not None]
+def _gitlab_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str, RepositoryResult]:
+    paths = [repo for _url, repo in targets]
     variables = {}
     declarations = []
     selections = []
@@ -337,13 +333,15 @@ def _gitlab_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
     metadata_errors = [
         error for error in errors if not set(error.get("path") or []).intersection((*DEFAULT_BRANCHES, "image"))
     ]
-    for index, group in enumerate(batched(urls, GITLAB_PATH_BATCH_SIZE)):
+    for index, group in enumerate(batched(targets, GITLAB_PATH_BATCH_SIZE)):
         alias = f"g{index}"
         try:
             nodes = GRAPHQL_CONNECTION.validate_python(data.get(alias))["nodes"]
         except ValidationError as error:
             failure = _error_for(errors, [alias]) or {}
-            results.update({url: RepositoryResult({"error": str(failure.get("message") or error)}) for url in group})
+            results.update(
+                {url: RepositoryResult({"error": str(failure.get("message") or error)}) for url, _repo in group}
+            )
             continue
         found = {}
         lookup_error = None
@@ -353,9 +351,7 @@ def _gitlab_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
                 found[full_path.lower()] = (node_index, raw)
             except ValidationError as error:
                 lookup_error = str(error)
-        for url in group:
-            repo = parse_repo_url(url)[1]
-            assert repo is not None
+        for url, repo in group:
             match = found.get(repo.lower())
             if match is None:
                 failure = _error_for(errors, [alias])
@@ -396,55 +392,24 @@ def _gitlab_batch(urls: tuple[str, ...], sync: bool) -> dict[str, RepositoryResu
     return results
 
 
-def fetch_repository(repo_url: str, etag: str | None = None) -> RepositoryDetails:
-    source, repo = parse_repo_url(repo_url)
-    if not source or not repo:
-        return {"error": "Invalid repository URL"}
+def _fetch_gitea_repository(source: str, repo: str) -> RepositoryDetails:
     host = GIT_HOSTS[source]["host"]
-    api = GIT_HOSTS[source]["api"]
-    if api == "github":
-        api_url = f"https://api.github.com/repos/{repo}"
-        validator = GITHUB_REPOSITORY
-    elif api == "gitlab":
-        api_url = f"https://{host}/api/v4/projects/{urllib.parse.quote(repo, safe='')}"
-        validator = GITLAB_REPOSITORY
-    elif api == "gitea":
-        api_url = f"https://{host}/api/v1/repos/{repo}"
-        validator = GITEA_REPOSITORY
-    else:
-        return {"error": f"Unsupported repository API: {api}"}
-
+    api_url = f"https://{host}/api/v1/repos/{repo}"
     try:
-        response = request(api_url, current_hash=etag)
-        if etag and response.status_code == HTTPStatus.NOT_MODIFIED:
-            return {"not_modified": True, "etag": response.headers.get("etag") or etag}
-        data: dict[str, Any] = dict(validator.validate_python(response.json()))
-        if api == "gitlab":
-            full_name = data["path_with_namespace"]
-            stars = data.get("star_count", 0)
-            avatar = data.get("avatar_url") or (data.get("namespace") or {}).get("avatar_url")
-            if avatar:
-                avatar = urllib.parse.urljoin(f"https://{host}/", avatar)
-            parent = data.get("forked_from_project")
-            forked_from = parent.get("path_with_namespace") if parent else None
-        else:
-            full_name = data["full_name"]
-            stars = data.get("stargazers_count" if api == "github" else "stars_count", 0)
-            avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
-            parent = data.get("parent")
-            forked_from = parent.get("full_name") if parent else None
+        response = request(api_url, auth=True)
+        data = GITEA_REPOSITORY.validate_python(response.json())
+        avatar = data.get("avatar_url") or data.get("owner", {}).get("avatar_url")
+        parent = data.get("parent")
         details: RepositoryDetails = {
             "id": f"{source}:{data['id']}",
-            "full_name": full_name,
-            "stars": stars,
+            "full_name": data["full_name"],
+            "stars": data.get("stars_count", 0),
             "description": data.get("description"),
             "avatar_url": avatar,
             "is_archived": bool(data.get("archived")),
         }
-        if isinstance(forked_from, str) and (parent_repo := forked_from.strip()):
-            details["forked_from"] = parent_repo
-        if response_etag := response.headers.get("etag"):
-            details["etag"] = response_etag
+        if parent and isinstance(parent_repo := parent.get("full_name"), str) and parent_repo.strip():
+            details["forked_from"] = parent_repo.strip()
         return details
     except ValidationError:
         return {"error": "Invalid repository data"}
@@ -458,24 +423,24 @@ def fetch_repository(repo_url: str, etag: str | None = None) -> RepositoryDetail
 
 
 def fetch_repositories(urls: Iterable[str], *, sync: bool = False) -> dict[str, RepositoryResult]:
-    groups: dict[str, list[str]] = {}
+    groups: dict[str, list[tuple[str, str]]] = {}
     results = {}
     for url in sorted(set(urls)):
         source, repo = parse_repo_url(url)
         if source and repo:
-            groups.setdefault(source, []).append(url)
+            groups.setdefault(source, []).append((url, repo))
         else:
             results[url] = RepositoryResult({"error": "Invalid repository URL"})
 
-    def fetch(source: str, batch: tuple[str, ...]) -> dict[str, RepositoryResult]:
+    def fetch(source: str, batch: tuple[tuple[str, str], ...]) -> dict[str, RepositoryResult]:
         try:
             if source == "github":
                 return _github_batch(batch, sync)
             if source == "gitlab":
                 return _gitlab_batch(batch, sync)
-            return {url: RepositoryResult(fetch_repository(url)) for url in batch}
+            return {url: RepositoryResult(_fetch_gitea_repository(source, repo)) for url, repo in batch}
         except (OSError, httpx2.HTTPError, ValueError, TypeError) as error:
-            return {url: RepositoryResult({"error": str(error)}) for url in batch}
+            return {url: RepositoryResult({"error": str(error)}) for url, _repo in batch}
 
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         pending = []
