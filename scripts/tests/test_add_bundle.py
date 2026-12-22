@@ -30,6 +30,8 @@ def make_issue(number: int, body: str, comments: int = 0, **extra: object) -> di
         ("### Repository URL\n\nhttps://gitlab.com/group/sub/repo/-/releases\n", (True, ("gitlab", "group/sub/repo"))),
         ("### Repository URL\n\nhttps://example.com/owner/repo\n", (True, None)),
         ("### Repository URL\n\nhttps://github.com/owner/a https://github.com/owner/b\n", (True, None)),
+        ("### Repository URL\n\nhttps://gitlab.com/api/v4/projects/a%2Fb%0Ainjected=1\n", (True, None)),
+        ("### Repository URL\n\nhttps://codeberg.org/../users\n", (True, None)),
     ),
 )
 def test_extract_repo_url_reads_only_form_section(body, expected) -> None:

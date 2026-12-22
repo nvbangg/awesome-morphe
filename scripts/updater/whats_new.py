@@ -1,3 +1,4 @@
+import html
 import re
 import unicodedata
 import urllib.parse
@@ -138,6 +139,14 @@ def _build_json_diff(
     return json_diff
 
 
+def _html_text(text: str) -> str:
+    return html.escape(" ".join(text.splitlines()))
+
+
+def _html_link(label: str, url: str) -> str:
+    return f'<a href="{html.escape(url, quote=True)}">{_html_text(label)}</a>'
+
+
 def _render_patches(
     package_name: str,
     patches: Iterable[str],
@@ -150,16 +159,16 @@ def _render_patches(
 
     for patch_name in sorted_patches[:display_count]:
         patch_url = _make_url(app=package_name, patch=patch_name)
-        lines.append(f"    + 🧩 [{patch_name}]({patch_url})")
+        lines.append(f"    + 🧩 {_html_link(patch_name, patch_url)}")
 
     if total_patches > display_count:
         remaining_count = total_patches - display_count
-        lines.append(f"    + _...and {remaining_count} more patches_")
+        lines.append(f"    + <i>...and {remaining_count} more patches</i>")
 
     return lines
 
 
-def _generate_markdown(
+def _generate_html(
     json_diff: dict,
     old_history: PatchHistory,
     app_metadata: AppStore,
@@ -214,7 +223,7 @@ def _generate_markdown(
     if not new_bundle_ids and not new_apps_map and not existing_apps_new_patches_map:
         return ""
 
-    markdown_sections = [f"✨ [_View full changelog_]({WHATS_NEW_URL})"]
+    html_sections = [f'✨ <a href="{html.escape(WHATS_NEW_URL, quote=True)}"><i>View full changelog</i></a>']
 
     if new_bundle_ids:
         bundle_lines = []
@@ -227,13 +236,13 @@ def _generate_markdown(
             owner_suffix = f" (by {owner})" if _should_show_bundle_owner(display_name, owner) else ""
             morphe_source = source if source in MORPHE_SOURCES else None
             bundle_url = _make_url(morphe_source, repo_path, bundle_id=repo_id)
-            bundle_lines.append(f"+ 📦 (✨New) [{display_name}]({bundle_url}){owner_suffix}")
+            bundle_lines.append(f"+ 📦 (✨New) {_html_link(display_name, bundle_url)}{_html_text(owner_suffix)}")
         remaining_count = len(bundle_lines) - NEW_ENTRY_LIMIT
         if remaining_count > 0:
             bundle_lines = bundle_lines[:NEW_ENTRY_LIMIT]
             bundle_label = "bundle" if remaining_count == 1 else "bundles"
-            bundle_lines.append(f"- _...and {remaining_count} more {bundle_label}_")
-        markdown_sections.append("\n".join(bundle_lines))
+            bundle_lines.append(f"- <i>...and {remaining_count} more {bundle_label}</i>")
+        html_sections.append("\n".join(bundle_lines))
 
     if new_apps_map:
         app_lines = []
@@ -242,14 +251,14 @@ def _generate_markdown(
         for package_name in sorted_new_packages[:NEW_ENTRY_LIMIT]:
             app_name = _format_app_name(package_name, app_metadata)
             app_url = _make_url(app=package_name)
-            app_lines.append(f"+ 📱 (✨New) [{app_name}]({app_url})")
+            app_lines.append(f"+ 📱 (✨New) {_html_link(app_name, app_url)}")
             if not is_compact:
                 app_lines.extend(_render_patches(package_name, new_apps_map[package_name].values()))
         remaining_count = len(sorted_new_packages) - NEW_ENTRY_LIMIT
         if remaining_count > 0:
             app_label = "app" if remaining_count == 1 else "apps"
-            app_lines.append(f"- _...and {remaining_count} more {app_label}_")
-        markdown_sections.append("\n".join(app_lines))
+            app_lines.append(f"- <i>...and {remaining_count} more {app_label}</i>")
+        html_sections.append("\n".join(app_lines))
 
     if existing_apps_new_patches_map:
         app_lines = []
@@ -259,7 +268,7 @@ def _generate_markdown(
 
         for package_name in sorted_packages[:display_count]:
             app_name = _format_app_name(package_name, app_metadata)
-            app_lines.append(f"- 📱 {app_name}")
+            app_lines.append(f"- 📱 {_html_text(app_name)}")
             app_lines.extend(
                 _render_patches(
                     package_name,
@@ -270,11 +279,11 @@ def _generate_markdown(
 
         if total_apps > display_count:
             remaining_count = total_apps - display_count
-            app_lines.append(f"- _...and {remaining_count} more apps_")
+            app_lines.append(f"- <i>...and {remaining_count} more apps</i>")
 
-        markdown_sections.append("\n".join(app_lines))
+        html_sections.append("\n".join(app_lines))
 
-    return "\n\n".join(markdown_sections)
+    return "\n\n".join(html_sections)
 
 
 def _report_status(message: str) -> None:
@@ -336,8 +345,8 @@ def generate(
         _report_status(warning_message)
         return old_history
 
-    generated_markdown = False
-    if markdown_str := _generate_markdown(
+    generated_notification = False
+    if html_str := _generate_html(
         json_diff,
         old_history,
         app_metadata,
@@ -346,8 +355,8 @@ def generate(
         bundle_urls,
     ):
         WHATS_NEW_PATH.parent.mkdir(parents=True, exist_ok=True)
-        WHATS_NEW_PATH.write_text(markdown_str + "\n", encoding="utf-8")
-        generated_markdown = True
+        WHATS_NEW_PATH.write_text(html_str + "\n", encoding="utf-8")
+        generated_notification = True
     else:
         info_message = f"No new patches or apps to announce. Skipped `{WHATS_NEW_PATH.name}` generation."
         _report_status(info_message)
@@ -360,7 +369,7 @@ def generate(
         },
     )
     save_json(WHATS_NEW_JSON_PATH, whats_new_data[:WHATS_NEW_MAX_ENTRIES], compact_items=True)
-    suffix = f", generated {WHATS_NEW_PATH.name}" if generated_markdown else " (no new announcements)"
+    suffix = f", generated {WHATS_NEW_PATH.name}" if generated_notification else " (no new announcements)"
     print(f"[whats-new] Updated {WHATS_NEW_JSON_PATH.name}{suffix}")
 
     return {**old_history, **new_bundles}

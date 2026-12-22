@@ -8,7 +8,7 @@ import httpx2
 import pytest
 from PIL import Image
 
-from common import files, http, images, repositories
+from common import files, http, images, log, repositories
 
 GITLAB_RATE_LIMIT_INTERVAL = http.GITLAB_RATE_LIMITER.interval
 
@@ -164,6 +164,11 @@ def test_json_write_failure_preserves_original_and_removes_temporary_file(tmp_pa
         ("https://github.com.evil.example/owner/repo/file.mpp", (None, None)),
         ("https://notgithub.com/owner/repo/file.mpp", (None, None)),
         ("file:///github.com/owner/repo", (None, None)),
+        ("https://gitlab.com/api/v4/projects/a%2Fb%0Ainjected=1", (None, None)),
+        ("https://gitlab.com/api/v4/projects/a%2Fb%20closes%20%231", (None, None)),
+        ("https://codeberg.org/../users", (None, None)),
+        ("https://github.com/./repo", (None, None)),
+        ("http://github.com/owner/repo", (None, None)),
     ),
 )
 def test_repository_identity_uses_host_and_path(url, expected) -> None:
@@ -178,20 +183,15 @@ def test_repository_identity_uses_host_and_path(url, expected) -> None:
         ("https://api.github.com/search/code?q=patches", "Authorization", "Bearer search-token"),
         ("https://raw.githubusercontent.com/owner/repo/main/file.json", "Authorization", None),
         ("https://github.com/owner/repo", "Authorization", None),
-        ("http://api.github.com/repos/owner/repo", "Authorization", None),
-        ("http://api.github.com/search/code", "Authorization", None),
         ("https://api.github.com.evil.example/repos/owner/repo", "Authorization", None),
         ("https://gitlab.com/api/v4/projects/owner%2Frepo", "Authorization", "Bearer gitlab-token"),
         ("https://gitlab.com/api/graphql", "Authorization", "Bearer gitlab-token"),
-        ("http://gitlab.com/api/graphql", "Authorization", None),
         ("https://gitlab.com.evil.example/api/graphql", "Authorization", None),
         ("https://gitlab.com/api/graphql-extra", "Authorization", None),
         ("https://gitlab.com/owner/repo/-/releases/v1/downloads/file.mpp", "Authorization", None),
-        ("http://gitlab.com/api/v4/projects/123", "Authorization", None),
         ("https://gitlab.com.evil.example/api/v4/projects/123", "Authorization", None),
         ("https://codeberg.org/api/v1/repos/search?q=morphe", "Authorization", "token codeberg-token"),
         ("https://codeberg.org/owner/repo/raw/branch/main/file.json", "Authorization", None),
-        ("http://codeberg.org/api/v1/repos/search", "Authorization", None),
         ("https://codeberg.org.evil.example/api/v1/repos/search", "Authorization", None),
     ),
 )
@@ -204,8 +204,21 @@ def test_auth_tokens_are_only_attached_to_matching_https_apis(url, header, expec
     }
     with patch.dict(os.environ, env):
         block_network.side_effect = None
+        http.request(url, auth=True)
+        assert block_network.call_args.args[0].headers.get(header) == expected
         http.request(url)
-    assert block_network.call_args.args[0].headers.get(header) == expected
+        assert block_network.call_args.args[0].headers.get(header) is None
+
+
+def test_request_rejects_oversized_response_by_content_length_and_stream(block_network) -> None:
+    block_network.side_effect = [
+        httpx2.Response(200, headers={"Content-Length": "100"}, content=b"x" * 100),
+        httpx2.Response(200, content=b"x" * 64),
+    ]
+    with pytest.raises(ValueError, match="exceeds size limit"):
+        http.request("https://example.org/big", max_bytes=32)
+    with pytest.raises(ValueError, match="exceeds size limit"):
+        http.request("https://example.org/stream", max_bytes=32)
 
 
 def test_gitlab_credentials_are_dropped_on_cross_host_redirect(block_network, monkeypatch) -> None:
@@ -214,7 +227,65 @@ def test_gitlab_credentials_are_dropped_on_cross_host_redirect(block_network, mo
         httpx2.Response(302, headers={"Location": "https://example.org/file"}),
         httpx2.Response(200),
     ]
-    http.request("https://gitlab.com/api/v4/projects/owner%2Frepo")
+    http.request("https://gitlab.com/api/v4/projects/owner%2Frepo", auth=True)
     initial, redirected = (call.args[0] for call in block_network.call_args_list)
     assert redirected.url.host != initial.url.host
     assert {"authorization", "private-token"}.isdisjoint(redirected.headers)
+
+
+def test_requests_require_https_and_block_http_redirect_downgrades(block_network) -> None:
+    block_network.side_effect = [
+        httpx2.Response(302, headers={"Location": "https://cdn.example.org/bundle.mpp"}),
+        httpx2.Response(200, content=b"ok"),
+    ]
+    response = http.request("https://example.org/download")
+    assert response.content == b"ok"
+    assert [call.args[0].url for call in block_network.call_args_list] == [
+        httpx2.URL("https://example.org/download"),
+        httpx2.URL("https://cdn.example.org/bundle.mpp"),
+    ]
+
+    block_network.reset_mock()
+    block_network.side_effect = [
+        httpx2.Response(302, headers={"Location": "http://insecure.example.org/bundle.mpp"}),
+        httpx2.Response(200, content=b"should-not-fetch"),
+    ]
+    with pytest.raises(ValueError, match="HTTPS"):
+        http.request("https://example.org/downgrade")
+    assert block_network.call_count == 1
+
+    block_network.reset_mock()
+    with pytest.raises(ValueError, match="HTTPS"):
+        http.request("http://insecure.example.org/bundle.mpp")
+    assert block_network.call_count == 0
+
+
+def test_error_response_body_is_truncated_to_limit(block_network, monkeypatch) -> None:
+    monkeypatch.setattr(http, "MAX_ERROR_BODY_BYTES", 16)
+    block_network.side_effect = [httpx2.Response(500, content=b"e" * 64)]
+    with pytest.raises(httpx2.HTTPStatusError) as error_info:
+        http.request("https://example.org/fail")
+    assert len(error_info.value.response.content) == 16
+
+
+def test_fetch_icon_colors_rejects_non_https_urls(block_network) -> None:
+    assert images.fetch_icon_colors(["http://example.org/icon.png", "file:///etc/passwd"]) == {}
+    block_network.assert_not_called()
+
+
+def test_log_group_neutralizes_github_actions_commands(monkeypatch, capsys) -> None:
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    log.log_group("Title\n::endgroup::", ["::error::injected", "  ::add-mask::secret\nnext"])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "::group::Title ::endgroup:: (2)"
+    assert lines[-1] == "::endgroup::"
+    for body_line in lines[1:-1]:
+        assert not body_line.lstrip().startswith("::")
+
+
+def test_build_repo_url_rejects_invalid_types_and_paths() -> None:
+    assert repositories.build_repo_url(["github"], "owner/repo") is None
+    assert repositories.build_repo_url("github", 123) is None
+    assert repositories.build_repo_url("github", "only-owner") is None
+    assert repositories.build_repo_url("github", "../evil") is None
+    assert repositories.build_repo_url("github", "owner/repo") == "https://github.com/owner/repo"

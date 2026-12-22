@@ -2,14 +2,15 @@
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 from common.constants import SOURCES_JSON_PATH
 from common.files import load_model, save_json
 from common.log import append_step_summary, format_elapsed, format_summary, report_group
-from common.models import SOURCE_MAP, SourceMap
+from common.models import SOURCE_MAP, OfficialMetadata, SourceMap
 from discovery import codeberg, github, gitlab, jman, official
 
-PROVIDERS = {
+PROVIDERS: dict[str, Any] = {
     "official": official,
     "jman": jman,
     "github": github,
@@ -18,17 +19,28 @@ PROVIDERS = {
 }
 
 
-def run(sources: SourceMap | None = None) -> None:
+def _run_provider(name: str, module: Any) -> tuple[list[str], str | None, OfficialMetadata | None]:
+    if name == "official":
+        data, error = module.fetch_catalog()
+        return official.extract_urls(data), error, data
+    discovered, error = module.discover()
+    return discovered, error, None
+
+
+def run(sources: SourceMap | None = None) -> OfficialMetadata | None:
     started_at = time.perf_counter()
     print("[discover] Discovering sources...")
     if sources is None:
         sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     warnings = []
     counts = []
-    with ThreadPoolExecutor(max_workers=len(PROVIDERS)) as executor:
-        futures = {name: executor.submit(module.discover) for name, module in PROVIDERS.items()}
+    official_data: OfficialMetadata | None = None
+    with ThreadPoolExecutor(max_workers=max(1, len(PROVIDERS))) as executor:
+        futures = {name: executor.submit(_run_provider, name, module) for name, module in PROVIDERS.items()}
         for name, future in futures.items():
-            discovered, error = future.result()
+            discovered, error, provider_data = future.result()
+            if name == "official":
+                official_data = provider_data
             if discovered:
                 urls = {url.lower() for url in discovered}
                 added_count = len(urls - sources.keys())
@@ -46,3 +58,4 @@ def run(sources: SourceMap | None = None) -> None:
     append_step_summary(format_summary("🔎 Discovery", summary, len(warnings)))
     details = f": {', '.join(counts)}" if counts else ""
     print(f"[discover] Done{details} | {format_elapsed(started_at)}")
+    return official_data

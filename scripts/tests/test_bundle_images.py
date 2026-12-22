@@ -91,3 +91,88 @@ def test_forge_images_keep_conditional_raw_transport_and_reuse_body(status, etag
         assert snapshot.unavailable
     else:
         assert snapshot.error and not snapshot.unavailable
+
+
+@pytest.mark.parametrize("daily", (False, True))
+def test_avatar_fallback_colors_refresh_when_missing_and_daily(daily):
+    neutral_avatar_url = "https://avatars.githubusercontent.com/u/1?u=avatar-hash&v=4"
+    repos_data = {
+        "github:1": {
+            "repo": "owner/alpha",
+            "imageHash": "image-hash",
+            "avatarUrl": "https://example.org/owner.png",
+            "accentColor": "#dc3c28",
+        },
+        "github:2": {
+            "repo": "owner/beta",
+            "avatarUrl": "https://example.org/beta.png",
+            "accentColor": "#518cfc",
+        },
+        "github:3": {
+            "repo": "owner/removed",
+            "avatarUrl": neutral_avatar_url,
+        },
+    }
+    snapshots = {
+        "github:1": RepositoryResult({}, image=FileSnapshot(hash="image-hash")),
+        "github:2": RepositoryResult({}, image=FileSnapshot(unavailable=True)),
+        "github:3": RepositoryResult({}, image=FileSnapshot(unavailable=True)),
+    }
+    requested = []
+
+    def colors(urls):
+        urls = list(urls)
+        requested.extend(urls)
+        return {url: None for url in urls}
+
+    with patch.object(repo, "fetch_icon_colors", side_effect=colors):
+        repo.refresh_bundle_images(repos_data, repos_data.keys(), snapshots, daily=daily)
+    expected_urls = ["https://example.org/beta.png", neutral_avatar_url] if daily else [neutral_avatar_url]
+    assert requested == expected_urls
+    assert repos_data["github:1"]["accentColor"] == "#dc3c28"
+    assert repos_data["github:2"]["accentColor"] == (None if daily else "#518cfc")
+    assert repos_data["github:3"]["accentColor"] is None
+
+
+def test_avatar_color_download_failure_keeps_saved_color():
+    repos_data = {
+        "github:1": {"repo": "owner/a", "avatarUrl": "https://example.org/avatar.png", "accentColor": "#518cfc"},
+        "github:2": {
+            "repo": "owner/b",
+            "imageHash": "unchanged-hash",
+            "avatarUrl": "https://example.org/bundle.png",
+            "accentColor": "#dc3c28",
+        },
+    }
+    snapshots = {
+        "github:1": RepositoryResult({}, image=FileSnapshot(unavailable=True)),
+        "github:2": RepositoryResult({}, image=FileSnapshot(hash="unchanged-hash")),
+    }
+    with patch.object(repo, "fetch_icon_colors", return_value={}) as colors:
+        errors, count = repo.refresh_bundle_images(repos_data, repos_data.keys(), snapshots, daily=True)
+    assert errors == [] and count == 0
+    assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
+    assert repos_data["github:1"]["accentColor"] == "#518cfc"
+    assert repos_data["github:2"]["accentColor"] == "#dc3c28"
+
+
+@pytest.mark.parametrize(
+    "url,versioned",
+    (
+        ("https://avatars.githubusercontent.com/u/1?u=avatar-hash&v=4", True),
+        ("https://avatars.githubusercontent.com/u/1?v=4", False),
+        ("https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png?v=123", True),
+        ("https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png", False),
+        ("https://secure.gravatar.com/avatar/email-hash?s=128", False),
+    ),
+)
+def test_daily_avatar_refresh_uses_url_version(url, versioned):
+    repos_data = {"github:1": {"repo": "owner/repo", "avatarUrl": url, "accentColor": None}}
+    snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(unavailable=True))}
+    with patch.object(repo, "fetch_icon_colors", return_value={url: None}) as colors:
+        repo.refresh_bundle_images(repos_data, repos_data.keys(), snapshots, daily=True)
+    if versioned:
+        colors.assert_not_called()
+    else:
+        assert list(colors.call_args.args[0]) == [url]
+    assert repos_data["github:1"]["accentColor"] is None

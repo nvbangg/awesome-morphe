@@ -67,7 +67,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=WHATS_NEW_PATH,
         metavar="FILEPATH",
-        help=f"Markdown file (default: {WHATS_NEW_PATH.relative_to(ROOT_DIR).as_posix()})",
+        help=f"HTML file (default: {WHATS_NEW_PATH.relative_to(ROOT_DIR).as_posix()})",
     )
     args = parser.parse_args(argv)
     if args.normal and args.task is not None:
@@ -89,9 +89,9 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     print(f"[sync] Starting {mode} sync...")
     append_step_summary(f"# Mode: {mode.title()}")
 
-    discover_sources.run(sources)
+    official_data = discover_sources.run(sources)
     fetch_repos.run(sources, repos, daily=daily)
-    update_bundles.run(daily, sources, repos, state)
+    update_bundles.run(daily, sources, repos, state, official_data=official_data)
     export_bundles.run()
 
     if daily:

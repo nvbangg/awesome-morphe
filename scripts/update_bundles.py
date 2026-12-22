@@ -2,7 +2,7 @@
 
 import time
 from collections.abc import Mapping
-from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 from common.constants import (
     APPS_JSON_PATH,
@@ -13,7 +13,7 @@ from common.constants import (
     STATE_PATH,
 )
 from common.files import load_json, load_model, save_json
-from common.images import fetch_icon_colors, has_versioned_avatar_url
+from common.images import fetch_icon_colors
 from common.log import append_step_summary, format_elapsed, format_summary, log_group, report_group
 from common.models import (
     REPOSITORY_MAP,
@@ -22,16 +22,17 @@ from common.models import (
     UPDATE_STATE,
     AppStore,
     BundleCatalog,
-    BundleWorkspace,
+    OfficialMetadata,
     PatchHistory,
     RepositoryMap,
     SourceMap,
     UpdateState,
 )
 from common.repositories import get_disabled_rules, sync_custom_sources
+from discovery import official
 from updater import catalog, gplay_scrape, local_data, whats_new
 
-PARALLEL_UPDATE_TASKS = 2
+_UNSET: Any = object()
 
 
 def _prune_history(
@@ -65,30 +66,13 @@ def _refresh_app_colors(apps: AppStore, previous_icons: Mapping[str, str | None]
             apps[package_name].pop("accentColor", None)
 
 
-def _refresh_bundle_colors(bundle_sources: dict[str, BundleWorkspace], repos_data: RepositoryMap, daily: bool) -> bool:
-    targets = {
-        repo_id: bundle["avatarUrl"]
-        for repo_id, bundle in bundle_sources.items()
-        if bundle.get("avatarUrl")
-        and not repos_data[repo_id].get("imageHash")
-        and ("accentColor" not in repos_data[repo_id] or (daily and not has_versioned_avatar_url(bundle["avatarUrl"])))
-    }
-    colors = fetch_icon_colors(targets.values())
-    changed = False
-    for repo_id, url in targets.items():
-        if url not in colors:
-            continue
-        color = colors[url]
-        changed |= "accentColor" not in repos_data[repo_id] or repos_data[repo_id]["accentColor"] != color
-        repos_data[repo_id]["accentColor"] = color
-    return changed
-
-
 def run(
     daily: bool = False,
     sources: SourceMap | None = None,
     repos: RepositoryMap | None = None,
     state: UpdateState | None = None,
+    *,
+    official_data: OfficialMetadata | None = _UNSET,
 ) -> None:
     started_at = time.perf_counter()
     mode_suffix = " (daily)" if daily else ""
@@ -103,27 +87,26 @@ def run(
     discovered = sources
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
-    existing_hashes = state["appHashes"]
     existing_history = state["history"]
     existing_main_patches = state["mainPatches"]
     existing_bundles: BundleCatalog = load_json(BUNDLES_JSON_PATH)
     apps_dict: AppStore = load_json(APPS_JSON_PATH)
-    official_data = catalog.load_official_data()
+    if official_data is _UNSET:
+        official_data, _ = official.fetch_catalog()
     update_errors: list[str] = []
     if official_data is None:
         if not existing_bundles:
-            raise ValueError("Official bundle catalog is unavailable; run `discover-sources` first")
+            raise ValueError("Official bundle catalog is unavailable")
         update_errors.append("Official bundle catalog is unavailable; preserving saved official metadata")
     official_store = official_data.get("store") if official_data is not None else None
     previous_icons = {package_name: metadata.get("iconUrl") for package_name, metadata in apps_dict.items()}
     bundle_sources = catalog.prepare_bundle_sources(repos_data, existing_bundles, discovered, custom)
 
     patch_list_errors: list[str] = []
-    local_hashes, main_patches = local_data.process(
+    main_patches = local_data.process(
         bundle_sources,
         apps_dict,
         repos_data,
-        existing_hashes,
         patch_list_errors,
         existing_bundles,
         existing_main_patches,
@@ -132,18 +115,12 @@ def run(
     active_metadata = {
         package_name: app_data for package_name, app_data in apps_dict.items() if package_name in active_apps
     }
-    with ThreadPoolExecutor(max_workers=PARALLEL_UPDATE_TASKS) as executor:
-        colors_future = executor.submit(_refresh_bundle_colors, bundle_sources, repos_data, daily)
-        gplay_future = executor.submit(
-            gplay_scrape.process,
-            active_metadata,
-            official_store if isinstance(official_store, dict) else {},
-            daily,
-            update_errors,
-        )
-        gplay_future.result()
-        if colors_future.result():
-            save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos_data))
+    gplay_scrape.process(
+        active_metadata,
+        official_store if isinstance(official_store, dict) else {},
+        daily,
+        update_errors,
+    )
     _refresh_app_colors(active_metadata, previous_icons, daily)
     bundles_data, apps_data, current_history, incomplete_apps = catalog.build_catalog(
         bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, daily
@@ -162,6 +139,5 @@ def run(
         history_data = whats_new.generate(current_history, history_data, bundles_data, apps_data, repos_data)
     state["history"] = dict(sorted(history_data.items()))
     state["mainPatches"] = dict(sorted(main_patches.items()))
-    state["appHashes"] = dict(sorted(local_hashes.items()))
     save_json(STATE_PATH, state)
     print(f"[update] Done: {len(bundles_data)} bundles and {app_count} apps saved | {format_elapsed(started_at)}")

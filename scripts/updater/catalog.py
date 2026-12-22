@@ -3,11 +3,9 @@ import time
 from collections.abc import Mapping
 
 from common.constants import (
-    OFFICIAL_BUNDLES_PATH,
     PACKAGE_EXAMPLE,
     PACKAGE_UNIVERSAL,
 )
-from common.files import load_json
 from common.models import (
     AppMetadata,
     AppStore,
@@ -29,17 +27,7 @@ from updater import whats_new
 
 HOT_RANK_ACTIVE_DAYS = 30
 HOT_RANK_ACTIVE_MS = HOT_RANK_ACTIVE_DAYS * 24 * 60 * 60 * 1000
-HTTP_URL_PREFIXES = ("http://", "https://")
-
-
-def load_official_data() -> OfficialMetadata | None:
-    try:
-        data = load_json(OFFICIAL_BUNDLES_PATH)
-    except (json.JSONDecodeError, UnicodeDecodeError, OSError):
-        return None
-    if isinstance(data, dict) and isinstance(data.get("bundles"), list) and data["bundles"]:
-        return data
-    return None
+HTTPS_URL_PREFIX = "https://"
 
 
 def _parse_hot_rank(value: object) -> int | float | None:
@@ -64,7 +52,6 @@ def prepare_bundle_sources(
             "source": source,
             "repo": repo,
             "stars": repo_metadata.get("stars", 0),
-            "avatarUrl": repo_metadata.get("avatarUrl") or "",
         }
         for field in ("appFirstSeen", "appUpdates"):
             if field in existing:
@@ -107,7 +94,7 @@ def _resolve_official_metadata(
                 official_priorities[repo_id] = priority
                 official_repositories[repo_id] = rank
                 donate = bundle.get("donate")
-                if isinstance(donate, str) and donate.startswith(HTTP_URL_PREFIXES):
+                if isinstance(donate, str) and donate.startswith(HTTPS_URL_PREFIX):
                     official_donates[repo_id] = donate
                 else:
                     official_donates.pop(repo_id, None)
@@ -117,7 +104,7 @@ def _resolve_official_metadata(
                 continue
             official_repositories[repo_id] = _parse_hot_rank(bundle.get("hotRank"))
             donate = bundle.get("donate")
-            if isinstance(donate, str) and donate.startswith(HTTP_URL_PREFIXES):
+            if isinstance(donate, str) and donate.startswith(HTTPS_URL_PREFIX):
                 official_donates[repo_id] = donate
     morphe_id = discovered.get("https://github.com/morpheapp/morphe-patches", {}).get("id")
     if morphe_id is not None and morphe_id in repos_data:

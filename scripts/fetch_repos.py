@@ -43,17 +43,11 @@ def _replace_sorted(target: dict, items: dict) -> None:
     target.update(ordered)
 
 
-def _save_branch_files(results: list[BranchFetchResult], sources: SourceMap, repos: RepositoryMap) -> None:
+def _save_branch_files(results: list[BranchFetchResult]) -> None:
     pending = [result for result in results if result.mpp_content is not None or result.patches_content is not None]
     if not pending:
         return
     print(f"[fetch-repos] Processing patch data for {len(pending)} branch targets...")
-    for result in pending:
-        repos[result.repo_id].setdefault("branches", {})[result.branch] = None
-    _replace_sorted(repos, repos)
-    _replace_sorted(sources, sources)
-    save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos))
-    save_json(SOURCES_JSON_PATH, sources)
     for result in pending:
         if result.mpp_content is not None:
             (MPP_DIR / f"{result.target_name}.mpp").write_bytes(result.mpp_content)
@@ -250,12 +244,12 @@ def _refresh_repositories(
     del downloads
 
     results.sort(key=lambda result: (result.repo_url, result.branch))
-    _save_branch_files(results, sources, repos)
+    _save_branch_files(results)
     parser.run_bundle_parser([result for result in results if result.needs_parse])
     updated_targets = _apply_branch_results(repos, results)
 
     active_ids = {repo_id for repo_id, metadata in repos.items() if any((metadata.get("branches") or {}).values())}
-    image_issues, updated_images = refresh_bundle_images(repos, active_ids, snapshots)
+    image_issues, updated_images = refresh_bundle_images(repos, active_ids, snapshots, daily=daily)
 
     _replace_sorted(repos, repos)
     _replace_sorted(sources, sources)

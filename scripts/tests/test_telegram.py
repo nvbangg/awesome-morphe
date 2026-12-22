@@ -9,9 +9,9 @@ import send_telegram
 
 @pytest.fixture(autouse=True)
 def prepare_notification(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[str, Path]:
-    path = tmp_path / "notification.md"
+    path = tmp_path / "notification.html"
     path.write_text(
-        "## Example bundle\n- [owner/repo](https://github.com/owner/repo?ref=main&name=a_b)\n- `x < y`\n",
+        '- <a href="https://github.com/owner/repo?ref=main&amp;name=a_b">owner/repo</a>\n- <code>x &lt; y</code>\n',
         encoding="utf-8",
     )
     monkeypatch.setenv("TG_TOKEN", "test-token")
@@ -19,7 +19,7 @@ def prepare_notification(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tup
     return "Updates <daily> & news", path
 
 
-def test_notification_payload_preserves_links_and_escapes_html(block_network, prepare_notification) -> None:
+def test_notification_payload_sends_html_and_escapes_title(block_network, prepare_notification) -> None:
     block_network.side_effect = None
     send_telegram.run(*prepare_notification)
     block_network.assert_called_once()
@@ -29,9 +29,9 @@ def test_notification_payload_preserves_links_and_escapes_html(block_network, pr
     assert payload["chat_id"] == ["test-chat"]
     assert payload["parse_mode"] == ["HTML"]
     text = payload["text"][0]
-    assert "Updates &lt;daily&gt; &amp; news" in text
-    assert 'href="https://github.com/owner/repo?ref=main&name=a_b"' in text
-    assert "x &lt; y" in text
+    assert text.startswith("<b>Updates &lt;daily&gt; &amp; news</b>\n\n")
+    assert 'href="https://github.com/owner/repo?ref=main&amp;name=a_b"' in text
+    assert "<code>x &lt; y</code>" in text
 
 
 @pytest.mark.parametrize("failure_kind", ("api", "network"))

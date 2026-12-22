@@ -24,7 +24,7 @@ def discover() -> tuple[list[str], str | None]:
     discovered = []
     try:
         while url:
-            response = request(url)
+            response = request(url, auth=True)
             result = CODEBERG_SEARCH_RESULT.validate_python(response.json())
             for repository in result["data"]:
                 if not repository["fork"]:

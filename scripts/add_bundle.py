@@ -44,9 +44,7 @@ def _extract_repo_url(body: str | None) -> tuple[bool, tuple[str, str] | None]:
     cleaned = tokens[0].strip().strip("`<>").rstrip(",.;)")
     if not cleaned:
         return True, None
-    if not cleaned.startswith(("http://", "https://")) and any(
-        cleaned.lower().startswith(f"{host}/") for host in SOURCES_BY_HOST
-    ):
+    if not cleaned.startswith("https://") and any(cleaned.lower().startswith(f"{host}/") for host in SOURCES_BY_HOST):
         cleaned = f"https://{cleaned}"
     source, repo = parse_repo_url(cleaned)
     return True, (source, repo) if source and repo else None
@@ -181,6 +179,7 @@ def run() -> None:
             )
     closes = ", ".join(f"closes #{number}" for _, number, _ in added)
     commit_message = f"Add {added[0][0]} ({closes})" if len(added) == 1 else f"Add {len(added)} bundles ({closes})"
+    commit_message = " ".join(commit_message.splitlines())
     print(f"[add-bundle] Prepared commit: {commit_message}")
     if output_path := os.environ.get("GITHUB_OUTPUT"):
         with Path(output_path).open("a", encoding="utf-8") as file:

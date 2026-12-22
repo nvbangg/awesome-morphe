@@ -85,7 +85,6 @@ class AppMetadata(TypedDict, total=False):
 
 
 AppStore = dict[str, AppMetadata]
-AppHashes = dict[str, dict[str, str]]
 PatchHistory = dict[str, dict[str, list[str]]]
 CurrentPatchHistory = dict[str, dict[str, set[str]]]
 
@@ -94,7 +93,6 @@ class BundleWorkspace(TypedDict):
     source: str
     repo: str
     stars: int
-    avatarUrl: str
     branch: NotRequired[str]
     name: NotRequired[str]
     updatedAt: NotRequired[int]
@@ -124,11 +122,12 @@ class CatalogBundle(CatalogBundleMetadata):
 BundleCatalog = dict[str, CatalogBundle]
 
 
-class OfficialBundleMetadata(TypedDict, total=False):
-    source: str
-    repo: str
-    hotRank: int | float | None
-    donate: str
+@with_config(strict=True, extra="allow")
+class OfficialBundleMetadata(TypedDict):
+    source: NonEmptyString
+    repo: NonEmptyString
+    hotRank: NotRequired[Any]
+    donate: NotRequired[Any]
 
 
 class OfficialMetadata(TypedDict):
@@ -152,19 +151,12 @@ class ProjectLists(TypedDict):
 class UpdateState(TypedDict):
     lastDaily: NotRequired[str]
     mainPatches: PatchHistory
-    appHashes: AppHashes
     history: PatchHistory
 
 
 @with_config(strict=True)
-class BundleSource(TypedDict):
-    source: NonEmptyString
-    repo: NonEmptyString
-
-
-@with_config(strict=True)
 class OfficialCatalog(TypedDict):
-    bundles: list[OnErrorOmit[BundleSource]]
+    bundles: list[OnErrorOmit[OfficialBundleMetadata]]
 
 
 @with_config(strict=True)
@@ -253,8 +245,6 @@ class RepositoryDetails(TypedDict, total=False):
     is_archived: bool
     forked_from: str | None
     donate: str | None
-    etag: str
-    not_modified: bool
     error: str
     is_404: bool
     is_451: bool
@@ -328,22 +318,6 @@ class RepositoryParent(TypedDict, total=False):
 
 
 @with_config(strict=True)
-class GitLabRepositoryParent(TypedDict, total=False):
-    path_with_namespace: str | None
-
-
-@with_config(strict=True)
-class GitHubRepository(TypedDict):
-    id: Annotated[int, Field(gt=0)]
-    full_name: NonEmptyString
-    stargazers_count: NotRequired[int]
-    description: NotRequired[str | None]
-    owner: NotRequired[RepositoryAvatar]
-    archived: NotRequired[bool]
-    parent: NotRequired[RepositoryParent | None]
-
-
-@with_config(strict=True)
 class GiteaRepository(TypedDict):
     id: Annotated[int, Field(gt=0)]
     full_name: NonEmptyString
@@ -353,18 +327,6 @@ class GiteaRepository(TypedDict):
     owner: NotRequired[RepositoryAvatar]
     archived: NotRequired[bool]
     parent: NotRequired[RepositoryParent | None]
-
-
-@with_config(strict=True)
-class GitLabRepository(TypedDict):
-    id: Annotated[int, Field(gt=0)]
-    path_with_namespace: NonEmptyString
-    archived: bool
-    star_count: NotRequired[int]
-    description: NotRequired[str | None]
-    avatar_url: NotRequired[str | None]
-    namespace: NotRequired[RepositoryAvatar | None]
-    forked_from_project: NotRequired[GitLabRepositoryParent | None]
 
 
 @with_config(strict=True)
@@ -494,8 +456,6 @@ SOURCE_MAP: TypeAdapter[SourceMap] = TypeAdapter(dict[Annotated[str, Field(patte
 REPOSITORY_MAP: TypeAdapter[RepositoryMap] = TypeAdapter(dict[RepositoryId, RepositoryState])
 UPDATE_STATE = TypeAdapter(UpdateState)
 GITEA_REPOSITORY = TypeAdapter(GiteaRepository)
-GITHUB_REPOSITORY = TypeAdapter(GitHubRepository)
-GITLAB_REPOSITORY = TypeAdapter(GitLabRepository)
 GRAPHQL_RESPONSE = TypeAdapter(GraphQLResponse)
 GRAPHQL_CONNECTION = TypeAdapter(GraphQLConnection[Any])
 GRAPHQL_OBJECT_ID = TypeAdapter(GraphQLObjectId)

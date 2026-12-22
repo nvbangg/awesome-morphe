@@ -17,15 +17,9 @@ class TestDiscover:
         self.patch_context = patch_context
         self.root = tmp_path
         self.sources_path = self.root / "sources.json"
-        self.official_path = self.root / "official-bundles.json"
         self.saved_sources = {"https://github.com/owner/saved": {}}
-        save_json(self.official_path, {"bundles": [], "store": {"saved": {}}})
         save_json(self.sources_path, self.saved_sources)
-        for patcher in (
-            patch.object(discover_sources, "SOURCES_JSON_PATH", self.sources_path),
-            patch.object(official, "OFFICIAL_BUNDLES_PATH", self.official_path),
-        ):
-            self.patch_context.enter_context(patcher)
+        self.patch_context.enter_context(patch.object(discover_sources, "SOURCES_JSON_PATH", self.sources_path))
         self.patch_context.enter_context(patch.object(discover_sources, "append_step_summary"))
         self.open_url = block_network
 
@@ -38,19 +32,17 @@ class TestDiscover:
             (httpx2.Response(200, json={"bundles": []}), False),
         ),
     )
-    def test_official_failure_or_empty_preserves_saved_snapshot(self, response, has_error) -> None:
-        snapshot = self.official_path.read_bytes()
+    def test_official_failure_or_empty_returns_none(self, response, has_error) -> None:
         if isinstance(response, Exception):
             self.open_url.side_effect = response
         else:
             self.open_url.side_effect = None
             self.open_url.return_value = response
-        sources, error = official.discover()
-        assert sources == []
+        data, error = official.fetch_catalog()
+        assert data is None
         assert bool(error) is has_error
-        assert self.official_path.read_bytes() == snapshot
 
-    def test_official_success_updates_sources_and_raw_snapshot(self) -> None:
+    def test_official_success_returns_catalog_and_extracts_urls(self) -> None:
         data = {
             "bundles": [
                 {
@@ -70,14 +62,35 @@ class TestDiscover:
             },
         }
         with patch.object(official, "request", return_value=httpx2.Response(200, json=data)):
-            sources, error = official.discover()
+            fetched, error = official.fetch_catalog()
         assert error is None
-        assert load_json(self.official_path) == data
-        assert sources == [
+        assert fetched == {"bundles": data["bundles"], "store": data["store"]}
+        assert official.extract_urls(fetched) == [
             "https://github.com/owner/new",
             "https://gitlab.com/group/project",
             "https://codeberg.org/owner/patches",
         ]
+
+    def test_official_omits_malformed_bundle_entries_without_crashing(self) -> None:
+        data = {
+            "bundles": [
+                {"source": ["github"], "repo": "owner/bad-source"},
+                {"source": "github", "repo": 123},
+                {"source": "github", "repo": "../invalid"},
+                {"source": "github", "repo": "owner/valid", "hotRank": 1, "donate": "https://ko-fi.com/valid"},
+            ],
+            "store": {"com.test.app": {"name": "Test app"}},
+        }
+        with patch.object(official, "request", return_value=httpx2.Response(200, json=data)):
+            fetched, error = official.fetch_catalog()
+        assert error is None
+        assert fetched is not None
+        assert fetched["store"] == data["store"]
+        assert fetched["bundles"] == [
+            {"source": "github", "repo": "../invalid"},
+            {"source": "github", "repo": "owner/valid", "hotRank": 1, "donate": "https://ko-fi.com/valid"},
+        ]
+        assert official.extract_urls(fetched) == ["https://github.com/owner/valid"]
 
     def test_provider_outage_keeps_saved_sources(self) -> None:
         download_url = "https://github.com/owner/downloaded"
@@ -98,15 +111,25 @@ class TestDiscover:
             patch.object(discover_sources, "PROVIDERS", {"official": official}),
             patch.object(
                 official,
-                "discover",
+                "fetch_catalog",
                 side_effect=[
-                    ([url.upper(), "https://github.com/owner/first"], None),
-                    (["https://github.com/owner/second"], "Rate limited"),
+                    (
+                        {
+                            "bundles": [
+                                {"source": "github", "repo": "OWNER/SAVED"},
+                                {"source": "github", "repo": "owner/first"},
+                            ]
+                        },
+                        None,
+                    ),
+                    ({"bundles": [{"source": "github", "repo": "owner/second"}]}, "Rate limited"),
                 ],
             ),
         ):
-            discover_sources.run()
-            discover_sources.run()
+            first_official = discover_sources.run()
+            second_official = discover_sources.run()
+        assert first_official is not None and len(first_official["bundles"]) == 2
+        assert second_official is not None and len(second_official["bundles"]) == 1
         assert load_json(self.sources_path) == {
             url: entry,
             "https://github.com/owner/first": {},

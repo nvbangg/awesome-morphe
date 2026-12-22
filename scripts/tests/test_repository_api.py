@@ -262,6 +262,14 @@ def test_gitlab_avatar_failure_only_affects_projects_needing_that_fallback():
     (
         ([], None),
         ([{"platform": "GITHUB", "url": "https://github.com/owner"}], "https://github.com/sponsors/owner"),
+        (
+            [
+                {"platform": "CUSTOM", "url": "http://example.org/donate"},
+                {"platform": "GITHUB", "url": "https://github.com/owner"},
+            ],
+            "https://github.com/sponsors/owner",
+        ),
+        ([{"platform": "CUSTOM", "url": "http://example.org/donate"}], None),
     ),
 )
 def test_funding_is_normalized_in_the_metadata_request(links, expected):
@@ -275,9 +283,10 @@ def test_funding_is_normalized_in_the_metadata_request(links, expected):
 
 @pytest.mark.parametrize("code", (404, 451, 503))
 def test_repository_errors_distinguish_unavailable_from_temporary_failure(code, http_error) -> None:
+    url = "https://codeberg.org/owner/alpha"
     error = http_error("https://example.com", code)
     with patch.object(api, "request", side_effect=error):
-        details = api.fetch_repository("https://codeberg.org/owner/alpha")
+        details = api.fetch_repositories([url])[url].details
     assert details.get("error")
     assert details.get("is_404", False) == (code == 404)
     assert details.get("is_451", False) == (code == 451)
@@ -292,9 +301,10 @@ def test_repository_errors_distinguish_unavailable_from_temporary_failure(code, 
     ),
 )
 def test_invalid_or_failed_metadata_returns_error_without_unavailable_flags(response) -> None:
+    url = "https://codeberg.org/owner/alpha"
     patch_kwargs = {"side_effect": response} if isinstance(response, Exception) else {"return_value": response}
     with patch.object(api, "request", **patch_kwargs):
-        details = api.fetch_repository("https://codeberg.org/owner/alpha")
+        details = api.fetch_repositories([url])[url].details
     assert details.get("error")
     assert "id" not in details
     assert not details.get("is_404") and not details.get("is_451")
@@ -309,6 +319,7 @@ def test_invalid_or_failed_metadata_returns_error_without_unavailable_flags(resp
     ),
 )
 def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace, host) -> None:
+    url = f"https://{host}/owner/old"
     with patch.object(
         api,
         "request",
@@ -322,11 +333,12 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
                 "archived": True,
                 "avatar_url": avatar,
                 "owner": {"avatar_url": "https://codeberg.org/owner.png"},
+                "parent": {"full_name": "upstream/original"},
             },
         ),
     ) as request:
-        details = api.fetch_repository(f"https://{host}/owner/old")
-    request.assert_called_once_with(f"https://{host}/api/v1/repos/owner/old", current_hash=None)
+        details = api.fetch_repositories([url])[url].details
+    request.assert_called_once_with(f"https://{host}/api/v1/repos/owner/old", auth=True)
     assert details == {
         "id": f"{namespace}:123",
         "full_name": "owner/new",
@@ -334,81 +346,8 @@ def test_gitea_metadata_preserves_identity_and_uses_public_api(avatar, namespace
         "description": "Bundle",
         "is_archived": True,
         "avatar_url": avatar or "https://codeberg.org/owner.png",
-    }
-
-
-@pytest.mark.parametrize(
-    "source,repo,api_url,payload,avatar",
-    (
-        (
-            "github",
-            "owner/old",
-            "https://api.github.com/repos/owner/old",
-            {
-                "full_name": "owner/new",
-                "stargazers_count": 5,
-                "owner": {"avatar_url": "https://example.org/owner.png"},
-                "parent": {"full_name": "upstream/original"},
-            },
-            "https://example.org/owner.png",
-        ),
-        (
-            "gitlab",
-            "owner/subgroup/old",
-            "https://gitlab.com/api/v4/projects/owner%2Fsubgroup%2Fold",
-            {
-                "path_with_namespace": "owner/new",
-                "star_count": 5,
-                "avatar_url": None,
-                "namespace": {"avatar_url": "/uploads/owner.png"},
-                "forked_from_project": {"path_with_namespace": "upstream/original"},
-            },
-            "https://gitlab.com/uploads/owner.png",
-        ),
-    ),
-)
-def test_rest_metadata_normalizes_github_and_gitlab(source, repo, api_url, payload, avatar):
-    with patch.object(
-        api,
-        "request",
-        return_value=httpx2.Response(
-            200,
-            json={"id": 123, "description": "Bundle", "archived": True, **payload},
-        ),
-    ) as request:
-        details = api.fetch_repository(f"https://{source}.com/{repo}")
-    request.assert_called_once_with(api_url, current_hash=None)
-    assert details == {
-        "id": f"{source}:123",
-        "full_name": "owner/new",
-        "stars": 5,
-        "description": "Bundle",
-        "avatar_url": avatar,
-        "is_archived": True,
         "forked_from": "upstream/original",
     }
-
-
-def test_rest_etag_preserves_validator_and_handles_empty_304(block_network):
-    previous_etag = 'W/"previous"'
-    current_etag = 'W/"current"'
-    next_etag = '"next"'
-    block_network.side_effect = [
-        httpx2.Response(200, json={"id": 123, "full_name": "owner/new"}, headers={"ETag": current_etag}),
-        httpx2.Response(304),
-        httpx2.Response(304, headers={"ETag": next_etag}),
-    ]
-    url = "https://github.com/owner/old"
-    details = api.fetch_repository(url, previous_etag)
-    assert details["id"] == "github:123" and details["full_name"] == "owner/new"
-    assert details["etag"] == current_etag
-    assert api.fetch_repository(url, details["etag"]) == {"not_modified": True, "etag": current_etag}
-    assert api.fetch_repository(url, details["etag"]) == {"not_modified": True, "etag": next_etag}
-    assert [call.args[0].headers["If-None-Match"] for call in block_network.call_args_list] == [
-        previous_etag,
-        current_etag,
-        current_etag,
-    ]
 
 
 @pytest.mark.parametrize("status_code", (502, 503, 504))

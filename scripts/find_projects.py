@@ -115,6 +115,7 @@ def _search_repos(queries: list[str]) -> list[dict] | None:
                 page_data = request(
                     "https://api.github.com/search/repositories",
                     params={"q": query, "sort": "updated", "per_page": PAGE_SIZE, "page": page},
+                    auth=True,
                 ).json()
             except (httpx2.HTTPError, httpx2.InvalidURL, ValueError) as error:
                 print(f"[warning] GitHub search failed (page {page}): {error}")
@@ -202,7 +203,8 @@ def _verify_and_export_repos(candidates: list[dict], scanned_count: int, started
 
     summary_sections = []
     for repo in repos:
-        desc = f"\n  - Description: {repo['description']}" if repo["description"] else ""
+        clean_desc = " ".join(repo["description"].split())
+        desc = f"\n  - Description: {clean_desc}" if clean_desc else ""
         summary_sections.append(
             f"- [{repo['full_name']}]({repo['url']}) | ⭐ {repo['stars']}\n"
             f"  - Created: `{repo['created_at']}` | Updated: `{repo['pushed_at']}`{desc}"

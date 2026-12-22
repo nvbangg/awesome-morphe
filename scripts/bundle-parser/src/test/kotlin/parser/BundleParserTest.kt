@@ -95,10 +95,7 @@ class BundleParserTest {
         val workspace = createWorkspace()
         try {
             val bundleFile = createJar(File(workspace, "sample.mpp"), fixtureClassEntries())
-            val outputFile = File(workspace, "sample.json")
-            extractBundle(bundleFile, outputFile)
-
-            val root = JsonParser.parseString(outputFile.readText(Charsets.UTF_8)).asJsonObject
+            val root = JsonParser.parseString(extractBundleJson(bundleFile)).asJsonObject
             assertEquals("1.2.3", root.get("version").asString)
             val patches = root.getAsJsonArray("patches")
             assertEquals(2, patches.size())
@@ -168,43 +165,18 @@ class BundleParserTest {
     }
 
     @Test
-    fun batchWorkerIsolatesFailedBundlesAndResolvesDirectoryTargets() {
+    fun rejectsMissingAndBrokenBundles() {
         val workspace = createWorkspace()
         try {
-            val inputDir = File(workspace, "in").apply { mkdirs() }
-            val outputDir = File(workspace, "out")
-            createJar(File(inputDir, "valid.mpp"), fixtureClassEntries())
-            createJar(File(inputDir, "broken.mpp"), mapOf("README.txt" to "broken".toByteArray()))
-
-            val targets = resolveTargets(inputDir, outputDir)
-            assertEquals(2, targets.size)
-            val parsedCount = runBatchWithWorkers(targets, maxWorkers = 2)
-            assertEquals(1, parsedCount)
-            assertTrue(File(outputDir, "valid.json").isFile)
-            assertFalse(File(outputDir, "broken.json").exists())
+            assertFailsWith<IllegalArgumentException> {
+                extractBundleJson(File(workspace, "missing.mpp"))
+            }
+            val brokenBundle = createJar(File(workspace, "broken.mpp"), mapOf("README.txt" to "broken".toByteArray()))
+            assertFailsWith<IllegalArgumentException> {
+                extractBundleJson(brokenBundle)
+            }
         } finally {
             workspace.deleteRecursively()
         }
-    }
-
-    @Test
-    fun sanitizeWorkerEnvironmentStripsSecretsAndKeepsSystemVariables() {
-        val environment = linkedMapOf(
-            "PATH" to "/usr/bin",
-            "SystemRoot" to "C:\\Windows",
-            "TMPDIR" to "/tmp",
-            "GITHUB_TOKEN" to "ghp_secret",
-            "CLOUDFLARE_DEPLOY_HOOK" to "https://hooks.example.com/secret",
-            "TG_TOKEN" to "bot-secret",
-        )
-        sanitizeWorkerEnvironment(environment)
-        assertEquals(
-            mapOf(
-                "PATH" to "/usr/bin",
-                "SystemRoot" to "C:\\Windows",
-                "TMPDIR" to "/tmp",
-            ),
-            environment,
-        )
     }
 }

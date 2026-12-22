@@ -7,9 +7,15 @@ from typing import Any
 
 import httpx2
 
-from common.constants import CONCURRENCY, DEFAULT_BRANCHES, HASH_REQUEST_HEADERS, UNAVAILABLE_HTTP_CODES
+from common.constants import (
+    CONCURRENCY,
+    DEFAULT_BRANCHES,
+    HASH_REQUEST_HEADERS,
+    MAX_IMAGE_BYTES,
+    UNAVAILABLE_HTTP_CODES,
+)
 from common.http import request
-from common.images import extract_accent_color, normalize_image_url
+from common.images import extract_accent_color, fetch_icon_colors, has_versioned_avatar_url, normalize_image_url
 from common.log import format_elapsed
 from common.models import FileSnapshot, RepositoryResult
 from common.repositories import (
@@ -135,9 +141,6 @@ def refresh_repo_metadata(
     _, _, disabled_ids = get_disabled_rules(sources, custom)
     enabled_ids = {entry["id"] for entry in sources.values() if entry.get("id") not in disabled_ids and entry.get("id")}
     repositories = {repo_id: metadata for repo_id, metadata in repositories.items() if repo_id in enabled_ids}
-    for metadata in repositories.values():
-        if branches := metadata.get("branches"):
-            metadata["branches"] = {branch: value for branch, value in branches.items() if branch in DEFAULT_BRANCHES}
     warnings = [
         (url, message, ignored)
         for url, message, ignored in warnings
@@ -168,10 +171,14 @@ def _process_image(
                 return FileSnapshot(error="Missing GraphQL image OID"), None
             if snapshot.hash == current_image_hash and color_known:
                 return snapshot, None
-            content = request(image_url).content
+            content = request(image_url, auth=True, max_bytes=MAX_IMAGE_BYTES).content
         else:
             response = request(
-                image_url, HASH_REQUEST_HEADERS, current_hash=current_image_hash if color_known else None
+                image_url,
+                HASH_REQUEST_HEADERS,
+                current_hash=current_image_hash if color_known else None,
+                auth=True,
+                max_bytes=MAX_IMAGE_BYTES,
             )
             if response.status_code == HTTPStatus.NOT_MODIFIED:
                 return FileSnapshot(hash=current_image_hash), None
@@ -197,12 +204,15 @@ def refresh_bundle_images(
     repos_data: dict,
     repo_ids: Iterable[str],
     snapshots: Mapping[str, RepositoryResult],
+    *,
+    daily: bool = False,
 ) -> tuple[list[str], int]:
     updated_count = 0
     errors = []
+    sorted_ids = sorted(repo_ids)
     with ThreadPoolExecutor(max_workers=CONCURRENCY) as executor:
         pending = {}
-        for repo_id in sorted(repo_ids):
+        for repo_id in sorted_ids:
             metadata = repos_data[repo_id]
             result = snapshots.get(repo_id)
             pending[repo_id] = executor.submit(
@@ -228,4 +238,21 @@ def refresh_bundle_images(
                 metadata["imageHash"] = snapshot.hash
                 metadata["accentColor"] = color
                 updated_count += 1
+
+    avatar_targets = {
+        repo_id: avatar_url
+        for repo_id in sorted_ids
+        if not (metadata := repos_data[repo_id]).get("imageHash")
+        and (avatar_url := metadata.get("avatarUrl"))
+        and ("accentColor" not in metadata or (daily and not has_versioned_avatar_url(avatar_url)))
+    }
+    if avatar_targets:
+        colors = fetch_icon_colors(avatar_targets.values())
+        for repo_id, url in avatar_targets.items():
+            if url not in colors:
+                continue
+            color = colors[url]
+            if "accentColor" not in repos_data[repo_id] or repos_data[repo_id]["accentColor"] != color:
+                updated_count += 1
+            repos_data[repo_id]["accentColor"] = color
     return errors, updated_count

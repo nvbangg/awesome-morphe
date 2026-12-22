@@ -25,11 +25,10 @@ import java.util.jar.JarOutputStream
 private val ROOT_DEX_PATTERN = Regex("^classes(?:[2-9]|[1-9][0-9]+)?\\.dex$")
 private val DEX_MAGIC = byteArrayOf(0x64, 0x65, 0x78, 0x0A)
 private const val MIN_DEX_HEADER_BYTES = 112L
-private const val MAX_DEX_FILES = 32
-private const val MAX_DEX_BYTES = 32 * 1024 * 1024
-private const val MAX_TRANSLATED_BYTES = 32 * 1024 * 1024
-private const val MAX_RESOURCE_BYTES = 256L * 1024 * 1024
-private const val COPY_BUFFER_SIZE = 8192
+private const val MAX_DEX_FILES = 64
+private const val MAX_DEX_BYTES = 64 * 1024 * 1024
+private const val MAX_TRANSLATED_BYTES = 128 * 1024 * 1024
+private const val MAX_RESOURCE_BYTES = 512L * 1024 * 1024
 private const val META_INF_PREFIX = "META-INF/"
 private const val CLASS_EXTENSION = ".class"
 private const val INVALID_OBJECT_INTERNAL_NAME = "java/util/Object"
@@ -158,7 +157,7 @@ private fun translateDexBundle(bundleFile: File): PreparedJar {
                         output.closeEntry()
                     }
                     var resourceBytes = 0L
-                    val buffer = ByteArray(COPY_BUFFER_SIZE)
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     for (entry in original.entries()) {
                         if (entry.isDirectory || ROOT_DEX_PATTERN.matches(entry.name) || isJarSignature(entry.name)) {
                             continue
@@ -194,7 +193,7 @@ private fun isJarSignature(entryName: String): Boolean {
     return fileName.startsWith(JAR_SIGNATURE_PREFIX) || JAR_SIGNATURE_SUFFIXES.any(fileName::endsWith)
 }
 
-internal fun fixTranslatedBytecode(classBytes: ByteArray): ByteArray {
+private fun fixTranslatedBytecode(classBytes: ByteArray): ByteArray {
     val writer = ClassWriter(0)
     ClassReader(classBytes).accept(
         object : ClassVisitor(Opcodes.ASM9, writer) {

@@ -67,7 +67,7 @@ def test_concurrent_targets_share_download_without_blocking_other_urls(failure: 
     release_download = threading.Event()
     downloads = mpp.BundleDownloads()
 
-    def download(url: str) -> httpx2.Response:
+    def download(url: str, **_kwargs: object) -> httpx2.Response:
         if url == shared_url:
             download_started.set()
             assert release_download.wait(timeout=DOWNLOAD_WAIT_TIMEOUT_SECONDS)
@@ -107,15 +107,23 @@ def test_concurrent_targets_share_download_without_blocking_other_urls(failure: 
         ("https://example.org/download/123", None, False),
     ),
 )
-def test_download_requires_an_mpp_filename(url, filename, accepted) -> None:
+def test_download_requires_an_mpp_filename(url, filename, accepted, block_network) -> None:
     headers = {"Content-Disposition": f'attachment; filename="{filename}"'} if filename else {}
-    response = httpx2.Response(200, content=b"bundle", headers=headers, request=httpx2.Request("GET", url))
-    with patch.object(mpp, "request", return_value=response):
-        if accepted:
-            assert mpp.BundleDownloads().download(url) == b"bundle"
-        else:
-            with pytest.raises(ValueError):
-                mpp.BundleDownloads().download(url)
+    block_network.side_effect = None
+    block_network.return_value = httpx2.Response(200, content=b"bundle", headers=headers)
+    if accepted:
+        assert mpp.BundleDownloads().download(url) == b"bundle"
+    else:
+        with pytest.raises(ValueError):
+            mpp.BundleDownloads().download(url)
+
+
+def test_extract_mpp_name_ignores_oversized_manifest() -> None:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("META-INF/MANIFEST.MF", "Name: Huge\n" + ("A" * 200))
+    with patch.object(mpp, "MAX_MANIFEST_BYTES", 64):
+        assert mpp.extract_mpp_name(buffer.getvalue()) is None
 
 
 class TestBundleFetch:
@@ -217,7 +225,10 @@ class TestBundleFetch:
         )
         self.patch_context.enter_context(patch.object(fetch_repos, "append_step_summary"))
         self.patch_context.enter_context(patch.object(parser.shutil, "which", return_value="docker"))
-        self.run_process = self.patch_context.enter_context(patch.object(parser.subprocess, "run"))
+        self.run_process = self.patch_context.enter_context(
+            patch.object(parser.subprocess, "run", return_value=parser.subprocess.CompletedProcess([], 0))
+        )
+        self.popen_process = self.patch_context.enter_context(patch.object(parser.subprocess, "Popen"))
 
     def manifest_for(self, source: str, repo: str, branch: str) -> FileSnapshot:
         url = build_raw_url(source, repo, branch, "patches-bundle.json")
@@ -294,22 +305,19 @@ class TestBundleFetch:
         )
 
     def test_full_sync_and_separate_commands_save_the_same_data(self, monkeypatch) -> None:
-        repo_url = "https://github.com/owner/alpha"
         state_path = self.root / "state.json"
         catalog_path = self.root / "bundles.json"
         apps_path = self.root / "apps.json"
-        official_path = self.root / "official.json"
         initial_sources = load_json(self.sources_path)
         initial_repos = load_json(self.repos_path)
-        initial_state = {"mainPatches": {}, "appHashes": {}, "history": {}}
+        initial_state = {"mainPatches": {}, "history": {}}
         official_payload = {
             "bundles": [{"source": "github", "repo": "owner/alpha", "hotRank": 0}],
             "store": {},
         }
 
-        def fake_official_discover() -> tuple[list[str], str | None]:
-            save_json(official_path, official_payload)
-            return [repo_url], None
+        def fake_official_fetch() -> tuple[dict, str | None]:
+            return official_payload, None
 
         for module in (sync, sync.discover_sources, sync.update_bundles):
             monkeypatch.setattr(module, "SOURCES_JSON_PATH", self.sources_path)
@@ -320,12 +328,12 @@ class TestBundleFetch:
         monkeypatch.setattr(
             sync.discover_sources,
             "PROVIDERS",
-            {"official": SimpleNamespace(discover=fake_official_discover)},
+            {"official": SimpleNamespace(fetch_catalog=fake_official_fetch)},
         )
+        monkeypatch.setattr(sync.update_bundles.official, "fetch_catalog", fake_official_fetch)
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
         monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
         monkeypatch.setattr(sync.update_bundles, "APPS_JSON_PATH", apps_path)
-        monkeypatch.setattr(sync.update_bundles.catalog, "OFFICIAL_BUNDLES_PATH", official_path)
         monkeypatch.setattr(sync.update_bundles.local_data, "PATCHES_DIR", self.patches_dir)
         monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
         monkeypatch.setattr(sync.http, "HTTP_CLIENT", MagicMock())
@@ -345,7 +353,6 @@ class TestBundleFetch:
         save_json(state_path, initial_state)
         catalog_path.unlink()
         apps_path.unlink()
-        official_path.unlink()
         for command in ("discover-sources", "fetch-repos", "update-bundles"):
             sync.main([command])
         assert [path.read_bytes() for path in outputs] == expected
@@ -355,7 +362,17 @@ class TestBundleFetch:
         assert url is not None
         return url
 
-    def download(self, url: str, headers=None, method: str = "GET", *, current_hash=None) -> httpx2.Response:
+    def download(
+        self,
+        url: str,
+        headers=None,
+        method: str = "GET",
+        *,
+        current_hash=None,
+        auth: bool = False,
+        max_bytes: int | None = None,
+        validate_response=None,
+    ) -> httpx2.Response:
         if method == "HEAD":
             response = self.head_request(url)
             response.request = httpx2.Request(method, url)
@@ -367,10 +384,21 @@ class TestBundleFetch:
             fingerprint = self.fetch_hash(url, repositories.parse_repo_url(url)[0])
             if current_hash and current_hash == fingerprint:
                 return httpx2.Response(304, request=httpx2.Request(method, url))
-            return httpx2.Response(
+            built = httpx2.Response(
                 200, headers={"ETag": fingerprint}, content=response, request=httpx2.Request(method, url)
             )
-        return httpx2.Response(200, content=response, request=httpx2.Request(method, url))
+        else:
+            built = httpx2.Response(200, content=response, request=httpx2.Request(method, url))
+        if validate_response is not None:
+            validate_response(built)
+        return built
+
+    def count_downloads(self, url: str) -> int:
+        return sum(
+            1
+            for call_args in self.fetch_request.call_args_list
+            if call_args.args == (url,) and call_args.kwargs.get("method", "GET") == "GET"
+        )
 
     def seed_target(self) -> dict[Path, bytes]:
         old_contents = {
@@ -398,7 +426,7 @@ class TestBundleFetch:
             assert updated_repo["branches"][branch] == self.branch_state(f"{branch}-new", "Alpha new")
         assert not stale_mpp.exists()
         self.run_process.assert_not_called()
-        assert self.fetch_request.call_args_list.count(call(self.download_url)) == 1
+        assert self.count_downloads(self.download_url) == 1
 
     @pytest.mark.parametrize(
         "content",
@@ -482,7 +510,7 @@ class TestBundleFetch:
         self.fetch_hash.return_value = "main-old"
         self.fetch_and_refresh(daily)
         assert self.head_request.call_count == int(daily)
-        assert call(self.download_url) not in self.fetch_request.call_args_list
+        assert self.count_downloads(self.download_url) == 0
         self.run_process.assert_not_called()
 
     def test_unsupported_head_falls_back_to_download(self) -> None:
@@ -491,9 +519,11 @@ class TestBundleFetch:
         self.head_request.side_effect = self.http_error(self.download_url, 405)
         self.fetch_and_refresh(self.daily)
         assert load_json(self.repos_path)["github:1"]["branches"]["main"]["hash"] == "main-old"
-        assert self.fetch_request.call_args_list == [
-            call(self.download_url, method="HEAD"),
-            call(self.download_url),
+        assert [
+            (call_item.args, call_item.kwargs.get("method", "GET")) for call_item in self.fetch_request.call_args_list
+        ] == [
+            ((self.download_url,), "HEAD"),
+            ((self.download_url,), "GET"),
         ]
 
     @pytest.mark.parametrize("changed_branch,status_code", ((None, None), (None, HTTP_NOT_FOUND), ("main", None)))
@@ -518,7 +548,7 @@ class TestBundleFetch:
                 else self.branch_state(expected_hash, "Alpha new" if branch == changed_branch else "Cached name")
             )
         assert self.head_request.call_count == (changed_branch is None)
-        assert self.fetch_request.call_args_list.count(call(self.download_url)) == (changed_branch is not None)
+        assert self.count_downloads(self.download_url) == int(changed_branch is not None)
 
     @pytest.mark.parametrize(
         "stage,failure",
@@ -559,12 +589,26 @@ class TestBundleFetch:
         self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-new"
         parsed_data = {**self.patches_data, "version": "2.0.0"}
 
-        def run_parser(command: list[str], *_args: object, **_kwargs: object) -> parser.subprocess.CompletedProcess:
-            if command[0] == "docker":
-                save_json(self.patches_dir / "github~owner~alpha~main.json", parsed_data)
-            return parser.subprocess.CompletedProcess(command, 0)
+        def launch_docker(command: list[str], *_args: object, **_kwargs: object) -> SimpleNamespace:
+            if any("github~owner~alpha~main.mpp" in part for part in command):
+                return SimpleNamespace(
+                    stdout=io.BytesIO(json.dumps(parsed_data).encode("utf-8")),
+                    stderr=io.BytesIO(b""),
+                    returncode=0,
+                    poll=lambda: 0,
+                    wait=lambda **_wait_kwargs: 0,
+                    kill=lambda: None,
+                )
+            return SimpleNamespace(
+                stdout=io.BytesIO(b""),
+                stderr=io.BytesIO(b"Failed to parse\n"),
+                returncode=1,
+                poll=lambda: 1,
+                wait=lambda **_wait_kwargs: 1,
+                kill=lambda: None,
+            )
 
-        self.run_process.side_effect = run_parser
+        self.popen_process.side_effect = launch_docker
         with self.use_branches(DEFAULT_BRANCHES):
             self.fetch_and_refresh(self.daily)
         updated_repo = load_json(self.repos_path)["github:1"]
@@ -572,17 +616,16 @@ class TestBundleFetch:
         assert updated_repo["branches"]["dev"] is None
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == parsed_data
         assert self.run_process.call_count == 2
+        assert self.popen_process.call_count == 2
 
-    def test_parser_failure_clears_pending_branch_before_raising(self) -> None:
+    def test_parser_failure_preserves_saved_repos_before_raising(self) -> None:
         self.seed_target()
         patch_url = self.url("main", "patches-list.json")
         self.responses[patch_url] = self.http_error(patch_url, HTTP_NOT_FOUND)
         self.run_process.side_effect = OSError("Cannot launch parser")
         with pytest.raises(OSError):
             self.fetch_and_refresh(self.daily)
-        saved_repo = load_json(self.repos_path)["github:1"]
-        assert saved_repo["repo"] == "owner/alpha"
-        assert saved_repo["branches"]["main"] is None
+        assert load_json(self.repos_path) == self.initial_repos
 
     def test_custom_repository_is_fetched_with_image_and_funding_in_first_run(self) -> None:
         save_json(self.sources_path, {})
@@ -618,7 +661,7 @@ class TestBundleFetch:
         saved_repo = load_json(self.repos_path)["github:1"]
         assert saved_repo["repo"] == "Owner/Renamed"
         assert saved_repo["branches"]["main"]["hash"] == "main-new"
-        assert self.fetch_request.call_args_list.count(call(self.download_url)) == 1
+        assert self.count_downloads(self.download_url) == 1
 
     def test_cross_repo_download_url_is_recorded_in_sources_for_next_run(self) -> None:
         target_url = "https://github.com/other/target"
@@ -632,7 +675,7 @@ class TestBundleFetch:
         ) as lookup:
             self.fetch_and_refresh(self.daily)
         assert call(target_url, None) not in lookup.call_args_list
-        assert call(download_url) not in self.fetch_request.call_args_list
+        assert self.count_downloads(download_url) == 0
         assert load_json(self.repos_path)["github:1"]["branches"]["main"] is None
         assert load_json(self.sources_path)[target_url] == {}
 
@@ -676,7 +719,7 @@ class TestBundleFetch:
             patch.object(self, "metadata_lookup", side_effect=lookup) as mock_lookup,
         ):
             self.fetch_and_refresh(False)
-            assert {c.args[0] for c in mock_lookup.call_args_list} == {custom_url, dead_url}
+            assert {call_item.args[0] for call_item in mock_lookup.call_args_list} == {custom_url, dead_url}
         repos = load_json(self.repos_path)
         sources = load_json(self.sources_path)
         assert "defaultBranch" not in repos["github:55"]
@@ -703,6 +746,7 @@ class TestBundleFetch:
             ),
             ("gitea", "owner/alpha", "https://gitea.com/owner/alpha/releases/download/v1/bundle.mpp", True),
             ("github", "owner/alpha", "https://example.org/bundle.mpp", True),
+            ("github", "owner/alpha", "http://example.org/bundle.mpp", False),
         ),
     )
     def test_download_repository_is_checked_before_download(self, source, repo, download_url, accepted) -> None:
@@ -764,6 +808,15 @@ class TestBundleFetch:
         updated = load_json(self.repos_path)["github:1"]
         assert updated["imageHash"] == "image-new"
         assert updated["accentColor"] is None
+
+    @pytest.mark.parametrize("patches_failure", (ValueError("Response exceeds size limit"), b"[" * 5000 + b"]" * 5000))
+    def test_oversized_or_deeply_nested_patches_list_falls_back_to_parser(self, patches_failure) -> None:
+        self.responses[self.url("main", "patches-list.json")] = patches_failure
+        result = self.process_branch("github", "owner/alpha", "main", None)
+        assert result.error_message is None
+        assert result.needs_parse is True
+        assert result.patches_content is None
+        assert result.mpp_content == self.mpp_bytes
 
 
 def test_gitea_branch_downloads_and_publishes_validated_patch_list() -> None:

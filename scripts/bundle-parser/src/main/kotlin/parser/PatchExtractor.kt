@@ -15,22 +15,17 @@ import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.Locale
 import java.util.jar.JarFile
 
 private val MANIFEST_VERSION_ATTRIBUTES = listOf("Version", "Bundle-Version", "Implementation-Version")
 private const val RGB_COLOR_MASK = 0xFFFFFF
-private const val TEMP_FILE_SUFFIX = ".tmp"
-private val PRETTY_GSON: Gson = GsonBuilder()
-    .setPrettyPrinting()
+private val GSON: Gson = GsonBuilder()
     .disableHtmlEscaping()
     .serializeNulls()
     .create()
 
-internal fun extractBundle(mppFile: File, outputFile: File) {
+internal fun extractBundleJson(mppFile: File): String {
     require(mppFile.isFile) { "Bundle file not found: $mppFile" }
     val bundleVersion = readManifestVersion(mppFile)
     val serializedPatches = prepareLoadableJar(mppFile).use { prepared ->
@@ -53,7 +48,7 @@ internal fun extractBundle(mppFile: File, outputFile: File) {
         addProperty("version", bundleVersion)
         add("patches", serializedPatches)
     }
-    writeTextAtomically(outputFile, PRETTY_GSON.toJson(payload))
+    return GSON.toJson(payload)
 }
 
 private fun readManifestVersion(mppFile: File): String = JarFile(mppFile).use { archive ->
@@ -153,28 +148,5 @@ private fun toJsonElement(value: Any?): JsonElement = when (value) {
         }
     } else {
         JsonPrimitive(value.toString())
-    }
-}
-
-private fun writeTextAtomically(destination: File, content: String) {
-    val resolvedDestination = destination.absoluteFile
-    val parentDir = checkNotNull(resolvedDestination.parentFile) { "Cannot resolve output directory: $destination" }
-    parentDir.mkdirs()
-    val tempFile = Files.createTempFile(parentDir.toPath(), resolvedDestination.name, TEMP_FILE_SUFFIX)
-    try {
-        Files.writeString(tempFile, content, Charsets.UTF_8)
-        try {
-            Files.move(
-                tempFile,
-                resolvedDestination.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(tempFile, resolvedDestination.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        }
-    } catch (error: Throwable) {
-        Files.deleteIfExists(tempFile)
-        throw error
     }
 }
