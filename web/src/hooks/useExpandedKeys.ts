@@ -1,41 +1,49 @@
 import { useCallback, useState } from "react";
 
-export function useExpandedKeys(
-	isOpen: boolean,
-	keys: string[],
-	searchQuery: string = "",
-) {
-	const shouldAutoExpand = keys.length === 1 || searchQuery.trim().length > 0;
-	const [expandedKeys, setExpandedKeys] = useState(
-		() => new Set(isOpen && shouldAutoExpand ? keys : []),
-	);
-	const [prevDeps, setPrevDeps] = useState({
-		isOpen,
-		searchQuery,
-		keys,
-	});
+const EMPTY_KEYS = new Set<string>();
 
-	if (
-		prevDeps.isOpen !== isOpen ||
-		prevDeps.searchQuery !== searchQuery ||
-		prevDeps.keys.length !== keys.length ||
-		keys.some((key, index) => key !== prevDeps.keys[index])
-	) {
-		setPrevDeps({ isOpen, searchQuery, keys });
-		setExpandedKeys(isOpen && shouldAutoExpand ? new Set(keys) : new Set());
+export function useExpandedKeys(keys: string[], searchQuery: string = "") {
+	const trimmedQuery = searchQuery.trim();
+	const hasSearch = trimmedQuery.length > 0;
+	const [toggledState, setToggledState] = useState<{
+		query: string;
+		keys: Set<string>;
+	}>({ query: "", keys: EMPTY_KEYS });
+	const [collapsedSingle, setCollapsedSingle] = useState(false);
+	const [prevHasSearch, setPrevHasSearch] = useState(hasSearch);
+
+	if (prevHasSearch !== hasSearch) {
+		setPrevHasSearch(hasSearch);
+		if (collapsedSingle) setCollapsedSingle(false);
 	}
 
-	const toggleKey = useCallback((key: string) => {
-		setExpandedKeys((prev) => {
-			const next = new Set(prev);
-			if (next.has(key)) {
-				next.delete(key);
-			} else {
-				next.add(key);
+	const userToggled =
+		toggledState.query === trimmedQuery ? toggledState.keys : EMPTY_KEYS;
+	const singleAutoExpanded =
+		!hasSearch && keys.length === 1 && !collapsedSingle;
+	const expandedKeys = hasSearch
+		? new Set(keys.filter((key) => !userToggled.has(key)))
+		: singleAutoExpanded
+			? new Set(keys)
+			: userToggled;
+
+	const toggleKey = useCallback(
+		(key: string) => {
+			if (!hasSearch && keys.length === 1) {
+				setCollapsedSingle((collapsed) => !collapsed);
+				return;
 			}
-			return next;
-		});
-	}, []);
+			setToggledState((prev) => {
+				const next = new Set(
+					prev.query === trimmedQuery ? prev.keys : EMPTY_KEYS,
+				);
+				if (next.has(key)) next.delete(key);
+				else next.add(key);
+				return { query: trimmedQuery, keys: next };
+			});
+		},
+		[hasSearch, keys.length, trimmedQuery],
+	);
 
 	return { expandedKeys, toggleKey };
 }

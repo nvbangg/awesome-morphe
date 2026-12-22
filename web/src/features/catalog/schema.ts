@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-const accentColorSchema = z
+const httpsUrlSchema = z.url({ protocol: /^https$/ });
+
+export const optionalHttpsUrlSchema = httpsUrlSchema
+	.optional()
+	.catch(undefined);
+
+export const accentColorSchema = z
 	.string()
 	.regex(/^#[0-9a-f]{6}$/i)
 	.optional()
@@ -32,7 +38,6 @@ export const optionSchema = z.object({
 const patchSchema = z.object({
 	name: z.string(),
 	description: z.string().default(""),
-	category: z.string().optional(),
 	default: z.boolean().optional(),
 	options: z.array(optionSchema).optional(),
 	isPreRelease: z.boolean().optional(),
@@ -40,7 +45,7 @@ const patchSchema = z.object({
 	compatiblePackagesKey: z.int().nonnegative().optional(),
 });
 
-const compatibilitySchema = z.object({
+export const compatibilitySchema = z.object({
 	packageName: z.string(),
 	targets: z
 		.array(versionSchema.extend({ version: z.string().nullable() }))
@@ -49,7 +54,7 @@ const compatibilitySchema = z.object({
 
 export const appMetadataSchema = z.object({
 	name: optionalNonEmptyStringSchema,
-	iconUrl: optionalNonEmptyStringSchema,
+	iconUrl: optionalHttpsUrlSchema,
 	accentColor: accentColorSchema,
 	description: optionalNonEmptyStringSchema,
 	installs: optionalPositiveNumberSchema,
@@ -61,15 +66,13 @@ export const appMetadataSchema = z.object({
 
 const baseBundleSchema = z.object({
 	id: z.string(),
-	repoUrl: z.url(),
+	repoUrl: httpsUrlSchema,
 	name: z.string(),
-	version: z.string(),
 	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
 	repo: z.string().optional(),
-	branch: z.string().optional(),
-	deepLink: z.url(),
+	deepLink: httpsUrlSchema,
 	accentColor: accentColorSchema,
-	releasesUrl: z.url(),
+	releasesUrl: httpsUrlSchema,
 	isOfficial: z.boolean().optional(),
 	isArchived: z.boolean().optional(),
 	isPreRelease: z.boolean().optional(),
@@ -80,9 +83,6 @@ const baseBundleSchema = z.object({
 
 export const bundleDetailsSchema = z
 	.object({
-		changelogUrl: z.url(),
-		donate: z.url().optional(),
-		signingKey: z.string().optional(),
 		appFirstSeen: z.record(z.string(), z.number()),
 		appUpdates: z.record(z.string(), z.number()).optional(),
 		patches: z.array(patchSchema),
@@ -100,7 +100,7 @@ export const bundleDetailsSchema = z
 
 export const catalogBundleSchema = baseBundleSchema.extend({
 	repoDescription: optionalNonEmptyStringSchema,
-	avatarUrl: optionalNonEmptyStringSchema,
+	avatarUrl: optionalHttpsUrlSchema,
 	stars: optionalPositiveNumberSchema,
 	patchCount: z.int().nonnegative(),
 	appCount: z.int().nonnegative(),

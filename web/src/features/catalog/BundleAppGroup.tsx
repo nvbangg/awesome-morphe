@@ -3,7 +3,6 @@ import { Badge } from "@/components/common/Badge";
 import { ExpandChevron } from "@/components/common/ExpandChevron";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 import { PackageNameCopy } from "@/components/common/PackageNameCopy";
-import { PACKAGE_UNIVERSAL } from "@/constants";
 import { isAllPatchesPreRelease } from "@/features/catalog/helpers";
 import { PatchItemRow } from "@/features/catalog/PatchItemRow";
 import type { AppGroupData } from "@/features/catalog/search";
@@ -29,7 +28,7 @@ export function BundleAppGroup({
 	copiedText,
 	copyToClipboard,
 }: BundleAppGroupProps) {
-	const showGooglePlay = group.packageName !== PACKAGE_UNIVERSAL;
+	const showGooglePlay = group.appMeta.isOnGooglePlay;
 
 	const isBundleNew = Boolean(bundleMeta && isNew(bundleMeta.firstSeen));
 	const isBundlePreRelease = Boolean(bundleMeta?.isPreRelease);

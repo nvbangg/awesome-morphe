@@ -173,11 +173,83 @@ describe("catalog artifacts", () => {
 		},
 	);
 
+	it("strips non-https URLs and invalid accent colors across outputs", () => {
+		const input = structuredClone(source);
+		Object.assign(input.repos[CORE_ID], {
+			avatarUrl: "javascript:alert(1)",
+			accentColor: "not-a-hex",
+			donate: "data:text/html,<svg>",
+		});
+		Object.assign(input.bundles[CORE_ID], {
+			donate: "javascript:alert(1)",
+		});
+		Object.assign(input.apps[ALPHA_PACKAGE], {
+			iconUrl: "http://example.org/icon.png",
+			accentColor: "url(javascript:alert(1))",
+		});
+		const output = createCatalogArtifacts(input);
+		expect(output.publicCatalog.bundles[0].donate).toBeUndefined();
+		expect(output.publicCatalog.bundles[0].avatarUrl).toBe("");
+		expect(output.publicCatalog.bundles[0].accentColor).toBeUndefined();
+		expect(output.publicCatalog.store[ALPHA_PACKAGE].iconUrl).toBeUndefined();
+		expect(
+			output.publicCatalog.store[ALPHA_PACKAGE].accentColor,
+		).toBeUndefined();
+		expect(output.catalog.bundles[0].avatarUrl).toBeUndefined();
+		expect(output.catalog.bundles[0].accentColor).toBeUndefined();
+		expect(output.catalog.store[ALPHA_PACKAGE].iconUrl).toBeUndefined();
+		expect(output.catalog.store[ALPHA_PACKAGE].accentColor).toBeUndefined();
+	});
+
+	it("strips patch category from detail files only and falls back to universal for blank package names", () => {
+		const input = structuredClone(source);
+		Object.assign(input.bundles[CORE_ID].patches[0], { category: "Video" });
+		input.bundles[COMMUNITY_ID].compatibilities = [[{ packageName: "" }]];
+		const output = createCatalogArtifacts(input);
+		const coreBundle = output.catalog.bundles.find(
+			(item) => item.id === CORE_ID,
+		);
+		const communityBundle = output.catalog.bundles.find(
+			(item) => item.id === COMMUNITY_ID,
+		);
+		const publicCore = output.publicCatalog.bundles.find(
+			(item) => item.id === CORE_ID,
+		);
+		const coreDetail = JSON.parse(
+			output.details.get(coreBundle?.patchesUrl.split("/").at(-1) ?? "") ??
+				"null",
+		);
+		expect(coreDetail.patches[0]).not.toHaveProperty("category");
+		expect(publicCore?.patches[0]).toHaveProperty("category", "Video");
+		expect(communityBundle?.appCount).toBe(1);
+		expect(communityBundle?.appPatchCounts).toEqual({ __universal__: 1 });
+	});
+
 	it("keeps detail URLs stable for metadata changes and changes only affected patch content", () => {
 		const original = createCatalogArtifacts(source);
 		const input = structuredClone(source);
 		input.repos[CORE_ID].stars = 200;
-		expect(createCatalogArtifacts(input).details).toEqual(original.details);
+		input.repos[CORE_ID].donate = "https://example.org/new-donate";
+		const main = input.repos[CORE_ID].branches?.main;
+		if (!main) throw new Error("Missing test branch");
+		main.signingKey = "rotated-key";
+		const metadataUpdated = createCatalogArtifacts(input);
+		expect(metadataUpdated.details).toEqual(original.details);
+		expect(metadataUpdated.publicCatalog.bundles[0].donate).toBe(
+			"https://example.org/new-donate",
+		);
+		expect(metadataUpdated.publicCatalog.bundles[0].signingKey).toBe(
+			"rotated-key",
+		);
+		const firstDetail = JSON.parse(
+			[...metadataUpdated.details.values()][0] ?? "null",
+		);
+		expect(firstDetail).not.toHaveProperty("changelogUrl");
+		expect(firstDetail).not.toHaveProperty("donate");
+		expect(firstDetail).not.toHaveProperty("signingKey");
+		expect(metadataUpdated.catalog.bundles[0]).not.toHaveProperty("version");
+		expect(metadataUpdated.catalog.bundles[0]).not.toHaveProperty("branch");
+
 		input.bundles[CORE_ID].patches[0].description = "Updated";
 		const updated = createCatalogArtifacts(input);
 		expect(updated.catalog.bundles[0].patchesUrl).not.toBe(

@@ -1,37 +1,30 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import { useState } from "react";
+import { REPOSITORY_HOSTS } from "@/constants";
 import { useCatalog } from "@/features/catalog/api";
-import { setTestBundle, useCatalogParams } from "@/features/catalog/params";
+import {
+	resolveRepoParam,
+	setTestBundle,
+	useModalParams,
+} from "@/features/catalog/params";
 import { fetchTestBundle, parseRepository } from "./api";
-
-const TestBundleInputModal = dynamic(() =>
-	import("./TestBundleInputModal").then(
-		(module) => module.TestBundleInputModal,
-	),
-);
-const TestBundleViewModal = dynamic(() =>
-	import("./TestBundleViewModal").then((module) => module.TestBundleViewModal),
-);
+import { TestBundleInputModal } from "./TestBundleInputModal";
+import { TestBundleViewModal } from "./TestBundleViewModal";
 
 export function TestBundleController() {
 	const { data: catalog } = useCatalog();
-	const [params] = useCatalogParams();
+	const { params } = useModalParams();
 	const [inputError, setInputError] = useState("");
-	const isOpen = params["test-bundle"] !== null;
-	const link = params.github
-		? `https://github.com/${params.github}`
-		: params.gitlab
-			? `https://gitlab.com/${params.gitlab}`
-			: params.codeberg
-				? `https://codeberg.org/${params.codeberg}`
-				: "";
+	const repoParam = resolveRepoParam(params);
+	const link = repoParam
+		? `https://${REPOSITORY_HOSTS[repoParam.source]}/${repoParam.repo}`
+		: "";
 	const query = useQuery({
 		queryKey: ["test-bundle", link],
 		queryFn: ({ signal }) => fetchTestBundle(link, signal),
-		enabled: isOpen && Boolean(link),
+		enabled: Boolean(link),
 		retry: false,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
@@ -40,36 +33,35 @@ export function TestBundleController() {
 		setInputError("");
 		setTestBundle(null);
 	};
-	const hasPreview = query.isSuccess && !query.isFetching;
-	if (!isOpen || !catalog) return null;
-	return (
-		<>
-			<TestBundleInputModal
-				isOpen={!hasPreview}
-				onClose={close}
-				isLoading={query.isFetching}
-				error={inputError || query.error?.message || ""}
-				onSubmit={async (value) => {
-					try {
-						const repository = parseRepository(value);
-						setInputError("");
-						if (repository.repoUrl === link) await query.refetch();
-						else setTestBundle(repository);
-					} catch (error) {
-						setInputError(
-							error instanceof Error
-								? error.message
-								: "Invalid repository URL.",
-						);
-					}
-				}}
-			/>
+	if (!catalog) return null;
+	if (query.isSuccess && !query.isFetching) {
+		return (
 			<TestBundleViewModal
-				isOpen={hasPreview}
-				data={query.data ?? null}
+				key={query.data.repoUrl}
+				data={query.data}
 				activeData={catalog}
 				onClose={close}
 			/>
-		</>
+		);
+	}
+	return (
+		<TestBundleInputModal
+			isOpen
+			onClose={close}
+			isLoading={query.isFetching}
+			error={inputError || query.error?.message || ""}
+			onSubmit={async (value) => {
+				try {
+					const repository = parseRepository(value);
+					setInputError("");
+					if (repository.repoUrl === link) await query.refetch();
+					else setTestBundle(repository);
+				} catch (error) {
+					setInputError(
+						error instanceof Error ? error.message : "Invalid repository URL.",
+					);
+				}
+			}}
+		/>
 	);
 }

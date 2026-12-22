@@ -252,7 +252,7 @@ Fetch and Update merge this configuration with [`data/sources.json`](./data/sour
 ```mermaid
 flowchart TD
     Sources["data/sources.json"] --> Meta["Fetch every enabled repo: GitHub/GitLab GraphQL; other hosts REST"]
-    Meta --> Manifest["Read main, dev & default branch manifests and PNG fingerprint"]
+    Meta --> Manifest["Read main & dev branch manifests and PNG fingerprint"]
     Manifest --> Result{"Fetch result?"}
     Result -->|Temporary error| Keep["Keep cached data"]
     Result -->|Unavailable or invalid manifest| Exclude["Exclude affected branch"]
@@ -268,7 +268,7 @@ flowchart TD
     Changed -->|No| Needed{"Selected branch needs patch data?"}
     Needed -->|Yes| Download
     Needed -->|No| Verify["Daily: verify unchanged .mpp URL"]
-    Verify --> Media["Refresh PNG color when fingerprint changes or color is unknown"]
+    Verify --> Media["Refresh PNG & avatar accent colors when changed or missing"]
     Media --> Save["Save data/repos.json & data/sources.json"]
     Keep --> Save
     Exclude --> Save
@@ -285,12 +285,12 @@ flowchart TD
     Select --> Patches["Reuse cached patches or parse updates; restore only a valid cached branch"]
     Patches --> Apps["Refresh active apps only; retain inactive app cache & firstSeen"]
     Apps --> Daily{"Daily?"}
-    Daily -->|Yes| All["Refresh Google Play, unversioned fallback avatars & missing app colors"]
+    Daily -->|Yes| All["Refresh Google Play & missing app colors"]
     Daily -->|No| Needed["Fetch missing app metadata & needed colors"]
     All --> Save["Apply official overrides; save data/bundles.json & data/apps.json"]
     Needed --> Save
     Save --> News{"Daily?"}
-    News -->|Yes| History["Write data/whats-new.json & Telegram Markdown"]
+    News -->|Yes| History["Write data/whats-new.json & Telegram HTML"]
     History --> State["Save data/state.json"]
     News -->|No| State
 ```
@@ -307,11 +307,11 @@ Runs during daily sync (or standalone) to search recent standalone Morphe projec
 
 ### Send Telegram notification ([send_telegram.py](./scripts/send_telegram.py))
 
-Sends Markdown using `TG_TOKEN` and `TG_CHAT`. Skips missing or empty files.
+Sends HTML using `TG_TOKEN` and `TG_CHAT`. Skips missing or empty files.
 
-- **Default:** Sends `scripts/temp/whats-new.md`, titled `🔔 What's New (Month Day)`.
+- **Default:** Sends `scripts/temp/whats-new.html`, titled `🔔 What's New (Month Day)`.
 - **`"Custom Title"`:** Sets the title.
-- **`"Custom Title" "path/to/file.md"`:** Sets the title and input file.
+- **`"Custom Title" "path/to/file.html"`:** Sets the title and input file.
 
 ## <a id="website-logic"></a> 🌐 Website Logic
 

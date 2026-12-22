@@ -2,37 +2,93 @@
 
 import { TriangleAlert } from "lucide-react";
 import dynamic from "next/dynamic";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import {
+	createContext,
+	type ReactNode,
+	useContext,
+	useMemo,
+	useState,
+} from "react";
 import { SkeletonGrid } from "@/components/common/CardGrid";
-import { BUNDLE_CATEGORY_OPTIONS } from "@/constants";
 import { useCatalog } from "./api";
 import { CatalogDialog } from "./CatalogDialog";
 import { ControlBar, ControlBarSkeleton } from "./ControlBar";
-import { type CatalogTab, useCatalogParams, useCatalogTab } from "./params";
-import { getAvailableCategories } from "./search";
+import {
+	type CatalogTab,
+	useBrowseParams,
+	useCatalogTab,
+	useIsTestBundleOpen,
+	useModalParams,
+} from "./params";
+import type { ActiveData, Bundle } from "./types";
 
-const SearchContext = createContext("");
+const BUNDLE_CATEGORY_OPTIONS = [
+	{ value: "all", label: "All categories" },
+	{ value: "official", label: "Official bundles" },
+	{ value: "unofficial", label: "Unofficial" },
+];
+
+interface CatalogContextValue {
+	data: ActiveData;
+	search: string;
+	sort: string;
+	category: string;
+}
+
+interface ModalActions {
+	openApp: (app: string) => void;
+	openPatch: (app: string, patch: string) => void;
+	openBundle: (bundle: Pick<Bundle, "id" | "source" | "repo">) => void;
+}
+
+const CatalogContext = createContext<CatalogContextValue | null>(null);
+const ModalActionsContext = createContext<ModalActions | null>(null);
 const TestBundleController = dynamic(() =>
 	import("@/features/test-bundle/TestBundleController").then(
 		(module) => module.TestBundleController,
 	),
 );
 
-export function useCatalogSearch() {
-	return useContext(SearchContext);
+export function useCatalogContext(): CatalogContextValue {
+	const context = useContext(CatalogContext);
+	if (!context) {
+		throw new Error("useCatalogContext must be used inside CatalogShell");
+	}
+	return context;
+}
+
+export function useModalActions(): ModalActions {
+	const context = useContext(ModalActionsContext);
+	if (!context) {
+		throw new Error("useModalActions must be used inside CatalogShell");
+	}
+	return context;
+}
+
+function ModalActionsProvider({ children }: { children: ReactNode }) {
+	const { openApp, openBundle, openPatch } = useModalParams();
+	const actions = useMemo(
+		() => ({ openApp, openBundle, openPatch }),
+		[openApp, openBundle, openPatch],
+	);
+	return (
+		<ModalActionsContext.Provider value={actions}>
+			{children}
+		</ModalActionsContext.Provider>
+	);
 }
 
 export function CatalogShell({ children }: { children: React.ReactNode }) {
 	const tab = useCatalogTab();
-	const [params] = useCatalogParams();
+	const isTestBundleOpen = useIsTestBundleOpen();
 	return (
-		<>
+		<ModalActionsProvider>
 			<CatalogContent key={tab} tab={tab}>
 				{children}
 			</CatalogContent>
 			<CatalogDialog isWhatsNew={tab === "whats-new"} />
-			{params["test-bundle"] !== null && <TestBundleController />}
-		</>
+			{isTestBundleOpen && <TestBundleController />}
+		</ModalActionsProvider>
 	);
 }
 
@@ -62,7 +118,7 @@ function CatalogContent({
 	children: React.ReactNode;
 }) {
 	const { data, error } = useCatalog();
-	const [params, setParams] = useCatalogParams();
+	const [params, setParams] = useBrowseParams();
 	const [search, setSearch] = useState("");
 	if (!data) {
 		return error ? (
@@ -83,9 +139,7 @@ function CatalogContent({
 		);
 	}
 	const categories =
-		tab === "bundles"
-			? BUNDLE_CATEGORY_OPTIONS
-			: getAvailableCategories(data.appItems);
+		tab === "bundles" ? BUNDLE_CATEGORY_OPTIONS : data.categories;
 	const category = categories.some((option) => option.value === params.category)
 		? params.category
 		: "all";
@@ -100,11 +154,17 @@ function CatalogContent({
 					setParams({ sort: value as typeof params.sort })
 				}
 				selectedCategory={category}
-				onCategoryChange={(category) => setParams({ category })}
+				onCategoryChange={(nextCategory) =>
+					setParams({ category: nextCategory })
+				}
 				categories={categories}
 				stats={data.stats}
 			/>
-			<SearchContext.Provider value={search}>{children}</SearchContext.Provider>
+			<CatalogContext.Provider
+				value={{ data, search, sort: params.sort, category }}
+			>
+				{children}
+			</CatalogContext.Provider>
 		</CatalogFrame>
 	);
 }

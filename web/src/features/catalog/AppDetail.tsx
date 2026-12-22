@@ -53,7 +53,6 @@ export function AppDetail({
 	const bundleIds = bundleGroups.map((group) => group.bundleId);
 
 	const { expandedKeys, toggleKey: toggleBundleGroup } = useExpandedKeys(
-		true,
 		bundleIds,
 		searchQuery,
 	);

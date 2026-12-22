@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { UI_COPY_TIMEOUT_MS } from "@/constants";
+
+const UI_COPY_TIMEOUT_MS = 1500;
 
 export function useCopy() {
 	const [copiedIdentifier, setCopiedIdentifier] = useState<string | null>(null);

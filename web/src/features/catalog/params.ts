@@ -3,8 +3,10 @@ import {
 	createSerializer,
 	parseAsString,
 	parseAsStringLiteral,
+	useQueryState,
 	useQueryStates,
 } from "nuqs";
+import { useCallback } from "react";
 import type { RepositorySource } from "@/constants";
 import type { Bundle } from "./types";
 
@@ -30,7 +32,7 @@ const BUNDLE_CATEGORY_PARSER = parseAsStringLiteral([
 	"official",
 	"unofficial",
 ]).withDefault("all");
-const catalogParsers = {
+const modalParsers = {
 	bundle: parseAsString.withDefault(""),
 	app: parseAsString.withDefault(""),
 	github: parseAsString.withDefault(""),
@@ -39,7 +41,15 @@ const catalogParsers = {
 	patch: parseAsString.withDefault("").withOptions({ history: "replace" }),
 	"test-bundle": parseAsString,
 };
-const serializeCatalogParams = createSerializer(catalogParsers);
+const serializeModalParams = createSerializer(modalParsers);
+const CLEARED_MODAL_PARAMS = {
+	bundle: "",
+	app: "",
+	github: "",
+	gitlab: "",
+	codeberg: "",
+	patch: "",
+} as const;
 
 export type CatalogTab = "apps" | "bundles" | "whats-new";
 
@@ -52,9 +62,7 @@ export function useCatalogTab(): CatalogTab {
 			: "apps";
 }
 
-export function getBundleParams(
-	bundle: Pick<Bundle, "id" | "source" | "repo">,
-) {
+function getBundleParams(bundle: Pick<Bundle, "id" | "source" | "repo">) {
 	return {
 		bundle: bundle.source && bundle.repo ? "" : bundle.id,
 		github: bundle.source === "github" ? (bundle.repo ?? "") : "",
@@ -65,11 +73,21 @@ export function getBundleParams(
 	};
 }
 
-export function useCatalogParams() {
+export function resolveRepoParam(params: {
+	github: string;
+	gitlab: string;
+	codeberg: string;
+}): { source: RepositorySource; repo: string } | null {
+	if (params.github) return { source: "github", repo: params.github };
+	if (params.gitlab) return { source: "gitlab", repo: params.gitlab };
+	if (params.codeberg) return { source: "codeberg", repo: params.codeberg };
+	return null;
+}
+
+export function useBrowseParams() {
 	const isBundles = usePathname() === "/bundles";
 	return useQueryStates(
 		{
-			...catalogParsers,
 			sort: isBundles ? BUNDLE_SORT_PARSER : APP_SORT_PARSER,
 			category: isBundles ? BUNDLE_CATEGORY_PARSER : APP_CATEGORY_PARSER,
 		},
@@ -77,10 +95,51 @@ export function useCatalogParams() {
 	);
 }
 
+export function useModalParams() {
+	const [params, setParams] = useQueryStates(modalParsers, {
+		history: "push",
+	});
+	const openApp = useCallback(
+		(app: string) => setParams({ ...CLEARED_MODAL_PARAMS, app }),
+		[setParams],
+	);
+	const openPatch = useCallback(
+		(app: string, patch: string) =>
+			setParams({ ...CLEARED_MODAL_PARAMS, app, patch }),
+		[setParams],
+	);
+	const openBundle = useCallback(
+		(bundle: Pick<Bundle, "id" | "source" | "repo">) =>
+			setParams(getBundleParams(bundle)),
+		[setParams],
+	);
+	const setPatchQuery = useCallback(
+		(patch: string) => setParams({ patch }),
+		[setParams],
+	);
+	const closeModal = useCallback(
+		() => setParams(CLEARED_MODAL_PARAMS),
+		[setParams],
+	);
+	return {
+		params,
+		openApp,
+		openPatch,
+		openBundle,
+		setPatchQuery,
+		closeModal,
+	};
+}
+
+export function useIsTestBundleOpen(): boolean {
+	const [param] = useQueryState("test-bundle", parseAsString);
+	return param !== null;
+}
+
 export function setTestBundle(
 	repository?: { source: RepositorySource; repoName: string } | null,
 ) {
-	const href = serializeCatalogParams(
+	const href = serializeModalParams(
 		`${window.location.pathname}${window.location.search}${window.location.hash}`,
 		{
 			...getBundleParams({

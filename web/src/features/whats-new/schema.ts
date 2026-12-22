@@ -5,7 +5,7 @@ const appChangeSchema = z.object({
 	isNew: z.boolean().optional(),
 });
 const bundleChangeSchema = z.object({
-	repoUrl: z.url(),
+	repoUrl: z.url({ protocol: /^https$/ }),
 	apps: z.record(z.string(), appChangeSchema).optional(),
 	isNew: z.boolean().optional(),
 });

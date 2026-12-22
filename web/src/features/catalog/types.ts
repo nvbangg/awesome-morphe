@@ -5,10 +5,17 @@ import type {
 	optionSchema,
 	versionSchema,
 } from "./schema";
+
 export type PatchOption = z.infer<typeof optionSchema>;
 export type AppNameMeta = z.infer<typeof appMetadataSchema>;
 export type VersionItem = z.infer<typeof versionSchema>;
 type BundleArtifact = z.infer<typeof catalogBundleSchema>;
+
+export interface CategoryOption {
+	value: string;
+	label: string;
+}
+
 export interface Bundle
 	extends Omit<BundleArtifact, "repoDescription" | "avatarUrl" | "stars"> {
 	repoDescription: string;
@@ -35,6 +42,7 @@ export interface AppItem {
 	packageName: string;
 	appName: string;
 	appIcon: string;
+	accentColor?: string;
 	description: string;
 	installs: number;
 	category: string;
@@ -44,6 +52,7 @@ export interface AppItem {
 	categorySlug: string;
 	searchableText: string;
 	isPreRelease: boolean;
+	isOnGooglePlay: boolean;
 }
 
 export interface ActiveStats {
@@ -56,6 +65,7 @@ export interface ActiveStats {
 export interface ActiveData {
 	bundles: Bundle[];
 	appItems: AppItem[];
+	categories: CategoryOption[];
 	bundleMap: Record<string, Bundle>;
 	namesMap: Record<string, AppNameMeta>;
 	appBundlesMap: Record<string, Bundle[]>;

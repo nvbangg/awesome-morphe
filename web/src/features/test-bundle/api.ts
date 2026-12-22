@@ -1,11 +1,13 @@
 import { PACKAGE_UNIVERSAL, type RepositorySource } from "@/constants";
-import { getRepositorySource } from "@/features/catalog/helpers";
+import { buildNormalizedPatchRows } from "@/features/catalog/model";
 import type { RowItem } from "@/features/catalog/types";
-import { simplifyString } from "@/lib/stringUtils";
+import { buildRawUrl, getRepositorySource } from "@/lib/repositories";
 import { type TestBundleArtifact, testBundleSchema } from "./schema";
 
 const REPOSITORY_PATH_SEGMENTS = 2;
-const BRANCHES = ["main", "dev"] as const;
+const REPOSITORY_SEGMENT_PATTERN = /^[A-Za-z0-9._-]+$/;
+const FETCH_TIMEOUT_MS = 30_000;
+export const BRANCHES = ["main", "dev"] as const;
 
 export interface TestBundleData {
 	repoName: string;
@@ -40,6 +42,18 @@ export function parseRepository(input: string) {
 	if (project.length < REPOSITORY_PATH_SEGMENTS)
 		throw new Error("Invalid repository link format.");
 	const repoName = project.join("/").replace(/\.git$/, "");
+	const validatedSegments = repoName.split("/");
+	if (
+		validatedSegments.length < REPOSITORY_PATH_SEGMENTS ||
+		validatedSegments.some(
+			(segment) =>
+				segment === "." ||
+				segment === ".." ||
+				!REPOSITORY_SEGMENT_PATTERN.test(segment),
+		)
+	) {
+		throw new Error("Invalid repository link format.");
+	}
 	return {
 		source,
 		repoName,
@@ -53,22 +67,24 @@ async function fetchBranch(
 	signal?: AbortSignal,
 ) {
 	const { source, repoName } = repository;
+	const primaryUrl = buildRawUrl(source, repoName, branch, "patches-list.json");
 	const urls =
-		source === "github"
+		source === "gitlab"
 			? [
-					`https://raw.githubusercontent.com/${repoName}/${branch}/patches-list.json`,
+					primaryUrl,
+					`https://gitlab.com/${repoName}/-/raw/${branch}/patches-list.json`,
 				]
-			: source === "codeberg"
-				? [
-						`https://codeberg.org/api/v1/repos/${repoName}/raw/patches-list.json?ref=${branch}`,
-					]
-				: [
-						`https://gitlab.com/api/v4/projects/${encodeURIComponent(repoName)}/repository/files/patches-list.json/raw?ref=${branch}`,
-						`https://gitlab.com/${repoName}/-/raw/${branch}/patches-list.json`,
-					];
+			: [primaryUrl];
 	for (const url of urls) {
+		const timeoutSignal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+		const requestSignal = signal
+			? AbortSignal.any([signal, timeoutSignal])
+			: timeoutSignal;
 		try {
-			const response = await fetch(url, { cache: "no-store", signal });
+			const response = await fetch(url, {
+				cache: "no-store",
+				signal: requestSignal,
+			});
 			if (!response.ok) continue;
 			const parsed = testBundleSchema.safeParse(await response.json());
 			if (parsed.success) return parsed.data;
@@ -84,9 +100,10 @@ function buildMainPatchesMap(
 ): Map<string, Set<string>> {
 	const mainPatches = new Map<string, Set<string>>();
 	for (const patch of artifact?.patches ?? []) {
-		const packages = patch.compatiblePackages.length
-			? patch.compatiblePackages.map((item) => item.packageName)
-			: [PACKAGE_UNIVERSAL];
+		const validPackages = patch.compatiblePackages
+			.map((item) => item.packageName)
+			.filter(Boolean);
+		const packages = validPackages.length ? validPackages : [PACKAGE_UNIVERSAL];
 		for (const packageName of packages) {
 			let names = mainPatches.get(packageName);
 			if (!names) {
@@ -105,24 +122,21 @@ function buildTestRows(
 	mainPatches?: Map<string, Set<string>>,
 	isDev = false,
 ): RowItem[] {
-	return data.patches.flatMap((patch) => {
-		const packages = patch.compatiblePackages.length
-			? patch.compatiblePackages
-			: [{ packageName: PACKAGE_UNIVERSAL, targets: [] }];
-		return packages.map(({ packageName, targets }) => ({
-			id: `${bundleId}-${packageName}-${patch.name}`,
-			bundleId,
-			patchName: patch.name,
-			patchDesc: patch.description,
-			packageName,
-			isPatchPreRelease:
-				isDev && !mainPatches?.get(packageName)?.has(patch.name),
-			versions: targets,
-			searchPatchesText: simplifyString(`${patch.name} ${patch.description}`),
+	return buildNormalizedPatchRows(
+		bundleId,
+		data.patches.map((patch) => ({
+			name: patch.name,
+			description: patch.description,
+			isPatchPreRelease: false,
+			compatiblePackages: patch.compatiblePackages,
 			options: patch.options,
 			default: patch.default,
-		}));
-	});
+		})),
+	).map((row) => ({
+		...row,
+		isPatchPreRelease:
+			isDev && !mainPatches?.get(row.packageName)?.has(row.patchName),
+	}));
 }
 
 export async function fetchTestBundle(

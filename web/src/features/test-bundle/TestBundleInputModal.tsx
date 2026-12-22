@@ -32,15 +32,13 @@ export function TestBundleInputModal({
 					onSubmit={(event) => {
 						event.preventDefault();
 						if (link.trim() && !isLoading) {
-							const targetLink = link.trim();
-							setLink("");
-							onSubmit(targetLink);
+							onSubmit(link.trim());
 						}
 					}}
 					className="flex flex-col gap-4"
 				>
 					<p className="text-sm font-medium text-foreground">
-						Enter a GitHub / GitLab repository URL
+						Enter a GitHub, GitLab, or Codeberg repository URL
 					</p>
 					<div className="flex flex-col gap-1">
 						<SearchInput

@@ -75,7 +75,7 @@ export function GooglePlayButton({
 
 	return (
 		<a
-			href={`https://play.google.com/store/apps/details?id=${packageName}`}
+			href={`https://play.google.com/store/apps/details?id=${encodeURIComponent(packageName)}`}
 			target="_blank"
 			onClick={(event) => event.stopPropagation()}
 			className={`${LINK_BUTTON_CLASS} ${LINK_BUTTON_SIZES[size]} ${className}`}

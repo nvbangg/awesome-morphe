@@ -3,11 +3,7 @@ import { Badge } from "@/components/common/Badge";
 import { CloseButton, ModalHeader } from "@/components/common/CustomModal";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 import { PackageNameCopy } from "@/components/common/PackageNameCopy";
-import {
-	CATEGORY_LABEL_UNIVERSAL,
-	MIN_DISPLAY_INSTALLS,
-	PACKAGE_UNIVERSAL,
-} from "@/constants";
+import { MIN_DISPLAY_INSTALLS } from "@/constants";
 import { isNew } from "@/lib/formatters";
 import type { AppMeta } from "./helpers";
 
@@ -24,9 +20,7 @@ export function AppModalHeader({
 	copiedText,
 	copyToClipboard,
 }: AppModalHeaderProps) {
-	const showGooglePlay =
-		packageName !== PACKAGE_UNIVERSAL &&
-		appMeta.category !== CATEGORY_LABEL_UNIVERSAL;
+	const showGooglePlay = appMeta.isOnGooglePlay;
 
 	return (
 		<ModalHeader
