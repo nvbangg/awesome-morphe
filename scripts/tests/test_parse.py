@@ -39,18 +39,12 @@ class TestBundleParser:
         self.mpp_dir.mkdir()
         self.patches_dir = self.root / "patches"
         self.patches_dir.mkdir()
-        self.dist_dir = self.root / "dist"
-        self.dist_dir.mkdir()
-        self.gradle_path = self.root / parser.GRADLE_EXECUTABLE_NAME
         self.docker_path = "/usr/bin/docker"
         self.patch_context.enter_context(
             patch.multiple(
                 parser,
-                BUNDLE_PARSER_DIR=self.root,
-                PARSER_DIST_DIR=self.dist_dir,
                 MPP_DIR=self.mpp_dir,
                 PATCHES_DIR=self.patches_dir,
-                GRADLE_EXECUTABLE_PATH=self.gradle_path,
             )
         )
         self.which_docker = self.patch_context.enter_context(
@@ -85,38 +79,20 @@ class TestBundleParser:
     def valid_payload(self, name: str = "Valid patch") -> bytes:
         return json.dumps({"version": "1.0.0", "patches": [{"name": name}]}).encode("utf-8")
 
-    def test_empty_queue_does_not_launch_gradle_or_docker(self) -> None:
+    def test_empty_queue_does_not_launch_docker(self) -> None:
         parser.run_bundle_parser([])
         self.which_docker.assert_not_called()
         self.run_process.assert_not_called()
         self.popen_process.assert_not_called()
 
-    def test_missing_docker_fails_closed_without_running_gradle(self) -> None:
+    def test_missing_docker_fails_closed(self) -> None:
         self.which_docker.return_value = None
         with pytest.raises(RuntimeError, match="Docker"):
             parser.run_bundle_parser([self.target()])
         self.run_process.assert_not_called()
         self.popen_process.assert_not_called()
 
-    def test_gradle_environment_strips_unrelated_secrets(self) -> None:
-        with patch.dict(
-            parser.os.environ,
-            {
-                "PATH": "/usr/bin",
-                "GITHUB_ACTOR": "tester",
-                "GITHUB_TOKEN": "ghp_pkg",
-                "GH_SEARCH_TOKEN": "ghp_search",
-                "GITLAB_TOKEN": "glpat_secret",
-                "CODEBERG_TOKEN": "cb_secret",
-                "TG_TOKEN": "tg_secret",
-                "CLOUDFLARE_DEPLOY_HOOK": "https://hooks.example/secret",
-            },
-            clear=True,
-        ):
-            env = parser._gradle_environment()
-        assert env == {"PATH": "/usr/bin"}
-
-    def test_multiple_targets_build_distribution_and_run_isolated_containers(self) -> None:
+    def test_multiple_targets_pull_image_once_and_run_isolated_containers(self) -> None:
         targets = [
             self.target(),
             self.target(branch_name="dev"),
@@ -131,18 +107,8 @@ class TestBundleParser:
         self.popen_process.side_effect = launch_docker
         parser.run_bundle_parser(targets)
 
-        assert self.run_process.call_count == 2
-        gradle_args, gradle_kwargs = self.run_process.call_args_list[0]
-        assert gradle_args[0] == [str(self.gradle_path), "installDist", "--no-daemon"]
-        assert gradle_kwargs["cwd"] == str(self.root)
-        assert gradle_kwargs["timeout"] == parser.GRADLE_TIMEOUT_SECONDS
-        assert gradle_kwargs["check"] is True
-        assert isinstance(gradle_kwargs["env"], dict)
-        assert self.run_process.call_args_list[1].args[0] == [
-            self.docker_path,
-            "image",
-            "inspect",
-            parser.DOCKER_JRE_IMAGE,
+        assert [call_item.args[0] for call_item in self.run_process.call_args_list] == [
+            [self.docker_path, "pull", parser.DOCKER_PARSER_IMAGE],
         ]
 
         assert len(docker_commands) == len(targets)
@@ -159,10 +125,9 @@ class TestBundleParser:
             assert f"--tmpfs=/tmp:rw,noexec,nosuid,nodev,size={parser.DOCKER_TMPFS_SIZE}" in command
             assert "-e" not in command
             volume_mounts = [command[index + 1] for index, arg in enumerate(command) if arg == "-v"]
-            assert len(volume_mounts) == 2
-            assert all(mount.endswith(":ro") for mount in volume_mounts)
-            assert f"{self.dist_dir.resolve()}:/app:ro" in volume_mounts
-            assert command[-2:] == ["parser.MainKt", "/in/bundle.mpp"]
+            assert len(volume_mounts) == 1
+            assert volume_mounts[0].endswith(":/in/bundle.mpp:ro")
+            assert command[-2:] == [parser.DOCKER_PARSER_IMAGE, "/in/bundle.mpp"]
 
         for target in targets:
             assert target.new_hash == "new-sha"
@@ -170,26 +135,28 @@ class TestBundleParser:
             assert output_file.is_file()
             assert load_json(output_file)["patches"][0]["name"] == "Valid patch"
 
-    def test_missing_docker_image_is_pulled_once_before_parallel_parsing(self) -> None:
-        targets = [self.target(), self.target(branch_name="dev")]
+    def test_pull_failure_falls_back_to_cached_local_image(self) -> None:
+        target = self.target()
         self.run_process.side_effect = [
-            subprocess.CompletedProcess([], 0),
             subprocess.CompletedProcess([], 1),
             subprocess.CompletedProcess([], 0),
         ]
-        self.popen_process.side_effect = lambda *_args, **_kwargs: _FakeProcess(stdout=self.valid_payload())
-        parser.run_bundle_parser(targets)
+        self.popen_process.return_value = _FakeProcess(stdout=self.valid_payload())
+        parser.run_bundle_parser([target])
         assert [call_item.args[0] for call_item in self.run_process.call_args_list] == [
-            [str(self.gradle_path), "installDist", "--no-daemon"],
-            [self.docker_path, "image", "inspect", parser.DOCKER_JRE_IMAGE],
-            [self.docker_path, "pull", parser.DOCKER_JRE_IMAGE],
+            [self.docker_path, "pull", parser.DOCKER_PARSER_IMAGE],
+            [self.docker_path, "image", "inspect", parser.DOCKER_PARSER_IMAGE],
         ]
+        assert (self.patches_dir / f"{target.target_name}.json").is_file()
 
-    def test_gradle_failure_removes_stale_output_before_raising(self) -> None:
+    def test_pull_failure_without_cached_image_removes_stale_output_and_raises(self) -> None:
         target = self.target()
         stale_output = self.patches_dir / f"{target.target_name}.json"
         save_json(stale_output, {"patches": [{"name": "Stale patch"}]})
-        self.run_process.side_effect = subprocess.CalledProcessError(1, [])
+        self.run_process.side_effect = [
+            subprocess.CompletedProcess([], 1),
+            subprocess.CompletedProcess([], 1),
+        ]
         with pytest.raises(subprocess.CalledProcessError):
             parser.run_bundle_parser([target])
         assert not stale_output.exists()

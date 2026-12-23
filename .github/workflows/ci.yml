@@ -43,17 +43,6 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --project scripts --locked --no-dev
 
-      - name: Setup Java environment
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: "temurin"
-          java-version: "25"
-          cache: "gradle"
-          cache-dependency-path: |
-            bundle-parser/**/*.gradle*
-            bundle-parser/gradle/libs.versions.toml
-            bundle-parser/gradle/wrapper/gradle-wrapper.properties
-
       - name: Sync data
         id: sync
         env:
