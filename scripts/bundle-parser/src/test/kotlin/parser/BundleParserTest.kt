@@ -18,48 +18,55 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @Suppress("unused")
-val sampleAppPatch = patch(
-    name = "Sample App Patch",
-    description = "Configures sample app behavior.",
-    default = true,
-) {
-    compatibleWith(
-        Compatibility(
-            name = "Sample App",
-            packageName = "com.example.sample",
-            appIconColor = 0x12AB34,
-            targets = listOf(
-                AppTarget(version = "2.0.0", isExperimental = true, minSdk = 28),
-                AppTarget(version = "1.5.0", isExperimental = false, minSdk = 26),
+val sampleAppPatch =
+    patch(
+        name = "Sample App Patch",
+        description = "Configures sample app behavior.",
+        default = true,
+    ) {
+        compatibleWith(
+            Compatibility(
+                name = "Sample App",
+                packageName = "com.example.sample",
+                appIconColor = 0x12AB34,
+                targets =
+                    listOf(
+                        AppTarget(version = "2.0.0", isExperimental = true, minSdk = 28),
+                        AppTarget(version = "1.5.0", isExperimental = false, minSdk = 26),
+                    ),
             ),
-        ),
-    )
-    stringOption(
-        key = "mode",
-        default = "auto",
-        values = mapOf("Auto" to "auto", "Manual" to "manual"),
-        title = "Mode",
-        description = "Execution mode",
-        required = true,
-    )
-}
+        )
+        stringOption(
+            key = "mode",
+            default = "auto",
+            values = mapOf("Auto" to "auto", "Manual" to "manual"),
+            title = "Mode",
+            description = "Execution mode",
+            required = true,
+        )
+    }
 
 @Suppress("unused")
-val universalSamplePatch = patch(
-    name = "Alpha Universal Patch",
-    description = "Applies universally.",
-    default = false,
-) {}
+val universalSamplePatch =
+    patch(
+        name = "Alpha Universal Patch",
+        description = "Applies universally.",
+        default = false,
+    ) {}
 
 @Suppress("unused")
-val unnamedHelperPatch = patch(
-    description = "Internal helper without a public name.",
-) {}
+val unnamedHelperPatch =
+    patch(
+        description = "Internal helper without a public name.",
+    ) {}
 
 class BundleParserTest {
     private fun createWorkspace(): File = Files.createTempDirectory("bundle-parser-test-").toFile()
 
-    private fun createJar(target: File, entries: Map<String, ByteArray>): File {
+    private fun createJar(
+        target: File,
+        entries: Map<String, ByteArray>,
+    ): File {
         JarOutputStream(target.outputStream()).use { output ->
             entries.forEach { (name, content) ->
                 output.putNextEntry(JarEntry(name))
@@ -73,10 +80,11 @@ class BundleParserTest {
     private fun fixtureClassEntries(): Map<String, ByteArray> {
         val loader = BundleParserTest::class.java.classLoader
         val primaryClass = "parser/BundleParserTestKt.class"
-        val entries = linkedMapOf(
-            "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\nVersion: 1.2.3\n".toByteArray(),
-            primaryClass to checkNotNull(loader.getResourceAsStream(primaryClass)).use { it.readBytes() },
-        )
+        val entries =
+            linkedMapOf(
+                "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\nVersion: 1.2.3\n".toByteArray(),
+                primaryClass to checkNotNull(loader.getResourceAsStream(primaryClass)).use { it.readBytes() },
+            )
         for (index in 1..10) {
             val nested = "parser/BundleParserTestKt\$$index.class"
             val stream = loader.getResourceAsStream(nested) ?: continue
@@ -85,10 +93,12 @@ class BundleParserTest {
         return entries
     }
 
-    private fun dummyJvmClass(internalName: String): ByteArray = ClassWriter(0).apply {
-        visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null)
-        visitEnd()
-    }.toByteArray()
+    private fun dummyJvmClass(internalName: String): ByteArray =
+        ClassWriter(0)
+            .apply {
+                visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null)
+                visitEnd()
+            }.toByteArray()
 
     @Test
     fun extractsMorpheMetadataFiltersUnnamedAndSortsByName() {
@@ -131,13 +141,14 @@ class BundleParserTest {
     fun hybridBundleUsesJvmFastPathWithoutRunningDexFallback() {
         val workspace = createWorkspace()
         try {
-            val hybrid = createJar(
-                File(workspace, "hybrid.mpp"),
-                mapOf(
-                    "fixture/Sample.class" to dummyJvmClass("fixture/Sample"),
-                    "classes.dex" to "not-a-valid-dex".toByteArray(),
-                ),
-            )
+            val hybrid =
+                createJar(
+                    File(workspace, "hybrid.mpp"),
+                    mapOf(
+                        "fixture/Sample.class" to dummyJvmClass("fixture/Sample"),
+                        "classes.dex" to "not-a-valid-dex".toByteArray(),
+                    ),
+                )
             prepareLoadableJar(hybrid).use { prepared ->
                 assertFalse(prepared.usedDexFallback)
                 assertEquals(hybrid, prepared.jarFile)
@@ -154,10 +165,11 @@ class BundleParserTest {
             val emptyArchive = createJar(File(workspace, "empty.mpp"), mapOf("README.txt" to "empty".toByteArray()))
             assertFailsWith<IllegalArgumentException> { prepareLoadableJar(emptyArchive) }
 
-            val invalidDex = createJar(
-                File(workspace, "invalid-dex.mpp"),
-                mapOf("classes.dex" to ByteArray(200) { 0x41 }),
-            )
+            val invalidDex =
+                createJar(
+                    File(workspace, "invalid-dex.mpp"),
+                    mapOf("classes.dex" to ByteArray(200) { 0x41 }),
+                )
             assertFailsWith<IllegalArgumentException> { prepareLoadableJar(invalidDex) }
         } finally {
             workspace.deleteRecursively()

@@ -91,7 +91,7 @@ jobs:
         working-directory: scripts/bundle-parser
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew test installDist --no-daemon
+        run: ./gradlew check installDist --no-daemon
 
   auto-merge:
     needs: [check-web, check-scripts, check-bundle-parser]

@@ -36,7 +36,10 @@ private const val JAVA_OBJECT_INTERNAL_NAME = "java/lang/Object"
 private val JAR_SIGNATURE_SUFFIXES = listOf(".SF", ".RSA", ".DSA", ".EC")
 private const val JAR_SIGNATURE_PREFIX = "SIG-"
 
-internal class PreparedJar(val jarFile: File, private val tempDir: File?) : AutoCloseable {
+internal class PreparedJar(
+    val jarFile: File,
+    private val tempDir: File?,
+) : AutoCloseable {
     val usedDexFallback: Boolean
         get() = tempDir != null
 
@@ -77,9 +80,12 @@ private fun translateDexBundle(bundleFile: File): PreparedJar {
         val dexJar = File(workspace, "root-dex.jar")
         val expectedClasses = mutableSetOf<String>()
         JarFile(bundleFile).use { archive ->
-            val dexEntries = archive.entries().asSequence()
-                .filter { !it.isDirectory && ROOT_DEX_PATTERN.matches(it.name) }
-                .toList()
+            val dexEntries =
+                archive
+                    .entries()
+                    .asSequence()
+                    .filter { !it.isDirectory && ROOT_DEX_PATTERN.matches(it.name) }
+                    .toList()
             require(dexEntries.isNotEmpty() && dexEntries.size <= MAX_DEX_FILES) {
                 "Invalid root DEX file count: ${dexEntries.size}"
             }
@@ -109,37 +115,43 @@ private fun translateDexBundle(bundleFile: File): PreparedJar {
 
         val translatedJar = File(workspace, "translated.jar")
         val reader = MultiDexFileReader.open(dexJar.readBytes())
-        val strictReader = object : BaseDexFileReader by reader {
-            override fun accept(visitor: DexFileVisitor, flags: Int) {
-                reader.accept(visitor, flags and DexFileReader.IGNORE_READ_EXCEPTION.inv())
+        val strictReader =
+            object : BaseDexFileReader by reader {
+                override fun accept(
+                    visitor: DexFileVisitor,
+                    flags: Int,
+                ) {
+                    reader.accept(visitor, flags and DexFileReader.IGNORE_READ_EXCEPTION.inv())
+                }
             }
-        }
-        Dex2jar.from(strictReader)
+        Dex2jar
+            .from(strictReader)
             .dontSanitizeNames(true)
             .computeFrames(true)
-            .withExceptionHandler(object : DexExceptionHandler {
-                override fun handleFileException(error: Exception) {
-                    throw IllegalStateException("Failed to translate patch DEX", error)
-                }
+            .withExceptionHandler(
+                object : DexExceptionHandler {
+                    override fun handleFileException(error: Exception): Unit =
+                        throw IllegalStateException("Failed to translate patch DEX", error)
 
-                override fun handleMethodTranslateException(
-                    method: Method,
-                    node: DexMethodNode,
-                    visitor: MethodVisitor,
-                    error: Exception,
-                ) {
-                    throw IllegalStateException("Failed to translate DEX method $method", error)
-                }
-            })
-            .to(translatedJar.toPath())
+                    override fun handleMethodTranslateException(
+                        method: Method,
+                        node: DexMethodNode,
+                        visitor: MethodVisitor,
+                        error: Exception,
+                    ): Unit = throw IllegalStateException("Failed to translate DEX method $method", error)
+                },
+            ).to(translatedJar.toPath())
         require(translatedJar.length() <= MAX_TRANSLATED_BYTES) { "Translated classes exceed size limit" }
 
         val convertedJar = File(workspace, "converted.jar")
         JarFile(translatedJar).use { translated ->
-            val actualClasses = translated.entries().asSequence()
-                .filter { !it.isDirectory && it.name.endsWith(CLASS_EXTENSION) }
-                .map { it.name }
-                .toSet()
+            val actualClasses =
+                translated
+                    .entries()
+                    .asSequence()
+                    .filter { !it.isDirectory && it.name.endsWith(CLASS_EXTENSION) }
+                    .map { it.name }
+                    .toSet()
             check(actualClasses.containsAll(expectedClasses)) { "DEX translation omitted expected patch classes" }
             JarFile(bundleFile).use { original ->
                 JarOutputStream(convertedJar.outputStream()).use { output ->
@@ -205,11 +217,12 @@ private fun fixTranslatedBytecode(classBytes: ByteArray): ByteArray {
                 superName: String?,
                 interfaces: Array<out String>?,
             ) {
-                val fixedVersion = if ((access and Opcodes.ACC_INTERFACE) != 0 && version < Opcodes.V1_8) {
-                    Opcodes.V1_8
-                } else {
-                    version
-                }
+                val fixedVersion =
+                    if ((access and Opcodes.ACC_INTERFACE) != 0 && version < Opcodes.V1_8) {
+                        Opcodes.V1_8
+                    } else {
+                        version
+                    }
                 super.visit(fixedVersion, access, name, signature, superName, interfaces)
             }
 

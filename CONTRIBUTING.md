@@ -136,6 +136,13 @@ uv run ty check
 uv run pytest
 ```
 
+For the Kotlin bundle parser, run from `scripts/bundle-parser`:
+
+```sh
+./gradlew ktlintFormat
+./gradlew check installDist
+```
+
 ## <a id="automation-workflows"></a> 🤖 Automation Workflows
 
 ### [Sync Workflow](../../actions/workflows/ci.yml) (CI)
