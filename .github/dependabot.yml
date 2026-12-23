@@ -1,12 +1,5 @@
 version: 2
 
-registries:
-  morphe-packages:
-    type: maven-repository
-    url: https://maven.pkg.github.com/MorpheApp/morphe-patcher
-    username: nvbangg
-    password: ${{ secrets.PAT_TOKEN }}
-
 multi-ecosystem-groups:
   dependencies:
     schedule:
@@ -15,15 +8,19 @@ multi-ecosystem-groups:
 
 updates:
   - package-ecosystem: "gradle"
-    directory: "/scripts/bundle-parser"
+    directory: "/bundle-parser"
     multi-ecosystem-group: "dependencies"
     patterns:
       - "*"
-    registries:
-      - morphe-packages
     cooldown:
       exclude:
-        - "app.morphe:*"
+        - "io.github.morpheapp:*"
+
+  - package-ecosystem: "docker"
+    directory: "/bundle-parser"
+    multi-ecosystem-group: "dependencies"
+    patterns:
+      - "*"
 
   - package-ecosystem: "npm"
     directory: "/web"
