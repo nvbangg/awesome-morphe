@@ -32,7 +32,12 @@ fun main(args: Array<String>) {
 }
 
 private fun formatErrorSummary(error: Throwable): String {
-    val message = error.message?.replace('\r', ' ')?.replace('\n', ' ')?.trim().orEmpty()
+    val message =
+        error.message
+            ?.replace('\r', ' ')
+            ?.replace('\n', ' ')
+            ?.trim()
+            .orEmpty()
     val typeName = error::class.simpleName ?: error::class.java.name
     return if (message.isNotEmpty()) "$typeName: $message" else typeName
 }

@@ -3,15 +3,17 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlin)
+    alias(libs.plugins.ktlint)
     application
 }
 
-val localProperties: Properties = Properties().apply {
-    sequenceOf(rootDir.resolve("local.properties"), rootDir.parentFile?.resolve("local.properties"))
-        .firstOrNull { it?.isFile == true }
-        ?.inputStream()
-        ?.use(::load)
-}
+val localProperties: Properties =
+    Properties().apply {
+        sequenceOf(rootDir.resolve("local.properties"), rootDir.parentFile?.resolve("local.properties"))
+            .firstOrNull { it?.isFile == true }
+            ?.inputStream()
+            ?.use(::load)
+    }
 
 val githubPackagesUser: String? =
     providers.gradleProperty("gpr.user").orNull?.takeIf(String::isNotBlank)
