@@ -135,8 +135,6 @@ class TestBundleFetch:
         self.daily = True
         self.http_error = http_error
         self.root = tmp_path
-        self.parser_dir = self.root / "bundle-parser"
-        self.parser_dir.mkdir()
         self.patches_dir = self.root / "patches"
         self.mpp_dir = self.root / "mpp"
         self.sources_path = self.root / "sources.json"
@@ -200,7 +198,6 @@ class TestBundleFetch:
         self.patch_context.enter_context(
             patch.multiple(
                 parser,
-                BUNDLE_PARSER_DIR=self.parser_dir,
                 MPP_DIR=self.mpp_dir,
                 PATCHES_DIR=self.patches_dir,
             )
@@ -615,7 +612,7 @@ class TestBundleFetch:
         assert updated_repo["branches"]["main"]["hash"] == "main-new"
         assert updated_repo["branches"]["dev"] is None
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == parsed_data
-        assert self.run_process.call_count == 2
+        assert self.run_process.call_count == 1
         assert self.popen_process.call_count == 2
 
     def test_parser_failure_preserves_saved_repos_before_raising(self) -> None:

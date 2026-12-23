@@ -2,7 +2,6 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import threading
 import time
 import uuid
@@ -10,49 +9,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import IO
 
-from common.constants import MPP_DIR, PATCHES_DIR, ROOT_DIR
+from common.constants import MPP_DIR, PATCHES_DIR
 from common.log import format_elapsed, log_block
 from common.models import BranchFetchResult
 from common.patches import parse_patches_list
 
-BUNDLE_PARSER_DIR = ROOT_DIR / "bundle-parser"
-PARSER_DIST_DIR = BUNDLE_PARSER_DIR / "build" / "install" / "morphe-bundle-parser"
-GRADLE_EXECUTABLE_NAME = "gradlew.bat" if sys.platform == "win32" else "gradlew"
-GRADLE_EXECUTABLE_PATH = BUNDLE_PARSER_DIR / GRADLE_EXECUTABLE_NAME
-GRADLE_TIMEOUT_SECONDS = 300
-GRADLE_ALLOWED_ENV_VARS = frozenset(
-    {
-        "APPDATA",
-        "COMSPEC",
-        "GRADLE_OPTS",
-        "GRADLE_USER_HOME",
-        "HOME",
-        "HOMEDRIVE",
-        "HOMEPATH",
-        "JAVA_HOME",
-        "LANG",
-        "LC_ALL",
-        "LOCALAPPDATA",
-        "NUMBER_OF_PROCESSORS",
-        "OS",
-        "PATH",
-        "PATHEXT",
-        "PROGRAMDATA",
-        "SYSTEMROOT",
-        "TEMP",
-        "TMP",
-        "TMPDIR",
-        "USERPROFILE",
-        "WINDIR",
-    }
-)
 DOCKER_EXECUTABLE_NAME = "docker"
-DOCKER_JRE_IMAGE = "eclipse-temurin:25-jre"
+DOCKER_PARSER_IMAGE = "ghcr.io/nvbangg/morphe-bundle-parser:latest"
 DOCKER_MEMORY_LIMIT = "2g"
 DOCKER_CPU_LIMIT = "2"
 DOCKER_PIDS_LIMIT = "256"
 DOCKER_TMPFS_SIZE = "768m"
-DOCKER_JVM_HEAP = "1024m"
 DOCKER_FALLBACK_USER = "65534:65534"
 DOCKER_MAX_WORKERS = 4
 DOCKER_TARGET_TIMEOUT_SECONDS = 120
@@ -74,10 +41,6 @@ def _docker_user() -> str:
     return DOCKER_FALLBACK_USER
 
 
-def _gradle_environment() -> dict[str, str]:
-    return {key: value for key, value in os.environ.items() if key.upper() in GRADLE_ALLOWED_ENV_VARS}
-
-
 def _build_docker_command(docker_executable: str, container_name: str, mpp_path: Path) -> list[str]:
     return [
         docker_executable,
@@ -97,35 +60,41 @@ def _build_docker_command(docker_executable: str, container_name: str, mpp_path:
         f"--pids-limit={DOCKER_PIDS_LIMIT}",
         f"--tmpfs=/tmp:rw,noexec,nosuid,nodev,size={DOCKER_TMPFS_SIZE}",
         "-v",
-        f"{PARSER_DIST_DIR.resolve()}:/app:ro",
-        "-v",
         f"{mpp_path.resolve()}:/in/bundle.mpp:ro",
-        DOCKER_JRE_IMAGE,
-        "java",
-        f"-Xmx{DOCKER_JVM_HEAP}",
-        "-Djava.io.tmpdir=/tmp",
-        "-cp",
-        "/app/lib/*",
-        "parser.MainKt",
+        DOCKER_PARSER_IMAGE,
         "/in/bundle.mpp",
     ]
 
 
 def _ensure_docker_image(docker_executable: str) -> None:
-    inspect = subprocess.run(
-        [docker_executable, "image", "inspect", DOCKER_JRE_IMAGE],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        timeout=DOCKER_INSPECT_TIMEOUT_SECONDS,
-        check=False,
-    )
+    try:
+        pull = subprocess.run(
+            [docker_executable, "pull", DOCKER_PARSER_IMAGE],
+            timeout=DOCKER_PULL_TIMEOUT_SECONDS,
+            check=False,
+        )
+        if pull.returncode == 0:
+            return
+        pull_error: Exception = subprocess.CalledProcessError(
+            pull.returncode,
+            [docker_executable, "pull", DOCKER_PARSER_IMAGE],
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        pull_error = error
+    try:
+        inspect = subprocess.run(
+            [docker_executable, "image", "inspect", DOCKER_PARSER_IMAGE],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=DOCKER_INSPECT_TIMEOUT_SECONDS,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        raise pull_error from None
     if inspect.returncode == 0:
+        print(f"[warning] [fetch-repos] Failed to pull {DOCKER_PARSER_IMAGE}; using cached local image")
         return
-    subprocess.run(
-        [docker_executable, "pull", DOCKER_JRE_IMAGE],
-        timeout=DOCKER_PULL_TIMEOUT_SECONDS,
-        check=True,
-    )
+    raise pull_error
 
 
 def _remove_container(docker_executable: str, container_name: str) -> None:
@@ -190,7 +159,6 @@ def _parse_target(docker_executable: str, target: BranchFetchResult) -> bool:
     command = _build_docker_command(docker_executable, container_name, mpp_path)
     process = subprocess.Popen(
         command,
-        cwd=str(BUNDLE_PARSER_DIR),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -281,13 +249,6 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
     for target in targets:
         (PATCHES_DIR / f"{target.target_name}.json").unlink(missing_ok=True)
     with log_block(f"[fetch-repos] Parsing {len(targets)} targets..."):
-        subprocess.run(
-            [str(GRADLE_EXECUTABLE_PATH), "installDist", "--no-daemon"],
-            cwd=str(BUNDLE_PARSER_DIR),
-            env=_gradle_environment(),
-            timeout=GRADLE_TIMEOUT_SECONDS,
-            check=True,
-        )
         _ensure_docker_image(docker_executable)
         with ThreadPoolExecutor(max_workers=min(DOCKER_MAX_WORKERS, len(targets))) as executor:
             parsed_count = sum(executor.map(lambda target: _parse_target(docker_executable, target), targets))

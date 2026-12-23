@@ -86,7 +86,7 @@ jobs:
 
       - name: Check bundle parser
         working-directory: bundle-parser
-        run: ./gradlew check installDist --no-daemon
+        run: sh ./gradlew check installDist --no-daemon
 
   auto-merge:
     needs: [check-web, check-scripts, check-bundle-parser]
@@ -97,12 +97,26 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      parser_changed: ${{ steps.merge.outputs.parser_changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Merge pull request
-        run: gh pr merge --squash --delete-branch --match-head-commit "$PR_SHA" "$PR_URL"
+        id: merge
+        run: |
+          parser_changed=$(gh pr view "$PR_URL" --json files -q 'any(.files[]; .path | startswith("bundle-parser/"))')
+          echo "parser_changed=$parser_changed" >> "$GITHUB_OUTPUT"
+          gh pr merge --squash --delete-branch --match-head-commit "$PR_SHA" "$PR_URL"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
+
+  publish-parser:
+    needs: auto-merge
+    if: needs.auto-merge.outputs.parser_changed == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-parser.yml

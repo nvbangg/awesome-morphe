@@ -98,9 +98,11 @@ cp .env.example .env
 
 Configure `.env` as described in [`.env.example`](./scripts/.env.example).
 
-Install [JDK 25](https://www.oracle.com/java/technologies/downloads/#java25) and [Docker](https://docs.docker.com/get-docker/) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version. Set `JAVA_HOME` in `.env` to its installation directory if needed.
+Install [Docker](https://docs.docker.com/get-docker/) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version.
 
-Bundle parsing builds the Kotlin parser distribution with Gradle, then executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
+Bundle parsing pulls the prebuilt `ghcr.io/nvbangg/morphe-bundle-parser:latest` image (falling back to the cached local image if pulling fails) and executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
+
+Install [JDK 25](https://www.oracle.com/java/technologies/downloads/#java25) only if you develop or test [`bundle-parser/`](./bundle-parser/) locally.
 
 For GitHub Actions, add the corresponding values to repository secrets as needed.
 
@@ -142,6 +144,7 @@ For the Kotlin bundle parser, run from `bundle-parser`:
 ```sh
 ./gradlew ktlintFormat
 ./gradlew check installDist
+docker build -t morphe-bundle-parser-dev .
 ```
 
 ## <a id="automation-workflows"></a> 🤖 Automation Workflows
@@ -168,6 +171,10 @@ flowchart TD
 ### [Add Bundle Workflow](../../actions/workflows/add-bundle.yml)
 
 [`add-bundle.yml`](./.github/workflows/add-bundle.yml) runs [`add_bundle.py`](./scripts/add_bundle.py) directly with system `python3` when an `add-bundle` issue is opened or edited, appending valid new repository URLs to [`data/custom.json`](./data/custom.json) and reporting existing, disabled, or invalid submissions.
+
+### [Publish Parser Workflow](../../actions/workflows/publish-parser.yml)
+
+[`publish-parser.yml`](./.github/workflows/publish-parser.yml) builds and publishes the multi-architecture (`linux/amd64`, `linux/arm64`) `ghcr.io/nvbangg/morphe-bundle-parser` image to GHCR when `bundle-parser/**` changes on `main`, after Dependabot auto-merge updates `bundle-parser/**`, or on manual dispatch.
 
 ## <a id="script-logic"></a> 🛠️ Script Logic
 
