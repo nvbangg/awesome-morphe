@@ -44,7 +44,7 @@ const APP_SORT_OPTIONS = [
 ];
 
 const TAB_ITEM_BASE =
-	"flex-1 sm:flex-initial h-full px-3.5 max-[360px]:px-2 text-xs rounded-lg cursor-pointer transition-all flex items-center justify-center gap-1.5 outline-none border-none select-none";
+	"flex-1 sm:flex-initial h-full px-3.5 max-[360px]:px-2 text-xs rounded-lg cursor-pointer transition-colors flex items-center justify-center gap-1.5 outline-none border-none select-none";
 
 export function ControlBar({
 	activeTab,
@@ -108,8 +108,8 @@ export function ControlBar({
 				<div className="shrink-0 sm:ml-auto">
 					<Badge variant="count">
 						{activeTab === "apps"
-							? `${count.toLocaleString()} Apps`
-							: `${count.toLocaleString()} Bundles`}
+							? `${count.toLocaleString("en-US")} Apps`
+							: `${count.toLocaleString("en-US")} Bundles`}
 					</Badge>
 				</div>
 			</div>
@@ -117,7 +117,15 @@ export function ControlBar({
 	);
 }
 
-export function ControlBarSkeleton({ activeTab }: { activeTab: TabType }) {
+export function ControlBarSkeleton({
+	activeTab,
+	stats,
+	filterAware = false,
+}: {
+	activeTab: TabType;
+	stats?: Pick<ActiveStats, "appsCount" | "bundlesCount">;
+	filterAware?: boolean;
+}) {
 	return (
 		<ControlBarLayout activeTab={activeTab}>
 			<div
@@ -128,12 +136,34 @@ export function ControlBarSkeleton({ activeTab }: { activeTab: TabType }) {
 				aria-hidden="true"
 				className="w-full sm:w-56 h-10 rounded-xl bg-divider animate-pulse"
 			/>
-			<div
-				aria-hidden="true"
-				className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0"
-			>
-				<div className="h-10 flex-1 rounded-xl bg-divider animate-pulse" />
-				<div className="h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse" />
+			<div className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0">
+				<div
+					aria-hidden="true"
+					className="h-10 flex-1 rounded-xl bg-divider animate-pulse"
+				/>
+				{stats ? (
+					<>
+						<Badge
+							variant="count"
+							className={filterAware ? "catalog-preview-default" : undefined}
+						>
+							{activeTab === "apps"
+								? `${stats.appsCount.toLocaleString("en-US")} Apps`
+								: `${stats.bundlesCount.toLocaleString("en-US")} Bundles`}
+						</Badge>
+						{filterAware && (
+							<div
+								aria-hidden="true"
+								className="catalog-preview-filtered h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse"
+							/>
+						)}
+					</>
+				) : (
+					<div
+						aria-hidden="true"
+						className="h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse"
+					/>
+				)}
 			</div>
 		</ControlBarLayout>
 	);

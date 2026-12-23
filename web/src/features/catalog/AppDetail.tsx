@@ -1,6 +1,8 @@
 import { ModalBody } from "@/components/common/CustomModal";
+import { IncrementalList } from "@/components/common/IncrementalList";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
 import { PatchLoadState } from "@/components/common/PatchLoadState";
+import { POPUP_ITEMS_PER_PAGE } from "@/constants";
 import { getAppMeta } from "@/features/catalog/helpers";
 import type { BundleDetailsArtifact } from "@/features/catalog/schema";
 import { getAppBundleGroups } from "@/features/catalog/search";
@@ -89,31 +91,37 @@ export function AppDetail({
 							No patches found
 						</div>
 					) : (
-						bundleGroups.map((group) => {
-							const isExpanded = expandedKeys.has(group.bundleId);
-							const result = resultMap.get(group.bundleId);
-							return (
-								<AppBundleGroup
-									key={group.bundleId}
-									group={group}
-									displayPackage={packageName}
-									isExpanded={isExpanded}
-									toggleBundleGroup={toggleBundleGroup}
-									copiedText={copiedText}
-									copyToClipboard={copyToClipboard}
-									isAppNew={isNew(appMeta.firstSeen)}
-									isAppPreRelease={appMeta.isPreRelease}
-								>
-									{result && (
-										<PatchLoadState
-											isPending={result.isPending}
-											error={result.error}
-											onRetry={() => void result.refetch()}
-										/>
-									)}
-								</AppBundleGroup>
-							);
-						})
+						<IncrementalList
+							items={bundleGroups}
+							chunkSize={POPUP_ITEMS_PER_PAGE}
+							resetKey={`${searchQuery}:${bundleIds.join(",")}`}
+						>
+							{(group) => {
+								const isExpanded = expandedKeys.has(group.bundleId);
+								const result = resultMap.get(group.bundleId);
+								return (
+									<AppBundleGroup
+										key={group.bundleId}
+										group={group}
+										displayPackage={packageName}
+										isExpanded={isExpanded}
+										toggleBundleGroup={toggleBundleGroup}
+										copiedText={copiedText}
+										copyToClipboard={copyToClipboard}
+										isAppNew={isNew(appMeta.firstSeen)}
+										isAppPreRelease={appMeta.isPreRelease}
+									>
+										{result && (
+											<PatchLoadState
+												isPending={result.isPending}
+												error={result.error}
+												onRetry={() => void result.refetch()}
+											/>
+										)}
+									</AppBundleGroup>
+								);
+							}}
+						</IncrementalList>
 					)}
 				</div>
 			</ModalBody>

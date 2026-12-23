@@ -1,8 +1,10 @@
 import { GooglePlayButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { ExpandChevron } from "@/components/common/ExpandChevron";
+import { IncrementalList } from "@/components/common/IncrementalList";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 import { PackageNameCopy } from "@/components/common/PackageNameCopy";
+import { POPUP_ITEMS_PER_PAGE } from "@/constants";
 import { isAllPatchesPreRelease } from "@/features/catalog/helpers";
 import { PatchItemRow } from "@/features/catalog/PatchItemRow";
 import type { AppGroupData } from "@/features/catalog/search";
@@ -80,6 +82,7 @@ export function BundleAppGroup({
 								<GooglePlayButton
 									className="relative z-20"
 									packageName={group.packageName}
+									appName={group.appMeta.appName}
 									size="sm"
 								/>
 							</div>
@@ -99,6 +102,7 @@ export function BundleAppGroup({
 						<GooglePlayButton
 							className="relative z-20"
 							packageName={group.packageName}
+							appName={group.appMeta.appName}
 							size="sm"
 						/>
 					</div>
@@ -107,16 +111,21 @@ export function BundleAppGroup({
 
 			{isExpanded && (
 				<div className="flex flex-col max-h-[50dvh] overflow-y-auto pr-1">
-					{group.patches.map((patchItem) => (
-						<PatchItemRow
-							key={patchItem.id}
-							patchItem={patchItem}
-							copiedText={copiedText}
-							copyToClipboard={copyToClipboard}
-							hidePreReleaseBadge={hidePatchPreReleaseBadge}
-							hideNewBadge={hidePatchNewBadge}
-						/>
-					))}
+					<IncrementalList
+						items={group.patches}
+						chunkSize={POPUP_ITEMS_PER_PAGE}
+					>
+						{(patchItem) => (
+							<PatchItemRow
+								key={patchItem.id}
+								patchItem={patchItem}
+								copiedText={copiedText}
+								copyToClipboard={copyToClipboard}
+								hidePreReleaseBadge={hidePatchPreReleaseBadge}
+								hideNewBadge={hidePatchNewBadge}
+							/>
+						)}
+					</IncrementalList>
 				</div>
 			)}
 		</div>

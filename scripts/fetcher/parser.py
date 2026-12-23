@@ -126,7 +126,6 @@ def _ensure_docker_image(docker_executable: str) -> None:
     subprocess.run(
         [docker_executable, "pull", DOCKER_JRE_IMAGE],
         timeout=DOCKER_PULL_TIMEOUT_SECONDS,
-        text=True,
         check=True,
     )
 
@@ -289,7 +288,6 @@ def run_bundle_parser(targets: list[BranchFetchResult]) -> None:
             cwd=str(BUNDLE_PARSER_DIR),
             env=_gradle_environment(),
             timeout=GRADLE_TIMEOUT_SECONDS,
-            text=True,
             check=True,
         )
         _ensure_docker_image(docker_executable)

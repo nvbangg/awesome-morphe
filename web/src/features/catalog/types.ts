@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { WhatsNewEntry } from "@/features/whats-new/model";
 import type {
 	appMetadataSchema,
 	catalogBundleSchema,
@@ -70,4 +71,14 @@ export interface ActiveData {
 	namesMap: Record<string, AppNameMeta>;
 	appBundlesMap: Record<string, Bundle[]>;
 	stats: ActiveStats;
+}
+
+export type BundleCardItem = Omit<Bundle, "appPatchCounts" | "searchableText">;
+
+export interface CatalogPreviewData {
+	generatedAt: number;
+	appItems: AppItem[];
+	bundles: BundleCardItem[];
+	whatsNew: WhatsNewEntry[];
+	stats: Pick<ActiveStats, "appsCount" | "bundlesCount">;
 }

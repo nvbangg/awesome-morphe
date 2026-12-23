@@ -9,10 +9,11 @@ import { isNew } from "@/lib/formatters";
 
 interface AppCardProps {
 	appItem: AppItem;
-	onClick: (packageName: string) => void;
+	onClick?: (packageName: string) => void;
+	referenceTime?: number;
 }
 
-export function AppCard({ appItem, onClick }: AppCardProps) {
+export function AppCard({ appItem, onClick, referenceTime }: AppCardProps) {
 	const { copiedText, copyToClipboard } = useCopy();
 	const showGooglePlay = appItem.isOnGooglePlay;
 
@@ -21,7 +22,8 @@ export function AppCard({ appItem, onClick }: AppCardProps) {
 			<button
 				type="button"
 				aria-label={appItem.appName}
-				onClick={() => onClick(appItem.packageName)}
+				disabled={!onClick}
+				onClick={() => onClick?.(appItem.packageName)}
 				className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 			/>
 			<div className="flex items-center gap-3.5">
@@ -30,7 +32,7 @@ export function AppCard({ appItem, onClick }: AppCardProps) {
 				<div className="flex-1 min-w-0 flex flex-col justify-center">
 					<div className="text-base font-bold text-foreground mb-0.5 whitespace-normal wrap-break-word">
 						<span>{appItem.appName}</span>
-						{isNew(appItem.firstSeen) && (
+						{isNew(appItem.firstSeen, referenceTime) && (
 							<Badge variant="new" className="ml-1.5" />
 						)}
 						{appItem.isPreRelease && (
@@ -67,6 +69,7 @@ export function AppCard({ appItem, onClick }: AppCardProps) {
 				{showGooglePlay && (
 					<GooglePlayButton
 						packageName={appItem.packageName}
+						appName={appItem.appName}
 						className="relative z-20 ml-auto"
 					/>
 				)}

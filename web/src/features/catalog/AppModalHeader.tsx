@@ -53,7 +53,12 @@ export function AppModalHeader({
 					{appMeta.category && (
 						<Badge variant="category">{appMeta.category}</Badge>
 					)}
-					{showGooglePlay && <GooglePlayButton packageName={packageName} />}
+					{showGooglePlay && (
+						<GooglePlayButton
+							packageName={packageName}
+							appName={appMeta.appName}
+						/>
+					)}
 					<CloseButton />
 				</div>
 
@@ -73,7 +78,11 @@ export function AppModalHeader({
 					<Badge variant="category">{appMeta.category}</Badge>
 				)}
 				{showGooglePlay && (
-					<GooglePlayButton packageName={packageName} className="shrink-0" />
+					<GooglePlayButton
+						packageName={packageName}
+						appName={appMeta.appName}
+						className="shrink-0"
+					/>
 				)}
 			</div>
 		</ModalHeader>

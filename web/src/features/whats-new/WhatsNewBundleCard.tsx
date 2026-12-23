@@ -1,34 +1,26 @@
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepositoryIcon } from "@/components/common/icons/RepositoryIcon";
-import { getAppMeta } from "@/features/catalog/helpers";
-import type { AppNameMeta, Bundle } from "@/features/catalog/types";
-import type {
-	WhatsNewAppChange,
-	WhatsNewBundleChange,
-} from "@/features/whats-new/schema";
+import type { WhatsNewAppEntry, WhatsNewBundle } from "./model";
 import { WhatsNewAppCard } from "./WhatsNewAppCard";
 
 interface WhatsNewBundleCardProps {
-	bundle: Bundle;
-	bundleData: WhatsNewBundleChange;
-	appEntries: [string, WhatsNewAppChange][];
-	namesMap: Record<string, AppNameMeta>;
-	onBundleClick: (bundleId: string) => void;
-	onAppClick: (packageName: string) => void;
-	onPatchClick: (packageName: string, patchName: string) => void;
+	bundle: WhatsNewBundle;
+	isBundleNew: boolean;
+	appEntries: WhatsNewAppEntry[];
+	onBundleClick?: (bundleId: string) => void;
+	onAppClick?: (packageName: string) => void;
+	onPatchClick?: (packageName: string, patchName: string) => void;
 }
 
 export function WhatsNewBundleCard({
 	bundle,
-	bundleData,
+	isBundleNew,
 	appEntries,
-	namesMap,
 	onBundleClick,
 	onAppClick,
 	onPatchClick,
 }: WhatsNewBundleCardProps) {
-	const isBundleNew = !!bundleData.isNew;
 	const repoLabel =
 		bundle.source && bundle.repo
 			? bundle.repo
@@ -38,7 +30,8 @@ export function WhatsNewBundleCard({
 		<div className="border border-divider rounded-2xl overflow-hidden shadow-2xs bg-background">
 			<button
 				type="button"
-				onClick={() => onBundleClick(bundle.id)}
+				disabled={!onBundleClick}
+				onClick={() => onBundleClick?.(bundle.id)}
 				className="w-full flex items-center justify-between gap-3 p-3 bg-primary/5 dark:bg-primary/10 border-b border-primary/10 dark:border-primary/20 text-left outline-none transition-colors group cursor-pointer"
 				title="Open bundle details"
 			>
@@ -64,8 +57,7 @@ export function WhatsNewBundleCard({
 
 			{appEntries.length > 0 && (
 				<div className="p-2.5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-					{appEntries.map(([packageName, appData]) => {
-						const meta = getAppMeta(packageName, namesMap);
+					{appEntries.map(({ packageName, appData, appName, icon }) => {
 						const isAppNew = !isBundleNew && !!appData.isNew;
 
 						return (
@@ -73,8 +65,8 @@ export function WhatsNewBundleCard({
 								key={packageName}
 								packageName={packageName}
 								appData={appData}
-								appName={meta.appName}
-								icon={meta.appIcon || null}
+								appName={appName}
+								icon={icon}
 								isAppNew={isAppNew}
 								onAppClick={onAppClick}
 								onPatchClick={onPatchClick}

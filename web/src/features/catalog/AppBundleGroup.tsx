@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { ExpandChevron } from "@/components/common/ExpandChevron";
+import { IncrementalList } from "@/components/common/IncrementalList";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepoLink } from "@/components/common/RepoLink";
+import { POPUP_ITEMS_PER_PAGE } from "@/constants";
 import { isAllPatchesPreRelease } from "@/features/catalog/helpers";
 import { PatchItemRow } from "@/features/catalog/PatchItemRow";
 import type { BundleGroupData } from "@/features/catalog/search";
@@ -125,16 +127,22 @@ export function AppBundleGroup({
 			{isExpanded && (
 				<div className="flex flex-col max-h-[50dvh] overflow-y-auto pr-1">
 					{children}
-					{group.patches.map((patchItem) => (
-						<PatchItemRow
-							key={patchItem.id}
-							patchItem={patchItem}
-							copiedText={copiedText}
-							copyToClipboard={copyToClipboard}
-							hidePreReleaseBadge={hidePatchPreReleaseBadge}
-							hideNewBadge={hidePatchNewBadge}
-						/>
-					))}
+					<IncrementalList
+						items={group.patches}
+						chunkSize={POPUP_ITEMS_PER_PAGE}
+						resetKey={group.patches.map((patch) => patch.id).join(",")}
+					>
+						{(patchItem) => (
+							<PatchItemRow
+								key={patchItem.id}
+								patchItem={patchItem}
+								copiedText={copiedText}
+								copyToClipboard={copyToClipboard}
+								hidePreReleaseBadge={hidePatchPreReleaseBadge}
+								hideNewBadge={hidePatchNewBadge}
+							/>
+						)}
+					</IncrementalList>
 				</div>
 			)}
 		</div>
