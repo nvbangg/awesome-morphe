@@ -30,16 +30,20 @@ export function formatStarCount(count: number | undefined | null): string {
 		: standardFormatter.format(count);
 }
 
-export function isNew(firstSeen: number | undefined | null): boolean {
+export function isNew(
+	firstSeen: number | undefined | null,
+	referenceTime = Date.now(),
+): boolean {
 	if (!firstSeen || firstSeen <= 0) return false;
-	return Date.now() - firstSeen <= UI_NEW_BADGE_MS;
+	return referenceTime - firstSeen <= UI_NEW_BADGE_MS;
 }
 
 export function formatRelativeDate(
 	timestamp: number | undefined | null,
+	referenceTime = Date.now(),
 ): string {
 	if (!timestamp || timestamp <= 0) return "";
-	const daysAgo = Math.max(0, (Date.now() - timestamp) / DAY_IN_MS);
+	const daysAgo = Math.max(0, (referenceTime - timestamp) / DAY_IN_MS);
 	if (daysAgo < DAYS_PER_MONTH)
 		return relativeDayFormatter.format(-Math.floor(daysAgo), "day");
 	if (daysAgo < DAYS_PER_YEAR)

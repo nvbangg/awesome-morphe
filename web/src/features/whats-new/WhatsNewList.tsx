@@ -1,58 +1,27 @@
-import { Calendar, Loader2, Sparkles } from "lucide-react";
+import { Calendar, Sparkles } from "lucide-react";
 import { useMemo } from "react";
-import type { ActiveData } from "@/features/catalog/types";
-import type { WhatsNewHistoryItem } from "@/features/whats-new/schema";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
+import { takeWhatsNewApps, type WhatsNewEntry } from "./model";
 import { WhatsNewBundleCard } from "./WhatsNewBundleCard";
 
 interface WhatsNewListProps {
-	history: WhatsNewHistoryItem[];
-	isLoading: boolean;
-	activeData: ActiveData;
-	onBundleClick: (bundleId: string) => void;
-	onAppClick: (packageName: string) => void;
-	onPatchClick: (packageName: string, patchName: string) => void;
+	entries: WhatsNewEntry[];
+	onBundleClick?: (bundleId: string) => void;
+	onAppClick?: (packageName: string) => void;
+	onPatchClick?: (packageName: string, patchName: string) => void;
 }
 
 export function WhatsNewList({
-	history,
-	isLoading,
-	activeData,
+	entries,
 	onBundleClick,
 	onAppClick,
 	onPatchClick,
 }: WhatsNewListProps) {
-	const entries = useMemo(
-		() =>
-			history.flatMap(({ date, bundles }) =>
-				Object.entries(bundles).flatMap(([bundleId, bundleData]) => {
-					const bundle = Object.hasOwn(activeData.bundleMap, bundleId)
-						? activeData.bundleMap[bundleId]
-						: undefined;
-					if (!bundle) return [];
-					const appEntries = Object.entries(bundleData.apps ?? {}).filter(
-						([packageName]) =>
-							Object.hasOwn(bundle.appPatchCounts, packageName),
-					);
-					return bundleData.isNew || appEntries.length
-						? [{ date, bundle, bundleData, appEntries }]
-						: [];
-				}),
-			),
-		[history, activeData],
+	const appEntries = useMemo(
+		() => entries.filter((entry) => entry.app),
+		[entries],
 	);
-	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(entries);
-
-	if (isLoading) {
-		return (
-			<div className="py-12 flex flex-col items-center justify-center text-center gap-3">
-				<Loader2 className="size-8 animate-spin text-warning shrink-0" />
-				<p className="text-sm font-medium text-foreground-muted">
-					Loading What's New data...
-				</p>
-			</div>
-		);
-	}
+	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(appEntries);
 
 	if (entries.length === 0) {
 		return (
@@ -63,11 +32,14 @@ export function WhatsNewList({
 		);
 	}
 
-	const days = Map.groupBy(visibleItems, (entry) => entry.date);
+	const days = Map.groupBy(
+		takeWhatsNewApps(entries, visibleItems.length),
+		(entry) => entry.date,
+	);
 
 	return (
 		<div className="flex flex-col gap-6">
-			{[...days].map(([date, bundles]) => (
+			{[...days].map(([date, dayEntries]) => (
 				<div key={date} className="flex flex-col gap-3">
 					<div className="sticky top-16 z-10 bg-background-translucent backdrop-blur-xs py-2 flex items-center gap-2 text-xs font-bold text-primary dark:text-secondary uppercase tracking-wider border-b border-divider mb-1.5">
 						<Calendar className="size-3.5" />
@@ -75,18 +47,21 @@ export function WhatsNewList({
 					</div>
 
 					<div className="flex flex-col gap-3">
-						{bundles.map(({ bundle, bundleData, appEntries }) => (
-							<WhatsNewBundleCard
-								key={bundle.id}
-								bundle={bundle}
-								bundleData={bundleData}
-								appEntries={appEntries}
-								namesMap={activeData.namesMap}
-								onBundleClick={onBundleClick}
-								onAppClick={onAppClick}
-								onPatchClick={onPatchClick}
-							/>
-						))}
+						{[...Map.groupBy(dayEntries, (entry) => entry.bundle.id)].map(
+							([bundleId, bundleEntries]) => (
+								<WhatsNewBundleCard
+									key={bundleId}
+									bundle={bundleEntries[0].bundle}
+									isBundleNew={bundleEntries[0].isBundleNew}
+									appEntries={bundleEntries.flatMap((entry) =>
+										entry.app ? [entry.app] : [],
+									)}
+									onBundleClick={onBundleClick}
+									onAppClick={onAppClick}
+									onPatchClick={onPatchClick}
+								/>
+							),
+						)}
 					</div>
 				</div>
 			))}

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { createCatalogArtifacts } from "../scripts/generate-catalog";
-import { ITEMS_PER_PAGE } from "../src/constants";
+import { ITEMS_PER_PAGE, POPUP_ITEMS_PER_PAGE } from "../src/constants";
 import {
 	ALPHA_PACKAGE,
 	artifacts,
@@ -14,6 +14,33 @@ import {
 } from "../tests/catalog";
 
 const GROUP_TOGGLE_POSITION = { x: 8, y: 8 };
+const NARROW_VIEWPORT = { width: 320, height: 600 };
+
+async function loadMoreItems(items: Locator, totalCount: number) {
+	await expect
+		.poll(async () => {
+			const count = await items.count();
+			return (
+				count >= POPUP_ITEMS_PER_PAGE &&
+				count < totalCount &&
+				count % POPUP_ITEMS_PER_PAGE === 0
+			);
+		})
+		.toBe(true);
+	const initialCount = await items.count();
+	await items.last().scrollIntoViewIfNeeded();
+	await expect
+		.poll(async () => {
+			const count = await items.count();
+			return (
+				count > initialCount &&
+				count <= totalCount &&
+				(count === totalCount || count % POPUP_ITEMS_PER_PAGE === 0)
+			);
+		})
+		.toBe(true);
+	return items.count();
+}
 
 test.beforeEach(async ({ page, baseURL }) => {
 	await page.route("**/*", (route) => {
@@ -56,6 +83,112 @@ test.beforeEach(async ({ page, baseURL }) => {
 	});
 });
 
+test.describe("static catalog", () => {
+	test.use({ javaScriptEnabled: false });
+
+	test("exports initial catalog and What's New app cards without JavaScript", async ({
+		page,
+	}) => {
+		for (const href of ["/", "/apps", "/bundles", "/whats-new"]) {
+			await page.goto(href);
+			const cards = page.locator("main button[aria-label][disabled]");
+			await expect(cards).toHaveCount(ITEMS_PER_PAGE);
+			await expect(cards.first()).toBeVisible();
+		}
+	});
+});
+
+test("hides default cards on filtered URLs before hydration", async ({
+	page,
+}) => {
+	let releaseScripts = () => {};
+	const gate = new Promise<void>((resolve) => {
+		releaseScripts = resolve;
+	});
+	await page.route("**/*", async (route) => {
+		if (route.request().resourceType() === "script") await gate;
+		await route.fallback();
+	});
+	try {
+		await page.goto("/apps?sort=updated&category=books-reference", {
+			waitUntil: "commit",
+		});
+		const initialCards = page
+			.getByRole("main", { name: "Catalog" })
+			.locator("button[aria-label][disabled]");
+		await expect(initialCards).toHaveCount(ITEMS_PER_PAGE);
+		await expect(initialCards.filter({ visible: true })).toHaveCount(0);
+		releaseScripts();
+		await expect(
+			page.getByRole("button", { name: "Beta Reader", exact: true }),
+		).toBeEnabled();
+		await expect(
+			page.getByRole("button", { name: "Alpha Player", exact: true }),
+		).toHaveCount(0);
+	} finally {
+		releaseScripts();
+	}
+});
+
+test("keeps the initial preview separate from the complete catalog", async ({
+	page,
+}) => {
+	let releaseCatalog = () => {};
+	const gate = new Promise<void>((resolve) => {
+		releaseCatalog = resolve;
+	});
+	await page.route("**/catalog.json", async (route) => {
+		await gate;
+		await route.fulfill({ json: catalog });
+	});
+	try {
+		await page.goto("/");
+		await expect(page.getByRole("button", { disabled: true })).toHaveCount(
+			ITEMS_PER_PAGE,
+		);
+		releaseCatalog();
+		await expect(
+			page.getByRole("button", { name: "Alpha Player", exact: true }),
+		).toBeEnabled();
+		await page.locator("#search-input").fill("beta");
+		await expect(
+			page.getByRole("button", { name: "Beta Reader", exact: true }),
+		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: "Alpha Player", exact: true }),
+		).toHaveCount(0);
+	} finally {
+		releaseCatalog();
+	}
+});
+
+test("preserves the Add to Morphe referrer and isolates its opener", async ({
+	page,
+	context,
+	baseURL,
+}) => {
+	await page.goto(`/?github=${source.bundles[0].repo}`);
+	await context.route("https://morphe.software/**", (route) =>
+		route.fulfill({
+			contentType: "text/html",
+			body: "<!doctype html><title>Morphe</title>",
+		}),
+	);
+	const popupPromise = context.waitForEvent("page");
+	await page
+		.getByRole("dialog")
+		.locator('a[href^="https://morphe.software/add-source?"]')
+		.filter({ visible: true })
+		.click();
+	const popup = await popupPromise;
+	await popup.waitForLoadState("domcontentloaded");
+	expect(await popup.evaluate(() => document.referrer)).toBe(
+		`${new URL(baseURL ?? "").origin}/`,
+	);
+	expect(await popup.evaluate(() => window.opener)).toBeNull();
+	await popup.close();
+});
+
 test("navigates between tabs and recovers from a 404", async ({ page }) => {
 	await page.goto("/apps");
 	await expect(
@@ -93,21 +226,48 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 test("renders long daily histories incrementally when revisiting What's New", async ({
 	page,
 }) => {
-	const updates = Array.from({ length: ITEMS_PER_PAGE + 1 }, (_, index) => ({
-		...catalog.bundles[0],
-		id: `github:update-${index}`,
-		name: `Update bundle ${index}`,
-		repo: `Example/update-${index}`,
-		repoUrl: `https://github.com/Example/update-${index}`,
-	}));
+	const packages = Array.from(
+		{ length: ITEMS_PER_PAGE * 2 + 1 },
+		(_, index) => `com.example.update${index}`,
+	);
+	const patches = Array.from(
+		{ length: 6 },
+		(_, index) => `Updated playback setting number ${index}`,
+	);
 	const change = {
 		repoUrl: catalog.bundles[0].repoUrl,
-		apps: { [ALPHA_PACKAGE]: { patches: ["Playback options"] } },
+		apps: Object.fromEntries(
+			packages.map((packageName) => [packageName, { patches }]),
+		),
 	};
 	let historyRequests = 0;
 	await page.route("**/catalog.json", (route) =>
 		route.fulfill({
-			json: { ...catalog, bundles: [...catalog.bundles, ...updates] },
+			json: {
+				...catalog,
+				store: {
+					...catalog.store,
+					...Object.fromEntries(
+						packages.map((packageName, index) => [
+							packageName,
+							{ ...catalog.store[ALPHA_PACKAGE], name: `Updated app ${index}` },
+						]),
+					),
+				},
+				bundles: catalog.bundles.map((bundle) =>
+					bundle.id === CORE_ID
+						? {
+								...bundle,
+								appPatchCounts: {
+									...bundle.appPatchCounts,
+									...Object.fromEntries(
+										packages.map((packageName) => [packageName, 1]),
+									),
+								},
+							}
+						: bundle,
+				),
+			},
 		}),
 	);
 	await page.route("**/whats-new.json", (route) => {
@@ -121,28 +281,170 @@ test("renders long daily histories incrementally when revisiting What's New", as
 							`github:removed-${index}`,
 							change,
 						]),
-						...updates.map((bundle) => [bundle.id, change]),
+						[
+							catalog.bundles[1].id,
+							{ repoUrl: catalog.bundles[1].repoUrl, isNew: true },
+						],
+						[CORE_ID, change],
 					]),
 				},
-				{ date: "2026-01-14", bundles: { [CORE_ID]: change } },
+				{
+					date: "2026-01-14",
+					bundles: {
+						[CORE_ID]: { ...change, apps: { [ALPHA_PACKAGE]: { patches } } },
+					},
+				},
 			],
 		});
 	});
 	await page.goto("/whats-new");
 	const bundleLinks = page.getByTitle("Open bundle details");
-	await expect(bundleLinks).toHaveCount(ITEMS_PER_PAGE);
-	await bundleLinks.last().scrollIntoViewIfNeeded();
-	await expect(bundleLinks).toHaveCount(updates.length + 1);
+	const appCards = page.locator("main button[aria-label]");
+	await expect(appCards).toHaveCount(ITEMS_PER_PAGE);
+	await expect(bundleLinks).toHaveCount(2);
+	await appCards.last().scrollIntoViewIfNeeded();
+	await expect(appCards).toHaveCount(ITEMS_PER_PAGE * 2);
+	await expect(bundleLinks).toHaveCount(2);
+	await appCards.last().scrollIntoViewIfNeeded();
+	await expect(appCards).toHaveCount(packages.length + 1);
+	await expect(bundleLinks).toHaveCount(3);
 	await expect(page.getByText("2026-01-15", { exact: true })).toHaveCount(1);
-	await expect(page.getByText("2026-01-14", { exact: true })).toBeVisible();
+	await expect(page.getByText("2026-01-14", { exact: true })).toHaveCount(1);
 	await page.getByRole("link", { name: "Apps", exact: true }).click();
 	await expect(page).toHaveURL("/");
 	await expect(
 		page.getByRole("button", { name: "Alpha Player", exact: true }),
 	).toBeVisible();
 	await page.getByRole("link", { name: "What's New", exact: true }).click();
-	await expect(bundleLinks).toHaveCount(ITEMS_PER_PAGE);
+	await expect(appCards).toHaveCount(ITEMS_PER_PAGE);
 	expect(historyRequests).toBe(1);
+});
+
+test("paginates popup groups and patches while searching all data", async ({
+	page,
+}) => {
+	const itemCount = POPUP_ITEMS_PER_PAGE * 3;
+	const lastItemSuffix = (itemCount - 1).toString().padStart(2, "0");
+	const lastPatchName = `Paged patch ${lastItemSuffix}`;
+	const lastExclusivePatch = `Exclusive patch ${itemCount - 1}`;
+	const packages = Array.from(
+		{ length: itemCount },
+		(_, index) => `com.example.paged${index.toString().padStart(2, "0")}`,
+	);
+	const input = structuredClone(data);
+	const core = input.bundles[CORE_ID];
+	const appFirstSeen = Object.fromEntries(
+		packages.map((packageName) => [packageName, core.firstSeen]),
+	);
+	input.apps = Object.fromEntries(
+		packages.map((packageName, index) => [
+			packageName,
+			{
+				...data.apps[ALPHA_PACKAGE],
+				name: `Paged app ${index.toString().padStart(2, "0")}`,
+			},
+		]),
+	);
+	input.repos = { [CORE_ID]: data.repos[CORE_ID] };
+	input.bundles = {
+		[CORE_ID]: {
+			...core,
+			appFirstSeen,
+			appUpdates: appFirstSeen,
+			patches: Array.from({ length: itemCount }, (_, index) => ({
+				name: `Paged patch ${index.toString().padStart(2, "0")}`,
+				description:
+					"Patch details for testing incremental rendering and searching across the complete bundle. ".repeat(
+						4,
+					),
+				default: true,
+				compatiblePackagesKey: 0,
+			})),
+			compatibilities: [packages.map((packageName) => ({ packageName }))],
+		},
+	};
+	for (let index = 1; index < itemCount; index++) {
+		const id = `github:${index + 1}`;
+		input.repos[id] = {
+			...data.repos[CORE_ID],
+			repo: `Example/paged-${index}`,
+			branches: {
+				main: {
+					name: `Paged bundle ${index}`,
+					version: "1.0.0",
+					updatedAt: core.firstSeen,
+				},
+			},
+		};
+		input.bundles[id] = {
+			...input.bundles[CORE_ID],
+			hotRank: index,
+			patches: [
+				{
+					...input.bundles[CORE_ID].patches[0],
+					name: `Exclusive patch ${index}`,
+				},
+			],
+			compatibilities: [[{ packageName: packages[0] }]],
+			appFirstSeen: { [packages[0]]: core.firstSeen },
+		};
+	}
+	const generated = createCatalogArtifacts(input);
+	await page.route("**/catalog.json", (route) =>
+		route.fulfill({ json: generated.catalog }),
+	);
+	await page.route("**/patches/*.json", (route) =>
+		route.fulfill({
+			contentType: "application/json",
+			body: generated.details.get(
+				new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
+			),
+		}),
+	);
+	await page.goto(`/?github=${data.repos[CORE_ID].repo}`);
+	let dialog = page.getByRole("dialog");
+	let groups = dialog.locator("button[aria-expanded]");
+	await expect(
+		dialog.getByText(`${itemCount} apps`, { exact: true }),
+	).toBeVisible();
+	await loadMoreItems(groups, itemCount);
+	await dialog.getByRole("textbox").fill(`Paged app ${lastItemSuffix}`);
+	await expect(groups).toHaveCount(1);
+	let patches = dialog.getByText(/^Paged patch \d+$/);
+	await loadMoreItems(patches, itemCount);
+	await dialog.getByRole("textbox").fill(lastPatchName);
+	await expect(
+		dialog.getByText(lastPatchName, { exact: true }).first(),
+	).toBeVisible();
+	await expect(
+		dialog.getByText(`${itemCount} apps`, { exact: true }),
+	).toBeVisible();
+	await dialog.getByRole("button", { name: "Close modal" }).click();
+	await page.goto(`/?app=${packages[0]}`);
+	dialog = page.getByRole("dialog");
+	groups = dialog.locator("button[aria-expanded]");
+	await expect(
+		dialog.getByText(`${itemCount} bundles`, { exact: true }),
+	).toBeVisible();
+	const loadedGroupCount = await loadMoreItems(groups, itemCount);
+	await dialog
+		.getByRole("button", { name: "Core", exact: true })
+		.click({ position: GROUP_TOGGLE_POSITION });
+	patches = dialog.getByText(/^Paged patch \d+$/);
+	const loadedPatchCount = await loadMoreItems(patches, itemCount);
+	await dialog
+		.getByRole("button", { name: "Paged bundle 1", exact: true })
+		.click({ position: GROUP_TOGGLE_POSITION });
+	await expect(groups).toHaveCount(loadedGroupCount);
+	await expect(patches).toHaveCount(loadedPatchCount);
+	await dialog.getByRole("textbox").fill(lastExclusivePatch);
+	await expect(
+		dialog.getByText(lastExclusivePatch, { exact: true }),
+	).toBeVisible();
+	await expect(groups).toHaveCount(1);
+	await expect(
+		dialog.getByText(`${itemCount} bundles`, { exact: true }),
+	).toBeVisible();
 });
 
 test("preserves filters and search through popup close and Back/Forward", async ({
@@ -152,7 +454,11 @@ test("preserves filters and search through popup close and Back/Forward", async 
 	await page.goto(background);
 	const search = page.locator("#search-input");
 	await search.fill("alpha");
-	await page.getByRole("button", { name: "Alpha Player", exact: true }).click();
+	const trigger = page.getByRole("button", {
+		name: "Alpha Player",
+		exact: true,
+	});
+	await trigger.click();
 	await expect(
 		page.getByRole("dialog", { name: "Alpha Player" }),
 	).toBeVisible();
@@ -161,6 +467,7 @@ test("preserves filters and search through popup close and Back/Forward", async 
 	);
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("dialog")).toBeHidden();
+	await expect(trigger).toBeFocused();
 	await expect(page).toHaveURL(background);
 	await expect(search).toHaveValue("alpha");
 	await page.goBack();
@@ -331,6 +638,14 @@ test("keeps the catalog and modal accessible without horizontal overflow", async
 				.analyze()
 		).violations,
 	).toEqual([]);
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.setViewportSize(NARROW_VIEWPORT);
+	expect(
+		await page
+			.locator("html")
+			.evaluate((element) => element.scrollWidth <= element.clientWidth),
+	).toBe(true);
+	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto(`/?github=${source.bundles[0].repo}`);
 	const dialog = page.getByRole("dialog", { name: "Core" });
 	await expect(dialog).toBeVisible();

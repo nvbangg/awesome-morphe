@@ -9,8 +9,12 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { SkeletonGrid } from "@/components/common/CardGrid";
+import { CardGrid, SkeletonGrid } from "@/components/common/CardGrid";
+import { WhatsNewHeader } from "@/features/whats-new/WhatsNewHeader";
+import { WhatsNewList } from "@/features/whats-new/WhatsNewList";
+import { AppCard } from "./AppCard";
 import { useCatalog } from "./api";
+import { BundleCard } from "./BundleCard";
 import { CatalogDialog } from "./CatalogDialog";
 import { ControlBar, ControlBarSkeleton } from "./ControlBar";
 import {
@@ -20,7 +24,7 @@ import {
 	useIsTestBundleOpen,
 	useModalParams,
 } from "./params";
-import type { ActiveData, Bundle } from "./types";
+import type { ActiveData, Bundle, CatalogPreviewData } from "./types";
 
 const BUNDLE_CATEGORY_OPTIONS = [
 	{ value: "all", label: "All categories" },
@@ -33,6 +37,7 @@ interface CatalogContextValue {
 	search: string;
 	sort: string;
 	category: string;
+	whatsNewPreview: CatalogPreviewData["whatsNew"];
 }
 
 interface ModalActions {
@@ -78,12 +83,18 @@ function ModalActionsProvider({ children }: { children: ReactNode }) {
 	);
 }
 
-export function CatalogShell({ children }: { children: React.ReactNode }) {
+export function CatalogShell({
+	children,
+	preview,
+}: {
+	children: React.ReactNode;
+	preview: CatalogPreviewData;
+}) {
 	const tab = useCatalogTab();
 	const isTestBundleOpen = useIsTestBundleOpen();
 	return (
 		<ModalActionsProvider>
-			<CatalogContent key={tab} tab={tab}>
+			<CatalogContent key={tab} tab={tab} preview={preview}>
 				{children}
 			</CatalogContent>
 			<CatalogDialog isWhatsNew={tab === "whats-new"} />
@@ -100,12 +111,62 @@ function CatalogFrame({ children }: { children: ReactNode }) {
 	);
 }
 
-export function CatalogLoading() {
+export function CatalogLoading({
+	preview,
+	filterAware = false,
+}: {
+	preview?: CatalogPreviewData;
+	filterAware?: boolean;
+}) {
 	const tab = useCatalogTab();
 	return (
 		<CatalogFrame>
-			<ControlBarSkeleton activeTab={tab} />
-			<SkeletonGrid />
+			<ControlBarSkeleton
+				activeTab={tab}
+				stats={preview?.stats}
+				filterAware={filterAware}
+			/>
+			<p role="status" className="sr-only">
+				Loading catalog...
+			</p>
+			{preview && tab === "whats-new" ? (
+				<div className="my-3" aria-busy="true">
+					<WhatsNewHeader />
+					<WhatsNewList entries={preview.whatsNew} />
+				</div>
+			) : preview ? (
+				<>
+					<div
+						aria-busy="true"
+						className={filterAware ? "catalog-preview-default" : undefined}
+					>
+						<CardGrid>
+							{tab === "apps"
+								? preview.appItems.map((appItem) => (
+										<AppCard
+											key={appItem.packageName}
+											appItem={appItem}
+											referenceTime={preview.generatedAt}
+										/>
+									))
+								: preview.bundles.map((bundleItem) => (
+										<BundleCard
+											key={bundleItem.id}
+											bundleItem={bundleItem}
+											referenceTime={preview.generatedAt}
+										/>
+									))}
+						</CardGrid>
+					</div>
+					{filterAware && (
+						<div className="catalog-preview-filtered">
+							<SkeletonGrid />
+						</div>
+					)}
+				</>
+			) : (
+				<SkeletonGrid />
+			)}
 		</CatalogFrame>
 	);
 }
@@ -113,9 +174,11 @@ export function CatalogLoading() {
 function CatalogContent({
 	tab,
 	children,
+	preview,
 }: {
 	tab: CatalogTab;
 	children: React.ReactNode;
+	preview: CatalogPreviewData;
 }) {
 	const { data, error } = useCatalog();
 	const [params, setParams] = useBrowseParams();
@@ -135,7 +198,14 @@ function CatalogContent({
 				</div>
 			</CatalogFrame>
 		) : (
-			<CatalogLoading />
+			<CatalogLoading
+				preview={
+					tab === "whats-new" ||
+					(params.sort === "default" && params.category === "all")
+						? preview
+						: undefined
+				}
+			/>
 		);
 	}
 	const categories =
@@ -161,7 +231,13 @@ function CatalogContent({
 				stats={data.stats}
 			/>
 			<CatalogContext.Provider
-				value={{ data, search, sort: params.sort, category }}
+				value={{
+					data,
+					search,
+					sort: params.sort,
+					category,
+					whatsNewPreview: preview.whatsNew,
+				}}
 			>
 				{children}
 			</CatalogContext.Provider>

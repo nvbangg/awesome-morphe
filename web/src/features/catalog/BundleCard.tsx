@@ -2,15 +2,20 @@ import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepoLink } from "@/components/common/RepoLink";
-import type { Bundle } from "@/features/catalog/types";
+import type { BundleCardItem } from "@/features/catalog/types";
 import { isNew } from "@/lib/formatters";
 
 interface BundleCardProps {
-	bundleItem: Bundle;
-	onClick: (bundleId: string) => void;
+	bundleItem: BundleCardItem;
+	onClick?: (bundleId: string) => void;
+	referenceTime?: number;
 }
 
-export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
+export function BundleCard({
+	bundleItem,
+	onClick,
+	referenceTime,
+}: BundleCardProps) {
 	const { repoUrl, deepLink } = bundleItem;
 
 	return (
@@ -18,7 +23,8 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 			<button
 				type="button"
 				aria-label={bundleItem.name}
-				onClick={() => onClick(bundleItem.id)}
+				disabled={!onClick}
+				onClick={() => onClick?.(bundleItem.id)}
 				className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 			/>
 			<div className="flex items-center gap-3.5">
@@ -27,7 +33,7 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 				<div className="flex-1 min-w-0 flex flex-col justify-center">
 					<div className="text-base font-bold text-foreground mb-0.5 whitespace-normal wrap-break-word">
 						<span>{bundleItem.name}</span>
-						{isNew(bundleItem.firstSeen) && (
+						{isNew(bundleItem.firstSeen, referenceTime) && (
 							<Badge variant="new" className="ml-1.5" />
 						)}
 						{bundleItem.isPreRelease && (
@@ -69,6 +75,7 @@ export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 						variant="updated"
 						value={bundleItem.updatedAt}
 						href={bundleItem.releasesUrl}
+						referenceTime={referenceTime}
 					/>
 				</div>
 				<BundleSourceButton

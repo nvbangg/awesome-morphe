@@ -29,7 +29,7 @@ def _round_installs(installs: int) -> int:
 
 def _fetch_app_details(package_name: str) -> tuple[AppMetadata | None, bool, str | None]:
     try:
-        result = gplay_app(package_name, lang="en", country="us")
+        result = gplay_app(package_name)
         if not result:
             return None, False, None
         categories = result.get("categories") or []

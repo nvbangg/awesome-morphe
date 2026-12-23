@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { ModalBody } from "@/components/common/CustomModal";
+import { IncrementalList } from "@/components/common/IncrementalList";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
+import { POPUP_ITEMS_PER_PAGE } from "@/constants";
 import type { AppGroupData } from "@/features/catalog/search";
 import type { Bundle } from "@/features/catalog/types";
 import { useCopy } from "@/hooks/useCopy";
@@ -49,18 +51,20 @@ export function BundleAppGroupsBody({
 						No patches found
 					</div>
 				) : (
-					appGroups.map((group) => (
-						<BundleAppGroup
-							key={group.packageName}
-							group={group}
-							bundleMeta={bundleMeta}
-							appFirstSeen={appFirstSeen}
-							isExpanded={expandedKeys.has(group.packageName)}
-							toggleAppGroup={toggleAppGroup}
-							copiedText={copiedText}
-							copyToClipboard={copyToClipboard}
-						/>
-					))
+					<IncrementalList items={appGroups} chunkSize={POPUP_ITEMS_PER_PAGE}>
+						{(group) => (
+							<BundleAppGroup
+								key={group.packageName}
+								group={group}
+								bundleMeta={bundleMeta}
+								appFirstSeen={appFirstSeen}
+								isExpanded={expandedKeys.has(group.packageName)}
+								toggleAppGroup={toggleAppGroup}
+								copiedText={copiedText}
+								copyToClipboard={copyToClipboard}
+							/>
+						)}
+					</IncrementalList>
 				)}
 			</div>
 		</ModalBody>

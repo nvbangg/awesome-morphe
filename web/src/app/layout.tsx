@@ -4,6 +4,7 @@ import { preload } from "react-dom";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { CatalogLoading, CatalogShell } from "@/features/catalog/CatalogShell";
+import { getCatalogPreview } from "@/features/catalog/preview.server";
 import { Providers } from "./providers";
 import "@/index.css";
 
@@ -36,15 +37,26 @@ export const metadata: Metadata = {
 	twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
 	children,
 }: {
 	children: React.ReactNode;
 }) {
 	preload("/catalog.json", { as: "fetch", crossOrigin: "anonymous" });
+	const preview = await getCatalogPreview();
 
 	return (
 		<html lang="en" className="scroll-smooth" suppressHydrationWarning>
+			<head>
+				<script>{`(() => {
+					const catalogParams = new URLSearchParams(location.search);
+					const customSort = catalogParams.has("sort") && catalogParams.get("sort") !== "default";
+					const customCategory = catalogParams.has("category") && catalogParams.get("category") !== "all";
+					if (location.pathname !== "/whats-new" && (customSort || customCategory)) {
+						document.documentElement.dataset.catalogFiltered = "true";
+					}
+				})();`}</script>
+			</head>
 			<body>
 				<script type="application/ld+json">
 					{JSON.stringify({
@@ -58,8 +70,10 @@ export default function RootLayout({
 				<Providers>
 					<div className="min-h-screen bg-background text-foreground transition-colors duration-300">
 						<Header />
-						<Suspense fallback={<CatalogLoading />}>
-							<CatalogShell>{children}</CatalogShell>
+						<Suspense
+							fallback={<CatalogLoading preview={preview} filterAware />}
+						>
+							<CatalogShell preview={preview}>{children}</CatalogShell>
 						</Suspense>
 						<Footer />
 					</div>

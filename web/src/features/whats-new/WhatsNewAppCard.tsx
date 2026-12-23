@@ -10,8 +10,8 @@ interface WhatsNewAppCardProps {
 	appName: string;
 	icon: string | null;
 	isAppNew: boolean;
-	onAppClick: (packageName: string) => void;
-	onPatchClick: (packageName: string, patchName: string) => void;
+	onAppClick?: (packageName: string) => void;
+	onPatchClick?: (packageName: string, patchName: string) => void;
 }
 
 export function WhatsNewAppCard({
@@ -28,7 +28,8 @@ export function WhatsNewAppCard({
 			<button
 				type="button"
 				aria-label={appName}
-				onClick={() => onAppClick(packageName)}
+				disabled={!onAppClick}
+				onClick={() => onAppClick?.(packageName)}
 				className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 			/>
 			<div className="flex items-center gap-2 text-sm font-semibold text-foreground group-hover:text-primary transition-colors min-w-0">
@@ -44,7 +45,11 @@ export function WhatsNewAppCard({
 							className="relative z-20"
 							key={patchName}
 							patchName={patchName}
-							onClick={() => onPatchClick(packageName, patchName)}
+							onClick={
+								onPatchClick
+									? () => onPatchClick(packageName, patchName)
+									: undefined
+							}
 						/>
 					))}
 				</div>

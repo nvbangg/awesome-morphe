@@ -1,15 +1,37 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
 	CloseButton,
 	CustomModal,
 	ModalBody,
 	ModalHeader,
 } from "@/components/common/CustomModal";
-import { AppDetail } from "./AppDetail";
 import { useCatalog } from "./api";
-import { BundleDetail } from "./BundleDetail";
 import { resolveRepoParam, useModalParams } from "./params";
+
+const CatalogDetails = dynamic(
+	() => import("./CatalogDetails").then((module) => module.CatalogDetails),
+	{ loading: CatalogDetailsLoading },
+);
+
+function CatalogDetailsLoading() {
+	return (
+		<>
+			<ModalHeader>
+				<div className="flex items-center justify-between gap-3">
+					<h2 className="text-xl font-bold text-foreground">Loading details</h2>
+					<CloseButton />
+				</div>
+			</ModalHeader>
+			<ModalBody>
+				<p role="status" className="text-sm text-foreground-muted">
+					Loading details...
+				</p>
+			</ModalBody>
+		</>
+	);
+}
 
 export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 	const { data } = useCatalog();
@@ -59,25 +81,16 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 							: undefined) ?? "Details")
 			}
 		>
-			{app ? (
-				<AppDetail
-					key={app}
-					packageName={app}
+			{isOpen && (app || bundle) ? (
+				<CatalogDetails
+					app={app}
+					bundle={bundle}
 					activeData={data}
 					searchQuery={patch}
 					onSearchChange={setPatchQuery}
 					isWhatsNew={isWhatsNew}
 				/>
-			) : bundle ? (
-				<BundleDetail
-					key={bundle}
-					bundleId={bundle}
-					activeData={data}
-					searchQuery={patch}
-					onSearchChange={setPatchQuery}
-					isWhatsNew={isWhatsNew}
-				/>
-			) : (
+			) : isOpen ? (
 				<>
 					<ModalHeader>
 						<div className="flex items-center justify-between gap-3">
@@ -93,7 +106,7 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 						</p>
 					</ModalBody>
 				</>
-			)}
+			) : null}
 		</CustomModal>
 	);
 }
