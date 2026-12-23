@@ -39,10 +39,11 @@
 
 ```text
 awesome-morphe/
-├── .github/   # Automation workflows
-├── data/      # Raw fetched data, source configuration & sync state
-├── scripts/   # Automated data-processing scripts
-├── web/       # Website source code
+├── .github/        # Automation workflows
+├── bundle-parser/  # Java/Kotlin .mpp parser
+├── data/           # Raw fetched data, source configuration & sync state
+├── scripts/        # Automated data-processing scripts
+├── web/            # Website source code
 ├── CONTRIBUTING.md
 ├── LICENSE
 └── README.md
@@ -97,9 +98,9 @@ cp .env.example .env
 
 Configure `.env` as described in [`.env.example`](./scripts/.env.example).
 
-Install [JDK 21](https://www.oracle.com/java/technologies/downloads/#java21) and [Docker](https://docs.docker.com/get-docker/) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version. Set `JAVA_HOME` in `.env` to its installation directory if needed.
+Install [JDK 25](https://www.oracle.com/java/technologies/downloads/#java25) and [Docker](https://docs.docker.com/get-docker/) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version. Set `JAVA_HOME` in `.env` to its installation directory if needed.
 
-Bundle parsing builds the Kotlin parser distribution with Gradle (`GITHUB_ACTOR` and a `GITHUB_TOKEN` with `read:packages` for GitHub Packages access), then executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
+Bundle parsing builds the Kotlin parser distribution with Gradle, then executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
 
 For GitHub Actions, add the corresponding values to repository secrets as needed.
 
@@ -136,7 +137,7 @@ uv run ty check
 uv run pytest
 ```
 
-For the Kotlin bundle parser, run from `scripts/bundle-parser`:
+For the Kotlin bundle parser, run from `bundle-parser`:
 
 ```sh
 ./gradlew ktlintFormat
@@ -220,7 +221,6 @@ scripts/
 │   ├── gplay_scrape.py     # Sync Google Play and official app metadata
 │   ├── local_data.py       # Parse and select local bundle data
 │   └── whats_new.py        # Generate What's New content
-├── bundle-parser/          # Java/Kotlin .mpp parser
 ├── tests/                  # Python tests
 ├── .env.example            # Environment configuration template
 └── ...                     # Other configuration files

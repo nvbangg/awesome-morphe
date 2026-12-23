@@ -1,4 +1,4 @@
-rootProject.name = "bundle-parser"
+rootProject.name = "morphe-bundle-parser"
 
 pluginManagement {
     repositories {

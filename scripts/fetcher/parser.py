@@ -10,13 +10,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import IO
 
-from common.constants import MPP_DIR, PATCHES_DIR, SCRIPTS_DIR
+from common.constants import MPP_DIR, PATCHES_DIR, ROOT_DIR
 from common.log import format_elapsed, log_block
 from common.models import BranchFetchResult
 from common.patches import parse_patches_list
 
-BUNDLE_PARSER_DIR = SCRIPTS_DIR / "bundle-parser"
-PARSER_DIST_DIR = BUNDLE_PARSER_DIR / "build" / "install" / "bundle-parser"
+BUNDLE_PARSER_DIR = ROOT_DIR / "bundle-parser"
+PARSER_DIST_DIR = BUNDLE_PARSER_DIR / "build" / "install" / "morphe-bundle-parser"
 GRADLE_EXECUTABLE_NAME = "gradlew.bat" if sys.platform == "win32" else "gradlew"
 GRADLE_EXECUTABLE_PATH = BUNDLE_PARSER_DIR / GRADLE_EXECUTABLE_NAME
 GRADLE_TIMEOUT_SECONDS = 300
@@ -24,8 +24,6 @@ GRADLE_ALLOWED_ENV_VARS = frozenset(
     {
         "APPDATA",
         "COMSPEC",
-        "GITHUB_ACTOR",
-        "GITHUB_TOKEN",
         "GRADLE_OPTS",
         "GRADLE_USER_HOME",
         "HOME",
@@ -49,7 +47,7 @@ GRADLE_ALLOWED_ENV_VARS = frozenset(
     }
 )
 DOCKER_EXECUTABLE_NAME = "docker"
-DOCKER_JRE_IMAGE = "eclipse-temurin:21-jre"
+DOCKER_JRE_IMAGE = "eclipse-temurin:25-jre"
 DOCKER_MEMORY_LIMIT = "2g"
 DOCKER_CPU_LIMIT = "2"
 DOCKER_PIDS_LIMIT = "256"

@@ -7,7 +7,7 @@ import java.io.PrintStream
 import kotlin.system.exitProcess
 
 private const val MPP_EXTENSION = "mpp"
-private const val USAGE_MESSAGE = "Usage: bundle-parser <input-mpp>"
+private const val USAGE_MESSAGE = "Usage: morphe-bundle-parser <input-mpp>"
 
 fun main(args: Array<String>) {
     if (args.size != 1) {

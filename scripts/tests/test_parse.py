@@ -114,7 +114,7 @@ class TestBundleParser:
             clear=True,
         ):
             env = parser._gradle_environment()
-        assert env == {"PATH": "/usr/bin", "GITHUB_ACTOR": "tester", "GITHUB_TOKEN": "ghp_pkg"}
+        assert env == {"PATH": "/usr/bin"}
 
     def test_multiple_targets_build_distribution_and_run_isolated_containers(self) -> None:
         targets = [

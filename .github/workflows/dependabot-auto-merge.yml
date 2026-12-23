@@ -68,9 +68,6 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,17 +77,15 @@ jobs:
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: "temurin"
-          java-version: "21"
+          java-version: "25"
           cache: "gradle"
           cache-dependency-path: |
-            scripts/bundle-parser/**/*.gradle*
-            scripts/bundle-parser/gradle/libs.versions.toml
-            scripts/bundle-parser/gradle/wrapper/gradle-wrapper.properties
+            bundle-parser/**/*.gradle*
+            bundle-parser/gradle/libs.versions.toml
+            bundle-parser/gradle/wrapper/gradle-wrapper.properties
 
       - name: Check bundle parser
-        working-directory: scripts/bundle-parser
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: bundle-parser
         run: ./gradlew check installDist --no-daemon
 
   auto-merge:
