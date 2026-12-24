@@ -11,23 +11,17 @@ interface CardGridProps {
 	children: ReactNode;
 	hasMore?: boolean;
 	loadMoreRef?: Ref<HTMLDivElement>;
-	className?: string;
 }
 
-export function CardGrid({
-	children,
-	hasMore,
-	loadMoreRef,
-	className = "",
-}: CardGridProps) {
+export function CardGrid({ children, hasMore, loadMoreRef }: CardGridProps) {
 	return (
 		<>
-			<div
-				className={`grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-5 my-6 ${className}`}
-			>
+			<div className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-5 my-6">
 				{children}
 			</div>
-			{hasMore && <div ref={loadMoreRef} className="h-px w-full" />}
+			{hasMore && (
+				<div ref={loadMoreRef} className="h-px w-full [overflow-anchor:none]" />
+			)}
 		</>
 	);
 }

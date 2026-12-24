@@ -14,14 +14,14 @@ export function IncrementalList<T>({
 	resetKey = items,
 	children,
 }: IncrementalListProps<T>) {
-	const { visibleItems, hasMore, loadMoreRef } = useInfiniteScroll(
-		items,
-		chunkSize,
+	const { visibleCount, hasMore, loadMoreRef } = useInfiniteScroll(
+		items.length,
 		resetKey,
+		chunkSize,
 	);
 	return (
 		<>
-			{visibleItems.map(children)}
+			{items.slice(0, visibleCount).map(children)}
 			{hasMore && <div ref={loadMoreRef} className="h-px w-full shrink-0" />}
 		</>
 	);

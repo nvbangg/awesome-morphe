@@ -1,30 +1,20 @@
-"use client";
-
+import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
-import dynamic from "next/dynamic";
-import {
-	createContext,
-	type ReactNode,
-	useContext,
-	useMemo,
-	useState,
-} from "react";
-import { CardGrid, SkeletonGrid } from "@/components/common/CardGrid";
-import { WhatsNewHeader } from "@/features/whats-new/WhatsNewHeader";
-import { WhatsNewList } from "@/features/whats-new/WhatsNewList";
-import { AppCard } from "./AppCard";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { Outlet, useOutletContext } from "react-router";
+import { SkeletonGrid } from "@/components/common/CardGrid";
+import { CustomModal, ModalMessage } from "@/components/common/CustomModal";
+import { historyQuery } from "@/features/whats-new/api";
 import { useCatalog } from "./api";
-import { BundleCard } from "./BundleCard";
 import { CatalogDialog } from "./CatalogDialog";
 import { ControlBar, ControlBarSkeleton } from "./ControlBar";
 import {
 	type CatalogTab,
 	useBrowseParams,
 	useCatalogTab,
-	useIsTestBundleOpen,
 	useModalParams,
 } from "./params";
-import type { ActiveData, Bundle, CatalogPreviewData } from "./types";
+import type { ActiveData } from "./types";
 
 const BUNDLE_CATEGORY_OPTIONS = [
 	{ value: "all", label: "All categories" },
@@ -37,69 +27,51 @@ interface CatalogContextValue {
 	search: string;
 	sort: string;
 	category: string;
-	whatsNewPreview: CatalogPreviewData["whatsNew"];
 }
 
-interface ModalActions {
-	openApp: (app: string) => void;
-	openPatch: (app: string, patch: string) => void;
-	openBundle: (bundle: Pick<Bundle, "id" | "source" | "repo">) => void;
-}
-
-const CatalogContext = createContext<CatalogContextValue | null>(null);
-const ModalActionsContext = createContext<ModalActions | null>(null);
-const TestBundleController = dynamic(() =>
+const TestBundleController = lazy(() =>
 	import("@/features/test-bundle/TestBundleController").then(
-		(module) => module.TestBundleController,
+		(module) => ({ default: module.TestBundleController }),
+		() => ({ default: TestBundleLoadError }),
 	),
 );
 
+function TestBundleLoadError() {
+	const { setTestBundle } = useModalParams();
+	return (
+		<CustomModal isOpen label="Test Bundle" onClose={() => setTestBundle(null)}>
+			<ModalMessage title="Could not load popup" isError>
+				<button
+					type="button"
+					className="font-semibold underline cursor-pointer"
+					onClick={() => window.location.reload()}
+				>
+					Reload the page
+				</button>{" "}
+				to try again.
+			</ModalMessage>
+		</CustomModal>
+	);
+}
+
 export function useCatalogContext(): CatalogContextValue {
-	const context = useContext(CatalogContext);
-	if (!context) {
-		throw new Error("useCatalogContext must be used inside CatalogShell");
-	}
-	return context;
+	return useOutletContext<CatalogContextValue>();
 }
 
-export function useModalActions(): ModalActions {
-	const context = useContext(ModalActionsContext);
-	if (!context) {
-		throw new Error("useModalActions must be used inside CatalogShell");
-	}
-	return context;
-}
-
-function ModalActionsProvider({ children }: { children: ReactNode }) {
-	const { openApp, openBundle, openPatch } = useModalParams();
-	const actions = useMemo(
-		() => ({ openApp, openBundle, openPatch }),
-		[openApp, openBundle, openPatch],
-	);
-	return (
-		<ModalActionsContext.Provider value={actions}>
-			{children}
-		</ModalActionsContext.Provider>
-	);
-}
-
-export function CatalogShell({
-	children,
-	preview,
-}: {
-	children: React.ReactNode;
-	preview: CatalogPreviewData;
-}) {
+export function CatalogShell() {
 	const tab = useCatalogTab();
-	const isTestBundleOpen = useIsTestBundleOpen();
+	const { isTestBundle } = useModalParams();
 	return (
-		<ModalActionsProvider>
-			<CatalogContent key={tab} tab={tab} preview={preview}>
-				{children}
-			</CatalogContent>
-			<CatalogDialog isWhatsNew={tab === "whats-new"} />
-			{isTestBundleOpen && <TestBundleController />}
-		</ModalActionsProvider>
+		<>
+			<CatalogContent key={tab} tab={tab} />
+			{isTestBundle ? (
+				<Suspense fallback={null}>
+					<TestBundleController />
+				</Suspense>
+			) : (
+				<CatalogDialog isWhatsNew={tab === "whats-new"} />
+			)}
+		</>
 	);
 }
 
@@ -111,107 +83,51 @@ function CatalogFrame({ children }: { children: ReactNode }) {
 	);
 }
 
-export function CatalogLoading({
-	preview,
-	filterAware = false,
-}: {
-	preview?: CatalogPreviewData;
-	filterAware?: boolean;
-}) {
-	const tab = useCatalogTab();
-	return (
-		<CatalogFrame>
-			<ControlBarSkeleton
-				activeTab={tab}
-				stats={preview?.stats}
-				filterAware={filterAware}
-			/>
-			<p role="status" className="sr-only">
-				Loading catalog...
-			</p>
-			{preview && tab === "whats-new" ? (
-				<div className="my-3" aria-busy="true">
-					<WhatsNewHeader />
-					<WhatsNewList entries={preview.whatsNew} />
-				</div>
-			) : preview ? (
-				<>
-					<div
-						aria-busy="true"
-						className={filterAware ? "catalog-preview-default" : undefined}
-					>
-						<CardGrid>
-							{tab === "apps"
-								? preview.appItems.map((appItem) => (
-										<AppCard
-											key={appItem.packageName}
-											appItem={appItem}
-											referenceTime={preview.generatedAt}
-										/>
-									))
-								: preview.bundles.map((bundleItem) => (
-										<BundleCard
-											key={bundleItem.id}
-											bundleItem={bundleItem}
-											referenceTime={preview.generatedAt}
-										/>
-									))}
-						</CardGrid>
-					</div>
-					{filterAware && (
-						<div className="catalog-preview-filtered">
-							<SkeletonGrid />
-						</div>
-					)}
-				</>
-			) : (
-				<SkeletonGrid />
-			)}
-		</CatalogFrame>
-	);
-}
-
-function CatalogContent({
-	tab,
-	children,
-	preview,
-}: {
-	tab: CatalogTab;
-	children: React.ReactNode;
-	preview: CatalogPreviewData;
-}) {
+function CatalogContent({ tab }: { tab: CatalogTab }) {
 	const { data, error } = useCatalog();
-	const [params, setParams] = useBrowseParams();
+	const client = useQueryClient();
+	useEffect(() => {
+		if (tab === "whats-new" && !data) void client.prefetchQuery(historyQuery);
+	}, [tab, data, client]);
+	const {
+		sort,
+		category: requestedCategory,
+		setSort,
+		setCategory,
+	} = useBrowseParams(tab);
 	const [search, setSearch] = useState("");
 	if (!data) {
-		return error ? (
+		return (
 			<CatalogFrame>
-				<div
-					role="alert"
-					className="my-8 p-4 rounded-xl border border-warning/30 bg-card flex items-start gap-3 text-warning"
-				>
-					<TriangleAlert className="size-5 shrink-0 mt-0.5" />
-					<div>
-						<h3 className="font-bold text-sm text-foreground">Error</h3>
-						<p className="text-sm text-foreground-muted">{error.message}</p>
+				{error ? (
+					<div
+						role="alert"
+						className="my-8 p-4 rounded-xl border border-warning/30 bg-card flex items-start gap-3 text-warning"
+					>
+						<TriangleAlert className="size-5 shrink-0 mt-0.5" />
+						<div>
+							<h3 className="font-bold text-sm text-foreground">Error</h3>
+							<p className="text-sm text-foreground-muted">{error.message}</p>
+						</div>
 					</div>
-				</div>
+				) : (
+					<>
+						<ControlBarSkeleton activeTab={tab} />
+						<p role="status" className="sr-only">
+							Loading catalog...
+						</p>
+						<SkeletonGrid />
+					</>
+				)}
 			</CatalogFrame>
-		) : (
-			<CatalogLoading
-				preview={
-					tab === "whats-new" ||
-					(params.sort === "default" && params.category === "all")
-						? preview
-						: undefined
-				}
-			/>
 		);
 	}
 	const categories =
 		tab === "bundles" ? BUNDLE_CATEGORY_OPTIONS : data.categories;
-	const category = categories.some((option) => option.value === params.category)
-		? params.category
+	const category = categories.some(
+		(option) => option.value === requestedCategory,
+	)
+		? requestedCategory
 		: "all";
 	return (
 		<CatalogFrame>
@@ -219,28 +135,16 @@ function CatalogContent({
 				activeTab={tab}
 				globalSearchQuery={search}
 				onSearchQueryChange={setSearch}
-				sortOrder={params.sort}
-				onSortOrderChange={(value) =>
-					setParams({ sort: value as typeof params.sort })
-				}
+				sortOrder={sort}
+				onSortOrderChange={setSort}
 				selectedCategory={category}
-				onCategoryChange={(nextCategory) =>
-					setParams({ category: nextCategory })
-				}
+				onCategoryChange={setCategory}
 				categories={categories}
 				stats={data.stats}
 			/>
-			<CatalogContext.Provider
-				value={{
-					data,
-					search,
-					sort: params.sort,
-					category,
-					whatsNewPreview: preview.whatsNew,
-				}}
-			>
-				{children}
-			</CatalogContext.Provider>
+			<Outlet
+				context={{ data, search, sort, category } satisfies CatalogContextValue}
+			/>
 		</CatalogFrame>
 	);
 }

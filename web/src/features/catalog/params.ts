@@ -1,154 +1,140 @@
-import { usePathname } from "next/navigation";
 import {
-	createSerializer,
-	parseAsString,
-	parseAsStringLiteral,
-	useQueryState,
-	useQueryStates,
-} from "nuqs";
-import { useCallback } from "react";
-import type { RepositorySource } from "@/constants";
+	useLocation,
+	useMatch,
+	useNavigate,
+	useSearchParams,
+} from "react-router";
+import { REPOSITORY_HOSTS, type RepositorySource } from "@/constants";
 import type { Bundle } from "./types";
 
-const APP_SORT_PARSER = parseAsStringLiteral([
-	"default",
-	"new",
-	"updated",
-	"patches",
-	"alpha",
-]).withDefault("default");
-const BUNDLE_SORT_PARSER = parseAsStringLiteral([
-	"default",
-	"new",
-	"updated",
-	"stars",
-	"apps",
-	"patches",
-	"alpha",
-]).withDefault("default");
-const APP_CATEGORY_PARSER = parseAsString.withDefault("all");
-const BUNDLE_CATEGORY_PARSER = parseAsStringLiteral([
-	"all",
-	"official",
-	"unofficial",
-]).withDefault("all");
-const modalParsers = {
-	bundle: parseAsString.withDefault(""),
-	app: parseAsString.withDefault(""),
-	github: parseAsString.withDefault(""),
-	gitlab: parseAsString.withDefault(""),
-	codeberg: parseAsString.withDefault(""),
-	patch: parseAsString.withDefault("").withOptions({ history: "replace" }),
-	"test-bundle": parseAsString,
+const DEFAULT_SORT = "default";
+const ALL_CATEGORIES = "all";
+const REPOSITORY_SOURCES = Object.keys(REPOSITORY_HOSTS) as RepositorySource[];
+const COMMON_SORT_OPTIONS = {
+	newest: { value: "new", label: "New" },
+	updated: { value: "updated", label: "Recently updated" },
+	patches: { value: "patches", label: "Most patches" },
+	alphabetical: { value: "alpha", label: "Alphabetical" },
 };
-const serializeModalParams = createSerializer(modalParsers);
+const APP_SORT_OPTIONS = [
+	{ value: DEFAULT_SORT, label: "Most downloads" },
+	...Object.values(COMMON_SORT_OPTIONS),
+];
+const BUNDLE_SORT_OPTIONS = [
+	{ value: DEFAULT_SORT, label: "Hot" },
+	COMMON_SORT_OPTIONS.newest,
+	COMMON_SORT_OPTIONS.updated,
+	{ value: "stars", label: "Most stars" },
+	{ value: "apps", label: "Most apps" },
+	COMMON_SORT_OPTIONS.patches,
+	COMMON_SORT_OPTIONS.alphabetical,
+];
+const TEST_BUNDLE_PARAM = "test-bundle";
 const CLEARED_MODAL_PARAMS = {
-	bundle: "",
-	app: "",
-	github: "",
-	gitlab: "",
-	codeberg: "",
-	patch: "",
-} as const;
+	bundle: null,
+	app: null,
+	github: null,
+	gitlab: null,
+	codeberg: null,
+	patch: null,
+};
 
 export type CatalogTab = "apps" | "bundles" | "whats-new";
 
+export function getSortOptions(tab: CatalogTab) {
+	return tab === "bundles" ? BUNDLE_SORT_OPTIONS : APP_SORT_OPTIONS;
+}
+
 export function useCatalogTab(): CatalogTab {
-	const pathname = usePathname();
-	return pathname === "/bundles"
-		? "bundles"
-		: pathname === "/whats-new"
-			? "whats-new"
-			: "apps";
+	const bundles = useMatch("/bundles");
+	const whatsNew = useMatch("/whats-new");
+	return bundles ? "bundles" : whatsNew ? "whats-new" : "apps";
 }
 
-function getBundleParams(bundle: Pick<Bundle, "id" | "source" | "repo">) {
+function useCatalogSearchParams() {
+	const [searchParams] = useSearchParams();
+	const { pathname, hash } = useLocation();
+	const navigate = useNavigate();
+	function updateParams(
+		updates: Record<string, string | null>,
+		replace = false,
+	) {
+		const nextParams = new URLSearchParams(searchParams);
+		for (const [key, value] of Object.entries(updates)) {
+			if (value === null) nextParams.delete(key);
+			else nextParams.set(key, value);
+		}
+		const query = nextParams.toString();
+		if (query === searchParams.toString()) return;
+		const search = query.replace(/(^|&)test-bundle=(?=&|$)/, "$1test-bundle");
+		void navigate({ pathname, search, hash }, { replace });
+	}
+	return [searchParams, updateParams] as const;
+}
+
+function getBundleParams({
+	id,
+	source,
+	repo,
+}: Pick<Bundle, "id" | "source" | "repo">) {
+	return source && repo
+		? { ...CLEARED_MODAL_PARAMS, [source]: repo }
+		: { ...CLEARED_MODAL_PARAMS, bundle: id || null };
+}
+
+export function useBrowseParams(tab: CatalogTab) {
+	const [searchParams, updateParams] = useCatalogSearchParams();
+	const sort = searchParams.get("sort") ?? DEFAULT_SORT;
+	const category = searchParams.get("category") ?? ALL_CATEGORIES;
 	return {
-		bundle: bundle.source && bundle.repo ? "" : bundle.id,
-		github: bundle.source === "github" ? (bundle.repo ?? "") : "",
-		gitlab: bundle.source === "gitlab" ? (bundle.repo ?? "") : "",
-		codeberg: bundle.source === "codeberg" ? (bundle.repo ?? "") : "",
-		app: "",
-		patch: "",
+		sort: getSortOptions(tab).some((option) => option.value === sort)
+			? sort
+			: DEFAULT_SORT,
+		category,
+		setSort: (value: string) =>
+			updateParams({ sort: value === DEFAULT_SORT ? null : value }),
+		setCategory: (value: string) =>
+			updateParams({ category: value === ALL_CATEGORIES ? null : value }),
 	};
-}
-
-export function resolveRepoParam(params: {
-	github: string;
-	gitlab: string;
-	codeberg: string;
-}): { source: RepositorySource; repo: string } | null {
-	if (params.github) return { source: "github", repo: params.github };
-	if (params.gitlab) return { source: "gitlab", repo: params.gitlab };
-	if (params.codeberg) return { source: "codeberg", repo: params.codeberg };
-	return null;
-}
-
-export function useBrowseParams() {
-	const isBundles = usePathname() === "/bundles";
-	return useQueryStates(
-		{
-			sort: isBundles ? BUNDLE_SORT_PARSER : APP_SORT_PARSER,
-			category: isBundles ? BUNDLE_CATEGORY_PARSER : APP_CATEGORY_PARSER,
-		},
-		{ history: "push" },
-	);
 }
 
 export function useModalParams() {
-	const [params, setParams] = useQueryStates(modalParsers, {
-		history: "push",
-	});
-	const openApp = useCallback(
-		(app: string) => setParams({ ...CLEARED_MODAL_PARAMS, app }),
-		[setParams],
-	);
-	const openPatch = useCallback(
-		(app: string, patch: string) =>
-			setParams({ ...CLEARED_MODAL_PARAMS, app, patch }),
-		[setParams],
-	);
-	const openBundle = useCallback(
-		(bundle: Pick<Bundle, "id" | "source" | "repo">) =>
-			setParams(getBundleParams(bundle)),
-		[setParams],
-	);
-	const setPatchQuery = useCallback(
-		(patch: string) => setParams({ patch }),
-		[setParams],
-	);
-	const closeModal = useCallback(
-		() => setParams(CLEARED_MODAL_PARAMS),
-		[setParams],
-	);
+	const [searchParams, updateParams] = useCatalogSearchParams();
+	let repository: { source: RepositorySource; repo: string } | null = null;
+	for (const source of REPOSITORY_SOURCES) {
+		const repo = searchParams.get(source);
+		if (repo) {
+			repository = { source, repo };
+			break;
+		}
+	}
 	return {
-		params,
-		openApp,
-		openPatch,
-		openBundle,
-		setPatchQuery,
-		closeModal,
+		bundle: searchParams.get("bundle") ?? "",
+		app: searchParams.get("app") ?? "",
+		patch: searchParams.get("patch") ?? "",
+		repository,
+		isTestBundle: searchParams.has(TEST_BUNDLE_PARAM),
+		openApp: (app: string) => updateParams({ ...CLEARED_MODAL_PARAMS, app }),
+		openPatch: (app: string, patch: string) =>
+			updateParams({ ...CLEARED_MODAL_PARAMS, app, patch: patch || null }),
+		openBundle: (bundle: Pick<Bundle, "id" | "source" | "repo">) =>
+			updateParams(getBundleParams(bundle)),
+		setPatchQuery: (patch: string) =>
+			updateParams({ patch: patch || null }, true),
+		closeModal: () => updateParams(CLEARED_MODAL_PARAMS),
+		setTestBundle: (
+			nextRepository?: { source: RepositorySource; repoName: string } | null,
+		) =>
+			updateParams(
+				{
+					...getBundleParams({
+						id: "",
+						source: nextRepository?.source,
+						repo: nextRepository?.repoName,
+					}),
+					[TEST_BUNDLE_PARAM]: nextRepository === null ? null : "",
+				},
+				true,
+			),
 	};
-}
-
-export function useIsTestBundleOpen(): boolean {
-	const [param] = useQueryState("test-bundle", parseAsString);
-	return param !== null;
-}
-
-export function setTestBundle(
-	repository?: { source: RepositorySource; repoName: string } | null,
-) {
-	const href = serializeModalParams(
-		`${window.location.pathname}${window.location.search}${window.location.hash}`,
-		{
-			...getBundleParams({
-				id: "",
-				source: repository?.source,
-				repo: repository?.repoName,
-			}),
-			"test-bundle": repository === null ? null : "",
-		},
-	).replace(/([?&]test-bundle)=(?=&|#|$)/, "$1");
-	window.history.replaceState(null, "", href);
 }

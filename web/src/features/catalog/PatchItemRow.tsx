@@ -7,8 +7,6 @@ import { SupportedVersions } from "./SupportedVersions";
 
 interface PatchItemRowProps {
 	patchItem: RowItem;
-	copiedText: string | null;
-	copyToClipboard: (text: string, key?: string) => void;
 	hidePreReleaseBadge?: boolean;
 	hideNewBadge?: boolean;
 }
@@ -34,8 +32,6 @@ function PatchOptionsGroup({ options }: { options: PatchOption[] }) {
 
 export function PatchItemRow({
 	patchItem,
-	copiedText,
-	copyToClipboard,
 	hidePreReleaseBadge,
 	hideNewBadge,
 }: PatchItemRowProps) {
@@ -85,12 +81,7 @@ export function PatchItemRow({
 				</div>
 
 				<div className="relative z-20 ml-auto max-w-full">
-					<SupportedVersions
-						patchId={patchItem.id}
-						versions={patchItem.versions}
-						copiedText={copiedText}
-						copyToClipboard={copyToClipboard}
-					/>
+					<SupportedVersions versions={patchItem.versions} />
 				</div>
 			</div>
 

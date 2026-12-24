@@ -28,9 +28,7 @@ export function BundleModalHeader({ bundleMeta }: BundleModalHeaderProps) {
 							{bundleMeta.isPreRelease && <Badge variant="prerelease" />}
 							{bundleMeta.isArchived && <Badge variant="archived" />}
 							{!bundleMeta.isOfficial && <Badge variant="unofficial" />}
-							{bundleMeta.stars > 0 && (
-								<Badge variant="stars" value={bundleMeta.stars} />
-							)}
+							<Badge variant="stars" value={bundleMeta.stars} />
 						</div>
 						<RepoLink
 							repo={bundleMeta.repo}

@@ -1,5 +1,5 @@
 interface PatchLoadStateProps {
-	isPending: boolean;
+	isPending?: boolean;
 	error: Error | null;
 	onRetry: () => void;
 }

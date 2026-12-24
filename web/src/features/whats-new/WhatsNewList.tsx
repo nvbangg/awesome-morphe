@@ -1,14 +1,18 @@
 import { Calendar, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import { takeWhatsNewApps, type WhatsNewEntry } from "./model";
+import {
+	takeWhatsNewApps,
+	type WhatsNewBundle,
+	type WhatsNewEntry,
+} from "./model";
 import { WhatsNewBundleCard } from "./WhatsNewBundleCard";
 
 interface WhatsNewListProps {
 	entries: WhatsNewEntry[];
-	onBundleClick?: (bundleId: string) => void;
-	onAppClick?: (packageName: string) => void;
-	onPatchClick?: (packageName: string, patchName: string) => void;
+	onBundleClick: (bundle: WhatsNewBundle) => void;
+	onAppClick: (packageName: string) => void;
+	onPatchClick: (packageName: string, patchName: string) => void;
 }
 
 export function WhatsNewList({
@@ -17,11 +21,14 @@ export function WhatsNewList({
 	onAppClick,
 	onPatchClick,
 }: WhatsNewListProps) {
-	const appEntries = useMemo(
-		() => entries.filter((entry) => entry.app),
+	const appCount = useMemo(
+		() => entries.reduce((count, entry) => count + (entry.app ? 1 : 0), 0),
 		[entries],
 	);
-	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(appEntries);
+	const { visibleCount, loadMoreRef, hasMore } = useInfiniteScroll(
+		appCount,
+		entries,
+	);
 
 	if (entries.length === 0) {
 		return (
@@ -33,7 +40,7 @@ export function WhatsNewList({
 	}
 
 	const days = Map.groupBy(
-		takeWhatsNewApps(entries, visibleItems.length),
+		takeWhatsNewApps(entries, visibleCount),
 		(entry) => entry.date,
 	);
 
@@ -65,7 +72,12 @@ export function WhatsNewList({
 					</div>
 				</div>
 			))}
-			{hasMore && <div ref={loadMoreRef} className="h-px w-full mt-4" />}
+			{hasMore && (
+				<div
+					ref={loadMoreRef}
+					className="h-px w-full mt-4 [overflow-anchor:none]"
+				/>
+			)}
 		</div>
 	);
 }

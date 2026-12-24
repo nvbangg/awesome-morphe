@@ -1,4 +1,4 @@
-import { PACKAGE_UNIVERSAL, type RepositorySource } from "@/constants";
+import type { RepositorySource } from "@/constants";
 import { buildNormalizedPatchRows } from "@/features/catalog/model";
 import type { RowItem } from "@/features/catalog/types";
 import { buildRawUrl, getRepositorySource } from "@/lib/repositories";
@@ -95,48 +95,27 @@ async function fetchBranch(
 	return null;
 }
 
-function buildMainPatchesMap(
-	artifact: TestBundleArtifact | null,
-): Map<string, Set<string>> {
+function buildMainPatchesMap(rows: RowItem[]) {
 	const mainPatches = new Map<string, Set<string>>();
-	for (const patch of artifact?.patches ?? []) {
-		const validPackages = patch.compatiblePackages
-			.map((item) => item.packageName)
-			.filter(Boolean);
-		const packages = validPackages.length ? validPackages : [PACKAGE_UNIVERSAL];
-		for (const packageName of packages) {
-			let names = mainPatches.get(packageName);
-			if (!names) {
-				names = new Set();
-				mainPatches.set(packageName, names);
-			}
-			names.add(patch.name);
+	for (const { packageName, patchName } of rows) {
+		let names = mainPatches.get(packageName);
+		if (!names) {
+			names = new Set();
+			mainPatches.set(packageName, names);
 		}
+		names.add(patchName);
 	}
 	return mainPatches;
 }
 
-function buildTestRows(
-	data: TestBundleArtifact,
-	bundleId: string,
-	mainPatches?: Map<string, Set<string>>,
-	isDev = false,
-): RowItem[] {
+function buildTestRows(data: TestBundleArtifact | null, bundleId: string) {
 	return buildNormalizedPatchRows(
 		bundleId,
-		data.patches.map((patch) => ({
-			name: patch.name,
-			description: patch.description,
+		(data?.patches ?? []).map((patch) => ({
+			...patch,
 			isPatchPreRelease: false,
-			compatiblePackages: patch.compatiblePackages,
-			options: patch.options,
-			default: patch.default,
 		})),
-	).map((row) => ({
-		...row,
-		isPatchPreRelease:
-			isDev && !mainPatches?.get(row.packageName)?.has(row.patchName),
-	}));
+	);
 }
 
 export async function fetchTestBundle(
@@ -144,25 +123,25 @@ export async function fetchTestBundle(
 	signal?: AbortSignal,
 ): Promise<TestBundleData> {
 	const repository = parseRepository(input);
-	const artifacts = await Promise.all(
+	const [mainArtifact, devArtifact] = await Promise.all(
 		BRANCHES.map((branch) => fetchBranch(repository, branch, signal)),
 	);
-	if (!artifacts.some(Boolean))
+	if (!mainArtifact && !devArtifact)
 		throw new Error(
 			"Could not find valid patches-list.json data in the repository.",
 		);
-	const mainPatches = buildMainPatchesMap(artifacts[0]);
+
+	const previewId = `test-${repository.repoName}`;
+	const mainRows = buildTestRows(mainArtifact, `${previewId}-main`);
+	const mainPatches = buildMainPatchesMap(mainRows);
+	const devRows = buildTestRows(devArtifact, `${previewId}-dev`).map((row) => ({
+		...row,
+		isPatchPreRelease: !mainPatches.get(row.packageName)?.has(row.patchName),
+	}));
 	const branches: Record<string, RowItem[]> = {};
-	for (const [index, branch] of BRANCHES.entries()) {
-		const artifact = artifacts[index];
-		if (artifact?.patches.length)
-			branches[branch] = buildTestRows(
-				artifact,
-				`test-${repository.repoName}-${branch}`,
-				mainPatches,
-				branch === "dev",
-			);
-	}
+	if (mainRows.length) branches.main = mainRows;
+	if (devRows.length) branches.dev = devRows;
+
 	const availableBranches = Object.keys(branches);
 	if (!availableBranches.length)
 		throw new Error(

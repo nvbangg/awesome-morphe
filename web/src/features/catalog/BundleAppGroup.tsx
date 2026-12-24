@@ -17,8 +17,6 @@ interface BundleAppGroupProps {
 	appFirstSeen?: Record<string, number>;
 	isExpanded: boolean;
 	toggleAppGroup: (packageName: string) => void;
-	copiedText: string | null;
-	copyToClipboard: (text: string) => void;
 }
 
 export function BundleAppGroup({
@@ -27,8 +25,6 @@ export function BundleAppGroup({
 	appFirstSeen,
 	isExpanded,
 	toggleAppGroup,
-	copiedText,
-	copyToClipboard,
 }: BundleAppGroupProps) {
 	const showGooglePlay = group.appMeta.isOnGooglePlay;
 
@@ -70,8 +66,6 @@ export function BundleAppGroup({
 						<PackageNameCopy
 							className="relative z-20"
 							packageName={group.packageName}
-							copiedText={copiedText}
-							copyToClipboard={copyToClipboard}
 						/>
 					</div>
 
@@ -119,8 +113,6 @@ export function BundleAppGroup({
 							<PatchItemRow
 								key={patchItem.id}
 								patchItem={patchItem}
-								copiedText={copiedText}
-								copyToClipboard={copyToClipboard}
 								hidePreReleaseBadge={hidePatchPreReleaseBadge}
 								hideNewBadge={hidePatchNewBadge}
 							/>

@@ -8,8 +8,8 @@ import {
 import {
 	getAppBundleGroups,
 	getAppItems,
-	getBundleAppGroups,
 	getBundleItems,
+	groupPatchesByApp,
 } from "../src/features/catalog/search";
 import type { ActiveData } from "../src/features/catalog/types";
 import { buildMorpheDeepLink } from "../src/lib/repositories";
@@ -23,18 +23,19 @@ import {
 	TEST_TIMESTAMP,
 } from "./catalog";
 
-function getRows(data: ActiveData) {
-	return data.bundles.flatMap((bundle) =>
-		buildPatchRows(
-			bundle,
-			bundleDetailsSchema.parse(
-				JSON.parse(
-					artifacts.details.get(bundle.patchesUrl.split("/").at(-1) ?? "") ??
-						"null",
-				),
+function getBundlePatches(data: ActiveData) {
+	return data.bundles.map((bundle) => {
+		const details = bundleDetailsSchema.parse(
+			JSON.parse(
+				artifacts.details.get(bundle.patchesUrl.split("/").at(-1) ?? "") ??
+					"null",
 			),
-		),
-	);
+		);
+		return {
+			bundle,
+			result: { data: { details, rows: buildPatchRows(bundle, details) } },
+		};
+	});
 }
 
 describe("catalog rules", () => {
@@ -70,7 +71,9 @@ describe("catalog rules", () => {
 			"books-reference",
 			"video-players-editors",
 		]);
-		const rows = getRows(data);
+		const rows = getBundlePatches(data).flatMap(
+			({ result }) => result.data.rows,
+		);
 		expect(rows.filter((row) => row.bundleId === CORE_ID)).toHaveLength(4);
 		expect(
 			rows.find((patch) => patch.patchName === "Playback options")?.versions,
@@ -205,15 +208,14 @@ describe("catalog rules", () => {
 
 	it("groups patches in both directions and searches options without losing totals", () => {
 		const data = buildCatalog(catalog);
-		const rows = getRows(data);
+		const bundlePatches = getBundlePatches(data);
 		const groups = getAppBundleGroups(
-			data,
+			bundlePatches,
 			ALPHA_PACKAGE,
 			"AUDIO language",
-			rows,
 		);
 		expect(
-			getAppBundleGroups(data, ALPHA_PACKAGE, "", rows)[0].patches.map(
+			getAppBundleGroups(bundlePatches, ALPHA_PACKAGE, "")[0].patches.map(
 				(patch) => patch.patchName,
 			),
 		).toEqual(["Playback options", "Remove ads"]);
@@ -226,11 +228,12 @@ describe("catalog rules", () => {
 			"Playback options",
 		]);
 		expect(
-			getBundleAppGroups(
+			groupPatchesByApp(
+				bundlePatches[0].result.data.rows,
 				data,
-				CORE_ID,
 				"",
-				rows.filter((row) => row.bundleId === CORE_ID),
+				undefined,
+				data.bundleMap[CORE_ID].appPatchCounts,
 			).map((group) => group.packageName),
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
 	});

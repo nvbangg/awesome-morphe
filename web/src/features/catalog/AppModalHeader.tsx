@@ -3,23 +3,15 @@ import { Badge } from "@/components/common/Badge";
 import { CloseButton, ModalHeader } from "@/components/common/CustomModal";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 import { PackageNameCopy } from "@/components/common/PackageNameCopy";
-import { MIN_DISPLAY_INSTALLS } from "@/constants";
 import { isNew } from "@/lib/formatters";
 import type { AppMeta } from "./helpers";
 
 interface AppModalHeaderProps {
 	appMeta: AppMeta;
 	packageName: string;
-	copiedText: string | null;
-	copyToClipboard: (text: string) => void;
 }
 
-export function AppModalHeader({
-	appMeta,
-	packageName,
-	copiedText,
-	copyToClipboard,
-}: AppModalHeaderProps) {
+export function AppModalHeader({ appMeta, packageName }: AppModalHeaderProps) {
 	const showGooglePlay = appMeta.isOnGooglePlay;
 
 	return (
@@ -37,15 +29,11 @@ export function AppModalHeader({
 							</h2>
 							{isNew(appMeta.firstSeen) && <Badge variant="new" />}
 							{appMeta.isPreRelease && <Badge variant="prerelease" />}
-							{showGooglePlay && appMeta.installs >= MIN_DISPLAY_INSTALLS && (
+							{showGooglePlay && (
 								<Badge variant="downloads" value={appMeta.installs} />
 							)}
 						</div>
-						<PackageNameCopy
-							packageName={packageName}
-							copiedText={copiedText}
-							copyToClipboard={copyToClipboard}
-						/>
+						<PackageNameCopy packageName={packageName} />
 					</div>
 				</div>
 

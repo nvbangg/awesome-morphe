@@ -5,12 +5,12 @@ import {
 	Shapes,
 	Sparkles,
 } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { Badge } from "@/components/common/Badge";
 import { CustomSelect } from "@/components/common/CustomSelect";
 import { SearchInput } from "@/components/common/SearchInput";
-import type { CatalogTab as TabType } from "./params";
+import { getSortOptions, type CatalogTab as TabType } from "./params";
 import type { ActiveStats } from "./types";
 
 interface ControlBarProps {
@@ -19,29 +19,11 @@ interface ControlBarProps {
 	onSearchQueryChange: (searchValue: string) => void;
 	sortOrder: string;
 	onSortOrderChange: (sortValue: string) => void;
-	selectedCategory?: string;
-	onCategoryChange?: (categoryValue: string) => void;
-	categories?: { value: string; label: string }[];
+	selectedCategory: string;
+	onCategoryChange: (categoryValue: string) => void;
+	categories: { value: string; label: string }[];
 	stats: ActiveStats;
 }
-
-const BUNDLE_SORT_OPTIONS = [
-	{ value: "default", label: "Hot" },
-	{ value: "new", label: "New" },
-	{ value: "updated", label: "Recently updated" },
-	{ value: "stars", label: "Most stars" },
-	{ value: "apps", label: "Most apps" },
-	{ value: "patches", label: "Most patches" },
-	{ value: "alpha", label: "Alphabetical" },
-];
-
-const APP_SORT_OPTIONS = [
-	{ value: "default", label: "Most downloads" },
-	{ value: "new", label: "New" },
-	{ value: "updated", label: "Recently updated" },
-	{ value: "patches", label: "Most patches" },
-	{ value: "alpha", label: "Alphabetical" },
-];
 
 const TAB_ITEM_BASE =
 	"flex-1 sm:flex-initial h-full px-3.5 max-[360px]:px-2 text-xs rounded-lg cursor-pointer transition-colors flex items-center justify-center gap-1.5 outline-none border-none select-none";
@@ -52,20 +34,17 @@ export function ControlBar({
 	onSearchQueryChange,
 	sortOrder,
 	onSortOrderChange,
-	selectedCategory = "all",
+	selectedCategory,
 	onCategoryChange,
-	categories = [],
+	categories,
 	stats,
 }: ControlBarProps) {
-	const sortOptions =
-		activeTab === "bundles" ? BUNDLE_SORT_OPTIONS : APP_SORT_OPTIONS;
-
 	const categoryCounts =
 		activeTab === "apps" ? stats.categoryAppsCount : stats.categoryBundlesCount;
 	const totalCount =
 		activeTab === "apps" ? stats.appsCount : stats.bundlesCount;
 	const count =
-		!selectedCategory || selectedCategory === "all"
+		selectedCategory === "all"
 			? totalCount
 			: (categoryCounts[selectedCategory] ?? 0);
 
@@ -73,27 +52,25 @@ export function ControlBar({
 		<ControlBarLayout activeTab={activeTab}>
 			<div className="w-full sm:w-52 shrink-0">
 				<CustomSelect
-					value={sortOrder || "default"}
+					value={sortOrder}
 					onChange={onSortOrderChange}
-					options={sortOptions}
+					options={getSortOptions(activeTab)}
 					icon={ArrowDownWideNarrow}
 					ariaLabel="Sort order"
 					className="w-full"
 				/>
 			</div>
 
-			{categories.length > 0 && (
-				<div className="w-full sm:w-56 shrink-0">
-					<CustomSelect
-						value={selectedCategory || "all"}
-						onChange={(categoryValue) => onCategoryChange?.(categoryValue)}
-						options={categories}
-						icon={Shapes}
-						ariaLabel="Category filter"
-						className="w-full"
-					/>
-				</div>
-			)}
+			<div className="w-full sm:w-56 shrink-0">
+				<CustomSelect
+					value={selectedCategory}
+					onChange={onCategoryChange}
+					options={categories}
+					icon={Shapes}
+					ariaLabel="Category filter"
+					className="w-full"
+				/>
+			</div>
 
 			<div className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0">
 				<SearchInput
@@ -117,15 +94,7 @@ export function ControlBar({
 	);
 }
 
-export function ControlBarSkeleton({
-	activeTab,
-	stats,
-	filterAware = false,
-}: {
-	activeTab: TabType;
-	stats?: Pick<ActiveStats, "appsCount" | "bundlesCount">;
-	filterAware?: boolean;
-}) {
+export function ControlBarSkeleton({ activeTab }: { activeTab: TabType }) {
 	return (
 		<ControlBarLayout activeTab={activeTab}>
 			<div
@@ -141,29 +110,10 @@ export function ControlBarSkeleton({
 					aria-hidden="true"
 					className="h-10 flex-1 rounded-xl bg-divider animate-pulse"
 				/>
-				{stats ? (
-					<>
-						<Badge
-							variant="count"
-							className={filterAware ? "catalog-preview-default" : undefined}
-						>
-							{activeTab === "apps"
-								? `${stats.appsCount.toLocaleString("en-US")} Apps`
-								: `${stats.bundlesCount.toLocaleString("en-US")} Bundles`}
-						</Badge>
-						{filterAware && (
-							<div
-								aria-hidden="true"
-								className="catalog-preview-filtered h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse"
-							/>
-						)}
-					</>
-				) : (
-					<div
-						aria-hidden="true"
-						className="h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse"
-					/>
-				)}
+				<div
+					aria-hidden="true"
+					className="h-6 w-20 shrink-0 rounded-full bg-divider animate-pulse"
+				/>
 			</div>
 		</ControlBarLayout>
 	);
@@ -188,8 +138,7 @@ function ControlBarLayout({
 				<Link
 					id="tab-apps"
 					aria-current={activeTab === "apps" ? "page" : undefined}
-					href="/"
-					scroll={false}
+					to="/"
 					className={`${TAB_ITEM_BASE} ${
 						activeTab === "apps"
 							? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"
@@ -205,8 +154,7 @@ function ControlBarLayout({
 				<Link
 					id="tab-bundles"
 					aria-current={activeTab === "bundles" ? "page" : undefined}
-					href="/bundles"
-					scroll={false}
+					to="/bundles"
 					className={`${TAB_ITEM_BASE} ${
 						activeTab === "bundles"
 							? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"
@@ -222,8 +170,7 @@ function ControlBarLayout({
 				<Link
 					id="tab-whats-new"
 					aria-current={activeTab === "whats-new" ? "page" : undefined}
-					href="/whats-new"
-					scroll={false}
+					to="/whats-new"
 					className={`${TAB_ITEM_BASE} ${
 						activeTab === "whats-new"
 							? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"

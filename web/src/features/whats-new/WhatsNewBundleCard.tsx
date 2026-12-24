@@ -8,9 +8,9 @@ interface WhatsNewBundleCardProps {
 	bundle: WhatsNewBundle;
 	isBundleNew: boolean;
 	appEntries: WhatsNewAppEntry[];
-	onBundleClick?: (bundleId: string) => void;
-	onAppClick?: (packageName: string) => void;
-	onPatchClick?: (packageName: string, patchName: string) => void;
+	onBundleClick: (bundle: WhatsNewBundle) => void;
+	onAppClick: (packageName: string) => void;
+	onPatchClick: (packageName: string, patchName: string) => void;
 }
 
 export function WhatsNewBundleCard({
@@ -30,8 +30,7 @@ export function WhatsNewBundleCard({
 		<div className="border border-divider rounded-2xl overflow-hidden shadow-2xs bg-background">
 			<button
 				type="button"
-				disabled={!onBundleClick}
-				onClick={() => onBundleClick?.(bundle.id)}
+				onClick={() => onBundleClick(bundle)}
 				className="w-full flex items-center justify-between gap-3 p-3 bg-primary/5 dark:bg-primary/10 border-b border-primary/10 dark:border-primary/20 text-left outline-none transition-colors group cursor-pointer"
 				title="Open bundle details"
 			>

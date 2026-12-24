@@ -1,0 +1,57 @@
+import {
+	Link,
+	Navigate,
+	Outlet,
+	Route,
+	Routes,
+	useLocation,
+} from "react-router";
+import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/Header";
+import { AppsView } from "@/features/catalog/AppsView";
+import { BundlesView } from "@/features/catalog/BundlesView";
+import { CatalogShell } from "@/features/catalog/CatalogShell";
+import { WhatsNewView } from "@/features/whats-new/WhatsNewView";
+
+function AppLayout() {
+	return (
+		<div className="min-h-screen bg-background text-foreground transition-colors duration-300">
+			<Header />
+			<Outlet />
+			<Footer />
+		</div>
+	);
+}
+
+function AppsRedirect() {
+	const { search, hash } = useLocation();
+	return <Navigate to={{ pathname: "/", search, hash }} replace />;
+}
+
+function NotFoundView() {
+	return (
+		<main className="flex min-h-[65vh] flex-col items-center justify-center gap-3 px-6 text-center">
+			<h1 className="text-4xl font-bold">404</h1>
+			<p className="text-foreground-muted">Page not found.</p>
+			<Link to="/" className="font-semibold text-primary hover:underline">
+				Apps
+			</Link>
+		</main>
+	);
+}
+
+export function App() {
+	return (
+		<Routes>
+			<Route element={<AppLayout />}>
+				<Route element={<CatalogShell />}>
+					<Route index element={<AppsView />} />
+					<Route path="bundles" element={<BundlesView />} />
+					<Route path="whats-new" element={<WhatsNewView />} />
+				</Route>
+				<Route path="apps" element={<AppsRedirect />} />
+				<Route path="*" element={<NotFoundView />} />
+			</Route>
+		</Routes>
+	);
+}

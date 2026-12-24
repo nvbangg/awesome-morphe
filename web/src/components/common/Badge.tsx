@@ -7,12 +7,13 @@ import {
 	Star,
 	TriangleAlert,
 } from "lucide-react";
-import { MIN_DISPLAY_INSTALLS } from "@/constants";
 import {
 	formatNumberCompact,
 	formatRelativeDate,
 	formatStarCount,
 } from "@/lib/formatters";
+
+const MIN_DISPLAY_INSTALLS = 100;
 
 type BadgeVariant =
 	| "new"
@@ -33,7 +34,6 @@ interface BadgeProps {
 	className?: string;
 	title?: string;
 	href?: string;
-	referenceTime?: number;
 	children?: React.ReactNode;
 }
 
@@ -58,7 +58,6 @@ export function Badge({
 	className = "",
 	title,
 	href,
-	referenceTime,
 	children,
 }: BadgeProps) {
 	const status = STATUS_BADGES[variant as keyof typeof STATUS_BADGES];
@@ -158,7 +157,7 @@ export function Badge({
 				title={title || "View release changelog"}
 			>
 				<Calendar className="size-3.5 shrink-0" />
-				{formatRelativeDate(value, referenceTime)}
+				{formatRelativeDate(value)}
 			</Tag>
 		);
 	}

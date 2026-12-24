@@ -16,8 +16,6 @@ interface AppBundleGroupProps {
 	displayPackage: string;
 	isExpanded: boolean;
 	toggleBundleGroup: (bundleId: string) => void;
-	copiedText: string | null;
-	copyToClipboard: (text: string, key?: string) => void;
 	isAppNew?: boolean;
 	isAppPreRelease?: boolean;
 	children?: ReactNode;
@@ -28,8 +26,6 @@ export function AppBundleGroup({
 	displayPackage,
 	isExpanded,
 	toggleBundleGroup,
-	copiedText,
-	copyToClipboard,
 	isAppNew,
 	isAppPreRelease,
 	children,
@@ -81,9 +77,7 @@ export function AppBundleGroup({
 							{showBundlePreReleaseBadge && <Badge variant="prerelease" />}
 							{group.bundleMeta.isArchived && <Badge variant="archived" />}
 							{!group.bundleMeta.isOfficial && <Badge variant="unofficial" />}
-							{group.bundleMeta.stars > 0 && (
-								<Badge variant="stars" value={group.bundleMeta.stars} />
-							)}
+							<Badge variant="stars" value={group.bundleMeta.stars} />
 						</div>
 
 						<RepoLink
@@ -136,8 +130,6 @@ export function AppBundleGroup({
 							<PatchItemRow
 								key={patchItem.id}
 								patchItem={patchItem}
-								copiedText={copiedText}
-								copyToClipboard={copyToClipboard}
 								hidePreReleaseBadge={hidePatchPreReleaseBadge}
 								hideNewBadge={hidePatchNewBadge}
 							/>

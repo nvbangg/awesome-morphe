@@ -2,20 +2,15 @@ import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepoLink } from "@/components/common/RepoLink";
-import type { BundleCardItem } from "@/features/catalog/types";
+import type { Bundle } from "@/features/catalog/types";
 import { isNew } from "@/lib/formatters";
 
 interface BundleCardProps {
-	bundleItem: BundleCardItem;
-	onClick?: (bundleId: string) => void;
-	referenceTime?: number;
+	bundleItem: Bundle;
+	onClick: (bundle: Bundle) => void;
 }
 
-export function BundleCard({
-	bundleItem,
-	onClick,
-	referenceTime,
-}: BundleCardProps) {
+export function BundleCard({ bundleItem, onClick }: BundleCardProps) {
 	const { repoUrl, deepLink } = bundleItem;
 
 	return (
@@ -23,8 +18,7 @@ export function BundleCard({
 			<button
 				type="button"
 				aria-label={bundleItem.name}
-				disabled={!onClick}
-				onClick={() => onClick?.(bundleItem.id)}
+				onClick={() => onClick(bundleItem)}
 				className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 			/>
 			<div className="flex items-center gap-3.5">
@@ -33,7 +27,7 @@ export function BundleCard({
 				<div className="flex-1 min-w-0 flex flex-col justify-center">
 					<div className="text-base font-bold text-foreground mb-0.5 whitespace-normal wrap-break-word">
 						<span>{bundleItem.name}</span>
-						{isNew(bundleItem.firstSeen, referenceTime) && (
+						{isNew(bundleItem.firstSeen) && (
 							<Badge variant="new" className="ml-1.5" />
 						)}
 						{bundleItem.isPreRelease && (
@@ -45,13 +39,11 @@ export function BundleCard({
 						{!bundleItem.isOfficial && (
 							<Badge variant="unofficial" className="ml-1.5" />
 						)}
-						{bundleItem.stars > 0 && (
-							<Badge
-								variant="stars"
-								value={bundleItem.stars}
-								className="ml-1.5"
-							/>
-						)}
+						<Badge
+							variant="stars"
+							value={bundleItem.stars}
+							className="ml-1.5"
+						/>
 					</div>
 					<RepoLink
 						className="relative z-20"
@@ -75,7 +67,6 @@ export function BundleCard({
 						variant="updated"
 						value={bundleItem.updatedAt}
 						href={bundleItem.releasesUrl}
-						referenceTime={referenceTime}
 					/>
 				</div>
 				<BundleSourceButton

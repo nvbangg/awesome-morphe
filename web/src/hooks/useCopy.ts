@@ -1,35 +1,30 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const UI_COPY_TIMEOUT_MS = 1500;
 
 export function useCopy() {
-	const [copiedIdentifier, setCopiedIdentifier] = useState<string | null>(null);
+	const [copiedText, setCopiedText] = useState<string | null>(null);
 	const timeoutRef = useRef<number | null>(null);
 
-	const copyToClipboard = useCallback(
-		async (textToCopy: string, customIdentifier?: string) => {
-			if (!textToCopy) return;
+	async function copyToClipboard(text: string) {
+		if (!text) return;
 
-			const activeIdentifier = customIdentifier || textToCopy;
+		try {
+			await navigator.clipboard.writeText(text);
+			setCopiedText(text);
 
-			try {
-				await navigator.clipboard.writeText(textToCopy);
-				setCopiedIdentifier(activeIdentifier);
-
-				if (timeoutRef.current) {
-					clearTimeout(timeoutRef.current);
-				}
-
-				timeoutRef.current = window.setTimeout(() => {
-					setCopiedIdentifier(null);
-					timeoutRef.current = null;
-				}, UI_COPY_TIMEOUT_MS);
-			} catch (copyError) {
-				console.error("Failed to copy text to clipboard:", copyError);
+			if (timeoutRef.current) {
+				clearTimeout(timeoutRef.current);
 			}
-		},
-		[],
-	);
+
+			timeoutRef.current = window.setTimeout(() => {
+				setCopiedText(null);
+				timeoutRef.current = null;
+			}, UI_COPY_TIMEOUT_MS);
+		} catch (copyError) {
+			console.error("Failed to copy text to clipboard:", copyError);
+		}
+	}
 
 	useEffect(() => {
 		return () => {
@@ -39,5 +34,5 @@ export function useCopy() {
 		};
 	}, []);
 
-	return { copiedText: copiedIdentifier, copyToClipboard };
+	return { copiedText, copyToClipboard };
 }

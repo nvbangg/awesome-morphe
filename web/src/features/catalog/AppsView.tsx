@@ -1,11 +1,10 @@
-"use client";
-
 import { AppGrid } from "./AppGrid";
-import { useCatalogContext, useModalActions } from "./CatalogShell";
+import { useCatalogContext } from "./CatalogShell";
+import { useModalParams } from "./params";
 
 export function AppsView() {
 	const { data, search, sort, category } = useCatalogContext();
-	const { openApp } = useModalActions();
+	const { openApp } = useModalParams();
 	return (
 		<AppGrid
 			activeData={data}

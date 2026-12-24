@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
 import { ITEMS_PER_PAGE } from "@/constants";
 
-const UI_SCROLL_ROOT_MARGIN = "400px";
+const UI_SCROLL_ROOT_MARGIN = "300px";
 
-export function useInfiniteScroll<T>(
-	items: T[],
+export function useInfiniteScroll(
+	itemCount: number,
+	resetKey: unknown,
 	chunkSize = ITEMS_PER_PAGE,
-	resetKey: unknown = items,
 ) {
 	const [visibleCount, setVisibleCount] = useState(chunkSize);
 
@@ -18,7 +18,7 @@ export function useInfiniteScroll<T>(
 
 	const loadMoreRef = useCallback(
 		(element: HTMLDivElement | null) => {
-			if (!element || visibleCount >= items.length) return;
+			if (!element || visibleCount >= itemCount) return;
 			let root = element.parentElement;
 			while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) {
 				root = root.parentElement;
@@ -28,7 +28,7 @@ export function useInfiniteScroll<T>(
 				([entry]) => {
 					if (entry.isIntersecting) {
 						setVisibleCount((previous) =>
-							Math.min(previous + chunkSize, items.length),
+							Math.min(previous + chunkSize, itemCount),
 						);
 					}
 				},
@@ -38,11 +38,8 @@ export function useInfiniteScroll<T>(
 			observer.observe(element);
 			return () => observer.disconnect();
 		},
-		[chunkSize, items.length, visibleCount],
+		[chunkSize, itemCount, visibleCount],
 	);
 
-	const visibleItems = items.slice(0, visibleCount);
-	const hasMore = visibleCount < items.length;
-
-	return { visibleItems, loadMoreRef, hasMore };
+	return { visibleCount, loadMoreRef, hasMore: visibleCount < itemCount };
 }

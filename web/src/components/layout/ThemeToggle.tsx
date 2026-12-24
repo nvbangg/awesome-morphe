@@ -1,15 +1,17 @@
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { flushSync } from "react-dom";
 
 export function ThemeToggle() {
-	const { theme, setTheme, resolvedTheme } = useTheme();
-	const isDarkMode = resolvedTheme === "dark" || theme === "dark";
+	const { resolvedTheme, setTheme } = useTheme();
 
 	return (
 		<button
 			type="button"
 			id="theme-toggle"
-			onClick={() => setTheme(isDarkMode ? "light" : "dark")}
+			onClick={() =>
+				flushSync(() => setTheme(resolvedTheme === "dark" ? "light" : "dark"))
+			}
 			className="inline-flex items-center justify-center h-9 w-9 md:w-auto md:px-3 rounded-full font-semibold text-xs gap-1.5 transition-all bg-card hover:bg-divider text-foreground border border-divider cursor-pointer shrink-0 select-none active:scale-95"
 		>
 			<span className="sr-only">Toggle theme: </span>

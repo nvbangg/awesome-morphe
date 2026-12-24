@@ -98,7 +98,7 @@ export function GooglePlayButton({
 
 interface PatchButtonProps {
 	patchName: string;
-	onClick?: () => void;
+	onClick: () => void;
 	className?: string;
 }
 
@@ -110,10 +110,9 @@ export function PatchButton({
 	return (
 		<button
 			type="button"
-			disabled={!onClick}
 			onClick={(event) => {
 				event.stopPropagation();
-				onClick?.();
+				onClick();
 			}}
 			className={`inline-flex items-center justify-center font-semibold rounded-full text-xs px-2.5 py-1 bg-card hover:bg-divider text-foreground-muted hover:text-foreground transition-all cursor-pointer outline-none shrink-0 max-w-full truncate border border-divider active:scale-95 ${className}`}
 		>

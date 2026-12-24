@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Awesome Morphe Website</title>
+		<meta name="description" content="Explore all patches, resources and tools from the Morphe community." />
+		<meta name="google-site-verification" content="WjiI6MpSYsaDdM-tDeur57tw30YeMCuBNWTDpOQ4tK4" />
+		<link rel="icon" href="/assets/favicon.svg" />
+		<link rel="manifest" href="/site.webmanifest" />
+		<meta property="og:title" content="Awesome Morphe Website" />
+		<meta property="og:description" content="Explore all patches, resources and tools from the Morphe community." />
+		<meta property="og:type" content="website" />
+		<meta property="og:image" content="https://awesome-morphe.pages.dev/assets/og-image.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content="Awesome Morphe Website" />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="preload" href="/catalog.json" as="fetch" crossorigin />
+		<script>
+			history.scrollRestoration = "manual";
+			(() => {
+				let theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+				try {
+					const savedTheme = localStorage.getItem("theme");
+					if (savedTheme === "light" || savedTheme === "dark") theme = savedTheme;
+				} catch {}
+				document.documentElement.classList.toggle("dark", theme === "dark");
+			})();
+		</script>
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "WebSite",
+				"name": "Awesome Morphe Website",
+				"url": "https://awesome-morphe.pages.dev"
+			}
+		</script>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
+</html>

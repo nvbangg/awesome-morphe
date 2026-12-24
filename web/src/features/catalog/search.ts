@@ -200,53 +200,47 @@ export interface BundleGroupData {
 	totalPatchCount: number;
 }
 
-export function getAppBundleGroups(
-	activeData: ActiveData,
+export function getAppBundleGroups<
+	PatchResult extends {
+		data?: { details: BundleDetailsArtifact; rows: RowItem[] };
+	},
+>(
+	bundlePatches: { bundle: Bundle; result: PatchResult }[],
 	packageName: string,
 	searchQuery: string,
-	patches: RowItem[],
 	sortByUpdated: boolean = false,
-	bundleDetailsMap?: ReadonlyMap<string, BundleDetailsArtifact>,
-): BundleGroupData[] {
-	const rawBundlesMap = new Map<
-		string,
-		{ patches: RowItem[]; bundleMeta: Bundle }
-	>();
-	for (const bundle of activeData.appBundlesMap[packageName] ?? []) {
-		rawBundlesMap.set(bundle.id, {
-			patches: [],
-			bundleMeta: bundle,
-		});
-	}
-	for (const patchItem of patches) {
-		if (patchItem.packageName !== packageName) continue;
-		rawBundlesMap.get(patchItem.bundleId)?.patches.push(patchItem);
-	}
-
+) {
 	const queryWords = parseSearchQuery(searchQuery);
-	const result: BundleGroupData[] = [];
+	const groups: (BundleGroupData & { patchResult: PatchResult })[] = [];
 
-	for (const [bundleId, group] of rawBundlesMap.entries()) {
-		const totalPatchCount = group.bundleMeta.appPatchCounts[packageName];
-		const filteredPatches = filterGroupPatches(group.patches, queryWords, [
-			group.bundleMeta.name,
-			group.bundleMeta.repo ?? group.bundleMeta.repoUrl,
+	for (const { bundle, result } of bundlePatches) {
+		const bundleDetails = result.data?.details;
+		const appPatches =
+			result.data?.rows.filter((patch) => patch.packageName === packageName) ??
+			[];
+		const filteredPatches = filterGroupPatches(appPatches, queryWords, [
+			bundle.name,
+			bundle.repo ?? bundle.repoUrl,
 		]);
 
-		if (filteredPatches.length > 0 || group.patches.length === 0) {
-			result.push({
-				bundleId,
-				bundleMeta: group.bundleMeta,
-				bundleDetails: bundleDetailsMap?.get(bundleId),
+		if (
+			filteredPatches.length > 0 ||
+			(appPatches.length === 0 && (queryWords.length === 0 || !bundleDetails))
+		) {
+			groups.push({
+				bundleId: bundle.id,
+				bundleMeta: bundle,
+				bundleDetails,
 				patches: filteredPatches.slice().sort(comparePatches),
-				totalPatchCount,
+				totalPatchCount: bundle.appPatchCounts[packageName],
+				patchResult: result,
 			});
 		}
 	}
 
 	const now = Date.now();
 
-	return result.sort((groupA, groupB) => {
+	return groups.sort((groupA, groupB) => {
 		if (sortByUpdated) {
 			const updatedA =
 				groupA.bundleDetails?.appUpdates?.[packageName] ??
@@ -319,7 +313,7 @@ export function groupPatchesByApp(
 			packageName,
 		]);
 
-		if (filteredPatches.length > 0 || group.patches.length === 0) {
+		if (filteredPatches.length > 0 || queryWords.length === 0) {
 			result.push({
 				packageName,
 				appMeta: group.appMeta,
@@ -344,22 +338,4 @@ export function groupPatchesByApp(
 			{ ...groupB.appMeta, patchCount: groupB.totalPatchCount },
 		);
 	});
-}
-
-export function getBundleAppGroups(
-	activeData: ActiveData,
-	bundleId: string,
-	searchQuery: string,
-	patches: RowItem[],
-	sortByNewest: boolean = false,
-	appFirstSeen?: Record<string, number>,
-): AppGroupData[] {
-	const bundle = activeData.bundleMap[bundleId];
-	return groupPatchesByApp(
-		patches,
-		activeData,
-		searchQuery,
-		sortByNewest ? (appFirstSeen ?? {}) : undefined,
-		bundle.appPatchCounts,
-	);
 }

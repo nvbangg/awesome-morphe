@@ -3,45 +3,40 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "node scripts/generate-catalog.ts && next dev",
-		"build": "node scripts/generate-catalog.ts && next build",
-		"check": "next typegen && biome check . && tsc --noEmit",
-		"check:fix": "next typegen && biome check --write . && tsc --noEmit",
+		"dev": "node scripts/generate-catalog.ts && vite",
+		"build": "node scripts/generate-catalog.ts && vite build",
+		"check": "biome check . && tsc",
+		"check:fix": "biome check --write . && tsc",
 		"test": "vitest run",
 		"test:e2e": "pnpm build && playwright test",
-		"preview": "serve out --listen 4173 --no-clipboard"
+		"preview": "vite preview --strictPort"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",
 		"@biomejs/biome": "2.6.11",
 		"@playwright/test": "^1.66.1",
-		"@tailwindcss/postcss": "4.3.5",
+		"@tailwindcss/vite": "4.3.5",
 		"@types/node": "^26.6.12",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"serve": "^14.2.8",
+		"@vitejs/plugin-react": "^6.0.0",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.1.2",
+		"vite": "^8.3.6",
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@base-ui/react": "1.10.0",
 		"@tanstack/react-query": "5.108.9",
 		"lucide-react": "^1.94.0",
-		"next": "16.5.3",
 		"next-themes": "^0.4.6",
-		"nuqs": "2.10.3",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
+		"react-router": "^7.0.0",
 		"zod": "4.6.7"
 	},
 	"packageManager": "pnpm@12.23.0",
 	"engines": {
 		"node": ">=24"
-	},
-	"postcss": {
-		"plugins": {
-			"@tailwindcss/postcss": {}
-		}
 	}
 }

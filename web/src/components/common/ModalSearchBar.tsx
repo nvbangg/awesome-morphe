@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react";
 import { Badge } from "@/components/common/Badge";
 import { SearchInput } from "@/components/common/SearchInput";
 
@@ -7,6 +8,7 @@ interface ModalSearchBarProps {
 	count: number;
 	label: string;
 	placeholder?: string;
+	isLoadingPatches?: boolean;
 }
 
 export function ModalSearchBar({
@@ -15,6 +17,7 @@ export function ModalSearchBar({
 	count,
 	label,
 	placeholder = "Search patches...",
+	isLoadingPatches = false,
 }: ModalSearchBarProps) {
 	const pluralSuffix = count === 1 ? "" : label.endsWith("s") ? "es" : "s";
 	const displayLabel = `${count} ${label}${pluralSuffix}`;
@@ -26,9 +29,20 @@ export function ModalSearchBar({
 				placeholder={placeholder}
 				value={value}
 				onChange={onChange}
-				className="flex-1"
+				className="flex-1 min-w-0"
 			/>
-			<Badge variant="count">{displayLabel}</Badge>
+			<Badge variant="count" className="gap-1.5">
+				{isLoadingPatches && (
+					<span role="status">
+						<LoaderCircle
+							aria-hidden="true"
+							className="size-3.5 motion-safe:animate-spin"
+						/>
+						<span className="sr-only">Loading patches...</span>
+					</span>
+				)}
+				{displayLabel}
+			</Badge>
 		</div>
 	);
 }

@@ -1,25 +1,18 @@
-"use client";
-
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { REPOSITORY_HOSTS } from "@/constants";
 import { useCatalog } from "@/features/catalog/api";
-import {
-	resolveRepoParam,
-	setTestBundle,
-	useModalParams,
-} from "@/features/catalog/params";
+import { useModalParams } from "@/features/catalog/params";
 import { fetchTestBundle, parseRepository } from "./api";
 import { TestBundleInputModal } from "./TestBundleInputModal";
 import { TestBundleViewModal } from "./TestBundleViewModal";
 
 export function TestBundleController() {
 	const { data: catalog } = useCatalog();
-	const { params } = useModalParams();
+	const { repository, setTestBundle } = useModalParams();
 	const [inputError, setInputError] = useState("");
-	const repoParam = resolveRepoParam(params);
-	const link = repoParam
-		? `https://${REPOSITORY_HOSTS[repoParam.source]}/${repoParam.repo}`
+	const link = repository
+		? `https://${REPOSITORY_HOSTS[repository.source]}/${repository.repo}`
 		: "";
 	const query = useQuery({
 		queryKey: ["test-bundle", link],

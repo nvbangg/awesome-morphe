@@ -2,7 +2,7 @@
 
 <div align="center">
 
-[![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)](https://github.com/vercel/next.js)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](https://github.com/react/react)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://github.com/microsoft/TypeScript)
 [![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)](https://github.com/nodejs/node)
@@ -333,41 +333,34 @@ Sends HTML using `TG_TOKEN` and `TG_CHAT`. Skips missing or empty files.
 
 [![Node.js](https://img.shields.io/badge/Node.js-339933?logo=nodedotjs&logoColor=white)](https://github.com/nodejs/node)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://github.com/microsoft/TypeScript)
-[![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)](https://github.com/vercel/next.js)
+[![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)](https://github.com/react/react)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=black)](https://github.com/tailwindlabs/tailwindcss)
 
 [![Base UI](https://img.shields.io/badge/Base_UI-EDEDED?logo=baseui&logoColor=black)](https://github.com/mui/base-ui)
 [![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?logo=reactquery&logoColor=white)](https://github.com/TanStack/query)
-[![nuqs](https://img.shields.io/badge/nuqs-20232A?logo=react&logoColor=61DAFB)](https://github.com/47ng/nuqs)
+[![React Router](https://img.shields.io/badge/React_Router-CA4245?logo=reactrouter&logoColor=white)](https://reactrouter.com/)
 [![Zod](https://img.shields.io/badge/Zod-408AFF?logo=zod&logoColor=white)](https://github.com/colinhacks/zod)
 [![Lucide](https://img.shields.io/badge/Lucide-F56565?logo=lucide&logoColor=white)](https://github.com/lucide-icons/lucide)
 [![next-themes](https://img.shields.io/badge/next--themes-000000?logo=nextdotjs&logoColor=white)](https://github.com/pacocoursey/next-themes)
 
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?logo=pnpm&logoColor=black)](https://github.com/pnpm/pnpm)
-[![PostCSS](https://img.shields.io/badge/PostCSS-DD3A0A?logo=postcss&logoColor=white)](https://github.com/postcss/postcss)
-[![React Compiler](https://img.shields.io/badge/React_Compiler-20232A?logo=react&logoColor=61DAFB)](https://github.com/react/react/tree/main/compiler)
 [![Biome](https://img.shields.io/badge/Biome-60A5FA?logo=biome&logoColor=black)](https://github.com/biomejs/biome)
 [![Vitest](https://img.shields.io/badge/Vitest-00FF74?logo=vitest&logoColor=black)](https://github.com/vitest-dev/vitest)
 [![Playwright](https://img.shields.io/badge/Playwright-F7DF1E?logo=javascript&logoColor=black)](https://github.com/microsoft/playwright)
 [![axe-core](https://img.shields.io/badge/axe--core-F7DF1E?logo=javascript&logoColor=black)](https://github.com/dequelabs/axe-core-npm)
-[![serve](https://img.shields.io/badge/serve-339933?logo=nodedotjs&logoColor=white)](https://github.com/vercel/serve)
 [![Cloudflare Pages](https://img.shields.io/badge/Cloudflare_Pages-F38020?logo=cloudflarepages&logoColor=white)](https://pages.cloudflare.com/)
 
 </div>
 
-The website is built with Next.js and React in TypeScript under [`web/`](./web/) and exported as a static site.
+The website is a React single-page application built with Vite and TypeScript under [`web/`](./web/). React Router handles navigation. Cloudflare Pages serves the static build from `web/dist/`.
 
 ```text
 web/
+├── index.html             # Site metadata and Vite entry point
 ├── src/                   # Website source code
-│   ├── app/               # Routes, layout and providers
-│   │   ├── apps/          # App catalog route
-│   │   ├── bundles/       # Bundle catalog route
-│   │   ├── whats-new/     # What's New route
-│   │   ├── layout.tsx     # Root layout and site metadata
-│   │   ├── page.tsx       # Home page with app catalog
-│   │   └── providers.tsx  # Query, theme and URL state providers
+│   ├── App.tsx            # Routes and shared layout
+│   ├── main.tsx           # React entry and providers
 │   ├── components/        # Shared UI and layout components
 │   │   ├── common/        # Shared UI components
 │   │   └── layout/        # Header, footer and theme controls
@@ -382,7 +375,7 @@ web/
 ├── public/                # Static assets and generated data
 │   ├── assets/            # Site icons and images
 │   ├── catalog.json       # Generated catalog metadata
-│   ├── patches/           # Generated per-bundle details
+│   ├── patches/           # Per-bundle patch details
 │   ├── bundles.json       # Full public catalog for external consumers
 │   └── whats-new.json     # Generated changelog
 ├── tests/                 # Unit tests and fixtures
@@ -403,8 +396,6 @@ flowchart LR
     Details --> UI
     News --> UI
 ```
-
-Generated JSON files are compact build artifacts and are not tracked in Git.
 
 ### Sorting
 
@@ -442,7 +433,9 @@ Apps filter by Google Play category or "Not on Google Play"; bundles by official
 
 ### URL Navigation
 
-Pages: `/` (or `/apps`), `/bundles`, and `/whats-new`. Query parameters control sorting and filters (`?sort=stars&category=official`) and open details:
+The app catalog uses `/`, alongside `/bundles` and `/whats-new`. Existing `/apps` links redirect to `/` with their query parameters intact.
+
+Query parameters control sorting and filters (`?sort=stars&category=official`) and open details:
 
 - `?app=package.name` opens an app.
 - `?github=owner/repo` or `?gitlab=owner/repo` opens a bundle.

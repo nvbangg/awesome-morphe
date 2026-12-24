@@ -83,83 +83,36 @@ test.beforeEach(async ({ page, baseURL }) => {
 	});
 });
 
-test.describe("static catalog", () => {
-	test.use({ javaScriptEnabled: false });
-
-	test("exports initial catalog and What's New app cards without JavaScript", async ({
-		page,
-	}) => {
-		for (const href of ["/", "/apps", "/bundles", "/whats-new"]) {
-			await page.goto(href);
-			const cards = page.locator("main button[aria-label][disabled]");
-			await expect(cards).toHaveCount(ITEMS_PER_PAGE);
-			await expect(cards.first()).toBeVisible();
-		}
-	});
+test("loads the catalog with the filters from the URL", async ({ page }) => {
+	await page.goto("/?sort=updated&category=books-reference");
+	await expect(
+		page.getByRole("button", { name: "Beta Reader", exact: true }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Alpha Player", exact: true }),
+	).toHaveCount(0);
 });
 
-test("hides default cards on filtered URLs before hydration", async ({
+test("follows the system theme until a choice is saved and synced across tabs", async ({
 	page,
+	context,
 }) => {
-	let releaseScripts = () => {};
-	const gate = new Promise<void>((resolve) => {
-		releaseScripts = resolve;
-	});
-	await page.route("**/*", async (route) => {
-		if (route.request().resourceType() === "script") await gate;
-		await route.fallback();
-	});
-	try {
-		await page.goto("/apps?sort=updated&category=books-reference", {
-			waitUntil: "commit",
-		});
-		const initialCards = page
-			.getByRole("main", { name: "Catalog" })
-			.locator("button[aria-label][disabled]");
-		await expect(initialCards).toHaveCount(ITEMS_PER_PAGE);
-		await expect(initialCards.filter({ visible: true })).toHaveCount(0);
-		releaseScripts();
-		await expect(
-			page.getByRole("button", { name: "Beta Reader", exact: true }),
-		).toBeEnabled();
-		await expect(
-			page.getByRole("button", { name: "Alpha Player", exact: true }),
-		).toHaveCount(0);
-	} finally {
-		releaseScripts();
-	}
-});
+	await page.emulateMedia({ colorScheme: "light" });
+	await page.goto("/");
+	const documentRoot = page.locator("html");
+	await expect(documentRoot).toHaveCSS("color-scheme", "light");
+	await page.emulateMedia({ colorScheme: "dark" });
+	await expect(documentRoot).toHaveCSS("color-scheme", "dark");
 
-test("keeps the initial preview separate from the complete catalog", async ({
-	page,
-}) => {
-	let releaseCatalog = () => {};
-	const gate = new Promise<void>((resolve) => {
-		releaseCatalog = resolve;
-	});
-	await page.route("**/catalog.json", async (route) => {
-		await gate;
-		await route.fulfill({ json: catalog });
-	});
-	try {
-		await page.goto("/");
-		await expect(page.getByRole("button", { disabled: true })).toHaveCount(
-			ITEMS_PER_PAGE,
-		);
-		releaseCatalog();
-		await expect(
-			page.getByRole("button", { name: "Alpha Player", exact: true }),
-		).toBeEnabled();
-		await page.locator("#search-input").fill("beta");
-		await expect(
-			page.getByRole("button", { name: "Beta Reader", exact: true }),
-		).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "Alpha Player", exact: true }),
-		).toHaveCount(0);
-	} finally {
-		releaseCatalog();
-	}
+	const otherTab = await context.newPage();
+	await otherTab.route("https://**/*", (route) => route.abort());
+	await otherTab.emulateMedia({ colorScheme: "dark" });
+	await otherTab.goto("/");
+	await expect(otherTab.locator("html")).toHaveCSS("color-scheme", "dark");
+	await page.locator("#theme-toggle").click();
+	await expect(otherTab.locator("html")).toHaveCSS("color-scheme", "light");
+	await page.reload();
+	await expect(documentRoot).toHaveCSS("color-scheme", "light");
 });
 
 test("preserves the Add to Morphe referrer and isolates its opener", async ({
@@ -190,7 +143,7 @@ test("preserves the Add to Morphe referrer and isolates its opener", async ({
 });
 
 test("navigates between tabs and recovers from a 404", async ({ page }) => {
-	await page.goto("/apps");
+	await page.goto("/");
 	await expect(
 		page.getByRole("button", { name: "Alpha Player", exact: true }),
 	).toBeVisible();
@@ -211,8 +164,7 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 		(url) => url.searchParams.get("github") === "Example/core",
 	);
 	await page.getByRole("button", { name: "Close modal" }).click();
-	const response = await page.goto("/missing-page");
-	expect(response?.status()).toBe(404);
+	await page.goto("/missing-page");
 	await expect(
 		page.getByRole("heading", { name: "404", exact: true }),
 	).toBeVisible();
@@ -223,7 +175,7 @@ test("navigates between tabs and recovers from a 404", async ({ page }) => {
 	await expect(page).toHaveURL("/");
 });
 
-test("renders long daily histories incrementally when revisiting What's New", async ({
+test("resets to the top and renders long daily histories incrementally after reloading What's New", async ({
 	page,
 }) => {
 	const packages = Array.from(
@@ -305,6 +257,16 @@ test("renders long daily histories incrementally when revisiting What's New", as
 	await appCards.last().scrollIntoViewIfNeeded();
 	await expect(appCards).toHaveCount(ITEMS_PER_PAGE * 2);
 	await expect(bundleLinks).toHaveCount(2);
+	await appCards.nth(ITEMS_PER_PAGE).evaluate((card) => {
+		card.scrollIntoView({ block: "start", behavior: "instant" });
+	});
+	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	await page.reload();
+	await expect(appCards).toHaveCount(ITEMS_PER_PAGE);
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+	await appCards.last().scrollIntoViewIfNeeded();
+	await expect(appCards).toHaveCount(ITEMS_PER_PAGE * 2);
+	await expect(bundleLinks).toHaveCount(2);
 	await appCards.last().scrollIntoViewIfNeeded();
 	await expect(appCards).toHaveCount(packages.length + 1);
 	await expect(bundleLinks).toHaveCount(3);
@@ -317,7 +279,7 @@ test("renders long daily histories incrementally when revisiting What's New", as
 	).toBeVisible();
 	await page.getByRole("link", { name: "What's New", exact: true }).click();
 	await expect(appCards).toHaveCount(ITEMS_PER_PAGE);
-	expect(historyRequests).toBe(1);
+	expect(historyRequests).toBe(2);
 });
 
 test("paginates popup groups and patches while searching all data", async ({
@@ -393,21 +355,25 @@ test("paginates popup groups and patches while searching all data", async ({
 	await page.route("**/catalog.json", (route) =>
 		route.fulfill({ json: generated.catalog }),
 	);
-	await page.route("**/patches/*.json", (route) =>
-		route.fulfill({
+	const { promise: detailsGate, resolve: releaseDetails } =
+		Promise.withResolvers<void>();
+	await page.route("**/patches/*.json", async (route) => {
+		await detailsGate;
+		await route.fulfill({
 			contentType: "application/json",
 			body: generated.details.get(
 				new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
 			),
-		}),
-	);
+		});
+	});
 	await page.goto(`/?github=${data.repos[CORE_ID].repo}`);
 	let dialog = page.getByRole("dialog");
 	let groups = dialog.locator("button[aria-expanded]");
-	await expect(
-		dialog.getByText(`${itemCount} apps`, { exact: true }),
-	).toBeVisible();
-	await loadMoreItems(groups, itemCount);
+	await expect(dialog.getByRole("status")).toBeVisible();
+	const loadedAppCount = await loadMoreItems(groups, itemCount);
+	releaseDetails();
+	await expect(dialog.getByRole("status")).toBeHidden();
+	await expect(groups).toHaveCount(loadedAppCount);
 	await dialog.getByRole("textbox").fill(`Paged app ${lastItemSuffix}`);
 	await expect(groups).toHaveCount(1);
 	let patches = dialog.getByText(/^Paged patch \d+$/);
@@ -519,7 +485,7 @@ test("loads popup icons without CORS or Referer and falls back when icons fail",
 			body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="rgb(220,60,40)"/></svg>',
 		});
 	});
-	await page.goto("/apps");
+	await page.goto("/");
 	await page.getByRole("button", { name: "Alpha Player", exact: true }).click();
 	const appDialog = page.getByRole("dialog", { name: "Alpha Player" });
 	await expect(appDialog).toBeVisible();
@@ -560,7 +526,11 @@ test("opens deep links independently of the background tab", async ({
 	);
 	for (const [href, title, background] of [
 		["/?github=Example/core", "Core", "/"],
-		["/apps?gitlab=group/community", "Community", "/apps"],
+		[
+			"/apps?gitlab=group/community&sort=updated",
+			"Community",
+			"/?sort=updated",
+		],
 		["/bundles?codeberg=Example/codeberg", "Codeberg patches", "/bundles"],
 		[
 			`/whats-new?app=${ALPHA_PACKAGE}&patch=audio`,
@@ -571,6 +541,9 @@ test("opens deep links independently of the background tab", async ({
 		await page.goto(href);
 		const dialog = page.getByRole("dialog", { name: title, exact: true });
 		await expect(dialog).toBeVisible();
+		if (href.startsWith("/apps")) {
+			await expect(page).toHaveURL("/?gitlab=group/community&sort=updated");
+		}
 		if (href.includes("patch="))
 			await expect(
 				dialog.getByText("Playback options", { exact: true }),
@@ -714,15 +687,58 @@ test("shows popup metadata immediately and loads bundle details independently", 
 		dialog.getByText("Theme controls", { exact: true }),
 	).toBeVisible();
 	await dialog.getByRole("textbox").fill("audio language");
-	await expect(dialog.getByRole("status")).toHaveCount(2);
+	await expect(dialog.getByRole("status")).toBeVisible();
+	await expect(
+		dialog.getByRole("button", { name: "Core", exact: true }),
+	).toHaveCount(0);
+	await expect(
+		dialog.getByRole("button", { name: "Community", exact: true }),
+	).toHaveCount(0);
 	releaseCore();
 	await expect(
 		dialog.getByText("Playback options", { exact: true }),
 	).toBeVisible();
 	await expect(dialog.getByRole("status")).toHaveCount(0);
+	await expect(
+		dialog.getByRole("button", { name: "Community", exact: true }),
+	).toHaveCount(0);
 	expect(requested.filter((url) => url.startsWith("/patches/"))).toHaveLength(
 		2,
 	);
+});
+
+test("opens a linked patch with the filter applied once details are ready", async ({
+	page,
+}) => {
+	const coreUrl = catalog.bundles[0].patchesUrl;
+	const { promise: gate, resolve: releaseCore } = Promise.withResolvers<void>();
+	await page.route(`**${coreUrl}`, async (route) => {
+		await gate;
+		await route.fulfill({
+			contentType: "application/json",
+			body: artifacts.details.get(coreUrl.split("/").at(-1) ?? ""),
+		});
+	});
+	await page.goto("/whats-new");
+	await page
+		.getByRole("button", { name: "Playback options", exact: true })
+		.click();
+	const dialog = page.getByRole("dialog", {
+		name: "Alpha Player",
+		exact: true,
+	});
+	await expect(dialog.getByRole("status")).toBeVisible();
+	await expect(dialog.getByRole("textbox")).toHaveValue("Playback options");
+	await expect(dialog.locator("button[aria-expanded]")).toHaveCount(0);
+	const height = await dialog.evaluate((element) => element.clientHeight);
+	releaseCore();
+	await expect(
+		dialog.getByText("Playback options", { exact: true }),
+	).toBeVisible();
+	await expect(
+		dialog.getByRole("button", { name: "Community", exact: true }),
+	).toHaveCount(0);
+	expect(await dialog.evaluate((element) => element.clientHeight)).toBe(height);
 });
 
 test("reuses detail queries across modal reopen", async ({ page }) => {

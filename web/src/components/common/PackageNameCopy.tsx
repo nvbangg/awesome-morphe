@@ -1,19 +1,17 @@
 import { Check, Copy } from "lucide-react";
 import { PACKAGE_UNIVERSAL } from "@/constants";
+import { useCopy } from "@/hooks/useCopy";
 
 interface PackageNameCopyProps {
 	packageName?: string;
-	copiedText?: string | null;
-	copyToClipboard: (text: string, key?: string) => void;
 	className?: string;
 }
 
 export function PackageNameCopy({
 	packageName,
-	copiedText,
-	copyToClipboard,
 	className = "",
 }: PackageNameCopyProps) {
+	const { copiedText, copyToClipboard } = useCopy();
 	if (!packageName || packageName === PACKAGE_UNIVERSAL) return null;
 
 	const isCopied = copiedText === packageName;
@@ -23,7 +21,7 @@ export function PackageNameCopy({
 			type="button"
 			onClick={(event) => {
 				event.stopPropagation();
-				copyToClipboard(packageName);
+				void copyToClipboard(packageName);
 			}}
 			className={`inline-flex items-center gap-1.5 min-h-6 mt-0.5 text-xs text-primary cursor-pointer max-w-full w-fit self-start ${className}`}
 			title="Copy Package Name"

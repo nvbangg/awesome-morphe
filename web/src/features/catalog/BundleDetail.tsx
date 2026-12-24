@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { PatchLoadState } from "@/components/common/PatchLoadState";
-import { getBundleAppGroups } from "@/features/catalog/search";
+import { groupPatchesByApp } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useBundlePatches } from "./api";
 import { BundleAppGroupsBody } from "./BundleAppGroupsBody";
@@ -22,21 +22,29 @@ export function BundleDetail({
 	isWhatsNew,
 }: BundleDetailProps) {
 	const bundleMeta = activeData.bundleMap[bundleId];
+	const { appPatchCounts } = bundleMeta;
 	const bundles = useMemo(() => [bundleMeta], [bundleMeta]);
-	const [result] = useBundlePatches(bundles);
+	const [{ data: details, error, isPending, refetch }] =
+		useBundlePatches(bundles);
+	const appFirstSeen = details?.details.appFirstSeen;
 
-	const appGroups = useMemo(
-		() =>
-			getBundleAppGroups(
-				activeData,
-				bundleId,
-				searchQuery,
-				result.data?.rows ?? [],
-				isWhatsNew,
-				result.data?.details.appFirstSeen,
-			),
-		[bundleId, activeData, searchQuery, result.data, isWhatsNew],
-	);
+	const appGroups = useMemo(() => {
+		if (!details && (isWhatsNew || searchQuery.trim())) return;
+		return groupPatchesByApp(
+			details?.rows ?? [],
+			activeData,
+			searchQuery,
+			isWhatsNew ? appFirstSeen : undefined,
+			appPatchCounts,
+		);
+	}, [
+		activeData,
+		appFirstSeen,
+		appPatchCounts,
+		details,
+		isWhatsNew,
+		searchQuery,
+	]);
 
 	return (
 		<>
@@ -47,13 +55,10 @@ export function BundleDetail({
 				searchQuery={searchQuery}
 				onSearchChange={onSearchChange}
 				bundleMeta={bundleMeta}
-				appFirstSeen={result.data?.details.appFirstSeen}
+				appFirstSeen={appFirstSeen}
+				isLoadingPatches={isPending}
 				statusSlot={
-					<PatchLoadState
-						isPending={result.isPending}
-						error={result.error}
-						onRetry={() => void result.refetch()}
-					/>
+					<PatchLoadState error={error} onRetry={() => void refetch()} />
 				}
 			/>
 		</>

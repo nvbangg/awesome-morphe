@@ -7,6 +7,7 @@ interface CustomModalProps {
 	onClose: () => void;
 	children: React.ReactNode;
 	maxWidth?: string;
+	fullHeight?: boolean;
 	centerMobile?: boolean;
 	label?: string;
 	focusPopup?: boolean;
@@ -17,6 +18,7 @@ export function CustomModal({
 	onClose,
 	children,
 	maxWidth = "max-w-205",
+	fullHeight = false,
 	centerMobile = false,
 	label = "Details",
 	focusPopup = false,
@@ -39,7 +41,7 @@ export function CustomModal({
 						initialFocus={focusPopup ? popupRef : undefined}
 						aria-label={label}
 						aria-describedby={undefined}
-						className={`relative z-10 rounded-3xl w-full ${maxWidth} overflow-hidden flex flex-col max-h-[90vh] shadow-modal bg-background border-none ${centerMobile ? "" : "max-sm:rounded-none max-sm:max-h-dvh max-sm:h-full"} outline-none transition-[opacity,scale] duration-200 ease-out motion-safe:data-[starting-style]:opacity-0 motion-safe:data-[starting-style]:scale-98 data-[closed]:transition-none motion-reduce:transition-none isolate transform-gpu backface-hidden`}
+						className={`relative z-10 rounded-3xl w-full ${maxWidth} ${fullHeight ? "h-[90vh]" : ""} overflow-hidden flex flex-col max-h-[90vh] shadow-modal bg-background border-none ${centerMobile ? "" : "max-sm:rounded-none max-sm:max-h-dvh max-sm:h-full"} outline-none transition-[opacity,scale] duration-200 ease-out motion-safe:data-starting-style:opacity-0 motion-safe:data-starting-style:scale-98 data-closed:transition-none motion-reduce:transition-none isolate transform-gpu backface-hidden`}
 					>
 						{children}
 					</Dialog.Popup>
@@ -98,5 +100,34 @@ export function CloseButton() {
 		>
 			<X className="size-4" />
 		</Dialog.Close>
+	);
+}
+
+export function ModalMessage({
+	title,
+	children,
+	isError = false,
+}: {
+	title: string;
+	children: React.ReactNode;
+	isError?: boolean;
+}) {
+	return (
+		<>
+			<ModalHeader>
+				<div className="flex items-center justify-between gap-3">
+					<h2 className="text-xl font-bold text-foreground">{title}</h2>
+					<CloseButton />
+				</div>
+			</ModalHeader>
+			<ModalBody>
+				<p
+					role={isError ? "alert" : "status"}
+					className="text-sm text-foreground-muted"
+				>
+					{children}
+				</p>
+			</ModalBody>
+		</>
 	);
 }

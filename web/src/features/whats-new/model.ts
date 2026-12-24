@@ -34,9 +34,7 @@ export function getWhatsNewEntries(
 	return history.flatMap(({ date, bundles }) =>
 		Object.entries(bundles).flatMap(
 			([bundleId, bundleData]): WhatsNewEntry[] => {
-				const bundle = Object.hasOwn(activeData.bundleMap, bundleId)
-					? activeData.bundleMap[bundleId]
-					: undefined;
+				const bundle = activeData.bundleMap[bundleId];
 				if (!bundle) return [];
 				const { id, name, avatarUrl, source, repo, repoUrl } = bundle;
 				const entry = {

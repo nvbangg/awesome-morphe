@@ -2,19 +2,15 @@ import { GooglePlayButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 import { PackageNameCopy } from "@/components/common/PackageNameCopy";
-import { MIN_DISPLAY_INSTALLS } from "@/constants";
 import type { AppItem } from "@/features/catalog/types";
-import { useCopy } from "@/hooks/useCopy";
 import { isNew } from "@/lib/formatters";
 
 interface AppCardProps {
 	appItem: AppItem;
-	onClick?: (packageName: string) => void;
-	referenceTime?: number;
+	onClick: (packageName: string) => void;
 }
 
-export function AppCard({ appItem, onClick, referenceTime }: AppCardProps) {
-	const { copiedText, copyToClipboard } = useCopy();
+export function AppCard({ appItem, onClick }: AppCardProps) {
 	const showGooglePlay = appItem.isOnGooglePlay;
 
 	return (
@@ -22,8 +18,7 @@ export function AppCard({ appItem, onClick, referenceTime }: AppCardProps) {
 			<button
 				type="button"
 				aria-label={appItem.appName}
-				disabled={!onClick}
-				onClick={() => onClick?.(appItem.packageName)}
+				onClick={() => onClick(appItem.packageName)}
 				className="absolute inset-0 z-10 rounded-[inherit] cursor-pointer"
 			/>
 			<div className="flex items-center gap-3.5">
@@ -32,13 +27,13 @@ export function AppCard({ appItem, onClick, referenceTime }: AppCardProps) {
 				<div className="flex-1 min-w-0 flex flex-col justify-center">
 					<div className="text-base font-bold text-foreground mb-0.5 whitespace-normal wrap-break-word">
 						<span>{appItem.appName}</span>
-						{isNew(appItem.firstSeen, referenceTime) && (
+						{isNew(appItem.firstSeen) && (
 							<Badge variant="new" className="ml-1.5" />
 						)}
 						{appItem.isPreRelease && (
 							<Badge variant="prerelease" className="ml-1.5" />
 						)}
-						{showGooglePlay && appItem.installs >= MIN_DISPLAY_INSTALLS && (
+						{showGooglePlay && (
 							<Badge
 								variant="downloads"
 								value={appItem.installs}
@@ -49,8 +44,6 @@ export function AppCard({ appItem, onClick, referenceTime }: AppCardProps) {
 					<PackageNameCopy
 						className="relative z-20"
 						packageName={appItem.packageName}
-						copiedText={copiedText}
-						copyToClipboard={copyToClipboard}
 					/>
 				</div>
 			</div>

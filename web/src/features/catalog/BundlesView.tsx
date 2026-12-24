@@ -1,12 +1,10 @@
-"use client";
-
 import { BundleGrid } from "./BundleGrid";
-import { useCatalogContext, useModalActions } from "./CatalogShell";
-import { setTestBundle } from "./params";
+import { useCatalogContext } from "./CatalogShell";
+import { useModalParams } from "./params";
 
 export function BundlesView() {
 	const { data, search, sort, category } = useCatalogContext();
-	const { openBundle } = useModalActions();
+	const { openBundle, setTestBundle } = useModalParams();
 	return (
 		<>
 			<div className="text-sm sm:text-base text-foreground-muted mb-4 px-1 text-right">
@@ -33,12 +31,7 @@ export function BundlesView() {
 				sortOrder={sort}
 				selectedCategory={category}
 				globalSearch={search}
-				onBundleClick={(bundleId) => {
-					const bundle = Object.hasOwn(data.bundleMap, bundleId)
-						? data.bundleMap[bundleId]
-						: undefined;
-					if (bundle) openBundle(bundle);
-				}}
+				onBundleClick={openBundle}
 			/>
 		</>
 	);

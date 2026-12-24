@@ -1,9 +1,22 @@
-"use client";
-
-import Link from "next/link";
+import type { MouseEvent } from "react";
+import { Link } from "react-router";
 
 import { GitHubIcon } from "@/components/common/icons/GitHubIcon";
 import { ThemeToggle } from "./ThemeToggle";
+
+export function scrollHome(event: MouseEvent<HTMLAnchorElement>) {
+	if (
+		event.defaultPrevented ||
+		event.button !== 0 ||
+		event.altKey ||
+		event.ctrlKey ||
+		event.metaKey ||
+		event.shiftKey
+	) {
+		return;
+	}
+	requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "instant" }));
+}
 
 export function Header() {
 	return (
@@ -11,7 +24,8 @@ export function Header() {
 			<div className="container mx-auto px-6 max-w-300 h-full flex items-center justify-between">
 				<div className="flex items-center gap-3 max-[360px]:gap-2 shrink-0">
 					<Link
-						href="/"
+						to="/"
+						onClick={scrollHome}
 						className="no-underline shrink-0 flex items-center hover:opacity-85 transition-opacity"
 					>
 						<img
@@ -24,7 +38,8 @@ export function Header() {
 					<div className="flex flex-col justify-center">
 						<h1 className="text-lg max-[360px]:text-base leading-tight">
 							<Link
-								href="/"
+								to="/"
+								onClick={scrollHome}
 								className="font-bold text-lg max-[360px]:text-base leading-tight no-underline hover:opacity-85 transition-opacity"
 							>
 								<span className="bg-primary-gradient bg-clip-text text-transparent">

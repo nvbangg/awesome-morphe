@@ -1,30 +1,20 @@
 import { FlaskConical } from "lucide-react";
 import { useState } from "react";
 import type { VersionItem } from "@/features/catalog/types";
+import { useCopy } from "@/hooks/useCopy";
 
 const ANY_VERSION_ITEMS: VersionItem[] = [{ version: "Any version" }];
 
-interface VersionChipProps {
-	versionItem: VersionItem;
-	chipKey: string;
-	copiedText: string | null;
-	copyToClipboard: (text: string, key?: string) => void;
-}
-
-function VersionChip({
-	versionItem,
-	chipKey,
-	copiedText,
-	copyToClipboard,
-}: VersionChipProps) {
-	const isCopied = copiedText === chipKey;
+function VersionChip({ versionItem }: { versionItem: VersionItem }) {
+	const { copiedText, copyToClipboard } = useCopy();
+	const isCopied = copiedText === versionItem.version;
 
 	return (
 		<button
 			type="button"
 			onClick={(event) => {
 				event.stopPropagation();
-				copyToClipboard(versionItem.version, chipKey);
+				void copyToClipboard(versionItem.version);
 			}}
 			className={`inline-grid grid-cols-1 items-center justify-center px-1 py-0 rounded-full text-xs font-normal transition-all cursor-pointer border ${
 				isCopied
@@ -56,19 +46,11 @@ function VersionChip({
 	);
 }
 
-interface SupportedVersionsProps {
-	patchId: string;
-	versions?: VersionItem[];
-	copiedText: string | null;
-	copyToClipboard: (text: string, key?: string) => void;
-}
-
 export function SupportedVersions({
-	patchId,
 	versions = [],
-	copiedText,
-	copyToClipboard,
-}: SupportedVersionsProps) {
+}: {
+	versions?: VersionItem[];
+}) {
 	const [showAll, setShowAll] = useState(false);
 	const displayVersions = versions.length > 0 ? versions : ANY_VERSION_ITEMS;
 	const hasMultiple = displayVersions.length > 1;
@@ -77,17 +59,9 @@ export function SupportedVersions({
 		<div
 			className={`flex flex-wrap items-center gap-1 justify-end ml-auto ${showAll ? "max-w-full" : ""}`}
 		>
-			{displayVersions
-				.slice(0, showAll ? undefined : 1)
-				.map((versionItem, index) => (
-					<VersionChip
-						key={versionItem.version}
-						versionItem={versionItem}
-						chipKey={`${patchId}-version-${index}`}
-						copiedText={copiedText}
-						copyToClipboard={copyToClipboard}
-					/>
-				))}
+			{displayVersions.slice(0, showAll ? undefined : 1).map((versionItem) => (
+				<VersionChip key={versionItem.version} versionItem={versionItem} />
+			))}
 			{(showAll || hasMultiple) && (
 				<button
 					type="button"

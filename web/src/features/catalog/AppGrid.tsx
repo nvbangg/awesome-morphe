@@ -33,7 +33,10 @@ export function AppGrid({
 		[activeData, sortOrder, selectedCategory, deferredSearch],
 	);
 
-	const { visibleItems, loadMoreRef, hasMore } = useInfiniteScroll(appList);
+	const { visibleCount, loadMoreRef, hasMore } = useInfiniteScroll(
+		appList.length,
+		appList,
+	);
 
 	if (appList.length === 0) {
 		return <EmptyState message="No apps match your search" />;
@@ -41,7 +44,7 @@ export function AppGrid({
 
 	return (
 		<CardGrid hasMore={hasMore} loadMoreRef={loadMoreRef}>
-			{visibleItems.map((appItem) => (
+			{appList.slice(0, visibleCount).map((appItem) => (
 				<AppCard
 					key={appItem.packageName}
 					appItem={appItem}

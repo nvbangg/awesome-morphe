@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo } from "react";
 import { CardGrid, EmptyState } from "@/components/common/CardGrid";
 import { getBundleItems } from "@/features/catalog/search";
-import type { ActiveData } from "@/features/catalog/types";
+import type { ActiveData, Bundle } from "@/features/catalog/types";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { BundleCard } from "./BundleCard";
 
@@ -10,7 +10,7 @@ interface BundleGridProps {
 	sortOrder: string;
 	selectedCategory?: string;
 	globalSearch: string;
-	onBundleClick: (bundleId: string) => void;
+	onBundleClick: (bundle: Bundle) => void;
 }
 
 export function BundleGrid({
@@ -33,8 +33,10 @@ export function BundleGrid({
 		[activeData, sortOrder, selectedCategory, deferredSearch],
 	);
 
-	const { visibleItems, loadMoreRef, hasMore } =
-		useInfiniteScroll(processedBundles);
+	const { visibleCount, loadMoreRef, hasMore } = useInfiniteScroll(
+		processedBundles.length,
+		processedBundles,
+	);
 
 	if (processedBundles.length === 0) {
 		return <EmptyState message="No bundles match your search" />;
@@ -42,7 +44,7 @@ export function BundleGrid({
 
 	return (
 		<CardGrid hasMore={hasMore} loadMoreRef={loadMoreRef}>
-			{visibleItems.map((bundleItem) => (
+			{processedBundles.slice(0, visibleCount).map((bundleItem) => (
 				<BundleCard
 					key={bundleItem.id}
 					bundleItem={bundleItem}
