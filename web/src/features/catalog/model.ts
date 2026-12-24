@@ -156,9 +156,6 @@ export function buildCatalog(source: CatalogArtifact): ActiveData {
 			repoDescription: bundle.repoDescription ?? "",
 			avatarUrl: bundle.avatarUrl ?? "",
 			stars: bundle.stars ?? 0,
-			searchableText: simplifyString(
-				`${bundle.name} ${bundle.source ?? ""} ${bundle.repo ?? bundle.repoUrl}`,
-			),
 		}))
 		.sort(compareDefaultBundle);
 	const bundleMap: Record<string, Bundle> = Object.create(null);
@@ -183,9 +180,6 @@ export function buildCatalog(source: CatalogArtifact): ActiveData {
 				appMap.set(packageName, {
 					...appMeta,
 					patchCount,
-					searchableText: simplifyString(
-						`${appMeta.appName} ${packageName} ${appMeta.description}`,
-					),
 				});
 			}
 		}

@@ -24,6 +24,30 @@ const APP_SORT_KEY_MAP: Record<string, (app: AppItem) => number> = {
 	patches: (app) => -app.patchCount,
 };
 
+const searchableTextCache = new WeakMap<AppItem | Bundle, string>();
+
+function getAppSearchableText(appItem: AppItem): string {
+	let text = searchableTextCache.get(appItem);
+	if (text === undefined) {
+		text = simplifyString(
+			`${appItem.appName} ${appItem.packageName} ${appItem.description}`,
+		);
+		searchableTextCache.set(appItem, text);
+	}
+	return text;
+}
+
+function getBundleSearchableText(bundle: Bundle): string {
+	let text = searchableTextCache.get(bundle);
+	if (text === undefined) {
+		text = simplifyString(
+			`${bundle.name} ${bundle.source ?? ""} ${bundle.repo ?? bundle.repoUrl}`,
+		);
+		searchableTextCache.set(bundle, text);
+	}
+	return text;
+}
+
 function parseSearchQuery(query: string): string[] {
 	return query.trim().split(/\s+/).map(simplifyString).filter(Boolean);
 }
@@ -100,9 +124,9 @@ export function getAppItems(
 				if (hasCategoryFilter && appItem.categorySlug !== categoryFilter) {
 					return false;
 				}
-				return queryWords.every((word) =>
-					appItem.searchableText.includes(word),
-				);
+				if (queryWords.length === 0) return true;
+				const text = getAppSearchableText(appItem);
+				return queryWords.every((word) => text.includes(word));
 			})
 		: appItems;
 
@@ -147,9 +171,9 @@ export function getBundleItems(
 				if (isOfficialFilter && !bundleItem.isOfficial) return false;
 				if (isUnofficialFilter && bundleItem.isOfficial) return false;
 
-				return queryWords.every((word) =>
-					bundleItem.searchableText.includes(word),
-				);
+				if (queryWords.length === 0) return true;
+				const text = getBundleSearchableText(bundleItem);
+				return queryWords.every((word) => text.includes(word));
 			})
 		: bundles;
 

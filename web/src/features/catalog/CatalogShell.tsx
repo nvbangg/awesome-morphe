@@ -1,12 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 import { Outlet, useOutletContext } from "react-router";
 import { SkeletonGrid } from "@/components/common/CardGrid";
-import { CustomModal, ModalMessage } from "@/components/common/CustomModal";
 import { historyQuery } from "@/features/whats-new/api";
 import { useCatalog } from "./api";
-import { CatalogDialog } from "./CatalogDialog";
 import { ControlBar, ControlBarSkeleton } from "./ControlBar";
 import {
 	type CatalogTab,
@@ -29,6 +27,13 @@ interface CatalogContextValue {
 	category: string;
 }
 
+const CatalogDialog = lazy(() =>
+	import("./CatalogDialog").then(
+		(module) => ({ default: module.CatalogDialog }),
+		() => ({ default: CatalogDialogLoadError }),
+	),
+);
+
 const TestBundleController = lazy(() =>
 	import("@/features/test-bundle/TestBundleController").then(
 		(module) => ({ default: module.TestBundleController }),
@@ -36,21 +41,60 @@ const TestBundleController = lazy(() =>
 	),
 );
 
+function PopupLoadError({
+	label,
+	onClose,
+}: {
+	label: string;
+	onClose: () => void;
+}) {
+	return (
+		<div className="fixed inset-0 z-50 bg-overlay backdrop-blur-sm flex items-center justify-center p-4">
+			<div
+				role="dialog"
+				aria-modal="true"
+				aria-label={label}
+				className="rounded-3xl w-full max-w-md overflow-hidden shadow-modal bg-background"
+			>
+				<div className="px-6 pt-5 pb-3 border-b border-divider flex items-center justify-between gap-3">
+					<h2 className="text-xl font-bold text-foreground">
+						Could not load popup
+					</h2>
+					<button
+						type="button"
+						aria-label="Close modal"
+						onClick={onClose}
+						className="rounded-xl shrink-0 border border-divider text-foreground-muted hover:text-foreground bg-card hover:bg-divider size-8 flex items-center justify-center transition-all cursor-pointer outline-none active:scale-95 shadow-2xs"
+					>
+						<X className="size-4" />
+					</button>
+				</div>
+				<div className="px-6 py-5">
+					<p role="alert" className="text-sm text-foreground-muted">
+						<button
+							type="button"
+							className="font-semibold underline cursor-pointer"
+							onClick={() => window.location.reload()}
+						>
+							Reload the page
+						</button>{" "}
+						to try again.
+					</p>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function CatalogDialogLoadError() {
+	const { closeModal } = useModalParams();
+	return <PopupLoadError label="Details" onClose={closeModal} />;
+}
+
 function TestBundleLoadError() {
 	const { setTestBundle } = useModalParams();
 	return (
-		<CustomModal isOpen label="Test Bundle" onClose={() => setTestBundle(null)}>
-			<ModalMessage title="Could not load popup" isError>
-				<button
-					type="button"
-					className="font-semibold underline cursor-pointer"
-					onClick={() => window.location.reload()}
-				>
-					Reload the page
-				</button>{" "}
-				to try again.
-			</ModalMessage>
-		</CustomModal>
+		<PopupLoadError label="Test Bundle" onClose={() => setTestBundle(null)} />
 	);
 }
 
@@ -60,7 +104,11 @@ export function useCatalogContext(): CatalogContextValue {
 
 export function CatalogShell() {
 	const tab = useCatalogTab();
-	const { isTestBundle } = useModalParams();
+	const { app, bundle, repository, isTestBundle } = useModalParams();
+	const hasModal = !isTestBundle && Boolean(app || bundle || repository);
+	const [isDialogMounted, setIsDialogMounted] = useState(hasModal);
+	if (hasModal && !isDialogMounted) setIsDialogMounted(true);
+
 	return (
 		<>
 			<CatalogContent key={tab} tab={tab} />
@@ -68,9 +116,11 @@ export function CatalogShell() {
 				<Suspense fallback={null}>
 					<TestBundleController />
 				</Suspense>
-			) : (
-				<CatalogDialog isWhatsNew={tab === "whats-new"} />
-			)}
+			) : isDialogMounted ? (
+				<Suspense fallback={null}>
+					<CatalogDialog isWhatsNew={tab === "whats-new"} />
+				</Suspense>
+			) : null}
 		</>
 	);
 }

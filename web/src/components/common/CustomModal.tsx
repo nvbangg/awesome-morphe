@@ -106,11 +106,9 @@ export function CloseButton() {
 export function ModalMessage({
 	title,
 	children,
-	isError = false,
 }: {
 	title: string;
 	children: React.ReactNode;
-	isError?: boolean;
 }) {
 	return (
 		<>
@@ -121,10 +119,7 @@ export function ModalMessage({
 				</div>
 			</ModalHeader>
 			<ModalBody>
-				<p
-					role={isError ? "alert" : "status"}
-					className="text-sm text-foreground-muted"
-				>
+				<p role="status" className="text-sm text-foreground-muted">
 					{children}
 				</p>
 			</ModalBody>

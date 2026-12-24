@@ -21,7 +21,6 @@ export interface Bundle
 	repoDescription: string;
 	avatarUrl: string;
 	stars: number;
-	searchableText: string;
 }
 
 export interface RowItem {
@@ -50,7 +49,6 @@ export interface AppItem {
 	updatedAt: number;
 	patchCount: number;
 	categorySlug: string;
-	searchableText: string;
 	isPreRelease: boolean;
 	isOnGooglePlay: boolean;
 }

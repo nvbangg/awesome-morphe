@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
 	Link,
 	Navigate,
@@ -6,12 +7,22 @@ import {
 	Routes,
 	useLocation,
 } from "react-router";
+import { SkeletonGrid } from "@/components/common/CardGrid";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { AppsView } from "@/features/catalog/AppsView";
-import { BundlesView } from "@/features/catalog/BundlesView";
 import { CatalogShell } from "@/features/catalog/CatalogShell";
-import { WhatsNewView } from "@/features/whats-new/WhatsNewView";
+
+const BundlesView = lazy(() =>
+	import("@/features/catalog/BundlesView").then((module) => ({
+		default: module.BundlesView,
+	})),
+);
+const WhatsNewView = lazy(() =>
+	import("@/features/whats-new/WhatsNewView").then((module) => ({
+		default: module.WhatsNewView,
+	})),
+);
 
 function AppLayout() {
 	return (
@@ -46,8 +57,22 @@ export function App() {
 			<Route element={<AppLayout />}>
 				<Route element={<CatalogShell />}>
 					<Route index element={<AppsView />} />
-					<Route path="bundles" element={<BundlesView />} />
-					<Route path="whats-new" element={<WhatsNewView />} />
+					<Route
+						path="bundles"
+						element={
+							<Suspense fallback={<SkeletonGrid />}>
+								<BundlesView />
+							</Suspense>
+						}
+					/>
+					<Route
+						path="whats-new"
+						element={
+							<Suspense fallback={<SkeletonGrid />}>
+								<WhatsNewView />
+							</Suspense>
+						}
+					/>
 				</Route>
 				<Route path="apps" element={<AppsRedirect />} />
 				<Route path="*" element={<NotFoundView />} />
