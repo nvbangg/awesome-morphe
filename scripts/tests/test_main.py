@@ -38,7 +38,6 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
     monkeypatch.setattr(sync.fetch_repos, "_refresh_repositories", MagicMock())
     monkeypatch.setattr(sync.fetch_repos, "run", tasks.fetch_repos)
     monkeypatch.setattr(sync.update_bundles, "run", tasks.update_bundles)
-    monkeypatch.setattr(sync.export_bundles, "run", tasks.export_bundles)
     monkeypatch.setattr(sync.send_telegram, "run", tasks.send_telegram)
     monkeypatch.setattr(sync.http, "HTTP_CLIENT", client)
     monkeypatch.setattr(sync.audit_readme, "run", tasks.audit)
@@ -73,7 +72,6 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
         call.discover_sources(ANY),
         call.fetch_repos(ANY, ANY, daily=daily),
         call.update_bundles(daily, ANY, ANY, ANY, official_data=tasks.discover_sources.return_value),
-        call.export_bundles(),
     ]
     if daily:
         expected_calls.extend([call.audit(), call.find_projects(ANY, tasks.audit.return_value)])

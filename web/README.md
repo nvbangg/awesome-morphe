@@ -116,7 +116,7 @@ flowchart LR
     News --> UI
 ```
 
-Generated artifacts are created on `pnpm dev` / `pnpm build` and not tracked in Git (except `public/bundles.json`). During `vite build`, [`vite.config.ts`](./vite.config.ts) copies `dist/index.html` to `dist/404.html` so Cloudflare Pages serves known SPA routes via [`public/_redirects`](./public/_redirects) while unknown paths and stale `/patches/*.json` URLs return real HTTP `404` responses; [`public/_headers`](./public/_headers) caches hashed assets under `/patches/*` and `/static/*` immutably.
+`pnpm dev` and `pnpm build` generate the catalog files in `public/`, including `bundles.json`. Git ignores these generated files. During `vite build`, [`vite.config.ts`](./vite.config.ts) copies `dist/index.html` to `dist/404.html` so Cloudflare Pages serves known SPA routes via [`public/_redirects`](./public/_redirects) while unknown paths and stale `/patches/*.json` URLs return real HTTP `404` responses; [`public/_headers`](./public/_headers) caches hashed assets under `/patches/*` and `/static/*` immutably.
 
 ## <a id="features-and-behavior"></a> ✨ Features & Behavior
 

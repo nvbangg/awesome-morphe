@@ -12,7 +12,6 @@ from dotenv import load_dotenv
 
 import audit_readme
 import discover_sources
-import export_bundles
 import fetch_repos
 import find_projects
 import send_telegram
@@ -92,7 +91,6 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     official_data = discover_sources.run(sources)
     fetch_repos.run(sources, repos, daily=daily)
     update_bundles.run(daily, sources, repos, state, official_data=official_data)
-    export_bundles.run()
 
     if daily:
         readme_repos = audit_readme.run()

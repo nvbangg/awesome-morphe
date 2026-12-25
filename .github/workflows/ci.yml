@@ -68,14 +68,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/ web/public/bundles.json
-          if ! git diff --cached --quiet -- data/ web/public/bundles.json; then
-            if git diff --cached --quiet -- web/public/bundles.json; then
-              echo "deploy_web=true" >> "$GITHUB_OUTPUT"
-            fi
+          git add data/
+          if ! git diff --cached --quiet -- data/; then
             git commit -m "$COMMIT_MESSAGE"
             git pull --rebase
             git push
+            echo "deploy_web=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Trigger Cloudflare Pages deploy
