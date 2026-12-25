@@ -25,7 +25,7 @@
 | 📦 Morphe Bundle Parser | [`bundle-parser/README.md`](./bundle-parser/README.md) |
 
 > [!NOTE]
-> High-level overview of the repository structure, data files, and automation workflows behind the [Awesome Morphe Website](https://awesome-morphe.pages.dev/). Detailed setup, commands, and logic live in each component's README.
+> This document gives a high-level overview of the repository structure, data files, and automation workflows behind the [Awesome Morphe Website](https://awesome-morphe.pages.dev/). Detailed setup, commands, and logic live in each component's README.
 
 ## <a id="project-structure"></a> 📂 Project Structure
 

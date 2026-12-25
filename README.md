@@ -30,7 +30,7 @@
 - Contributions and [pull requests](https://github.com/nvbangg/awesome-morphe/pulls) are always welcome!
 
 > [!NOTE]
-> 📖 For project workflows and documentation, see [CONTRIBUTING.md](CONTRIBUTING.md).
+> 📖 For project documentation, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -55,8 +55,11 @@ Official Morphe resources and projects.
   - [📱 Using Morphe Manager](https://github.com/MorpheApp/morphe-manager/blob/main/docs/README.md): Illustrated guides for patching, installing, updating, and customizing on your phone
   - [💻 Using Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/blob/main/docs/documentation.md): Using Morphe Desktop with a computer
   - [🛠️ Morphe Development](https://github.com/MorpheApp/morphe-documentation/blob/main/docs/morphe-development/README.md): Setting up a development environment for Morphe and creating patches
-- [![PoToken Helper](https://img.shields.io/badge/%F0%9F%92%BC%20PoToken%20Helper-gray)](https://github.com/MorpheApp/PotHelper)　[![Morphe Patches Template](https://img.shields.io/badge/%F0%9F%91%8B%F0%9F%A7%A9%20Morphe%20Patches%20Template-gray)](https://github.com/MorpheApp/morphe-patches-template)　[![Morphe Patcher](https://img.shields.io/badge/%F0%9F%92%89%20Morphe%20Patcher-gray)](https://github.com/MorpheApp/morphe-patcher)　[![Morphe Patches Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Patches%20Library-gray)](https://github.com/MorpheApp/morphe-patches-library)　[![Morphe Patches Gradle plugin](https://img.shields.io/badge/%F0%9F%90%98%20Morphe%20Patches%20Gradle%20plugin-gray)](https://github.com/MorpheApp/morphe-patches-gradle-plugin)　[![Morphe Website](https://img.shields.io/badge/%F0%9F%8C%90%20Morphe%20Website-gray)](https://github.com/MorpheApp/morphe-website)　[![Morphe Branding](https://img.shields.io/badge/%C2%A9%EF%B8%8F%20Branding-gray)](https://github.com/MorpheApp/morphe-branding)　[![jadb](https://img.shields.io/badge/jadb-gray)](https://github.com/MorpheApp/jadb)　[![Morphe JVM](https://img.shields.io/badge/Morphe%20JVM-gray)](https://github.com/MorpheApp/morphe-jvm)　[![Find Smali Usages](https://img.shields.io/badge/%F0%9F%94%8E%20Find%20Smali%20Usages-gray)](https://github.com/MorpheApp/find-smali-usages-plugin)　[![libass-jni](https://img.shields.io/badge/libass--jni-gray)](https://github.com/MorpheApp/libass-jni)　
-<!-- [![Morphe Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Library-gray)](https://github.com/MorpheApp/morphe-library)　 -->
+- [![Morphe Patches Template](https://img.shields.io/badge/%F0%9F%91%8B%F0%9F%A7%A9%20Morphe%20Patches%20Template-gray)](https://github.com/MorpheApp/morphe-patches-template)　[![Morphe Patcher](https://img.shields.io/badge/%F0%9F%92%89%20Morphe%20Patcher-gray)](https://github.com/MorpheApp/morphe-patcher)　[![Morphe Patches Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Patches%20Library-gray)](https://github.com/MorpheApp/morphe-patches-library)　[![Morphe Patches Gradle plugin](https://img.shields.io/badge/%F0%9F%90%98%20Morphe%20Patches%20Gradle%20plugin-gray)](https://github.com/MorpheApp/morphe-patches-gradle-plugin)　[![Morphe Website](https://img.shields.io/badge/%F0%9F%8C%90%20Morphe%20Website-gray)](https://github.com/MorpheApp/morphe-website)　[![Morphe Branding](https://img.shields.io/badge/%C2%A9%EF%B8%8F%20Branding-gray)](https://github.com/MorpheApp/morphe-branding)　[![jadb](https://img.shields.io/badge/jadb-gray)](https://github.com/MorpheApp/jadb)　[![Morphe JVM](https://img.shields.io/badge/Morphe%20JVM-gray)](https://github.com/MorpheApp/morphe-jvm)　[![Find Smali Usages](https://img.shields.io/badge/%F0%9F%94%8E%20Find%20Smali%20Usages-gray)](https://github.com/MorpheApp/find-smali-usages-plugin)　[![libass-jni](https://img.shields.io/badge/libass--jni-gray)](https://github.com/MorpheApp/libass-jni)　
+<!-- 
+[![Morphe Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Library-gray)](https://github.com/MorpheApp/morphe-library)　
+[![PoToken Helper](https://img.shields.io/badge/%F0%9F%92%BC%20PoToken%20Helper-gray)](https://github.com/MorpheApp/PotHelper) 
+-->
 
 ### <a id="official-reddit"></a> [![Reddit](https://img.shields.io/badge/Reddit-r%2FMorpheApp-gray?logo=reddit&logoColor=white&labelColor=FF4500)](https://www.reddit.com/r/MorpheApp)
 
@@ -67,12 +70,15 @@ Official Morphe resources and projects.
   - [Download original apks using Morphe Helper](https://www.reddit.com/r/MorpheApp/s/L5rR9BUzFq)
 - [How to request app patches](https://www.reddit.com/r/MorpheApp/comments/1vmfizy/how_to_request_app_patches/)
 - [Morphe Desktop - Cross-Platform GUI & CLI for Patching Android Apps](https://www.reddit.com/r/MorpheApp/comments/1y20w17/morphe_desktop_crossplatform_gui_cli_for_patching/)
-- [PotHelper Guide - YouTube playback with no spoofing required](https://www.reddit.com/r/MorpheApp/comments/1w0o641/pothelper_is_here_youtube_playback_with_no/)
-  - [NOTE] [PotHelper is now failing for most users, use spoof streams again](https://github.com/MorpheApp/morphe-patches/issues/327#issuecomment-5793074122)
 - [Regarding the Morphe DMCA](https://www.reddit.com/r/MorpheApp/comments/1s3w1er/regarding_the_morphe_dmca/)
-<!-- - [Morphe Desktop (Currently Morphe CLI)](https://www.reddit.com/r/MorpheApp/comments/1rtr3ee/morphe_desktop_currently_morphe_cli/) -->
-<!-- - [How To Patch More Apps With Morphe](https://www.reddit.com/r/MorpheApp/comments/1ta0bek/how_to_patch_more_apps_with_morphe/) -->
-<!-- - [Likes count not showing](https://www.reddit.com/r/MorpheApp/comments/1u4kjms/likes_count_not_showing/) -->
+<!-- ignore: 
+- [Morphe Desktop (Currently Morphe CLI)](https://www.reddit.com/r/MorpheApp/comments/1rtr3ee/morphe_desktop_currently_morphe_cli/)
+- [How To Patch More Apps With Morphe](https://www.reddit.com/r/MorpheApp/comments/1ta0bek/how_to_patch_more_apps_with_morphe/)
+- [Likes count not showing](https://www.reddit.com/r/MorpheApp/comments/1u4kjms/likes_count_not_showing/)
+-->
+- ~~[PotHelper Guide - YouTube playback with no spoofing required](https://www.reddit.com/r/MorpheApp/comments/1w0o641/pothelper_is_here_youtube_playback_with_no/)~~
+  - [Morphe MicroG 8.0 and the return of PoToken!](https://www.reddit.com/r/MorpheApp/comments/1ysoup0/your_christmas_gift_is_here_morphe_microg_80_and/)
+  <!-- ignore: - [NOTE] [PotHelper is now failing for most users, use spoof streams again](https://github.com/MorpheApp/morphe-patches/issues/327#issuecomment-5793074122)  -->
 
 ## <a id="patch-indexes"></a> 🔍 Patch Indexes
 
@@ -84,6 +90,7 @@ Places to discover Morphe patch sources.
 - [Morphe Archive](https://rushiforai.github.io/morphe-archive/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/rushiforai/morphe-archive)
 - [Patch Bundle Registry](https://patch-bundles.jmancentral.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/Jman-Github/Patch-Bundle-Registry)
 - [MétaMorphe](https://metamorphe.vercel.app/)
+- [Morphe Index](https://rugvedexe.github.io/morphe-index/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/rugvedexe/morphe-index)
 <!-- ignore: - [Revanced External Bundles](https://revanced-external-bundles.brosssh.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/brosssh/revanced-external-bundles) -->
 <!-- ignore: - <details><summary><a href="https://patch-explorer.web.app/">Patch Explorer</a> <a href="https://gitlab.com/Paresh-Maheshwari/patch-explorer"><img src="https://img.shields.io/badge/Repo-black?style=social&logo=gitlab" alt="Repo"></a></summary>
 
@@ -96,8 +103,10 @@ Places to discover Morphe patch sources.
 
 Helpers for downloading original APKs.
 
-[![rushiranpise/helper-for-morphe](https://github-stats-extended.vercel.app/api/pin?username=rushiranpise&repo=helper-for-morphe&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/rushiranpise/helper-for-morphe)
 [![GeneralZyonix/morphe-download-helper](https://github-stats-extended.vercel.app/api/pin?username=GeneralZyonix&repo=morphe-download-helper&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/GeneralZyonix/morphe-download-helper)
+[![rushiranpise/helper-for-morphe](https://github-stats-extended.vercel.app/api/pin?username=rushiranpise&repo=helper-for-morphe&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/rushiranpise/helper-for-morphe)
+[![GeneralZyonix/morphe-download-helper-desktop](https://github-stats-extended.vercel.app/api/pin?username=GeneralZyonix&repo=morphe-download-helper-desktop&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/GeneralZyonix/morphe-download-helper-desktop)
+[![JC3901/Morphe-APK-Grabber](https://github-stats-extended.vercel.app/api/pin?username=JC3901&repo=Morphe-APK-Grabber&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/JC3901/Morphe-APK-Grabber)
 [![heval99/sideport](https://github-stats-extended.vercel.app/api/pin?username=heval99&repo=sideport&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/heval99/sideport)
 <!-- [![Akash-Sriram/morphe-fetch](https://github-stats-extended.vercel.app/api/pin?username=Akash-Sriram&repo=morphe-fetch&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Akash-Sriram/morphe-fetch) -->
 
@@ -113,15 +122,17 @@ Helpers for downloading original APKs.
 
 [![Paresh-Maheshwari/morphe-ai](https://github-stats-extended.vercel.app/api/pin?username=Paresh-Maheshwari&repo=morphe-ai&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Paresh-Maheshwari/morphe-ai)
 [![d3ffen/patchit](https://github-stats-extended.vercel.app/api/pin?username=d3ffen&repo=patchit&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/d3ffen/patchit)
-[![SatanMerde/Morphy-Patches-Creator](https://github-stats-extended.vercel.app/api/pin?username=SatanMerde&repo=Morphy-Patches-Creator&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/SatanMerde/Morphy-Patches-Creator)
+[![metamorphe-labs/Morphy-Patches-Creator](https://github-stats-extended.vercel.app/api/pin?username=metamorphe-labs&repo=Morphy-Patches-Creator&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/metamorphe-labs/Morphy-Patches-Creator)
 [![j0p3s/morphe-json-to-mpp](https://github-stats-extended.vercel.app/api/pin?username=j0p3s&repo=morphe-json-to-mpp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/j0p3s/morphe-json-to-mpp)
 [![pkok1099/morphe-iconpack](https://github-stats-extended.vercel.app/api/pin?username=pkok1099&repo=morphe-iconpack&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/pkok1099/morphe-iconpack)
 [![hoo-dles/jadx-morphe](https://github-stats-extended.vercel.app/api/pin?username=hoo-dles&repo=jadx-morphe&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/hoo-dles/jadx-morphe)
-[![crimera/morphe-bytecode](https://github-stats-extended.vercel.app/api/pin?username=crimera&repo=morphe-bytecode&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/crimera/morphe-bytecode)
+[![piko-org/morphe-bytecode](https://github-stats-extended.vercel.app/api/pin?username=piko-org&repo=morphe-bytecode&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/piko-org/morphe-bytecode)
 [![jpa102/morphe_feature_flags](https://github-stats-extended.vercel.app/api/pin?username=jpa102&repo=morphe_feature_flags&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/jpa102/morphe_feature_flags)
 [![Jman-Github/Awesome-Android-Patching](https://github-stats-extended.vercel.app/api/pin?username=Jman-Github&repo=Awesome-Android-Patching&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Jman-Github/Awesome-Android-Patching)
 [![aaronmurniadi/morphe-autodetach](https://github-stats-extended.vercel.app/api/pin?username=aaronmurniadi&repo=morphe-autodetach&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/aaronmurniadi/morphe-autodetach)
 [![valonsodev/patch-tools](https://github-stats-extended.vercel.app/api/pin?username=valonsodev&repo=patch-tools&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/valonsodev/patch-tools)
+[![Parideboy/morphe-source-sync](https://github-stats-extended.vercel.app/api/pin?username=Parideboy&repo=morphe-source-sync&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/Parideboy/morphe-source-sync)
+[![AP-Dro1d/Morphe-Mcp](https://github-stats-extended.vercel.app/api/pin?username=AP-Dro1d&repo=Morphe-Mcp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/AP-Dro1d/Morphe-Mcp)
 <!-- [![brosssh/morphe-mcp](https://github-stats-extended.vercel.app/api/pin?username=brosssh&repo=morphe-mcp&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/brosssh/morphe-mcp) -->
 <!-- [![ngocthanhgl/morphe-audit-bot](https://github-stats-extended.vercel.app/api/pin?username=ngocthanhgl&repo=morphe-audit-bot&show_owner=true&theme_light=light_github_repocard&theme_dark=dark_github_repocard)](https://github.com/ngocthanhgl/morphe-audit-bot) -->
 
@@ -161,10 +172,10 @@ Maintained with ❤️ by **[@nvbangg](https://github.com/nvbangg)**
 
 ### 🙏 Credits
 
-- Patch data is automatically aggregated from [nvbangg's custom sources](data/custom.json), [Morphe Community Patches](https://morphe-patches.software), [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry) and searches on [GitHub](https://github.com/search?q=path%3A%2F%5Epatches-bundle%5C.json%24%2F&type=code), [GitLab](https://gitlab.com/explore/projects?name=morphe) and [Codeberg](https://codeberg.org/explore/repos?q=morphe).
+- Patch data is automatically aggregated from [nvbangg's custom sources](data/custom.json), [Morphe Community Patches](https://morphe-patches.software), [Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry) and searches on [GitHub](https://github.com/search?q=path%3A%2F%5Epatches-bundle%5C.json%24%2F&type=code), [GitLab](https://gitlab.com/explore/projects?name=morphe) and [Codeberg](https://codeberg.org/explore/repos?q=morphe).
 - Website design is inspired by [Morphe Community Patches](https://morphe-patches.software).
 
 ### 📄 License
 
 - This project is licensed under the [MIT License](LICENSE).
-- [`bundle-parser/`](bundle-parser/) and the [`ghcr.io/nvbangg/morphe-bundle-parser`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) container image are licensed under [GPL-3.0-only](bundle-parser/LICENSE) because they depend on [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher).
+- [`bundle-parser/`](bundle-parser/) and [`ghcr.io/nvbangg/morphe-bundle-parser`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) are licensed under [GPL-3.0-only](bundle-parser/LICENSE) because they depend on [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher).
