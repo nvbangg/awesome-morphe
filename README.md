@@ -163,3 +163,8 @@ Maintained with ❤️ by **[@nvbangg](https://github.com/nvbangg)**
 
 - Patch data is automatically aggregated from [nvbangg's custom sources](data/custom.json), [Morphe Community Patches](https://morphe-patches.software), [Jman's Patch Bundle Registry](https://github.com/Jman-Github/Patch-Bundle-Registry) and searches on [GitHub](https://github.com/search?q=path%3A%2F%5Epatches-bundle%5C.json%24%2F&type=code), [GitLab](https://gitlab.com/explore/projects?name=morphe) and [Codeberg](https://codeberg.org/explore/repos?q=morphe).
 - Website design is inspired by [Morphe Community Patches](https://morphe-patches.software).
+
+### 📄 License
+
+- This project is licensed under the [MIT License](LICENSE).
+- [`bundle-parser/`](bundle-parser/) and the [`ghcr.io/nvbangg/morphe-bundle-parser`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) container image are licensed under [GPL-3.0-only](bundle-parser/LICENSE) because they depend on [Morphe Patcher](https://github.com/MorpheApp/morphe-patcher).

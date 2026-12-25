@@ -49,6 +49,8 @@ awesome-morphe/
 └── README.md
 ```
 
+See [`bundle-parser/README.md`](./bundle-parser/README.md) for `.mpp` parser documentation.
+
 ## <a id="local-development"></a> 💻 Local Development
 
 ### <a id="website"></a> 🌐 Website
@@ -100,9 +102,7 @@ Configure `.env` as described in [`.env.example`](./scripts/.env.example).
 
 Install [Docker](https://docs.docker.com/get-docker/) to parse bundles when `patches-list.json` is unavailable, contains invalid JSON, or lacks a matching version.
 
-Bundle parsing pulls the prebuilt `ghcr.io/nvbangg/morphe-bundle-parser:latest` image (falling back to the cached local image if pulling fails) and executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
-
-Install [JDK 25](https://www.oracle.com/java/technologies/downloads/#java25) only if you develop or test [`bundle-parser/`](./bundle-parser/) locally.
+Bundle parsing pulls the prebuilt [`ghcr.io/nvbangg/morphe-bundle-parser:latest`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) image (falling back to the cached local image if pulling fails) and executes untrusted `.mpp` files strictly inside an isolated Docker container (`--network=none`, `--read-only`, `--cap-drop=ALL`, non-root, no secrets, read-only input mount).
 
 For GitHub Actions, add the corresponding values to repository secrets as needed.
 
@@ -139,14 +139,6 @@ uv run ty check
 uv run pytest
 ```
 
-For the Kotlin bundle parser, run from `bundle-parser`:
-
-```sh
-./gradlew ktlintFormat
-./gradlew check installDist
-docker build -t morphe-bundle-parser-dev .
-```
-
 ## <a id="automation-workflows"></a> 🤖 Automation Workflows
 
 ### [Sync Workflow](../../actions/workflows/ci.yml) (CI)
@@ -172,26 +164,18 @@ flowchart TD
 
 [`add-bundle.yml`](./.github/workflows/add-bundle.yml) runs [`add_bundle.py`](./scripts/add_bundle.py) directly with system `python3` when an `add-bundle` issue is opened or edited, appending valid new repository URLs to [`data/custom.json`](./data/custom.json) and reporting existing, disabled, or invalid submissions.
 
-### [Publish Parser Workflow](../../actions/workflows/publish-parser.yml)
-
-[`publish-parser.yml`](./.github/workflows/publish-parser.yml) builds and publishes the multi-architecture (`linux/amd64`, `linux/arm64`) `ghcr.io/nvbangg/morphe-bundle-parser` image to GHCR when `bundle-parser/**` changes on `main`, after Dependabot auto-merge updates `bundle-parser/**`, or on manual dispatch.
-
 ## <a id="script-logic"></a> 🛠️ Script Logic
 
 <div align="center">
 
 [![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)](https://github.com/python/cpython)
-[![Java](https://img.shields.io/badge/Java-ED8B00?logo=openjdk&logoColor=white)](https://github.com/openjdk/jdk)
-[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://github.com/JetBrains/kotlin)
 
 [![httpx2](https://img.shields.io/badge/httpx2-3776AB?logo=python&logoColor=white)](https://github.com/pydantic/httpx2)
 [![Pydantic](https://img.shields.io/badge/Pydantic-E92063?logo=pydantic&logoColor=white)](https://github.com/pydantic/pydantic)
 [![google-play-scraper](https://img.shields.io/badge/google--play--scraper-3776AB?logo=python&logoColor=white)](https://github.com/JoMingyu/google-play-scraper)
 [![python-dotenv](https://img.shields.io/badge/python--dotenv-3776AB?logo=python&logoColor=white)](https://github.com/theskumar/python-dotenv)
-[![Morphe Patcher](https://img.shields.io/badge/Morphe_Patcher-3DDC84?logo=android&logoColor=black)](https://github.com/MorpheApp/morphe-patcher)
 
 [![uv](https://img.shields.io/badge/uv-DE5FE9?logo=uv&logoColor=black)](https://github.com/astral-sh/uv)
-[![Gradle](https://img.shields.io/badge/Gradle-02303A?logo=gradle&logoColor=white)](https://github.com/gradle/gradle)
 [![Ruff](https://img.shields.io/badge/Ruff-D7FF64?logo=ruff&logoColor=black)](https://github.com/astral-sh/ruff)
 [![ty](https://img.shields.io/badge/ty-46EBE1?logo=ty&logoColor=black)](https://github.com/astral-sh/ty)
 [![pytest](https://img.shields.io/badge/pytest-0A9EDC?logo=pytest&logoColor=white)](https://github.com/pytest-dev/pytest)
@@ -200,7 +184,7 @@ flowchart TD
 
 </div>
 
-Core automation scripts are written in Python under [`scripts/`](./scripts/), with a Java/Kotlin parser for `.mpp` files.
+Core automation scripts are written in Python under [`scripts/`](./scripts/).
 
 ```text
 scripts/
