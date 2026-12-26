@@ -1,18 +1,17 @@
 import { BundleSourceButton } from "@/components/common/ActionButtons";
 import { CloseButton, ModalHeader } from "@/components/common/CustomModal";
+import { PREVIEW_BRANCHES, type PreviewBranch } from "@/constants";
 
 interface TestBundleViewModalHeaderProps {
 	repoUrl: string;
-	branches: readonly string[];
-	availableBranches: string[];
-	currentBranch: string;
-	setCurrentBranch: (branch: string) => void;
+	availableBranches: readonly PreviewBranch[];
+	currentBranch: PreviewBranch;
+	setCurrentBranch: (branch: PreviewBranch) => void;
 	deepLink: string;
 }
 
 export function TestBundleViewModalHeader({
 	repoUrl,
-	branches,
 	availableBranches,
 	currentBranch,
 	setCurrentBranch,
@@ -35,7 +34,7 @@ export function TestBundleViewModalHeader({
 
 				<div className="flex items-center justify-between gap-3 flex-wrap">
 					<div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-divider">
-						{branches.map((branch) => {
+						{PREVIEW_BRANCHES.map((branch) => {
 							const isAvailable = availableBranches.includes(branch);
 							return (
 								<button

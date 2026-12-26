@@ -1,10 +1,14 @@
 import { useMemo, useState } from "react";
 import { CustomModal } from "@/components/common/CustomModal";
+import type { PreviewBranch } from "@/constants";
 import { BundleAppGroupsBody } from "@/features/catalog/BundleAppGroupsBody";
 import { groupPatchesByApp } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
-import { buildMorpheDeepLink } from "@/lib/repositories";
-import { BRANCHES, type TestBundleData } from "./api";
+import {
+	getPreviewDeepLink,
+	resolvePreviewBranch,
+	type TestBundleData,
+} from "./model";
 import { TestBundleViewModalHeader } from "./TestBundleViewModalHeader";
 
 interface TestBundleViewModalProps {
@@ -19,21 +23,17 @@ export function TestBundleViewModal({
 	activeData,
 }: TestBundleViewModalProps) {
 	const [searchQuery, setSearchQuery] = useState("");
-	const [selectedBranch, setSelectedBranch] = useState<string | null>(null);
+	const [selectedBranch, setSelectedBranch] = useState<PreviewBranch | null>(
+		null,
+	);
 
-	const currentBranch =
-		selectedBranch && data.availableBranches.includes(selectedBranch)
-			? selectedBranch
-			: data.availableBranches.includes("main")
-				? "main"
-				: data.availableBranches[0] || "main";
+	const currentBranch = resolvePreviewBranch(
+		data.availableBranches,
+		selectedBranch,
+	);
 
 	const currentRows = data.branches[currentBranch] ?? [];
-	const deepLink = buildMorpheDeepLink(
-		data.source,
-		data.repoName,
-		currentBranch === "dev",
-	);
+	const deepLink = getPreviewDeepLink(data, currentBranch);
 
 	const appGroups = useMemo(
 		() => groupPatchesByApp(currentRows, activeData, searchQuery),
@@ -55,7 +55,6 @@ export function TestBundleViewModal({
 		>
 			<TestBundleViewModalHeader
 				repoUrl={data.repoUrl}
-				branches={BRANCHES}
 				availableBranches={data.availableBranches}
 				currentBranch={currentBranch}
 				setCurrentBranch={setSelectedBranch}

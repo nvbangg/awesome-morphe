@@ -80,10 +80,10 @@ web/
 │   ├── components/            # Shared UI and layout components
 │   │   ├── common/            # Shared UI components
 │   │   └── layout/            # Header, footer and theme controls
-│   ├── features/              # Feature-specific views and data handling
-│   │   ├── catalog/           # Data model, search and detail views
-│   │   ├── test-bundle/       # Remote patch-list previews
-│   │   └── whats-new/         # Changelog loading and views
+│   ├── features/              # Feature modules (data, schemas, models and views)
+│   │   ├── catalog/           # Catalog API, schema, types, mapper, model, search and views
+│   │   ├── test-bundle/       # Remote patch-list API, schema, model and preview modals
+│   │   └── whats-new/         # Changelog API, schema, types, model and views
 │   ├── hooks/                 # Shared React hooks
 │   ├── lib/                   # HTTP, string and formatting helpers
 │   ├── constants/             # Shared application constants

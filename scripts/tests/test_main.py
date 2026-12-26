@@ -5,7 +5,7 @@ from unittest.mock import ANY, MagicMock, call
 import pytest
 
 import main as sync
-from common.files import load_json, save_json
+from infrastructure.files import load_json, save_json
 
 TODAY = "2026-12-01"
 PREVIOUS_DAY = "2026-11-30"

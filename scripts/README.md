@@ -39,7 +39,7 @@ cp .env.example .env
 
 Configure `.env` as described in [`.env.example`](./.env.example). On GitHub Actions, add the corresponding repository secrets; `GH_SEARCH_TOKEN` optionally provides a separate read-only PAT for GitHub search (otherwise `GITHUB_TOKEN` is used).
 
-Install [Docker](https://docs.docker.com/get-docker/) for `.mpp` fallback parsing when `patches-list.json` is missing, invalid, or has a version mismatch. [`fetcher/parser.py`](./fetcher/parser.py) pulls [`ghcr.io/nvbangg/morphe-bundle-parser:latest`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) (falling back to the cached local image if pulling fails) and runs each `.mpp` inside an isolated, network-disabled read-only container. See [`bundle-parser/README.md`](../bundle-parser/README.md) for parser details.
+Install [Docker](https://docs.docker.com/get-docker/) for `.mpp` fallback parsing when `patches-list.json` is missing, invalid, or has a version mismatch. [`infrastructure/parser.py`](./infrastructure/parser.py) pulls [`ghcr.io/nvbangg/morphe-bundle-parser:latest`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) (falling back to the cached local image if pulling fails) and runs each `.mpp` inside an isolated, network-disabled read-only container. See [`bundle-parser/README.md`](../bundle-parser/README.md) for parser details.
 
 ## <a id="running"></a> ▶️ Running
 
@@ -78,29 +78,64 @@ uv run pytest
 scripts/
 ├── main.py                 # Single CLI entry point for sync and tasks
 ├── add_bundle.py           # Issue handler for adding custom bundle URLs
-├── discover_sources.py     # Discover bundle sources
-├── fetch_repos.py          # Fetch repository metadata and patch data
-├── update_bundles.py       # Update catalog and app metadata
-├── audit_readme.py         # Audit README repositories and links
-├── find_projects.py        # Find new projects
-├── send_telegram.py        # Send Telegram notification
-├── common/                 # Shared utilities and data schemas
-├── discovery/              # Bundle source providers
-│   ├── github.py           # Search GitHub bundle manifests
-│   ├── gitlab.py           # Search GitLab repositories
-│   ├── codeberg.py         # Search Codeberg repositories
-│   ├── jman.py             # Fetch Jman sources
-│   └── official.py         # Fetch official Morphe sources
-├── fetcher/                # Repo metadata, branch fetch, .mpp verification and parser helpers
-│   ├── repo.py             # Fetch repository metadata, images and GitHub funding links
-│   ├── branch.py           # Fetch and validate branch manifests and patch lists
-│   ├── mpp.py              # Download, verify Ed25519 signatures and inspect .mpp files
-│   └── parser.py           # Run the containerized .mpp parser fallback
-├── updater/                # Catalog, app metadata and changelog processing
-│   ├── catalog.py          # Rank bundles and build catalog and app store
-│   ├── gplay_scrape.py     # Sync Google Play and official app metadata
-│   ├── local_data.py       # Parse and select local bundle data
-│   └── whats_new.py        # Generate What's New content
+├── cli/                    # Tasks run by main.py
+│   ├── audit.py            # Audit README repositories and links
+│   ├── discover.py         # Discover and save bundle sources
+│   ├── fetch.py            # Fetch repository metadata and patch data
+│   ├── projects.py         # Find and save new projects
+│   ├── telegram.py         # Send Telegram notifications
+│   └── update.py           # Update catalog, app metadata and history
+├── application/
+│   ├── audit.py            # Classify README check results
+│   ├── bundles.py          # Select fresh or cached patch data
+│   ├── discover.py         # Merge provider results into saved sources
+│   ├── fetch.py            # Orchestrate repository fetch, retries and bundle image refresh
+│   ├── ports.py            # Port contracts and transfer models
+│   ├── projects.py         # Filter and rank project candidates
+│   ├── repository_state.py # Merge metadata, aliases and image snapshots
+│   ├── submissions.py      # Check submitted repositories for duplicates and exclusions
+│   └── update.py           # Refresh apps and prepare catalog and changelog updates
+├── domain/
+│   ├── apps.py             # Merge app metadata and build the app store
+│   ├── branches.py         # Compare versions and select bundle branches
+│   ├── catalog.py          # Rank bundles and build the catalog
+│   ├── models.py           # Core domain data types
+│   ├── patch_history.py    # Compare patch history and select announcements
+│   ├── patches.py          # Apply patch rules and track app updates
+│   └── repositories.py     # Repository URL parsing, identities and exclusion rules
+├── infrastructure/
+│   ├── discovery/          # Bundle source providers
+│   │   ├── codeberg.py     # Search Codeberg repositories
+│   │   ├── github.py       # Search GitHub bundle manifests
+│   │   ├── gitlab.py       # Search GitLab repositories
+│   │   ├── jman.py         # Fetch Jman sources
+│   │   └── official.py     # Fetch the official Morphe catalog
+│   ├── repositories/
+│   │   ├── api.py          # Fetch repository data from hosting providers
+│   │   ├── manifests.py    # Fetch and validate branch manifests and patch lists
+│   │   ├── metadata.py     # Load repository metadata and fetch bundle images
+│   │   ├── schemas.py      # Validate repository API responses
+│   │   └── urls.py         # Build raw file URLs and local bundle file paths
+│   ├── changelog.py        # Read history and save What's New output
+│   ├── compatibility.py    # Store and restore package compatibility tables
+│   ├── files.py            # Read and write JSON files
+│   ├── github_issues.py    # Read issues, update comments and close issues
+│   ├── google_play.py      # Fetch Google Play app metadata
+│   ├── http.py             # HTTP requests, authentication and rate limits
+│   ├── images.py           # Normalize image URLs and extract accent colors
+│   ├── log.py              # Console logs and GitHub Actions summaries
+│   ├── mpp.py              # Download bundles and verify Ed25519 signatures
+│   ├── parser.py           # Run the containerized .mpp parser fallback
+│   ├── patches.py          # Read, validate and save patch data
+│   ├── projects.py         # Search GitHub and check project READMEs
+│   ├── readme.py           # Extract and check README links
+│   ├── schemas.py          # Validate local data and provider responses
+│   └── telegram.py         # Send messages through the Telegram Bot API
+├── presentation/
+│   ├── reports.py          # Markdown summaries, app and project reports
+│   └── whats_new.py        # Format What's New notifications for Telegram
+├── common/
+│   └── constants.py        # Shared constants and paths
 ├── tests/                  # Python tests
 ├── .env.example            # Environment configuration template
 └── README.md
@@ -108,7 +143,7 @@ scripts/
 
 ## <a id="pipeline-logic"></a> 🛠️ Pipeline Logic
 
-### Discover bundle sources ([`discover_sources.py`](./discover_sources.py))
+### Discover bundle sources ([`cli/discover.py`](./cli/discover.py))
 
 Finds repository URLs through the providers below and adds new URLs to [`data/sources.json`](../data/sources.json). Missing search results do not remove sources.
 
@@ -136,7 +171,7 @@ Fetch and Update merge this configuration with [`data/sources.json`](../data/sou
 }
 ```
 
-### Fetch repository metadata and patch data ([`fetch_repos.py`](./fetch_repos.py))
+### Fetch repository metadata and patch data ([`cli/fetch.py`](./cli/fetch.py))
 
 ```mermaid
 flowchart TD
@@ -164,7 +199,7 @@ flowchart TD
     Reject --> Save
 ```
 
-### Update catalog and app metadata ([`update_bundles.py`](./update_bundles.py))
+### Update catalog and app metadata ([`cli/update.py`](./cli/update.py))
 
 ```mermaid
 flowchart TD
@@ -184,15 +219,15 @@ flowchart TD
 
 Only `main` is stable. A bundle without a valid `main` is prerelease; otherwise only patches absent from `main` are marked prerelease.
 
-### Audit README repositories and links ([`audit_readme.py`](./audit_readme.py))
+### Audit README repositories and links ([`cli/audit.py`](./cli/audit.py))
 
 Runs during daily sync (or standalone) to audit [`README.md`](../README.md) repositories and links. Hidden links that are reachable appear separately in the summary.
 
-### Find new projects ([`find_projects.py`](./find_projects.py))
+### Find new projects ([`cli/projects.py`](./cli/projects.py))
 
 Runs during daily sync (or standalone) to search recent standalone Morphe projects on GitHub with a README, skipping known README, excluded, and bundle repositories. A successful run replaces `new` in [`data/projects.json`](../data/projects.json). An incomplete search or a temporary error preserves the saved list.
 
-### Send Telegram notification ([`send_telegram.py`](./send_telegram.py))
+### Send Telegram notification ([`cli/telegram.py`](./cli/telegram.py))
 
 Sends HTML using `TG_TOKEN` and `TG_CHAT`. Skips missing or empty files.
 

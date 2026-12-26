@@ -10,17 +10,17 @@ from typing import Literal
 
 from dotenv import load_dotenv
 
-import audit_readme
-import discover_sources
-import fetch_repos
-import find_projects
-import send_telegram
-import update_bundles
-from common import http
+from cli import audit as audit_readme
+from cli import discover as discover_sources
+from cli import fetch as fetch_repos
+from cli import projects as find_projects
+from cli import telegram as send_telegram
+from cli import update as update_bundles
 from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, SOURCES_JSON_PATH, STATE_PATH, WHATS_NEW_PATH
-from common.files import load_model, save_json
-from common.log import append_step_summary, format_elapsed
-from common.models import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE
+from infrastructure import http
+from infrastructure.files import load_model, save_json
+from infrastructure.log import append_step_summary, format_elapsed
+from infrastructure.schemas import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE
 
 
 def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -82,8 +82,7 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     state = load_model(STATE_PATH, UPDATE_STATE)
     sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
-    if mode is None:
-        mode = "daily" if state.get("lastDaily") != today else "normal"
+    mode = mode or ("daily" if state.get("lastDaily") != today else "normal")
     daily = mode == "daily"
     print(f"[sync] Starting {mode} sync...")
     append_step_summary(f"# Mode: {mode.title()}")
@@ -91,14 +90,13 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     official_data = discover_sources.run(sources)
     fetch_repos.run(sources, repos, daily=daily)
     update_bundles.run(daily, sources, repos, state, official_data=official_data)
-
     if daily:
         readme_repos = audit_readme.run()
         find_projects.run(sources, readme_repos)
         state["lastDaily"] = today
         save_json(STATE_PATH, state)
     if output_path := os.environ.get("GITHUB_OUTPUT"):
-        commit_message = f"Sync ({today})" if daily else "Sync"
+        commit_message = f"Sync ({today})" if mode == "daily" else "Sync"
         with Path(output_path).open("a", encoding="utf-8") as file:
             file.write(f"mode={mode}\ncommit_message={commit_message}\n")
     print(f"[sync] Done | {format_elapsed(started_at)}")

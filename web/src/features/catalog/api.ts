@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { fetchJson, HttpError } from "@/lib/http";
-import { buildCatalog, buildPatchRows } from "./model";
+import { buildCatalog, mapBundlePatches } from "./mapper";
 import type { BundleDetailsArtifact, CatalogArtifact } from "./schema";
 import type { Bundle } from "./types";
 
@@ -61,10 +61,7 @@ export function useBundlePatches(bundles: Bundle[]) {
 						assertBundleDetailsArtifact(
 							await fetchJson(bundle.patchesUrl, signal),
 						),
-					select: (details) => ({
-						details,
-						rows: buildPatchRows(bundle, details),
-					}),
+					select: (details) => mapBundlePatches(bundle, details),
 					staleTime: Infinity,
 					retry: false,
 				}),

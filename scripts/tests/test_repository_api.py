@@ -4,7 +4,7 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-from common import repository_api as api
+from infrastructure.repositories import api
 
 MANIFEST = '{"version":"1.0","download_url":"https://example.org/bundle.mpp"}'
 

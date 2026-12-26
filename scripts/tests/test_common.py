@@ -8,7 +8,9 @@ import httpx2
 import pytest
 from PIL import Image
 
-from common import files, http, images, log, repositories
+from domain import repositories
+from domain.repositories import parse_repo_url
+from infrastructure import files, http, images, log
 
 GITLAB_RATE_LIMIT_INTERVAL = http.GITLAB_RATE_LIMITER.interval
 
@@ -172,7 +174,7 @@ def test_json_write_failure_preserves_original_and_removes_temporary_file(tmp_pa
     ),
 )
 def test_repository_identity_uses_host_and_path(url, expected) -> None:
-    assert repositories.parse_repo_url(url) == expected
+    assert parse_repo_url(url) == expected
 
 
 @pytest.mark.parametrize(

@@ -11,7 +11,10 @@ import { SkeletonGrid } from "@/components/common/CardGrid";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { AppsView } from "@/features/catalog/AppsView";
-import { CatalogShell } from "@/features/catalog/CatalogShell";
+import { useCatalog } from "@/features/catalog/api";
+import { CatalogShell, PopupLoadError } from "@/features/catalog/CatalogShell";
+import { useCatalogTab, useModalParams } from "@/features/catalog/params";
+import { usePrefetchWhatsNewHistory } from "@/features/whats-new/api";
 
 const BundlesView = lazy(() =>
 	import("@/features/catalog/BundlesView").then((module) => ({
@@ -23,6 +26,26 @@ const WhatsNewView = lazy(() =>
 		default: module.WhatsNewView,
 	})),
 );
+const TestBundleController = lazy(() =>
+	import("@/features/test-bundle/TestBundleController").then(
+		(module) => ({ default: module.TestBundleController }),
+		() => ({ default: TestBundleLoadError }),
+	),
+);
+
+function TestBundleLoadError() {
+	const { setTestBundle } = useModalParams();
+	return (
+		<PopupLoadError label="Test Bundle" onClose={() => setTestBundle(null)} />
+	);
+}
+
+function CatalogRoute() {
+	const tab = useCatalogTab();
+	const { data } = useCatalog();
+	usePrefetchWhatsNewHistory(tab === "whats-new" && !data);
+	return <CatalogShell testBundle={<TestBundleController />} />;
+}
 
 function AppLayout() {
 	return (
@@ -55,7 +78,7 @@ export function App() {
 	return (
 		<Routes>
 			<Route element={<AppLayout />}>
-				<Route element={<CatalogShell />}>
+				<Route element={<CatalogRoute />}>
 					<Route index element={<AppsView />} />
 					<Route
 						path="bundles"

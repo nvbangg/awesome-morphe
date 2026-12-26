@@ -5,7 +5,6 @@ import {
 } from "@/constants";
 import { simplifyString } from "@/lib/stringUtils";
 import { extractVersions, getAppMeta } from "./helpers";
-import type { BundleDetailsArtifact, CatalogArtifact } from "./schema";
 import { compareDefaultApp, compareDefaultBundle } from "./search";
 import type {
 	ActiveData,
@@ -34,6 +33,11 @@ export interface RawPatchInput {
 	options?: PatchOption[];
 	default?: boolean;
 	firstSeen?: number;
+}
+
+export interface IndexedPatchInput
+	extends Omit<RawPatchInput, "compatiblePackages"> {
+	compatiblePackagesKey?: number;
 }
 
 const UNIVERSAL_TARGET: NormalizedTarget[] = [
@@ -101,28 +105,23 @@ export function buildNormalizedPatchRows(
 	);
 }
 
-export function buildPatchRows(
-	bundle: Bundle,
-	details: BundleDetailsArtifact,
+export function buildIndexedPatchRows(
+	bundleId: string,
+	patches: readonly IndexedPatchInput[],
+	compatibilities: readonly RawPatchInput["compatiblePackages"][],
 ): RowItem[] {
-	const compatibilities = details.compatibilities.map(
+	const normalizedCompatibilities = compatibilities.map(
 		normalizeCompatiblePackages,
 	);
-	return details.patches.flatMap((patch, patchIndex) =>
+	return patches.flatMap((patch, patchIndex) =>
 		buildRowItemsForPatch(
-			bundle.id,
+			bundleId,
 			patchIndex,
-			{
-				name: patch.name,
-				description: patch.description,
-				isPatchPreRelease: Boolean(bundle.isPreRelease || patch.isPreRelease),
-				options: patch.options,
-				default: patch.default,
-				firstSeen: patch.firstSeen,
-			},
+			patch,
 			patch.compatiblePackagesKey === undefined
 				? UNIVERSAL_TARGET
-				: compatibilities[patch.compatiblePackagesKey],
+				: (normalizedCompatibilities[patch.compatiblePackagesKey] ??
+						UNIVERSAL_TARGET),
 		),
 	);
 }
@@ -149,23 +148,19 @@ function buildCategories(appItems: AppItem[]): CategoryOption[] {
 	];
 }
 
-export function buildCatalog(source: CatalogArtifact): ActiveData {
-	const bundles: Bundle[] = source.bundles
-		.map((bundle) => ({
-			...bundle,
-			repoDescription: bundle.repoDescription ?? "",
-			avatarUrl: bundle.avatarUrl ?? "",
-			stars: bundle.stars ?? 0,
-		}))
-		.sort(compareDefaultBundle);
+export function buildCatalogIndex(
+	bundles: readonly Bundle[],
+	store: ActiveData["namesMap"],
+): ActiveData {
+	const sortedBundles = [...bundles].sort(compareDefaultBundle);
 	const bundleMap: Record<string, Bundle> = Object.create(null);
 	const appBundlesMap: Record<string, Bundle[]> = Object.create(null);
-	const namesMap: Record<string, (typeof source.store)[string]> = Object.assign(
+	const namesMap: ActiveData["namesMap"] = Object.assign(
 		Object.create(null),
-		source.store,
+		store,
 	);
 	const appMap = new Map<string, AppItem>();
-	for (const bundle of bundles) {
+	for (const bundle of sortedBundles) {
 		bundleMap[bundle.id] = bundle;
 		for (const [packageName, patchCount] of Object.entries(
 			bundle.appPatchCounts,
@@ -190,21 +185,21 @@ export function buildCatalog(source: CatalogArtifact): ActiveData {
 	for (const app of appItems)
 		categoryAppsCount[app.categorySlug] =
 			(categoryAppsCount[app.categorySlug] ?? 0) + 1;
-	const officialBundlesCount = bundles.filter(
+	const officialBundlesCount = sortedBundles.filter(
 		(bundle) => bundle.isOfficial,
 	).length;
 	const stats: ActiveStats = {
-		bundlesCount: bundles.length,
+		bundlesCount: sortedBundles.length,
 		appsCount: appItems.filter((app) => app.packageName !== PACKAGE_UNIVERSAL)
 			.length,
 		categoryAppsCount,
 		categoryBundlesCount: {
 			official: officialBundlesCount,
-			unofficial: bundles.length - officialBundlesCount,
+			unofficial: sortedBundles.length - officialBundlesCount,
 		},
 	};
 	return {
-		bundles,
+		bundles: sortedBundles,
 		bundleMap,
 		appItems,
 		categories,

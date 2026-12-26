@@ -1,11 +1,8 @@
 import { Calendar, Sparkles } from "lucide-react";
 import { useMemo } from "react";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
-import {
-	takeWhatsNewApps,
-	type WhatsNewBundle,
-	type WhatsNewEntry,
-} from "./model";
+import { takeWhatsNewApps } from "./model";
+import type { WhatsNewBundle, WhatsNewEntry } from "./types";
 import { WhatsNewBundleCard } from "./WhatsNewBundleCard";
 
 interface WhatsNewListProps {

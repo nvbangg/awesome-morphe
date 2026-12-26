@@ -26,7 +26,7 @@ export function BundleDetail({
 	const bundles = useMemo(() => [bundleMeta], [bundleMeta]);
 	const [{ data: details, error, isPending, refetch }] =
 		useBundlePatches(bundles);
-	const appFirstSeen = details?.details.appFirstSeen;
+	const appFirstSeen = details?.appFirstSeen;
 
 	const appGroups = useMemo(() => {
 		if (!details && (isWhatsNew || searchQuery.trim())) return;

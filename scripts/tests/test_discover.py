@@ -5,9 +5,9 @@ from urllib.parse import parse_qs, urlsplit
 import httpx2
 import pytest
 
-import discover_sources
-from common.files import load_json, save_json
-from discovery import codeberg, github, gitlab, jman, official
+from cli import discover as discover_sources
+from infrastructure.discovery import codeberg, github, gitlab, jman, official
+from infrastructure.files import load_json, save_json
 
 
 class TestDiscover:
@@ -108,7 +108,7 @@ class TestDiscover:
         sources[url] = entry
         save_json(self.sources_path, sources)
         with (
-            patch.object(discover_sources, "PROVIDERS", {"official": official}),
+            patch.object(discover_sources, "SEARCH_PROVIDERS", {}),
             patch.object(
                 official,
                 "fetch_catalog",

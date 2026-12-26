@@ -4,9 +4,34 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-import audit_readme
-import find_projects
-from common.files import load_json, save_json
+from application.ports import ProjectCandidate
+from cli import projects as find_projects
+from infrastructure import projects as repository_search
+from infrastructure import readme
+from infrastructure.files import load_json, save_json
+
+
+def make_candidate(
+    repo_id: int,
+    full_name: str,
+    *,
+    default_branch: str = "main",
+    stars: int = 0,
+    description: str = "",
+    created_at: str = "2026-01-01",
+    pushed_at: str = "2026-01-02",
+) -> ProjectCandidate:
+    return ProjectCandidate(
+        id=f"github:{repo_id}",
+        name=full_name.rsplit("/", 1)[-1],
+        full_name=full_name,
+        stars=stars,
+        description=description,
+        created_at=created_at,
+        pushed_at=pushed_at,
+        url=f"https://github.com/{full_name}",
+        default_branch=default_branch,
+    )
 
 
 @pytest.mark.parametrize(
@@ -27,7 +52,8 @@ def test_project_checks_only_readme_on_default_branch(readme_status, expected, b
         return httpx2.Response(readme_status)
 
     block_network.side_effect = open_url
-    assert find_projects._check_readme({"full_name": "owner/project", "default_branch": "develop"}) == expected
+    candidate = make_candidate(1, "owner/project", default_branch="develop")
+    assert repository_search._check_readme(candidate) == expected
     block_network.assert_called_once()
 
 
@@ -53,9 +79,9 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", projects_path)
     monkeypatch.setattr(find_projects, "SOURCES_JSON_PATH", sources_path)
-    monkeypatch.setattr(audit_readme, "README_PATH", readme_path)
+    monkeypatch.setattr(readme, "README_PATH", readme_path)
     candidates = [
-        {"id": repo_id, "full_name": name, "html_url": f"https://github.com/{name}"}
+        make_candidate(repo_id, name)
         for repo_id, name in (
             (1, "Owner/Bundle"),
             (2, "owner/known"),
@@ -75,12 +101,8 @@ def test_filter_excludes_known_projects_and_sources_without_confusing_hosts(tmp_
 @pytest.mark.parametrize("rejected_check", (False, None))
 def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check) -> None:
     candidates = [
-        {"id": 10, "full_name": "owner/valid", "html_url": "https://github.com/owner/valid"},
-        {
-            "id": 20,
-            "full_name": "owner/rejected",
-            "html_url": "https://github.com/owner/rejected",
-        },
+        make_candidate(10, "owner/valid"),
+        make_candidate(20, "owner/rejected"),
     ]
     output_path = tmp_path / "projects.json"
     saved = {
@@ -94,9 +116,9 @@ def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check)
     with (
         patch.object(find_projects, "PROJECTS_JSON_PATH", output_path),
         patch.object(
-            find_projects,
+            repository_search,
             "_check_readme",
-            side_effect=lambda repo: True if repo["full_name"] == "owner/valid" else rejected_check,
+            side_effect=lambda repo: True if repo.full_name == "owner/valid" else rejected_check,
         ),
     ):
         find_projects._verify_and_export_repos(candidates, len(candidates))
@@ -107,6 +129,43 @@ def test_verified_projects_replace_saved_results(tmp_path: Path, rejected_check)
         **saved,
         "new": {"github:10": "https://github.com/owner/valid"},
     }
+
+
+def test_search_repos_maps_github_items_to_project_candidates(block_network) -> None:
+    block_network.side_effect = [
+        httpx2.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "id": 42,
+                        "name": "morphe-tool",
+                        "full_name": "owner/morphe-tool",
+                        "stargazers_count": 12,
+                        "description": "Standalone tool",
+                        "created_at": "2026-02-01T10:00:00Z",
+                        "pushed_at": "2026-02-05T12:30:00Z",
+                        "html_url": "https://github.com/owner/morphe-tool",
+                        "default_branch": "develop",
+                    }
+                ],
+                "total_count": 1,
+            },
+        )
+    ]
+    assert repository_search.search_repos(["morphe"]) == [
+        ProjectCandidate(
+            id="github:42",
+            name="morphe-tool",
+            full_name="owner/morphe-tool",
+            stars=12,
+            description="Standalone tool",
+            created_at="2026-02-01",
+            pushed_at="2026-02-05",
+            url="https://github.com/owner/morphe-tool",
+            default_branch="develop",
+        )
+    ]
 
 
 @pytest.mark.parametrize("search_failed", (False, True))
@@ -124,8 +183,8 @@ def test_project_search_replaces_results_only_on_success(
         },
     )
     monkeypatch.setattr(find_projects, "PROJECTS_JSON_PATH", output_path)
-    monkeypatch.setattr(audit_readme, "README_PATH", readme_path)
-    monkeypatch.setattr(find_projects, "_build_queries", lambda: ["morphe", "user:owner"])
+    monkeypatch.setattr(readme, "README_PATH", readme_path)
+    monkeypatch.setattr(repository_search, "build_queries", lambda: ["morphe", "user:owner"])
     block_network.side_effect = [
         httpx2.Response(200, json={"items": [], "total_count": 0}),
         httpx2.Response(429) if search_failed else httpx2.Response(200, json={"items": [], "total_count": 0}),

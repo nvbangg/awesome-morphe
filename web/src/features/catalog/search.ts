@@ -1,10 +1,10 @@
 import { PACKAGE_UNIVERSAL, UI_NEW_BADGE_MS } from "@/constants";
 import { type AppMeta, getAppMeta } from "@/features/catalog/helpers";
-import type { BundleDetailsArtifact } from "@/features/catalog/schema";
 import type {
 	ActiveData,
 	AppItem,
 	Bundle,
+	BundlePatches,
 	RowItem,
 } from "@/features/catalog/types";
 import { isNew } from "@/lib/formatters";
@@ -219,29 +219,29 @@ function filterGroupPatches(
 export interface BundleGroupData {
 	bundleId: string;
 	bundleMeta: Bundle;
-	bundleDetails?: BundleDetailsArtifact;
+	bundleDetails?: BundlePatches;
+	bundleIndex: number;
 	patches: RowItem[];
 	totalPatchCount: number;
 }
 
-export function getAppBundleGroups<
-	PatchResult extends {
-		data?: { details: BundleDetailsArtifact; rows: RowItem[] };
-	},
->(
-	bundlePatches: { bundle: Bundle; result: PatchResult }[],
+export function getAppBundleGroups(
+	bundlePatches: { bundle: Bundle; data?: BundlePatches }[],
 	packageName: string,
 	searchQuery: string,
 	sortByUpdated: boolean = false,
 ) {
 	const queryWords = parseSearchQuery(searchQuery);
-	const groups: (BundleGroupData & { patchResult: PatchResult })[] = [];
+	const groups: BundleGroupData[] = [];
 
-	for (const { bundle, result } of bundlePatches) {
-		const bundleDetails = result.data?.details;
+	for (const [
+		bundleIndex,
+		{ bundle, data: bundleDetails },
+	] of bundlePatches.entries()) {
 		const appPatches =
-			result.data?.rows.filter((patch) => patch.packageName === packageName) ??
-			[];
+			bundleDetails?.rows.filter(
+				(patch) => patch.packageName === packageName,
+			) ?? [];
 		const filteredPatches = filterGroupPatches(appPatches, queryWords, [
 			bundle.name,
 			bundle.repo ?? bundle.repoUrl,
@@ -257,7 +257,7 @@ export function getAppBundleGroups<
 				bundleDetails,
 				patches: filteredPatches.slice().sort(comparePatches),
 				totalPatchCount: bundle.appPatchCounts[packageName],
-				patchResult: result,
+				bundleIndex,
 			});
 		}
 	}

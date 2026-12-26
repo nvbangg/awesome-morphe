@@ -5,13 +5,18 @@ from unittest.mock import patch
 import pytest
 from google_play_scraper.exceptions import ExtraHTTPError
 
-import update_bundles as bundle_update
-from common import repositories, repository_api
+from application import update
+from cli import update as bundle_update
 from common.constants import PACKAGE_UNIVERSAL
-from common.files import load_json, save_json
-from common.models import AppMetadata, AppStore
-from updater import catalog as catalog_module
-from updater import gplay_scrape, local_data, whats_new
+from domain import catalog as catalog_module
+from domain import repositories
+from domain.models import AppMetadata, AppStore
+from infrastructure import changelog as whats_new
+from infrastructure import google_play as gplay_scrape
+from infrastructure import patches as local_data
+from infrastructure.files import load_json, save_json
+from infrastructure.repositories import api as repository_api
+from infrastructure.repositories.urls import _bundle_file_stem
 
 CURRENT_TIME_SECONDS = 1_800_000_000
 BUNDLE_TIME_MS = 1_700_000_000_000
@@ -77,9 +82,8 @@ class TestBundleUpdate:
                 WHATS_NEW_PATH=self.html_path,
             )
         )
-        self.clock = self.patch_context.enter_context(patch.object(whats_new, "datetime"))
+        self.clock = self.patch_context.enter_context(patch.object(bundle_update, "datetime"))
         self.clock.now.return_value = datetime.fromtimestamp(CURRENT_TIME_SECONDS, UTC)
-        self.patch_context.enter_context(patch.object(whats_new, "append_step_summary"))
         self.patch_context.enter_context(
             patch.multiple(
                 bundle_update,
@@ -134,7 +138,7 @@ class TestBundleUpdate:
         )
         save_json(self.sources_path, sources)
         save_json(self.repos_path, repos)
-        prefix = repositories.bundle_file_stem(source, repo, branch)
+        prefix = _bundle_file_stem(source, repo, branch)
         patch_path = self.patches_dir / f"{prefix}.json"
         save_json(patch_path, {"patches": patches if patches is not None else [self.app_patch()]})
         return patch_path
@@ -793,7 +797,7 @@ def test_google_play_failure_preserves_saved_app_and_updates_other_apps() -> Non
 
     errors: list[str] = []
     with patch.object(gplay_scrape, "gplay_app", side_effect=fetch_app):
-        gplay_scrape.process(apps, {}, True, errors)
+        errors = update._refresh_metadata(apps, {}, True, bundle_update._update_ports())
     assert apps["com.test.failed"] == saved_app
     assert apps["com.test.working"]["name"] == "Working app"
     assert apps["com.test.working"]["installs"] == 1200
@@ -828,7 +832,7 @@ def test_universal_skips_google_play_and_keeps_official_metadata(mode) -> None:
         }
     }
     with patch.object(gplay_scrape, "_fetch_app_details", return_value=({"name": "Real app"}, False, None)) as request:
-        gplay_scrape.process(apps, official["store"], mode == "daily")
+        update._refresh_metadata(apps, official["store"], mode == "daily", bundle_update._update_ports())
     request.assert_called_once_with("com.test.app")
     assert apps[PACKAGE_UNIVERSAL] == official["store"][PACKAGE_UNIVERSAL]
     assert apps["com.test.app"]["name"] == "Real app"
@@ -859,7 +863,7 @@ def test_app_colors_retry_missing_daily_and_skip_saved_unchanged_urls(daily) -> 
         }
 
     with patch.object(bundle_update, "fetch_icon_colors", side_effect=colors):
-        bundle_update._refresh_app_colors(apps, previous, daily)
+        update._refresh_app_colors(apps, previous, daily, bundle_update.fetch_icon_colors)
     assert requested == [
         "https://example.org/new.png",
         *([f"https://example.org/{name}.png" for name in ("missing", "failed")] if daily else []),

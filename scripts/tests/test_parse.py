@@ -6,9 +6,11 @@ from unittest.mock import patch
 
 import pytest
 
-from common.files import load_json, save_json
-from common.models import BranchFetchResult
-from fetcher import parser
+from application.fetch import _parse_bundles
+from application.ports import BranchFetchResult
+from infrastructure import parser
+from infrastructure.files import load_json, save_json
+from infrastructure.repositories.urls import target_name
 
 
 class _FakeProcess:
@@ -73,14 +75,14 @@ class TestBundleParser:
             bundle_name=f"{repo} {branch_name}",
         )
         if create_mpp:
-            (self.mpp_dir / f"{result.target_name}.mpp").write_bytes(b"fake-mpp")
+            (self.mpp_dir / f"{target_name(result)}.mpp").write_bytes(b"fake-mpp")
         return result
 
     def valid_payload(self, name: str = "Valid patch") -> bytes:
         return json.dumps({"version": "1.0.0", "patches": [{"name": name}]}).encode("utf-8")
 
     def test_empty_queue_does_not_launch_docker(self) -> None:
-        parser.run_bundle_parser([])
+        _parse_bundles([], parser.run_bundle_parser)
         self.which_docker.assert_not_called()
         self.run_process.assert_not_called()
         self.popen_process.assert_not_called()
@@ -88,7 +90,7 @@ class TestBundleParser:
     def test_missing_docker_fails_closed(self) -> None:
         self.which_docker.return_value = None
         with pytest.raises(RuntimeError, match="Docker"):
-            parser.run_bundle_parser([self.target()])
+            _parse_bundles([self.target()], parser.run_bundle_parser)
         self.run_process.assert_not_called()
         self.popen_process.assert_not_called()
 
@@ -105,7 +107,7 @@ class TestBundleParser:
             return _FakeProcess(stdout=self.valid_payload())
 
         self.popen_process.side_effect = launch_docker
-        parser.run_bundle_parser(targets)
+        _parse_bundles(targets, parser.run_bundle_parser)
 
         assert [call_item.args[0] for call_item in self.run_process.call_args_list] == [
             [self.docker_path, "pull", parser.DOCKER_PARSER_IMAGE],
@@ -131,7 +133,7 @@ class TestBundleParser:
 
         for target in targets:
             assert target.new_hash == "new-sha"
-            output_file = self.patches_dir / f"{target.target_name}.json"
+            output_file = self.patches_dir / f"{target_name(target)}.json"
             assert output_file.is_file()
             assert load_json(output_file)["patches"][0]["name"] == "Valid patch"
 
@@ -142,41 +144,41 @@ class TestBundleParser:
             subprocess.CompletedProcess([], 0),
         ]
         self.popen_process.return_value = _FakeProcess(stdout=self.valid_payload())
-        parser.run_bundle_parser([target])
+        _parse_bundles([target], parser.run_bundle_parser)
         assert [call_item.args[0] for call_item in self.run_process.call_args_list] == [
             [self.docker_path, "pull", parser.DOCKER_PARSER_IMAGE],
             [self.docker_path, "image", "inspect", parser.DOCKER_PARSER_IMAGE],
         ]
-        assert (self.patches_dir / f"{target.target_name}.json").is_file()
+        assert (self.patches_dir / f"{target_name(target)}.json").is_file()
 
     def test_pull_failure_without_cached_image_removes_stale_output_and_raises(self) -> None:
         target = self.target()
-        stale_output = self.patches_dir / f"{target.target_name}.json"
+        stale_output = self.patches_dir / f"{target_name(target)}.json"
         save_json(stale_output, {"patches": [{"name": "Stale patch"}]})
         self.run_process.side_effect = [
             subprocess.CompletedProcess([], 1),
             subprocess.CompletedProcess([], 1),
         ]
         with pytest.raises(subprocess.CalledProcessError):
-            parser.run_bundle_parser([target])
+            _parse_bundles([target], parser.run_bundle_parser)
         assert not stale_output.exists()
 
     def test_partial_success_isolates_failed_target_and_removes_stale_output(self) -> None:
         main_target = self.target()
         dev_target = self.target(branch_name="dev")
-        stale_dev = self.patches_dir / f"{dev_target.target_name}.json"
+        stale_dev = self.patches_dir / f"{target_name(dev_target)}.json"
         save_json(stale_dev, {"patches": [{"name": "Stale patch"}]})
 
         def launch_docker(command: list[str], *_args: object, **_kwargs: object) -> _FakeProcess:
-            if any(dev_target.target_name in part for part in command):
+            if any(target_name(dev_target) in part for part in command):
                 return _FakeProcess(stderr=b"IllegalArgumentException: No patches found\n", returncode=1)
             return _FakeProcess(stdout=self.valid_payload())
 
         self.popen_process.side_effect = launch_docker
-        parser.run_bundle_parser([main_target, dev_target])
+        _parse_bundles([main_target, dev_target], parser.run_bundle_parser)
         assert main_target.new_hash == "new-sha"
         assert main_target.bundle_name == "owner/alpha main"
-        assert (self.patches_dir / f"{main_target.target_name}.json").is_file()
+        assert (self.patches_dir / f"{target_name(main_target)}.json").is_file()
         assert dev_target.new_hash is None
         assert dev_target.bundle_name is None
         assert dev_target.error_message == "IllegalArgumentException: No patches found"
@@ -185,21 +187,21 @@ class TestBundleParser:
     def test_invalid_output_clears_target_without_writing_file(self) -> None:
         target = self.target()
         self.popen_process.return_value = _FakeProcess(stdout=b"{invalid json")
-        parser.run_bundle_parser([target])
+        _parse_bundles([target], parser.run_bundle_parser)
         assert target.new_hash is None
         assert target.bundle_name is None
         assert target.error_message == "Invalid data"
-        assert not (self.patches_dir / f"{target.target_name}.json").exists()
+        assert not (self.patches_dir / f"{target_name(target)}.json").exists()
 
     def test_oversized_output_kills_container_and_fails_target(self) -> None:
         target = self.target()
         with patch.object(parser, "MAX_PARSER_OUTPUT_BYTES", 32):
             self.popen_process.return_value = _FakeProcess(stdout=b"x" * 128)
-            parser.run_bundle_parser([target])
+            _parse_bundles([target], parser.run_bundle_parser)
         assert target.new_hash is None
         assert target.bundle_name is None
         assert target.error_message == "Parser output exceeds size limit"
-        assert not (self.patches_dir / f"{target.target_name}.json").exists()
+        assert not (self.patches_dir / f"{target_name(target)}.json").exists()
         assert any(
             call_args.args[0][:3] == [self.docker_path, "rm", "-f"] for call_args in self.run_process.call_args_list
         )
@@ -214,7 +216,7 @@ class TestBundleParser:
                 return self.returncode
 
         self.popen_process.return_value = _TimeoutProcess()
-        parser.run_bundle_parser([target])
+        _parse_bundles([target], parser.run_bundle_parser)
         assert target.new_hash is None
         assert target.error_message == f"Timed out after {parser.DOCKER_TARGET_TIMEOUT_SECONDS}s"
         assert any(
@@ -224,14 +226,14 @@ class TestBundleParser:
     def test_deeply_nested_output_and_missing_input_fail_safely(self) -> None:
         nested_target = self.target()
         self.popen_process.return_value = _FakeProcess(stdout=b"[" * 5000 + b"]" * 5000)
-        parser.run_bundle_parser([nested_target])
+        _parse_bundles([nested_target], parser.run_bundle_parser)
         assert nested_target.new_hash is None
         assert nested_target.error_message == "Invalid data"
 
         missing_target = self.target(branch_name="dev")
-        (self.mpp_dir / f"{missing_target.target_name}.mpp").unlink()
+        (self.mpp_dir / f"{target_name(missing_target)}.mpp").unlink()
         self.popen_process.reset_mock()
-        parser.run_bundle_parser([missing_target])
+        _parse_bundles([missing_target], parser.run_bundle_parser)
         assert missing_target.new_hash is None
         assert missing_target.error_message == "Bundle file not found"
         self.popen_process.assert_not_called()

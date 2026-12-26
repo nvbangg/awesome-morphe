@@ -1,9 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert, X } from "lucide-react";
-import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useState } from "react";
 import { Outlet, useOutletContext } from "react-router";
 import { SkeletonGrid } from "@/components/common/CardGrid";
-import { historyQuery } from "@/features/whats-new/api";
 import { useCatalog } from "./api";
 import { ControlBar, ControlBarSkeleton } from "./ControlBar";
 import {
@@ -34,14 +32,7 @@ const CatalogDialog = lazy(() =>
 	),
 );
 
-const TestBundleController = lazy(() =>
-	import("@/features/test-bundle/TestBundleController").then(
-		(module) => ({ default: module.TestBundleController }),
-		() => ({ default: TestBundleLoadError }),
-	),
-);
-
-function PopupLoadError({
+export function PopupLoadError({
 	label,
 	onClose,
 }: {
@@ -91,18 +82,11 @@ function CatalogDialogLoadError() {
 	return <PopupLoadError label="Details" onClose={closeModal} />;
 }
 
-function TestBundleLoadError() {
-	const { setTestBundle } = useModalParams();
-	return (
-		<PopupLoadError label="Test Bundle" onClose={() => setTestBundle(null)} />
-	);
-}
-
 export function useCatalogContext(): CatalogContextValue {
 	return useOutletContext<CatalogContextValue>();
 }
 
-export function CatalogShell() {
+export function CatalogShell({ testBundle }: { testBundle?: ReactNode }) {
 	const tab = useCatalogTab();
 	const { app, bundle, repository, isTestBundle } = useModalParams();
 	const hasModal = !isTestBundle && Boolean(app || bundle || repository);
@@ -113,9 +97,7 @@ export function CatalogShell() {
 		<>
 			<CatalogContent key={tab} tab={tab} />
 			{isTestBundle ? (
-				<Suspense fallback={null}>
-					<TestBundleController />
-				</Suspense>
+				<Suspense fallback={null}>{testBundle}</Suspense>
 			) : isDialogMounted ? (
 				<Suspense fallback={null}>
 					<CatalogDialog isWhatsNew={tab === "whats-new"} />
@@ -135,10 +117,6 @@ function CatalogFrame({ children }: { children: ReactNode }) {
 
 function CatalogContent({ tab }: { tab: CatalogTab }) {
 	const { data, error } = useCatalog();
-	const client = useQueryClient();
-	useEffect(() => {
-		if (tab === "whats-new" && !data) void client.prefetchQuery(historyQuery);
-	}, [tab, data, client]);
 	const {
 		sort,
 		category: requestedCategory,

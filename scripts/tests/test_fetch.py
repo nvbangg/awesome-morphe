@@ -15,17 +15,19 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-import fetch_repos
 import main as sync
-from common import patches as patches_module
-from common import repositories
+from application.fetch import _refresh_repo_metadata
+from application.ports import FileSnapshot, RepositoryResult
+from cli import fetch as fetch_repos
 from common.constants import DEFAULT_BRANCHES
-from common.files import load_json, save_json
-from common.models import BranchState, FileSnapshot, RepositoryResult
-from common.repositories import build_raw_url
-from fetcher import branch as branch_module
-from fetcher import mpp, parser
-from fetcher import repo as repo_module
+from domain import branches as branches_module
+from domain.models import BranchState, RepositoryMap, SourceMap
+from domain.repositories import parse_repo_url
+from infrastructure import mpp, parser
+from infrastructure.files import load_json, save_json
+from infrastructure.repositories import manifests as branch_module
+from infrastructure.repositories import metadata as repo_module
+from infrastructure.repositories.urls import build_raw_url
 
 DOWNLOAD_WAIT_TIMEOUT_SECONDS = 5
 HTTP_NOT_FOUND = 404
@@ -40,7 +42,7 @@ HTTP_NOT_FOUND = 404
     ),
 )
 def test_missing_manifest_is_silent_without_hiding_invalid_or_temporary_failures(manifest, expected_hash, reported):
-    result = branch_module.process_repo_branch("github", "owner/repo", "main", "saved", manifest=manifest)
+    result = branch_module._process_repo_branch("github", "owner/repo", "main", "saved", manifest=manifest)
     assert result.new_hash == expected_hash
     assert result.status_changed is manifest.unavailable
     assert bool(result.error_message) is reported
@@ -52,7 +54,7 @@ def test_missing_manifest_is_silent_without_hiding_invalid_or_temporary_failures
 def test_raw_manifest_preserves_cache_on_304_or_temporary_failure(status, has_error, unavailable, block_network):
     block_network.side_effect = None
     block_network.return_value = httpx2.Response(status, content=b"not JSON")
-    result = branch_module.process_repo_branch("codeberg", "owner/repo", "main", 'W/"saved"')
+    result = branch_module._process_repo_branch("codeberg", "owner/repo", "main", 'W/"saved"')
     assert result.new_hash == (None if unavailable else 'W/"saved"')
     assert result.status_changed is unavailable
     assert bool(result.error_message) is has_error
@@ -243,7 +245,7 @@ class TestBundleFetch:
 
     def use_branches(self, branches: tuple[str, ...]) -> ExitStack:
         stack = ExitStack()
-        for module in (fetch_repos, repo_module, patches_module):
+        for module in (fetch_repos, branches_module):
             stack.enter_context(patch.object(module, "DEFAULT_BRANCHES", branches))
         return stack
 
@@ -251,7 +253,7 @@ class TestBundleFetch:
         results = {}
         for url in urls:
             details = self.metadata_lookup(url)
-            source = repositories.parse_repo_url(url)[0]
+            source = parse_repo_url(url)[0]
             assert source is not None
             repo = details.get("full_name")
             if not repo or details.get("error"):
@@ -271,7 +273,7 @@ class TestBundleFetch:
         return results
 
     def process_branch(self, source, repo, branch, current_hash, **kwargs):
-        return branch_module.process_repo_branch(
+        return branch_module._process_repo_branch(
             source,
             repo,
             branch,
@@ -324,20 +326,19 @@ class TestBundleFetch:
             monkeypatch.setattr(module, "STATE_PATH", state_path)
         monkeypatch.setattr(
             sync.discover_sources,
-            "PROVIDERS",
-            {"official": SimpleNamespace(fetch_catalog=fake_official_fetch)},
+            "SEARCH_PROVIDERS",
+            {},
         )
         monkeypatch.setattr(sync.update_bundles.official, "fetch_catalog", fake_official_fetch)
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
         monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
         monkeypatch.setattr(sync.update_bundles, "APPS_JSON_PATH", apps_path)
-        monkeypatch.setattr(sync.update_bundles.local_data, "PATCHES_DIR", self.patches_dir)
+        monkeypatch.setattr(sync.update_bundles.patches, "PATCHES_DIR", self.patches_dir)
         monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
         monkeypatch.setattr(sync.http, "HTTP_CLIENT", MagicMock())
         monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
         clock = SimpleNamespace(time=lambda: 1_800_000_000)
-        monkeypatch.setattr(sync.update_bundles.catalog, "time", clock)
-        monkeypatch.setattr(sync.update_bundles.local_data, "time", clock)
+        monkeypatch.setattr(sync.update_bundles.time, "time", clock.time)
 
         save_json(state_path, initial_state)
         sync.main(["--normal"])
@@ -378,7 +379,7 @@ class TestBundleFetch:
         if isinstance(response, Exception):
             raise response
         if "patches-bundle.json" in url:
-            fingerprint = self.fetch_hash(url, repositories.parse_repo_url(url)[0])
+            fingerprint = self.fetch_hash(url, parse_repo_url(url)[0])
             if current_hash and current_hash == fingerprint:
                 return httpx2.Response(304, request=httpx2.Request(method, url))
             built = httpx2.Response(
@@ -489,7 +490,7 @@ class TestBundleFetch:
         repos = load_json(self.repos_path)
         repos["github:1"]["branches"] = {"main": None} if known_invalid else {}
         save_json(self.repos_path, repos)
-        with patch.object(fetch_repos, "process_repo_branch", wraps=branch_module.process_repo_branch) as process:
+        with patch.object(branch_module, "_process_repo_branch", wraps=branch_module._process_repo_branch) as process:
             self.fetch_and_refresh(daily)
         branch = load_json(self.repos_path)["github:1"]["branches"]["main"]
         if known_invalid and not daily:
@@ -842,7 +843,7 @@ def test_gitea_branch_downloads_and_publishes_validated_patch_list() -> None:
         patch.object(branch_module, "request", side_effect=respond),
         patch.object(mpp, "request", side_effect=respond),
     ):
-        result = branch_module.process_repo_branch(source, repo, "main", None)
+        result = branch_module._process_repo_branch(source, repo, "main", None)
     assert result.error_message is None
     assert not result.needs_parse
     assert result.new_hash == '"manifest"'
@@ -882,9 +883,9 @@ def test_verify_mpp_signature_handles_unsigned_valid_tampered_and_mismatched_key
 @pytest.mark.parametrize("outcome", ("missing", "network", "new-id"))
 def test_refresh_identity_cache_and_aliases(outcome):
     old_url, canonical = "https://github.com/owner/old", "https://github.com/owner/new"
-    sources = {old_url: {"id": "github:1"}, canonical: {"id": "github:1"}}
-    branch = {"hash": "saved", "name": "name", "version": "1", "updatedAt": 0}
-    existing = {"github:1": {"repo": "owner/new", "branches": {"main": branch}}}
+    sources: SourceMap = {old_url: {"id": "github:1"}, canonical: {"id": "github:1"}}
+    branch: BranchState = {"hash": "saved", "name": "name", "version": "1", "updatedAt": 0}
+    existing: RepositoryMap = {"github:1": {"repo": "owner/new", "branches": {"main": branch}}}
     changed = (
         RepositoryResult({"id": "github:2", "full_name": "owner/old", "stars": 3})
         if outcome == "new-id"
@@ -895,7 +896,7 @@ def test_refresh_identity_cache_and_aliases(outcome):
         canonical: RepositoryResult({"id": "github:1", "full_name": "owner/new", "stars": 7}),
     }
     with patch.object(repo_module, "fetch_repositories", return_value=replies):
-        current, _, _ = repo_module.refresh_repo_metadata(sources, existing)
+        current, _, _ = _refresh_repo_metadata(sources, existing, repo_module.load_metadata, DEFAULT_BRANCHES)
     assert current["github:1"]["branches"]["main"] == branch
     assert existing["github:1"]["branches"]["main"] == branch
     if outcome == "new-id":
@@ -907,29 +908,33 @@ def test_refresh_identity_cache_and_aliases(outcome):
 
 def test_not_found_clears_branches_but_network_preserves_cache_and_all_urls_are_rechecked():
     url = "https://github.com/owner/repo"
-    branch = {"hash": "saved", "name": "name", "version": "1", "updatedAt": 0}
-    existing = {"github:1": {"repo": "owner/repo", "branches": {"main": branch}}}
+    branch: BranchState = {"hash": "saved", "name": "name", "version": "1", "updatedAt": 0}
+    existing: RepositoryMap = {"github:1": {"repo": "owner/repo", "branches": {"main": branch}}}
     for missing in (False, True):
         replies = {url: RepositoryResult({"error": "failed", "is_404": missing})}
         with patch.object(repo_module, "fetch_repositories", return_value=replies) as fetch:
-            current, _, _ = repo_module.refresh_repo_metadata({url: {"id": "github:1"}}, existing)
+            current, _, _ = _refresh_repo_metadata(
+                {url: {"id": "github:1"}}, existing, repo_module.load_metadata, DEFAULT_BRANCHES
+            )
         fetch.assert_called_once_with([url], sync=True)
         assert current["github:1"]["branches"]["main"] == (None if missing else branch)
     revived = RepositoryResult({"id": "github:2", "full_name": "owner/repo", "stars": 2})
     with patch.object(repo_module, "fetch_repositories", return_value={url: revived}):
-        current, _, _ = repo_module.refresh_repo_metadata({url: {"id": None}}, {})
+        current, _, _ = _refresh_repo_metadata({url: {"id": None}}, {}, repo_module.load_metadata, DEFAULT_BRANCHES)
     assert current["github:2"]["stars"] == 2
 
 
 def test_disabled_identity_is_filtered_before_requests_and_after_unknown_alias_resolution():
     old_url, new_url = "https://github.com/owner/old", "https://github.com/owner/new"
-    sources = {old_url: {"id": "github:1", "disabled": True}, new_url: {}}
+    sources: SourceMap = {old_url: {"id": "github:1", "disabled": True}, new_url: {}}
     with patch.object(
         repo_module,
         "fetch_repositories",
         return_value={new_url: RepositoryResult({"id": "github:1", "full_name": "owner/new"})},
     ) as fetch:
-        current, warnings, _ = repo_module.refresh_repo_metadata(sources, {"github:1": {"repo": "owner/old"}})
+        current, warnings, _ = _refresh_repo_metadata(
+            sources, {"github:1": {"repo": "owner/old"}}, repo_module.load_metadata, DEFAULT_BRANCHES
+        )
     fetch.assert_called_once_with([new_url], sync=True)
     assert current == {}
     assert warnings == []

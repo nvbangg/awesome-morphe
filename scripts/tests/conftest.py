@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 import httpx2
 import pytest
 
-from common import http
+from infrastructure import http
 
 
 @pytest.fixture(autouse=True)

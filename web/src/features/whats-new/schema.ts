@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { WhatsNewHistoryItem } from "./types.ts";
 
 const appChangeSchema = z.object({
 	patches: z.array(z.string()),
@@ -15,8 +16,4 @@ export const historySchema = z.array(
 		date: z.string(),
 		bundles: z.record(z.string(), bundleChangeSchema),
 	}),
-);
-
-export type WhatsNewAppChange = z.infer<typeof appChangeSchema>;
-export type WhatsNewBundleChange = z.infer<typeof bundleChangeSchema>;
-export type WhatsNewHistoryItem = z.infer<typeof historySchema>[number];
+) satisfies z.ZodType<WhatsNewHistoryItem[]>;

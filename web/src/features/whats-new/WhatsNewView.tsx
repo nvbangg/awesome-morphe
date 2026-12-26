@@ -1,16 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { SkeletonGrid } from "@/components/common/CardGrid";
 import { useCatalogContext } from "@/features/catalog/CatalogShell";
 import { useModalParams } from "@/features/catalog/params";
-import { historyQuery } from "./api";
+import { useWhatsNewHistory } from "./api";
 import { getWhatsNewEntries } from "./model";
 import { WhatsNewHeader } from "./WhatsNewHeader";
 import { WhatsNewList } from "./WhatsNewList";
 
 export function WhatsNewView() {
 	const { data: catalog } = useCatalogContext();
-	const { data: history, error } = useQuery(historyQuery);
+	const { data: history, error } = useWhatsNewHistory();
 	const entries = useMemo(
 		() => (history ? getWhatsNewEntries(history, catalog) : null),
 		[history, catalog],

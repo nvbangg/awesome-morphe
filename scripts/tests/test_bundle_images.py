@@ -1,12 +1,14 @@
 from io import BytesIO
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import httpx2
 import pytest
 from PIL import Image
 
-from common.models import FileSnapshot, RepositoryResult
-from fetcher import repo
+from application.fetch import refresh_bundle_images
+from application.ports import FileSnapshot, RepositoryResult
+from infrastructure.images import fetch_icon_colors, has_versioned_avatar_url
+from infrastructure.repositories import metadata as repo
 
 
 def png(pixel):
@@ -15,16 +17,28 @@ def png(pixel):
     return content.getvalue()
 
 
+def refresh(repos_data, repo_ids, snapshots, *, daily=False, colors=fetch_icon_colors):
+    return refresh_bundle_images(
+        repos_data,
+        repo_ids,
+        snapshots,
+        repo.fetch_bundle_images,
+        colors,
+        has_versioned_avatar_url,
+        daily=daily,
+    )
+
+
 @pytest.mark.parametrize("pixel,color", (((90, 90, 90), None), ((220, 60, 40), "#dc3c28")))
 def test_image_hash_advances_only_after_success_even_without_a_color(pixel, color):
     metadata = {"repo": "owner/repo", "imageHash": "old", "accentColor": "#123456"}
     snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(hash="new"))}
     with patch.object(repo, "request", return_value=httpx2.Response(200, content=png(pixel))) as request:
-        errors, count = repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+        errors, count = refresh({"github:1": metadata}, ["github:1"], snapshots)
         assert errors == [] and count == 1
         assert metadata["imageHash"] == "new"
         assert "accentColor" in metadata and metadata["accentColor"] == color
-        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+        refresh({"github:1": metadata}, ["github:1"], snapshots)
     request.assert_called_once()
 
 
@@ -46,7 +60,7 @@ def test_image_failure_keeps_old_hash_and_color_and_retries_next_normal(failure)
         repo, "request", side_effect=failure if response is None else None, return_value=response
     ) as request:
         for _ in range(2):
-            errors, count = repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+            errors, count = refresh({"github:1": metadata}, ["github:1"], snapshots)
             assert errors and count == 0
             assert metadata == {"repo": "owner/repo", "imageHash": "old", "accentColor": None}
     assert request.call_count == 2
@@ -56,8 +70,8 @@ def test_missing_color_is_unknown_but_null_is_success():
     metadata = {"repo": "owner/repo", "imageHash": "same"}
     snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(hash="same"))}
     with patch.object(repo, "request", return_value=httpx2.Response(200, content=png((90, 90, 90)))) as request:
-        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
-        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+        refresh({"github:1": metadata}, ["github:1"], snapshots)
+        refresh({"github:1": metadata}, ["github:1"], snapshots)
     request.assert_called_once()
     assert metadata["accentColor"] is None
 
@@ -65,11 +79,11 @@ def test_missing_color_is_unknown_but_null_is_success():
 def test_missing_image_switches_to_avatar_and_is_checked_each_normal():
     metadata = {"repo": "owner/repo", "imageHash": "old", "accentColor": "#123456"}
     snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(unavailable=True))}
-    repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+    refresh({"github:1": metadata}, ["github:1"], snapshots)
     assert metadata["imageHash"] is None and "accentColor" not in metadata
     snapshots["github:1"].image = FileSnapshot(hash="returned")
     with patch.object(repo, "request", return_value=httpx2.Response(200, content=png((90, 90, 90)))):
-        repo.refresh_bundle_images({"github:1": metadata}, ["github:1"], snapshots)
+        refresh({"github:1": metadata}, ["github:1"], snapshots)
     assert metadata["imageHash"] == "returned" and metadata["accentColor"] is None
 
 
@@ -125,8 +139,7 @@ def test_avatar_fallback_colors_refresh_when_missing_and_daily(daily):
         requested.extend(urls)
         return {url: None for url in urls}
 
-    with patch.object(repo, "fetch_icon_colors", side_effect=colors):
-        repo.refresh_bundle_images(repos_data, repos_data.keys(), snapshots, daily=daily)
+    refresh(repos_data, repos_data.keys(), snapshots, daily=daily, colors=colors)
     expected_urls = ["https://example.org/beta.png", neutral_avatar_url] if daily else [neutral_avatar_url]
     assert requested == expected_urls
     assert repos_data["github:1"]["accentColor"] == "#dc3c28"
@@ -148,8 +161,8 @@ def test_avatar_color_download_failure_keeps_saved_color():
         "github:1": RepositoryResult({}, image=FileSnapshot(unavailable=True)),
         "github:2": RepositoryResult({}, image=FileSnapshot(hash="unchanged-hash")),
     }
-    with patch.object(repo, "fetch_icon_colors", return_value={}) as colors:
-        errors, count = repo.refresh_bundle_images(repos_data, repos_data.keys(), snapshots, daily=True)
+    colors = MagicMock(return_value={})
+    errors, count = refresh(repos_data, repos_data.keys(), snapshots, daily=True, colors=colors)
     assert errors == [] and count == 0
     assert list(colors.call_args.args[0]) == ["https://example.org/avatar.png"]
     assert repos_data["github:1"]["accentColor"] == "#518cfc"
@@ -169,8 +182,8 @@ def test_avatar_color_download_failure_keeps_saved_color():
 def test_daily_avatar_refresh_uses_url_version(url, versioned):
     repos_data = {"github:1": {"repo": "owner/repo", "avatarUrl": url, "accentColor": None}}
     snapshots = {"github:1": RepositoryResult({}, image=FileSnapshot(unavailable=True))}
-    with patch.object(repo, "fetch_icon_colors", return_value={url: None}) as colors:
-        repo.refresh_bundle_images(repos_data, repos_data.keys(), snapshots, daily=True)
+    colors = MagicMock(return_value={url: None})
+    refresh(repos_data, repos_data.keys(), snapshots, daily=True, colors=colors)
     if versioned:
         colors.assert_not_called()
     else:

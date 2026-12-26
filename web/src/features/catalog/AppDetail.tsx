@@ -38,7 +38,7 @@ export function AppDetail({
 	const bundleGroups = isLoadingList
 		? []
 		: getAppBundleGroups(
-				bundles.map((bundle, index) => ({ bundle, result: results[index] })),
+				bundles.map((bundle, index) => ({ bundle, data: results[index].data })),
 				packageName,
 				searchQuery,
 				isWhatsNew,
@@ -83,7 +83,7 @@ export function AppDetail({
 							>
 								{(group) => {
 									const isExpanded = expandedKeys.has(group.bundleId);
-									const { patchResult } = group;
+									const patchResult = results[group.bundleIndex];
 									return (
 										<AppBundleGroup
 											key={group.bundleId}

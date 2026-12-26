@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PACKAGE_UNIVERSAL } from "../src/constants";
-import { buildCatalog, buildPatchRows } from "../src/features/catalog/model";
+import { buildCatalog, mapBundlePatches } from "../src/features/catalog/mapper";
 import {
 	bundleDetailsSchema,
 	catalogSchema,
@@ -33,7 +33,7 @@ function getBundlePatches(data: ActiveData) {
 		);
 		return {
 			bundle,
-			result: { data: { details, rows: buildPatchRows(bundle, details) } },
+			data: mapBundlePatches(bundle, details),
 		};
 	});
 }
@@ -71,9 +71,7 @@ describe("catalog rules", () => {
 			"books-reference",
 			"video-players-editors",
 		]);
-		const rows = getBundlePatches(data).flatMap(
-			({ result }) => result.data.rows,
-		);
+		const rows = getBundlePatches(data).flatMap(({ data }) => data.rows);
 		expect(rows.filter((row) => row.bundleId === CORE_ID)).toHaveLength(4);
 		expect(
 			rows.find((patch) => patch.patchName === "Playback options")?.versions,
@@ -112,7 +110,7 @@ describe("catalog rules", () => {
 			],
 		});
 		const original = structuredClone(details);
-		const rows = buildPatchRows(data.bundleMap[CORE_ID], details);
+		const rows = mapBundlePatches(data.bundleMap[CORE_ID], details).rows;
 		expect(rows).toHaveLength(2);
 		expect(
 			rows.find((row) => row.packageName === ALPHA_PACKAGE)?.versions,
@@ -229,7 +227,7 @@ describe("catalog rules", () => {
 		]);
 		expect(
 			groupPatchesByApp(
-				bundlePatches[0].result.data.rows,
+				bundlePatches[0].data.rows,
 				data,
 				"",
 				undefined,

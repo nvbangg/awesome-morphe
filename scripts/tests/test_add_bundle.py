@@ -1,10 +1,15 @@
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 import add_bundle
-from common.files import load_json, save_json
+from common.constants import ROOT_DIR
+from infrastructure import github_issues
+from infrastructure.files import load_json, save_json
 
 REPO_SLUG = "nvbangg/awesome-morphe"
 
@@ -63,7 +68,7 @@ def test_add_bundle_batches_new_issues_and_deduplicates(tmp_path: Path, monkeypa
         calls.append((method, path, payload))
         return issues if method == "GET" and "/issues?" in path else {}
 
-    with patch.object(add_bundle, "_github_api", side_effect=fake_api):
+    with patch.object(github_issues, "_github_api", side_effect=fake_api):
         add_bundle.run()
 
     saved = load_json(custom_path)
@@ -125,7 +130,7 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
             closed.append(int(path.rsplit("/", 1)[1]))
         return {}
 
-    with patch.object(add_bundle, "_github_api", side_effect=fake_api):
+    with patch.object(github_issues, "_github_api", side_effect=fake_api):
         add_bundle.run()
 
     assert load_json(custom_path) == initial_custom
@@ -137,18 +142,71 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
 
 def test_upsert_comment_avoids_duplicates_and_updates_when_changed() -> None:
     calls: list[tuple[str, str]] = []
-    existing_body = f"{add_bundle.BOT_COMMENT_MARKER}\nold"
+    existing_body = f"{github_issues.BOT_COMMENT_MARKER}\nold"
 
     def fake_api(path: str, method: str = "GET", **_kwargs: object):
         calls.append((method, path))
         return [{"id": 99, "body": existing_body}] if method == "GET" else {}
 
-    with patch.object(add_bundle, "_github_api", side_effect=fake_api):
-        add_bundle._upsert_comment(REPO_SLUG, 30, "old")
-        add_bundle._upsert_comment(REPO_SLUG, 30, "new", update_only=True)
+    with patch.object(github_issues, "_github_api", side_effect=fake_api):
+        github_issues.upsert_comment(REPO_SLUG, 30, "old")
+        github_issues.upsert_comment(REPO_SLUG, 30, "new", update_only=True)
 
     assert calls == [
-        ("GET", f"/{REPO_SLUG}/issues/30/comments?per_page={add_bundle.ISSUES_PAGE_SIZE}"),
-        ("GET", f"/{REPO_SLUG}/issues/30/comments?per_page={add_bundle.ISSUES_PAGE_SIZE}"),
+        ("GET", f"/{REPO_SLUG}/issues/30/comments?per_page={github_issues.ISSUES_PAGE_SIZE}"),
+        ("GET", f"/{REPO_SLUG}/issues/30/comments?per_page={github_issues.ISSUES_PAGE_SIZE}"),
         ("PATCH", f"/{REPO_SLUG}/issues/comments/99"),
     ]
+
+
+def _sparse_checkout_paths(workflow_path: Path) -> list[str]:
+    paths: list[str] = []
+    in_sparse_block = False
+    block_indent = 0
+    for line in workflow_path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not in_sparse_block:
+            if stripped == "sparse-checkout: |":
+                in_sparse_block = True
+                block_indent = len(line) - len(line.lstrip())
+            continue
+        if not stripped:
+            continue
+        indent = len(line) - len(line.lstrip())
+        if indent <= block_indent:
+            break
+        paths.append(stripped)
+    return paths
+
+
+def test_workflow_sparse_checkout_imports_add_bundle_with_stdlib_only(tmp_path: Path) -> None:
+    workflow_path = ROOT_DIR / ".github" / "workflows" / "add-bundle.yml"
+    paths = _sparse_checkout_paths(workflow_path)
+    assert paths
+    for relative in paths:
+        source = ROOT_DIR / relative
+        target = tmp_path / relative
+        assert source.exists(), f"Missing sparse-checkout path: {relative}"
+        if source.is_dir():
+            shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__"))
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-S",
+            "-c",
+            (
+                "import sys; sys.path.insert(0, '.'); import add_bundle; "
+                "assert add_bundle._extract_repo_url('### Repository URL\\nhttps://github.com/owner/repo') "
+                "== (True, ('github', 'owner/repo'))"
+            ),
+        ],
+        cwd=tmp_path / "scripts",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr

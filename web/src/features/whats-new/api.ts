@@ -1,8 +1,9 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { fetchJson } from "@/lib/http";
-import type { WhatsNewHistoryItem } from "./schema";
+import type { WhatsNewHistoryItem } from "./types";
 
-export const historyQuery = queryOptions({
+const historyQuery = queryOptions({
 	queryKey: ["whats-new"],
 	queryFn: async ({ signal }) => {
 		const history = await fetchJson("/whats-new.json", signal);
@@ -12,3 +13,14 @@ export const historyQuery = queryOptions({
 	staleTime: Infinity,
 	gcTime: Infinity,
 });
+
+export function useWhatsNewHistory() {
+	return useQuery(historyQuery);
+}
+
+export function usePrefetchWhatsNewHistory(enabled: boolean) {
+	const client = useQueryClient();
+	useEffect(() => {
+		if (enabled) void client.prefetchQuery(historyQuery);
+	}, [client, enabled]);
+}

@@ -1,4 +1,10 @@
 import { z } from "zod";
+import type {
+	AppNameMeta,
+	Bundle,
+	BundlePatches,
+	PatchOption,
+} from "./types.ts";
 
 const httpsUrlSchema = z.url({ protocol: /^https$/ });
 
@@ -24,16 +30,11 @@ const optionalPositiveNumberSchema = z
 	.optional()
 	.catch(undefined);
 
-export const versionSchema = z.object({
-	version: z.string(),
-	isExperimental: z.boolean().optional(),
-});
-
 export const optionSchema = z.object({
 	key: z.string(),
 	title: z.string().default(""),
 	description: z.string().default(""),
-});
+}) satisfies z.ZodType<PatchOption>;
 
 const patchSchema = z.object({
 	name: z.string(),
@@ -48,7 +49,12 @@ const patchSchema = z.object({
 export const compatibilitySchema = z.object({
 	packageName: z.string(),
 	targets: z
-		.array(versionSchema.extend({ version: z.string().nullable() }))
+		.array(
+			z.object({
+				version: z.string().nullable(),
+				isExperimental: z.boolean().optional(),
+			}),
+		)
 		.optional(),
 });
 
@@ -62,24 +68,7 @@ export const appMetadataSchema = z.object({
 	firstSeen: z.number(),
 	updatedAt: optionalPositiveNumberSchema,
 	isPreRelease: z.boolean().optional(),
-});
-
-const baseBundleSchema = z.object({
-	id: z.string(),
-	repoUrl: httpsUrlSchema,
-	name: z.string(),
-	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
-	repo: z.string().optional(),
-	deepLink: httpsUrlSchema,
-	accentColor: accentColorSchema,
-	releasesUrl: httpsUrlSchema,
-	isOfficial: z.boolean().optional(),
-	isArchived: z.boolean().optional(),
-	isPreRelease: z.boolean().optional(),
-	hotRank: z.number(),
-	firstSeen: z.number(),
-	updatedAt: z.number(),
-});
+}) satisfies z.ZodType<AppNameMeta>;
 
 export const bundleDetailsSchema = z
 	.object({
@@ -96,9 +85,32 @@ export const bundleDetailsSchema = z
 					patch.compatiblePackagesKey < data.compatibilities.length,
 			),
 		"Invalid patch compatibility reference",
-	);
+	) satisfies z.ZodType<Pick<BundlePatches, "appFirstSeen" | "appUpdates">>;
 
-export const catalogBundleSchema = baseBundleSchema.extend({
+type CatalogBundleWire = Omit<
+	Bundle,
+	"repoDescription" | "avatarUrl" | "stars"
+> & {
+	repoDescription?: string;
+	avatarUrl?: string;
+	stars?: number;
+};
+
+const catalogBundleSchema = z.object({
+	id: z.string(),
+	repoUrl: httpsUrlSchema,
+	name: z.string(),
+	source: z.enum(["github", "gitlab", "codeberg"]).optional(),
+	repo: z.string().optional(),
+	deepLink: httpsUrlSchema,
+	accentColor: accentColorSchema,
+	releasesUrl: httpsUrlSchema,
+	isOfficial: z.boolean().optional(),
+	isArchived: z.boolean().optional(),
+	isPreRelease: z.boolean().optional(),
+	hotRank: z.number(),
+	firstSeen: z.number(),
+	updatedAt: z.number(),
 	repoDescription: optionalNonEmptyStringSchema,
 	avatarUrl: optionalHttpsUrlSchema,
 	stars: optionalPositiveNumberSchema,
@@ -106,7 +118,7 @@ export const catalogBundleSchema = baseBundleSchema.extend({
 	appCount: z.int().nonnegative(),
 	appPatchCounts: z.record(z.string(), z.int().positive()),
 	patchesUrl: z.string(),
-});
+}) satisfies z.ZodType<CatalogBundleWire>;
 
 export const catalogSchema = z.object({
 	bundles: z.array(catalogBundleSchema),

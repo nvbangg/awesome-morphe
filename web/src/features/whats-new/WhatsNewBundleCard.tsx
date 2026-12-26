@@ -1,7 +1,7 @@
 import { Badge } from "@/components/common/Badge";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepositoryIcon } from "@/components/common/icons/RepositoryIcon";
-import type { WhatsNewAppEntry, WhatsNewBundle } from "./model";
+import type { WhatsNewAppEntry, WhatsNewBundle } from "./types";
 import { WhatsNewAppCard } from "./WhatsNewAppCard";
 
 interface WhatsNewBundleCardProps {

@@ -3,16 +3,18 @@ from unittest.mock import patch
 import httpx2
 import pytest
 
-import audit_readme
-from common import repositories
-from common.models import RepositoryResult
+from application.ports import RepositoryResult
+from cli import audit as audit_readme
+from domain.repositories import parse_repo_url
+from infrastructure import readme
 
 
 @pytest.fixture
 def readme_path(tmp_path, monkeypatch):
-    readme = tmp_path / "README.md"
-    monkeypatch.setattr(audit_readme, "README_PATH", readme)
-    return readme
+    readme_file = tmp_path / "README.md"
+    monkeypatch.setattr(audit_readme, "README_PATH", readme_file)
+    monkeypatch.setattr(readme, "README_PATH", readme_file)
+    return readme_file
 
 
 @pytest.mark.parametrize("source,code", (("github", 404), ("gitlab", 451)))
@@ -86,11 +88,11 @@ def test_audit_returns_public_repos_and_reports_reachable_hidden_links(readme_pa
             side_effect=lambda urls: {
                 url: RepositoryResult({"full_name": repo})
                 for url in urls
-                if (repo := repositories.parse_repo_url(url)[1]) is not None
+                if (repo := parse_repo_url(url)[1]) is not None
             },
         ) as fetch_repo,
         patch.object(
-            audit_readme,
+            readme,
             "request",
             side_effect=respond,
         ) as check_link,
@@ -98,7 +100,7 @@ def test_audit_returns_public_repos_and_reports_reachable_hidden_links(readme_pa
     ):
         returned_repos = audit_readme.run()
     assert returned_repos == [codeberg, github, gitlab]
-    assert audit_readme.read_readme_repos() == [codeberg, github, gitlab]
+    assert readme.read_readme_repos() == [codeberg, github, gitlab]
     assert sorted(fetch_repo.call_args.args[0]) == sorted((github, gitlab, codeberg))
     assert sorted(call.args[0] for call in check_link.call_args_list) == sorted(
         (heading, raw_guide, search, ready, missing)

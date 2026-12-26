@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { REPOSITORY_HOSTS } from "@/constants";
 import { useCatalog } from "@/features/catalog/api";
 import { useModalParams } from "@/features/catalog/params";
-import { fetchTestBundle, parseRepository } from "./api";
+import { useTestBundle } from "./api";
+import { parseRepository } from "./model";
 import { TestBundleInputModal } from "./TestBundleInputModal";
 import { TestBundleViewModal } from "./TestBundleViewModal";
 
@@ -14,14 +14,7 @@ export function TestBundleController() {
 	const link = repository
 		? `https://${REPOSITORY_HOSTS[repository.source]}/${repository.repo}`
 		: "";
-	const query = useQuery({
-		queryKey: ["test-bundle", link],
-		queryFn: ({ signal }) => fetchTestBundle(link, signal),
-		enabled: Boolean(link),
-		retry: false,
-		refetchOnWindowFocus: false,
-		refetchOnReconnect: false,
-	});
+	const query = useTestBundle(link);
 	const close = () => {
 		setInputError("");
 		setTestBundle(null);

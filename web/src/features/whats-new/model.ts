@@ -1,25 +1,6 @@
 import { getAppMeta } from "@/features/catalog/helpers";
-import type { ActiveData, Bundle } from "@/features/catalog/types";
-import type { WhatsNewAppChange, WhatsNewHistoryItem } from "./schema";
-
-export type WhatsNewBundle = Pick<
-	Bundle,
-	"id" | "name" | "avatarUrl" | "source" | "repo" | "repoUrl"
->;
-
-export interface WhatsNewAppEntry {
-	packageName: string;
-	appData: WhatsNewAppChange;
-	appName: string;
-	icon: string | null;
-}
-
-export interface WhatsNewEntry {
-	date: string;
-	bundle: WhatsNewBundle;
-	isBundleNew: boolean;
-	app: WhatsNewAppEntry | null;
-}
+import type { ActiveData } from "@/features/catalog/types";
+import type { WhatsNewEntry, WhatsNewHistoryItem } from "./types";
 
 export function takeWhatsNewApps(entries: WhatsNewEntry[], appCount: number) {
 	let count = 0;

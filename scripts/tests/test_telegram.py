@@ -4,7 +4,7 @@ from urllib.parse import parse_qs
 import httpx2
 import pytest
 
-import send_telegram
+from cli import telegram as send_telegram
 
 
 @pytest.fixture(autouse=True)

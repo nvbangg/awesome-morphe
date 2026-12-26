@@ -1,26 +1,61 @@
-import type { z } from "zod";
-import type {
-	appMetadataSchema,
-	catalogBundleSchema,
-	optionSchema,
-	versionSchema,
-} from "./schema";
+import type { RepositorySource } from "@/constants";
 
-export type PatchOption = z.infer<typeof optionSchema>;
-export type AppNameMeta = z.infer<typeof appMetadataSchema>;
-export type VersionItem = z.infer<typeof versionSchema>;
-type BundleArtifact = z.infer<typeof catalogBundleSchema>;
+export interface PatchOption {
+	key: string;
+	title: string;
+	description: string;
+}
+
+export interface VersionItem {
+	version: string;
+	isExperimental?: boolean;
+}
+
+export interface AppNameMeta {
+	name?: string;
+	iconUrl?: string;
+	accentColor?: string;
+	description?: string;
+	installs?: number;
+	category?: string;
+	firstSeen: number;
+	updatedAt?: number;
+	isPreRelease?: boolean;
+}
 
 export interface CategoryOption {
 	value: string;
 	label: string;
 }
 
-export interface Bundle
-	extends Omit<BundleArtifact, "repoDescription" | "avatarUrl" | "stars"> {
+export interface Bundle {
+	id: string;
+	repoUrl: string;
+	name: string;
+	source?: RepositorySource;
+	repo?: string;
+	deepLink: string;
+	accentColor?: string;
+	releasesUrl: string;
+	isOfficial?: boolean;
+	isArchived?: boolean;
+	isPreRelease?: boolean;
+	hotRank: number;
+	firstSeen: number;
+	updatedAt: number;
 	repoDescription: string;
 	avatarUrl: string;
 	stars: number;
+	patchCount: number;
+	appCount: number;
+	appPatchCounts: Record<string, number>;
+	patchesUrl: string;
+}
+
+export interface BundlePatches {
+	rows: RowItem[];
+	appFirstSeen: Record<string, number>;
+	appUpdates?: Record<string, number>;
 }
 
 export interface RowItem {

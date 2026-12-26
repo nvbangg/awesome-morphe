@@ -1,7 +1,9 @@
 import pytest
 
-from common import repositories
-from common.models import SOURCES, RepositorySource
+from domain import repositories
+from domain.models import RepositorySource
+from infrastructure.repositories.urls import _bundle_file_stem
+from infrastructure.schemas import SOURCES
 
 
 def test_custom_config_merges_in_memory_without_mutating_sources() -> None:
@@ -138,8 +140,8 @@ def test_owner_rule_disables_exact_owner_and_can_be_cleared(unblock) -> None:
 
 
 def test_cache_filename_keeps_url_components_inside_one_file() -> None:
-    stem = repositories.bundle_file_stem("gitlab", "group/../repo\\outside~name", "main")
+    stem = _bundle_file_stem("gitlab", "group/../repo\\outside~name", "main")
     assert "/" not in stem and "\\" not in stem
-    assert repositories.bundle_file_stem("gitlab", "group/repo~name", "main") != repositories.bundle_file_stem(
+    assert _bundle_file_stem("gitlab", "group/repo~name", "main") != _bundle_file_stem(
         "gitlab", "group/repo/name", "main"
     )

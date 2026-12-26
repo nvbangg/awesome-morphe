@@ -2,7 +2,7 @@ import { PatchButton } from "@/components/common/ActionButtons";
 import { Badge } from "@/components/common/Badge";
 import { AppAvatar } from "@/components/common/ItemAvatar";
 
-import type { WhatsNewAppChange } from "@/features/whats-new/schema";
+import type { WhatsNewAppChange } from "./types";
 
 interface WhatsNewAppCardProps {
 	packageName: string;

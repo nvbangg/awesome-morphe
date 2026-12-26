@@ -7,9 +7,11 @@ GIT_HOSTS: dict[str, dict[str, str]] = {
     "gitea": {"host": "gitea.com", "api": "gitea"},
     "gitdab": {"host": "gitdab.com", "api": "gitea"},
 }
+SOURCES_BY_HOST = {config["host"]: source for source, config in GIT_HOSTS.items()}
 MORPHE_SOURCES = frozenset({"github", "gitlab", "codeberg"})
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
+README_PATH = ROOT_DIR / "README.md"
 
 DATA_DIR = ROOT_DIR / "data"
 CUSTOM_JSON_PATH = DATA_DIR / "custom.json"
@@ -26,7 +28,9 @@ MPP_DIR = SCRIPTS_DIR / "temp" / "mpp"
 PATCHES_DIR = SCRIPTS_DIR / "temp" / "patches"
 WHATS_NEW_PATH = SCRIPTS_DIR / "temp" / "whats-new.html"
 
+TARGET_USERS = ("MorpheApp", "rushiranpise")
 DEFAULT_BRANCHES = ("main", "dev")
+MILLISECONDS_PER_SECOND = 1000
 PACKAGE_UNIVERSAL = "__universal__"
 PACKAGE_EXAMPLE = "com.example.app"
 

@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	fetchTestBundle,
-	parseRepository,
-} from "../src/features/test-bundle/api";
+import { fetchTestBundle } from "../src/features/test-bundle/api";
+import { parseRepository } from "../src/features/test-bundle/model";
 import { ALPHA_PACKAGE, previewDev, previewMain } from "./catalog";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -60,21 +58,20 @@ describe("repository input and preview conversion", () => {
 				]);
 			}
 			expect(data.availableBranches).toEqual(["main", "dev"]);
-			expect(data.branches.main[0]).toMatchObject({
+			const mainRows = data.branches.main ?? [];
+			const devRows = data.branches.dev ?? [];
+			expect(mainRows[0]).toMatchObject({
 				packageName: ALPHA_PACKAGE,
 				default: false,
 				isPatchPreRelease: false,
 			});
 			expect(
-				data.branches.dev.map((patch) => [
-					patch.patchName,
-					patch.isPatchPreRelease,
-				]),
+				devRows.map((patch) => [patch.patchName, patch.isPatchPreRelease]),
 			).toEqual([
 				["Unlock premium", false],
 				["New controls", true],
 			]);
-			expect(data.branches.dev[1].versions).toEqual([
+			expect(devRows[1].versions).toEqual([
 				{ version: "3.0", isExperimental: true },
 			]);
 		},
@@ -122,13 +119,14 @@ describe("repository input and preview conversion", () => {
 			),
 		);
 		const data = await fetchTestBundle("https://github.com/example/preview");
-		expect(data.branches.main).toHaveLength(2);
-		expect(data.branches.main[0].id).not.toBe(data.branches.main[1].id);
-		expect(data.branches.main[0].versions).toEqual([
+		const mainRows = data.branches.main ?? [];
+		expect(mainRows).toHaveLength(2);
+		expect(mainRows[0].id).not.toBe(mainRows[1].id);
+		expect(mainRows[0].versions).toEqual([
 			{ version: "2.0", isExperimental: false },
 			{ version: "1.0", isExperimental: false },
 		]);
-		expect(data.branches.main[0].searchPatchesText).toContain("opus");
+		expect(mainRows[0].searchPatchesText).toContain("opus");
 	});
 
 	it("rejects malformed external artifacts instead of treating them as an empty preview", async () => {
