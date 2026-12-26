@@ -76,7 +76,9 @@ def merge_repositories(
         if canonical_url:
             sources.setdefault(canonical_url.lower(), {})["id"] = repo_id
         snapshots[repo_id] = result
-        metadata = repositories.setdefault(repo_id, _clone_repo_state(existing.get(repo_id, {})))
+        if repo_id not in repositories:
+            repositories[repo_id] = _clone_repo_state(existing.get(repo_id, {}))
+        metadata = repositories[repo_id]
         avatar_url = details.get("avatar_url") or ""
         if not metadata.get("imageHash") and avatar_url != metadata.get("avatarUrl"):
             metadata.pop("accentColor", None)

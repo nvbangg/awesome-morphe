@@ -52,23 +52,18 @@ internal class PreparedJar(
 }
 
 internal fun prepareLoadableJar(bundleFile: File): PreparedJar {
-    var hasJvmClasses = false
     var hasRootDex = false
     JarFile(bundleFile).use { archive ->
         for (entry in archive.entries()) {
             if (entry.isDirectory) continue
             val name = entry.name
             if (name.endsWith(CLASS_EXTENSION) && !name.startsWith(META_INF_PREFIX)) {
-                hasJvmClasses = true
-                break
+                return PreparedJar(bundleFile, null)
             }
             if (ROOT_DEX_PATTERN.matches(name)) {
                 hasRootDex = true
             }
         }
-    }
-    if (hasJvmClasses) {
-        return PreparedJar(bundleFile, null)
     }
     require(hasRootDex) { "Bundle contains neither JVM classes nor root DEX files" }
     return translateDexBundle(bundleFile)
@@ -145,14 +140,9 @@ private fun translateDexBundle(bundleFile: File): PreparedJar {
 
         val convertedJar = File(workspace, "converted.jar")
         JarFile(translatedJar).use { translated ->
-            val actualClasses =
-                translated
-                    .entries()
-                    .asSequence()
-                    .filter { !it.isDirectory && it.name.endsWith(CLASS_EXTENSION) }
-                    .map { it.name }
-                    .toSet()
-            check(actualClasses.containsAll(expectedClasses)) { "DEX translation omitted expected patch classes" }
+            check(expectedClasses.all { translated.getJarEntry(it)?.isDirectory == false }) {
+                "DEX translation omitted expected patch classes"
+            }
             JarFile(bundleFile).use { original ->
                 JarOutputStream(convertedJar.outputStream()).use { output ->
                     val writtenNames = mutableSetOf<String>()

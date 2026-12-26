@@ -6,7 +6,6 @@ import { z } from "zod";
 import { PACKAGE_UNIVERSAL } from "../src/constants/index.ts";
 import {
 	accentColorSchema,
-	appMetadataSchema,
 	bundleDetailsSchema,
 	type CatalogArtifact,
 	catalogSchema,
@@ -117,7 +116,6 @@ export const sourceSchema = z.object({
 });
 
 type SourceInput = z.infer<typeof sourceSchema>;
-type SourcePatch = z.infer<typeof sourcePatchSchema>;
 
 function omitUndefined<T extends Record<string, unknown>>(record: T): T {
 	return Object.fromEntries(
@@ -183,12 +181,6 @@ function buildPublicBundle(
 	});
 }
 
-function stripPatchCategory(patch: SourcePatch): Omit<SourcePatch, "category"> {
-	if (!("category" in patch)) return patch;
-	const { category: _, ...rest } = patch;
-	return rest;
-}
-
 export function createCatalogArtifacts(input: unknown) {
 	const inputData = sourceSchema.parse(input);
 	const expanded = Object.entries(inputData.bundles)
@@ -219,30 +211,31 @@ export function createCatalogArtifacts(input: unknown) {
 	const catalogBundles: CatalogArtifact["bundles"] = [];
 
 	for (const { snapshot, publicBundle } of expanded) {
-		for (const [packageName, updatedAt] of Object.entries(
-			snapshot.appUpdates ?? {},
-		)) {
+		const bundleUpdates = Object.entries(publicBundle.appUpdates);
+		for (const [packageName, updatedAt] of bundleUpdates) {
 			appUpdates.set(
 				packageName,
 				Math.max(appUpdates.get(packageName) ?? 0, updatedAt),
 			);
 		}
 		const appPatchCountsMap = new Map<string, number>();
+		const groups = snapshot.compatibilities.map((packages) => ({
+			packages,
+			identity: JSON.stringify(packages),
+			names: new Set(packages.map((item) => item.packageName).filter(Boolean)),
+		}));
 		const publicPatches = snapshot.patches.map((patch) => {
 			const key = patch.compatiblePackagesKey;
-			const packages =
-				key === undefined ? undefined : snapshot.compatibilities[key];
-			if (key !== undefined && !packages)
+			const group = key === undefined ? undefined : groups[key];
+			if (key !== undefined && !group)
 				throw new Error(
 					`Invalid compatibility reference in ${publicBundle.id}`,
 				);
 			const isPrerelease = !!(publicBundle.isPreRelease || patch.isPreRelease);
-			const validPackages =
-				packages?.map((item) => item.packageName).filter(Boolean) ?? [];
-			const uniquePackages = new Set(
-				validPackages.length ? validPackages : [PACKAGE_UNIVERSAL],
-			);
-			for (const packageName of uniquePackages) {
+			const packageNames = group?.names.size
+				? group.names
+				: [PACKAGE_UNIVERSAL];
+			for (const packageName of packageNames) {
 				appPrerelease.set(
 					packageName,
 					(appPrerelease.get(packageName) ?? true) && isPrerelease,
@@ -252,29 +245,28 @@ export function createCatalogArtifacts(input: unknown) {
 					(appPatchCountsMap.get(packageName) ?? 0) + 1,
 				);
 			}
-			if (!packages) return patch;
-			const identity = JSON.stringify(packages);
-			let globalKey = globalKeys.get(identity);
+			if (!group) return patch;
+			let globalKey = globalKeys.get(group.identity);
 			if (globalKey === undefined) {
 				globalKey = globalCompatibilities.length;
-				globalKeys.set(identity, globalKey);
-				globalCompatibilities.push(packages);
+				globalKeys.set(group.identity, globalKey);
+				globalCompatibilities.push(group.packages);
 			}
 			return { ...patch, compatiblePackagesKey: globalKey };
 		});
 
 		publicBundles.push({ ...publicBundle, patches: publicPatches });
 
-		const appUpdateEntries = Object.entries(
-			publicBundle.appUpdates ?? {},
-		).filter(([, updatedAt]) => updatedAt !== publicBundle.updatedAt);
+		const appUpdateEntries = bundleUpdates.filter(
+			([, updatedAt]) => updatedAt !== publicBundle.updatedAt,
+		);
 		const detailPayload = bundleDetailsSchema.parse(
 			omitUndefined({
 				appFirstSeen: publicBundle.appFirstSeen,
 				appUpdates: appUpdateEntries.length
 					? Object.fromEntries(appUpdateEntries)
 					: undefined,
-				patches: snapshot.patches.map(stripPatchCategory),
+				patches: snapshot.patches,
 				compatibilities: snapshot.compatibilities,
 			}),
 		);
@@ -336,16 +328,13 @@ export function createCatalogArtifacts(input: unknown) {
 		compatibilities: globalCompatibilities,
 		store: Object.fromEntries(storeEntries),
 	};
-	const store = Object.fromEntries(
-		[...storeEntries].map(([packageName, metadata]) => [
-			packageName,
-			omitUndefined(appMetadataSchema.parse(metadata)),
-		]),
-	);
 	const catalog: CatalogArtifact = catalogSchema.parse({
 		bundles: catalogBundles,
-		store,
+		store: publicCatalog.store,
 	});
+	for (const [packageName, metadata] of Object.entries(catalog.store)) {
+		catalog.store[packageName] = omitUndefined(metadata);
+	}
 	return { catalog, details, publicCatalog };
 }
 

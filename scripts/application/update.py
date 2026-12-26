@@ -42,7 +42,6 @@ class UpdateResult:
     bundles: BundleCatalog
     apps: AppStore
     active: set[str]
-    app_count: int
     errors: list[str]
     ignored: list[str]
     history: PatchHistory
@@ -53,12 +52,13 @@ class UpdateResult:
 def _changelog(
     old_history: PatchHistory, bundles: BundleCatalog, app_metadata: AppStore, repos: RepositoryMap
 ) -> Changelog:
+    new_bundles, diff, counts = changes(bundles, old_history, app_metadata)
     bundle_names: dict[str, str] = {}
     bundle_urls: dict[str, str] = {}
     bundle_repos: dict[str, tuple[str, str]] = {}
-    for repo_id, bundle in bundles.items():
+    for repo_id in diff:
         repo = repos[repo_id]
-        branch = repo["branches"][bundle.get("branch", "main")]
+        branch = repo["branches"][bundles[repo_id].get("branch", "main")]
         assert branch is not None
         source = repo_id.split(":", 1)[0]
         repo_url = build_repo_url(source, repo["repo"])
@@ -67,7 +67,6 @@ def _changelog(
         bundle_repos[repo_id] = (source, repo["repo"])
         bundle_names[repo_id] = format_bundle_name(branch["name"], repo["repo"].split("/", 1)[0])
 
-    new_bundles, diff, counts = changes(bundles, old_history, app_metadata)
     return Changelog({**old_history, **new_bundles}, diff, counts, bundle_names, bundle_urls, bundle_repos)
 
 
@@ -160,16 +159,17 @@ def run(
         _refresh_metadata(active_metadata, official_store if isinstance(official_store, dict) else {}, daily, ports)
     )
     _refresh_app_colors(active_metadata, previous_icons, daily, ports.fetch_colors)
-    bundles_data, apps_data, catalog_apps = catalog.build_catalog(
-        bundle_sources, apps_dict, existing_bundles, official_data, repos_data, discovered, ports.now_ms()
+    now_ms = ports.now_ms()
+    bundles_data = catalog.build_catalog(
+        bundle_sources, existing_bundles, official_data, repos_data, discovered, now_ms
     )
+    apps_data = apps.build_apps_store(apps_dict, active_apps, now_ms)
     history = _prune_history(state["history"], discovered)
     changelog = _changelog(history, bundles_data, apps_data, repos_data) if daily else None
     return UpdateResult(
         bundles_data,
         apps_data,
-        catalog_apps,
-        len(active_metadata),
+        active_apps,
         update_errors,
         patch_list_errors,
         history,

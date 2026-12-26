@@ -45,14 +45,9 @@ def prepare_patches(
     keys_to_remove = []
     all_new_main_patches: PatchHistory = {}
 
-    def keep_cached_state(repo_id: str, source_entry: BundleWorkspace, main_target: BranchTarget | None) -> None:
-        if repo_id in existing_main_patches and source_entry["branch"] != "main" and main_target is not None:
-            all_new_main_patches[repo_id] = _serialize_main_patches(existing_main_patches[repo_id])
-
     for repo_id, source_entry in bundle_sources.items():
         source = repo_id.split(":", 1)[0]
         repo = source_entry["repo"]
-        repo_url = build_repo_url(source, repo)
         owner = repo.split("/", 1)[0]
         repo_metadata = repos_data[repo_id]
 
@@ -66,62 +61,47 @@ def prepare_patches(
             continue
 
         existing_bundle = existing_bundles.get(repo_id)
-        has_cached_bundle = existing_bundle is not None and bool(existing_bundle.get("patches"))
+        existing_patches = existing_bundle.get("patches", []) if existing_bundle else []
         apply_branch_metadata(source_entry, owner, chosen, main_target is None)
 
         incoming = read_patches(chosen)
-        patches, reason = incoming.patches, incoming.error
-        if incoming.status == "missing":
-            if not has_cached_bundle:
+        patches = incoming.patches
+        if incoming.status != "ok" or not patches:
+            if existing_bundle is None or not existing_patches:
                 keys_to_remove.append(repo_id)
-                if reason:
-                    errors.append(f"{repo_url} ({chosen.branch}) | {reason}")
+                if incoming.error:
+                    errors.append(f"{build_repo_url(source, repo)} ({chosen.branch}) | {incoming.error}")
                 continue
-            assert existing_bundle is not None
-            same_branch = existing_bundle.get("branch", "main") == chosen.branch
-            if same_branch and chosen.branch != "main" and main_target is not None:
-                updated_main_patches = _read_main_patches(main_target, read_patches)
+            if incoming.status == "missing" and existing_bundle.get("branch", "main") == chosen.branch:
+                updated_main_patches = (
+                    _read_main_patches(main_target, read_patches)
+                    if chosen.branch != "main" and main_target is not None
+                    else None
+                )
+                restored_patches = copy_saved_patches(existing_bundle)
+                source_entry["patches"] = restored_patches
+                ensure_apps(apps_dict, source_entry)
                 if updated_main_patches is not None:
-                    restored_patches = copy_saved_patches(existing_bundle)
-                    previous_patches = [patch.copy() for patch in restored_patches]
                     for patch in restored_patches:
                         if not is_patch_in_main(patch, updated_main_patches):
                             patch["isPreRelease"] = True
                         else:
                             patch.pop("isPreRelease", None)
-                    source_entry["patches"] = restored_patches
-                    ensure_apps(apps_dict, source_entry)
                     update_app_timestamps(
                         source_entry,
                         restored_patches,
-                        previous_patches,
+                        existing_patches,
                         existing_bundle.get("appFirstSeen", {}),
                     )
                     all_new_main_patches[repo_id] = _serialize_main_patches(updated_main_patches)
                     continue
-            if same_branch:
-                source_entry["patches"] = copy_saved_patches(existing_bundle)
-                ensure_apps(apps_dict, source_entry)
             elif not restore_cached_bundle(source_entry, existing_bundle, apps_dict, repo_metadata, owner):
                 keys_to_remove.append(repo_id)
                 continue
-            keep_cached_state(repo_id, source_entry, main_target)
+            if repo_id in existing_main_patches and source_entry["branch"] != "main" and main_target is not None:
+                all_new_main_patches[repo_id] = _serialize_main_patches(existing_main_patches[repo_id])
             continue
 
-        if incoming.status == "invalid" or not patches:
-            if has_cached_bundle:
-                assert existing_bundle is not None
-                if not restore_cached_bundle(source_entry, existing_bundle, apps_dict, repo_metadata, owner):
-                    keys_to_remove.append(repo_id)
-                    continue
-                keep_cached_state(repo_id, source_entry, main_target)
-                continue
-            keys_to_remove.append(repo_id)
-            if reason:
-                errors.append(f"{repo_url} ({chosen.branch}) | {reason}")
-            continue
-
-        existing_patches = copy_saved_patches(existing_bundle)
         main_patches: dict[str, set[str]] | None = None
         if chosen.branch != "main" and main_target is not None:
             main_patches = _read_main_patches(main_target, read_patches)

@@ -119,3 +119,4 @@ def save_downloads(pending: list[BranchFetchResult], patches_dir: Path, mpp_dir:
             result.mpp_content = None
         if result.patches_content is not None:
             (patches_dir / f"{target_name(result)}.json").write_bytes(result.patches_content)
+            result.patches_content = None

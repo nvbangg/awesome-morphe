@@ -31,7 +31,7 @@ jobs:
         run: |
           base="${{ github.event.pull_request.base.sha }}"
           git fetch --no-tags --depth=1 origin "$base"
-          changed="$(git diff --name-only "$base" HEAD)"
+          changed="$(git diff --no-renames --name-only "$base" HEAD)"
           echo "Changed files:"
           echo "$changed"
           has_match() { printf '%s\n' "$changed" | grep -Eq "$1"; }
@@ -54,7 +54,7 @@ jobs:
         with:
           node-version: 24
 
-      - uses: pnpm/action-setup@73e4992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: web/package.json
 

@@ -56,10 +56,11 @@ def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None
             raise ValueError("Invalid bundle signature")
         public_key_bytes = base64.b64decode(public_key_b64, validate=True)
         signature_bytes = base64.b64decode(signature_b64, validate=True)
-        digest = hashlib.sha256(
-            mpp_file[: comment_offset - ZIP_COMMENT_LENGTH_BYTES] + bytes(ZIP_COMMENT_LENGTH_BYTES)
-        ).digest()
-        Ed25519PublicKey.from_public_bytes(public_key_bytes).verify(signature_bytes, MORPHE_SIGNATURE_MAGIC + digest)
+        hasher = hashlib.sha256(memoryview(mpp_file)[: comment_offset - ZIP_COMMENT_LENGTH_BYTES])
+        hasher.update(bytes(ZIP_COMMENT_LENGTH_BYTES))
+        Ed25519PublicKey.from_public_bytes(public_key_bytes).verify(
+            signature_bytes, MORPHE_SIGNATURE_MAGIC + hasher.digest()
+        )
     except (UnicodeDecodeError, ValueError, InvalidSignature) as error:
         raise ValueError("Invalid bundle signature") from error
     hex_digest = hashlib.sha256(public_key_bytes).hexdigest()[:SIGNING_KEY_HEX_LENGTH]

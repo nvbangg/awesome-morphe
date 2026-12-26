@@ -58,26 +58,25 @@ def _collect_refetch_targets(
     repos: RepositoryMap,
     results: list[BranchFetchResult],
 ) -> list[BranchTask]:
-    preview_branches: dict[str, dict[str, BranchState | None]] = {
-        repo_id: dict(metadata.get("branches", {})) for repo_id, metadata in repos.items()
-    }
+    changed_branches: dict[str, dict[str, BranchState | None]] = {}
     fetched_keys: set[tuple[str, str]] = set()
     for result in results:
         if result.mpp_content is not None or result.patches_content is not None:
             fetched_keys.add((result.repo_id, result.branch))
-        if result.status_changed and result.repo_id in preview_branches:
-            preview_branches[result.repo_id][result.branch] = _result_to_branch_state(result)
+        if result.status_changed:
+            changed_branches.setdefault(result.repo_id, {})[result.branch] = _result_to_branch_state(result)
 
     refetch_targets: list[BranchTask] = []
     for repo_id, metadata in repos.items():
         repo = metadata.get("repo")
-        if not repo:
+        if not repo or repo_id not in changed_branches:
             continue
         source = repo_id.split(":", 1)[0]
-        previous_chosen, _ = select_repo_branch(source, repo, metadata.get("branches", {}))
-        chosen, _ = select_repo_branch(source, repo, preview_branches.get(repo_id, {}))
+        branches = metadata.get("branches", {})
+        chosen, _ = select_repo_branch(source, repo, branches | changed_branches[repo_id])
         if chosen is None or (repo_id, chosen.branch) in fetched_keys:
             continue
+        previous_chosen, _ = select_repo_branch(source, repo, branches)
         if previous_chosen is None or previous_chosen.branch != chosen.branch:
             refetch_targets.append(
                 (

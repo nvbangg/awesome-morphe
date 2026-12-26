@@ -1,10 +1,8 @@
 import re
 from collections.abc import Mapping
 
-from common.constants import MILLISECONDS_PER_SECOND, PACKAGE_UNIVERSAL
-from domain.apps import build_apps_store
+from common.constants import MILLISECONDS_PER_SECOND
 from domain.models import (
-    AppStore,
     BundleCatalog,
     BundleWorkspace,
     CatalogBundleMetadata,
@@ -171,25 +169,15 @@ def _build_bundle_entries(
 
 def build_catalog(
     bundle_sources: dict[str, BundleWorkspace],
-    apps_dict: AppStore,
     existing_bundles: BundleCatalog,
     official_data: OfficialMetadata | None,
     repos_data: RepositoryMap,
     discovered: SourceMap,
     now_ms: int,
-) -> tuple[BundleCatalog, AppStore, set[str]]:
+) -> BundleCatalog:
     official_repositories, official_donates = _resolve_official_metadata(
         official_data, existing_bundles, repos_data, discovered
     )
-    final_bundles = _build_bundle_entries(
+    return _build_bundle_entries(
         bundle_sources, existing_bundles, official_repositories, official_donates, now_ms, repos_data
     )
-
-    active_apps: set[str] = set()
-    for bundle in final_bundles.values():
-        for patch in bundle["patches"]:
-            if packages := patch.get("compatiblePackages"):
-                active_apps.update(item["packageName"] for item in packages if item.get("packageName"))
-            else:
-                active_apps.add(PACKAGE_UNIVERSAL)
-    return final_bundles, build_apps_store(apps_dict, active_apps, now_ms), active_apps

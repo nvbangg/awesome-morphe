@@ -63,18 +63,21 @@ awesome-morphe/
 
 ### [Sync Workflow](../../actions/workflows/ci.yml) (CI)
 
-[`ci.yml`](./.github/workflows/ci.yml) (triggered by a Cloudflare Worker every 4 hours) runs [`scripts/main.py`](./scripts/main.py), which selects the mode and coordinates data processing.
+A [Cloudflare Worker](./.github/ci-worker.js) triggers [`ci.yml`](./.github/workflows/ci.yml) every 4 hours. [`scripts/main.py`](./scripts/main.py) selects the sync mode automatically unless a manual run specifies `normal` or `daily`.
 
 ```mermaid
 flowchart TD
-    Mode["ci.yml: Select mode"] --> Discover["Discover bundle sources"]
+    Mode["main.py: Select sync mode"] --> Discover["Discover bundle sources"]
     Discover --> Fetch["Fetch repository metadata & patch data"]
     Fetch --> Update["Update catalog & app metadata"]
     Update --> Daily1{"Daily?"}
     Daily1 -->|Yes| DailyTasks["Generate What's New, audit README & find projects"]
-    DailyTasks --> Commit["Commit and push"]
+    DailyTasks --> Commit["Commit and push data changes, if any"]
     Daily1 -->|No| Commit
-    Commit --> Daily2{"Daily?"}
+    Commit --> Deploy{"Data pushed to main and deploy hook configured?"}
+    Deploy -->|Yes| Pages["Trigger Cloudflare Pages deploy"]
+    Pages --> Daily2{"Daily?"}
+    Deploy -->|No| Daily2
     Daily2 -->|Yes| Notify["Send Telegram notification & clean old workflow runs"]
     Notify --> Done(["Complete"])
     Daily2 -->|No| Done

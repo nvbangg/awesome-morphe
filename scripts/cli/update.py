@@ -126,5 +126,5 @@ def run(
     state["mainPatches"] = dict(sorted(result.main_patches.items()))
     save_json(STATE_PATH, state)
     print(
-        f"[update] Done: {len(bundles_data)} bundles and {result.app_count} apps saved | {format_elapsed(started_at)}"
+        f"[update] Done: {len(bundles_data)} bundles and {len(result.active)} apps saved | {format_elapsed(started_at)}"
     )

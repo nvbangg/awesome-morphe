@@ -67,33 +67,23 @@ def _build_docker_command(docker_executable: str, container_name: str, mpp_path:
 
 def _ensure_docker_image(docker_executable: str) -> None:
     try:
-        pull = subprocess.run(
+        subprocess.run(
             [docker_executable, "pull", DOCKER_PARSER_IMAGE],
             timeout=DOCKER_PULL_TIMEOUT_SECONDS,
-            check=False,
+            check=True,
         )
-        if pull.returncode == 0:
-            return
-        pull_error: Exception = subprocess.CalledProcessError(
-            pull.returncode,
-            [docker_executable, "pull", DOCKER_PARSER_IMAGE],
-        )
-    except (OSError, subprocess.SubprocessError) as error:
-        pull_error = error
-    try:
-        inspect = subprocess.run(
-            [docker_executable, "image", "inspect", DOCKER_PARSER_IMAGE],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=DOCKER_INSPECT_TIMEOUT_SECONDS,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        raise pull_error from None
-    if inspect.returncode == 0:
+    except (OSError, subprocess.SubprocessError) as pull_error:
+        try:
+            subprocess.run(
+                [docker_executable, "image", "inspect", DOCKER_PARSER_IMAGE],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=DOCKER_INSPECT_TIMEOUT_SECONDS,
+                check=True,
+            )
+        except (OSError, subprocess.SubprocessError):
+            raise pull_error from None
         print(f"[warning] [fetch-repos] Failed to pull {DOCKER_PARSER_IMAGE}; using cached local image")
-        return
-    raise pull_error
 
 
 def _remove_container(docker_executable: str, container_name: str) -> None:

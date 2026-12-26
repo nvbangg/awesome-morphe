@@ -58,7 +58,7 @@ export const compatibilitySchema = z.object({
 		.optional(),
 });
 
-export const appMetadataSchema = z.object({
+const appMetadataSchema = z.object({
 	name: optionalNonEmptyStringSchema,
 	iconUrl: optionalHttpsUrlSchema,
 	accentColor: accentColorSchema,

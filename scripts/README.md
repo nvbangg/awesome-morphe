@@ -203,7 +203,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Local["Read data/repos.json, bundles.json, apps.json & temporary patch lists"] --> Select["Pick highest SemVer branch: main or dev"]
+    Local["Read data/repos.json, bundles.json, apps.json & temporary patch lists"] --> Select["Select main or dev by version, falling back to update time if parsing fails"]
     Select --> Patches["Reuse cached patches or parse updates; restore only a valid cached branch"]
     Patches --> Apps["Refresh active apps only; retain inactive app cache & firstSeen"]
     Apps --> Daily{"Daily?"}

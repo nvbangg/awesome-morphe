@@ -140,7 +140,7 @@ class TestBundleParser:
     def test_pull_failure_falls_back_to_cached_local_image(self) -> None:
         target = self.target()
         self.run_process.side_effect = [
-            subprocess.CompletedProcess([], 1),
+            subprocess.CalledProcessError(1, "docker pull"),
             subprocess.CompletedProcess([], 0),
         ]
         self.popen_process.return_value = _FakeProcess(stdout=self.valid_payload())
@@ -149,18 +149,21 @@ class TestBundleParser:
             [self.docker_path, "pull", parser.DOCKER_PARSER_IMAGE],
             [self.docker_path, "image", "inspect", parser.DOCKER_PARSER_IMAGE],
         ]
+        assert all(call_item.kwargs["check"] for call_item in self.run_process.call_args_list)
         assert (self.patches_dir / f"{target_name(target)}.json").is_file()
 
     def test_pull_failure_without_cached_image_removes_stale_output_and_raises(self) -> None:
         target = self.target()
         stale_output = self.patches_dir / f"{target_name(target)}.json"
         save_json(stale_output, {"patches": [{"name": "Stale patch"}]})
+        pull_error = subprocess.CalledProcessError(1, "docker pull")
         self.run_process.side_effect = [
-            subprocess.CompletedProcess([], 1),
-            subprocess.CompletedProcess([], 1),
+            pull_error,
+            subprocess.CalledProcessError(1, "docker image inspect"),
         ]
-        with pytest.raises(subprocess.CalledProcessError):
+        with pytest.raises(subprocess.CalledProcessError) as failure:
             _parse_bundles([target], parser.run_bundle_parser)
+        assert failure.value is pull_error
         assert not stale_output.exists()
 
     def test_partial_success_isolates_failed_target_and_removes_stale_output(self) -> None:

@@ -52,41 +52,24 @@ function parseSearchQuery(query: string): string[] {
 	return query.trim().split(/\s+/).map(simplifyString).filter(Boolean);
 }
 
-function compareUniversalApp(
-	appItemA: { packageName?: string },
-	appItemB: { packageName?: string },
-): number {
-	if (
-		appItemA.packageName &&
-		appItemB.packageName &&
-		(appItemA.packageName === PACKAGE_UNIVERSAL) !==
-			(appItemB.packageName === PACKAGE_UNIVERSAL)
-	) {
-		return appItemA.packageName === PACKAGE_UNIVERSAL ? 1 : -1;
-	}
-	return 0;
+function compareUniversalApp(appItemA: AppItem, appItemB: AppItem): number {
+	if (!appItemA.packageName || !appItemB.packageName) return 0;
+	return (
+		Number(appItemA.packageName === PACKAGE_UNIVERSAL) -
+		Number(appItemB.packageName === PACKAGE_UNIVERSAL)
+	);
 }
 
 export function compareDefaultApp(
-	appItemA: {
-		packageName?: string;
-		installs: number;
-		appName: string;
-		patchCount?: number;
-	},
-	appItemB: {
-		packageName?: string;
-		installs: number;
-		appName: string;
-		patchCount?: number;
-	},
+	appItemA: AppItem,
+	appItemB: AppItem,
 ): number {
 	return (
 		compareUniversalApp(appItemA, appItemB) ||
 		appItemB.installs - appItemA.installs ||
-		(appItemB.patchCount ?? 0) - (appItemA.patchCount ?? 0) ||
+		appItemB.patchCount - appItemA.patchCount ||
 		appItemA.appName.localeCompare(appItemB.appName) ||
-		(appItemA.packageName || "").localeCompare(appItemB.packageName || "")
+		appItemA.packageName.localeCompare(appItemB.packageName)
 	);
 }
 
@@ -255,7 +238,7 @@ export function getAppBundleGroups(
 				bundleId: bundle.id,
 				bundleMeta: bundle,
 				bundleDetails,
-				patches: filteredPatches.slice().sort(comparePatches),
+				patches: filteredPatches.sort(comparePatches),
 				totalPatchCount: bundle.appPatchCounts[packageName],
 				bundleIndex,
 			});
@@ -341,7 +324,7 @@ export function groupPatchesByApp(
 			result.push({
 				packageName,
 				appMeta: group.appMeta,
-				patches: filteredPatches.slice().sort(comparePatches),
+				patches: filteredPatches.sort(comparePatches),
 				totalPatchCount,
 			});
 		}

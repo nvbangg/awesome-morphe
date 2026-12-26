@@ -162,7 +162,9 @@ Query parameters control sorting and filters (`?sort=stars&category=official`) a
 
 - `?app=package.name` opens an app.
 - `?github=owner/repo`, `?gitlab=owner/repo`, or `?codeberg=owner/repo` opens a bundle.
+- `?bundle=<id>` opens a bundle by its catalog ID.
 - `?patch=patch-name` searches patches in the open detail view.
+- `?test-bundle` opens the Test Bundle dialog.
 
 ### Test Bundle
 

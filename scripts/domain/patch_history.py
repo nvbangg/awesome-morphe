@@ -73,6 +73,8 @@ def _diff(
         key=lambda item: bundle_order.get(item[0], DEFAULT_BUNDLE_RANK),
     ):
         old_patches_dict = old_bundles.get(repo_id, {})
+        if old_patches_dict == patches_dict:
+            continue
         apps_dict = {}
         for package_name in sort_packages(patches_dict, app_metadata, app_patch_counts):
             if package_name not in old_patches_dict:

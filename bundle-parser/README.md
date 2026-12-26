@@ -82,7 +82,9 @@ Or run Gradle directly with [JDK 25](https://www.oracle.com/java/technologies/do
 
 ## <a id="publishing"></a> 🚀 Publishing
 
-[`.github/workflows/publish-parser.yml`](../.github/workflows/publish-parser.yml) automatically builds and publishes multi-architecture (`linux/amd64`, `linux/arm64`) images tagged `:latest` and `:sha-<commit>` to GHCR when `bundle-parser/**` changes on `main`, after Dependabot auto-merge updates `bundle-parser/**`, or on manual dispatch.
+[`publish-parser.yml`](../.github/workflows/publish-parser.yml) publishes a multi-architecture image (`linux/amd64`, `linux/arm64`) to GHCR when a push to `main` changes `bundle-parser/**` or the workflow itself. [`pr.yml`](../.github/workflows/pr.yml) calls it with the merged commit after auto-merging a Dependabot PR that changes either path. You can also run it manually.
+
+Each image gets a `:sha-<short-sha>` tag. Runs on `main` and Dependabot merges into `main` also update `:latest`.
 
 ## <a id="license"></a> 📄 License
 

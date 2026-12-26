@@ -26,12 +26,6 @@ function BaseAvatar({
 	fallbackIcon: Icon,
 }: BaseAvatarProps) {
 	const [hasError, setHasError] = useState(false);
-	const [prevSrc, setPrevSrc] = useState(src);
-
-	if (src !== prevSrc) {
-		setPrevSrc(src);
-		setHasError(false);
-	}
 
 	const { container, icon } = sizeConfig[size];
 
@@ -61,9 +55,9 @@ function BaseAvatar({
 }
 
 export function AppAvatar(props: AvatarProps) {
-	return <BaseAvatar fallbackIcon={Smartphone} {...props} />;
+	return <BaseAvatar key={props.src} fallbackIcon={Smartphone} {...props} />;
 }
 
 export function BundleAvatar(props: AvatarProps) {
-	return <BaseAvatar fallbackIcon={Package} {...props} />;
+	return <BaseAvatar key={props.src} fallbackIcon={Package} {...props} />;
 }

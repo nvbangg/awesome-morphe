@@ -16,12 +16,12 @@ def run(sources: SourceMap, results: Mapping[str, tuple[list[str], str | None]])
     reports = []
     for name, (discovered, error) in results.items():
         urls = {url.lower() for url in discovered}
-        added = len(urls - sources.keys())
-        for url in sorted(urls):
-            sources.setdefault(url, {})
-        reports.append(ProviderResult(name, len(urls), added, error))
+        new_urls = urls - sources.keys()
+        for url in new_urls:
+            sources[url] = {}
+        reports.append(ProviderResult(name, len(urls), len(new_urls), error))
 
-    ordered = dict(sorted(sources.items()))
+    ordered = sorted(sources.items())
     sources.clear()
     sources.update(ordered)
     return reports
