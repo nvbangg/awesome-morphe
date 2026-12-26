@@ -5,4 +5,4 @@
 ## Checklist
 
 - [ ] This PR focuses on a single change
-- [ ] I have read [CONTRIBUTING.md](CONTRIBUTING.md)
+- [ ] I have read [CONTRIBUTING.md](../CONTRIBUTING.md)
