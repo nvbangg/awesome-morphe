@@ -28,27 +28,8 @@ const GENERATED_PATCH_FILE = new RegExp(
 	`^[a-z0-9]+(?:-[a-z0-9]+)*-\\d+-[a-f0-9]{${PATCH_HASH_LENGTH}}\\.json$`,
 );
 const REPOSITORY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[1-9]\d*$/;
-const BUNDLE_NAME_SUFFIXES = [
-	" for use with morphe",
-	" for morphe",
-	"'s morphe patches",
-	"’s morphe patches",
-	"'s patches",
-	"’s patches",
-	" morphe",
-	" patches",
-	" patch",
-];
-
-function stripBundleNameSuffixes(name: string): string {
-	let result = name;
-	while (true) {
-		const lower = result.toLowerCase();
-		const suffix = BUNDLE_NAME_SUFFIXES.find((item) => lower.endsWith(item));
-		if (!suffix) return result;
-		result = result.slice(0, result.length - suffix.length);
-	}
-}
+const BUNDLE_NAME_SUFFIX_PATTERN =
+	/(?: for use with morphe| for morphe|['’]s morphe patches|['’]s patches| morphe| patches| patch)+$/i;
 
 const branchSchema = z.object({
 	name: z.string(),
@@ -144,7 +125,9 @@ function buildPublicBundle(
 	const rawName =
 		metadata.name.toLowerCase() === "morphe patches"
 			? ""
-			: stripBundleNameSuffixes(metadata.name).replace(/^[- ]+|[- ]+$/g, "");
+			: metadata.name
+					.replace(BUNDLE_NAME_SUFFIX_PATTERN, "")
+					.replace(/^[- ]+|[- ]+$/g, "");
 	const avatarUrl = repo.imageHash
 		? buildRawUrl(source, repo.repo, "main", "patches-bundle.png")
 		: (repo.avatarUrl ?? "");

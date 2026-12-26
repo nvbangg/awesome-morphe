@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy } from "react";
 import {
 	Link,
 	Navigate,
@@ -7,25 +7,17 @@ import {
 	Routes,
 	useLocation,
 } from "react-router";
-import { SkeletonGrid } from "@/components/common/CardGrid";
+import { CustomModal, ModalMessage } from "@/components/common/CustomModal";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { AppsView } from "@/features/catalog/AppsView";
 import { useCatalog } from "@/features/catalog/api";
-import { CatalogShell, PopupLoadError } from "@/features/catalog/CatalogShell";
+import { BundlesView } from "@/features/catalog/BundlesView";
+import { CatalogShell } from "@/features/catalog/CatalogShell";
 import { useCatalogTab, useModalParams } from "@/features/catalog/params";
 import { usePrefetchWhatsNewHistory } from "@/features/whats-new/api";
+import { WhatsNewView } from "@/features/whats-new/WhatsNewView";
 
-const BundlesView = lazy(() =>
-	import("@/features/catalog/BundlesView").then((module) => ({
-		default: module.BundlesView,
-	})),
-);
-const WhatsNewView = lazy(() =>
-	import("@/features/whats-new/WhatsNewView").then((module) => ({
-		default: module.WhatsNewView,
-	})),
-);
 const TestBundleController = lazy(() =>
 	import("@/features/test-bundle/TestBundleController").then(
 		(module) => ({ default: module.TestBundleController }),
@@ -36,7 +28,24 @@ const TestBundleController = lazy(() =>
 function TestBundleLoadError() {
 	const { setTestBundle } = useModalParams();
 	return (
-		<PopupLoadError label="Test Bundle" onClose={() => setTestBundle(null)} />
+		<CustomModal
+			isOpen
+			centerMobile
+			maxWidth="max-w-md"
+			label="Test Bundle"
+			onClose={() => setTestBundle(null)}
+		>
+			<ModalMessage title="Could not load popup">
+				<button
+					type="button"
+					className="font-semibold underline cursor-pointer"
+					onClick={() => window.location.reload()}
+				>
+					Reload the page
+				</button>{" "}
+				to try again.
+			</ModalMessage>
+		</CustomModal>
 	);
 }
 
@@ -80,22 +89,8 @@ export function App() {
 			<Route element={<AppLayout />}>
 				<Route element={<CatalogRoute />}>
 					<Route index element={<AppsView />} />
-					<Route
-						path="bundles"
-						element={
-							<Suspense fallback={<SkeletonGrid />}>
-								<BundlesView />
-							</Suspense>
-						}
-					/>
-					<Route
-						path="whats-new"
-						element={
-							<Suspense fallback={<SkeletonGrid />}>
-								<WhatsNewView />
-							</Suspense>
-						}
-					/>
+					<Route path="bundles" element={<BundlesView />} />
+					<Route path="whats-new" element={<WhatsNewView />} />
 				</Route>
 				<Route path="apps" element={<AppsRedirect />} />
 				<Route path="*" element={<NotFoundView />} />

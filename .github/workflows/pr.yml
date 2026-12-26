@@ -23,15 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Detect changed components
         id: filter
         run: |
-          base="${{ github.event.pull_request.base.sha }}"
-          git fetch --no-tags --depth=1 origin "$base"
-          changed="$(git diff --no-renames --name-only "$base" HEAD)"
+          changed="$(git diff --no-renames --name-only HEAD^1 HEAD)"
           echo "Changed files:"
           echo "$changed"
           has_match() { printf '%s\n' "$changed" | grep -Eq "$1"; }

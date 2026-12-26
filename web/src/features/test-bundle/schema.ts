@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { optionSchema } from "@/features/catalog/schema";
 
 const optionalTextSchema = z
 	.string()
@@ -46,6 +45,12 @@ const compatibilitySchema = z.union([
 	),
 ]);
 
+const testOptionSchema = z.object({
+	key: z.string(),
+	title: optionalTextSchema,
+	description: optionalTextSchema,
+});
+
 const testPatchSchema = z
 	.object({
 		name: z.string().min(1),
@@ -53,12 +58,7 @@ const testPatchSchema = z
 		default: z.boolean().optional(),
 		use: z.boolean().optional(),
 		options: z
-			.array(
-				optionSchema.extend({
-					title: optionalTextSchema,
-					description: optionalTextSchema,
-				}),
-			)
+			.array(testOptionSchema)
 			.nullish()
 			.transform((options) => options ?? []),
 		compatiblePackages: compatibilitySchema

@@ -11,7 +11,6 @@ interface BundleDetailProps {
 	activeData: ActiveData;
 	searchQuery: string;
 	onSearchChange: (searchValue: string) => void;
-	isWhatsNew?: boolean;
 }
 
 export function BundleDetail({
@@ -19,7 +18,6 @@ export function BundleDetail({
 	activeData,
 	searchQuery,
 	onSearchChange,
-	isWhatsNew,
 }: BundleDetailProps) {
 	const bundleMeta = activeData.bundleMap[bundleId];
 	const { appPatchCounts } = bundleMeta;
@@ -29,22 +27,14 @@ export function BundleDetail({
 	const appFirstSeen = details?.appFirstSeen;
 
 	const appGroups = useMemo(() => {
-		if (!details && (isWhatsNew || searchQuery.trim())) return;
+		if (!details && searchQuery.trim()) return;
 		return groupPatchesByApp(
 			details?.rows ?? [],
 			activeData,
 			searchQuery,
-			isWhatsNew ? appFirstSeen : undefined,
 			appPatchCounts,
 		);
-	}, [
-		activeData,
-		appFirstSeen,
-		appPatchCounts,
-		details,
-		isWhatsNew,
-		searchQuery,
-	]);
+	}, [activeData, appPatchCounts, details, searchQuery]);
 
 	return (
 		<>

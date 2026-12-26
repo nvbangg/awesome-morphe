@@ -5,7 +5,7 @@ import { BundleDetail } from "./BundleDetail";
 import { useModalParams } from "./params";
 import type { Bundle } from "./types";
 
-export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
+export function CatalogDialog() {
 	const { data } = useCatalog();
 	const {
 		app: requestedApp,
@@ -47,7 +47,6 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 					activeData={data}
 					searchQuery={patch}
 					onSearchChange={setPatchQuery}
-					isWhatsNew={isWhatsNew}
 				/>
 			) : bundle ? (
 				<BundleDetail
@@ -56,7 +55,6 @@ export function CatalogDialog({ isWhatsNew }: { isWhatsNew: boolean }) {
 					activeData={data}
 					searchQuery={patch}
 					onSearchChange={setPatchQuery}
-					isWhatsNew={isWhatsNew}
 				/>
 			) : isOpen ? (
 				<ModalMessage title="Details unavailable">

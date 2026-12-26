@@ -51,8 +51,7 @@ def _app_patch_snapshots(
     for patch in patches:
         comparable = patch.copy()
         comparable.pop("firstSeen", None)
-        packages = [item["packageName"] for item in patch.get("compatiblePackages") or [] if item.get("packageName")]
-        for package_name in packages or [PACKAGE_UNIVERSAL]:
+        for package_name in _patch_packages(patch):
             app_patches_map.setdefault(package_name, []).append(comparable)
     return {
         package_name: sorted(app_patches_map.get(package_name, []), key=lambda patch: patch["name"])
@@ -151,20 +150,13 @@ def update_patches(
 
     final_patches: list[ProcessedPatch] = []
     for patch in patches:
-        patch = patch.copy()
         packages_for_patch = _patch_packages(patch)
-        compatible_packages = patch.pop("compatiblePackages", None)
-        if compatible_packages:
-            for compatible_package in compatible_packages:
-                package_name = compatible_package.get("packageName")
-                if package_name:
-                    current_apps_in_bundle.add(package_name)
-                    apps_dict.setdefault(package_name, {})
-                    if (app_name := discovered_names.get(package_name)) and apps_dict[package_name].get("name") is None:
-                        apps_dict[package_name]["name"] = app_name
-                    app_first_seen_map.setdefault(package_name, now_ms)
-        else:
-            current_apps_in_bundle.add(PACKAGE_UNIVERSAL)
+        current_apps_in_bundle.update(packages_for_patch)
+        for package_name in packages_for_patch:
+            apps_dict.setdefault(package_name, {})
+            app_first_seen_map.setdefault(package_name, now_ms)
+            if (app_name := discovered_names.get(package_name)) and apps_dict[package_name].get("name") is None:
+                apps_dict[package_name]["name"] = app_name
 
         patch_name = patch["name"]
         patch_first_seen = min(
@@ -181,18 +173,14 @@ def update_patches(
             ordered_patch["description"] = desc
         ordered_patch["firstSeen"] = patch_first_seen
         ordered_patch.update(patch)
-        if compatible_packages:
+        if compatible_packages := ordered_patch.pop("compatiblePackages", None):
             ordered_patch["compatiblePackages"] = compatible_packages
         final_patches.append(ordered_patch)
-
-    if PACKAGE_UNIVERSAL in current_apps_in_bundle:
-        app_first_seen_map.setdefault(PACKAGE_UNIVERSAL, now_ms)
 
     source_entry["patches"] = final_patches
     source_entry["appFirstSeen"] = {
         package_name: app_first_seen_map[package_name] for package_name in sorted(current_apps_in_bundle)
     }
-    ensure_apps(apps_dict, source_entry)
     update_app_timestamps(
         source_entry,
         final_patches,

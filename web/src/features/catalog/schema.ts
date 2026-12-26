@@ -30,7 +30,7 @@ const optionalPositiveNumberSchema = z
 	.optional()
 	.catch(undefined);
 
-export const optionSchema = z.object({
+const optionSchema = z.object({
 	key: z.string(),
 	title: z.string().default(""),
 	description: z.string().default(""),

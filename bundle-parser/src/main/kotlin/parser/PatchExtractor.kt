@@ -9,11 +9,6 @@ import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import com.google.gson.JsonArray
-import com.google.gson.JsonElement
-import com.google.gson.JsonNull
-import com.google.gson.JsonObject
-import com.google.gson.JsonPrimitive
 import java.io.File
 import java.util.Locale
 import java.util.jar.JarFile
@@ -48,16 +43,9 @@ internal fun extractBundleJson(mppFile: File): String {
                         ),
                     )
             check(namedPatches.isNotEmpty()) { "No patches found" }
-            JsonArray().apply {
-                namedPatches.forEach { patch -> add(serializePatch(patch)) }
-            }
+            namedPatches.map(::serializePatch)
         }
-    val payload =
-        JsonObject().apply {
-            addProperty("version", bundleVersion)
-            add("patches", serializedPatches)
-        }
-    return GSON.toJson(payload)
+    return GSON.toJson(mapOf("version" to bundleVersion, "patches" to serializedPatches))
 }
 
 private fun readManifestVersion(mppFile: File): String =
@@ -69,110 +57,75 @@ private fun readManifestVersion(mppFile: File): String =
             }.orEmpty()
     }
 
-private fun serializePatch(patch: Patch): JsonObject =
-    JsonObject().apply {
-        add("name", toJsonElement(patch.name))
-        add("description", toJsonElement(patch.description))
-        addProperty("default", patch.default)
-        add("category", toJsonElement(patch.category))
-        val compatibilityList = patch.compatibility
-        add(
-            "compatiblePackages",
-            if (compatibilityList.isNullOrEmpty()) JsonNull.INSTANCE else serializeCompatibilities(compatibilityList),
-        )
-        add(
-            "options",
-            JsonArray().apply {
-                patch.options.values.forEach { option -> add(serializeOption(option)) }
+private fun serializePatch(patch: Patch): Map<String, Any?> =
+    mapOf(
+        "name" to patch.name,
+        "description" to patch.description,
+        "default" to patch.default,
+        "category" to normalizeValue(patch.category),
+        "compatiblePackages" to patch.compatibility?.takeIf { it.isNotEmpty() }?.map(::serializeCompatibility),
+        "options" to patch.options.values.map(::serializeOption),
+    )
+
+private fun serializeCompatibility(compatibility: Compatibility): Map<String, Any?> =
+    mapOf(
+        "packageName" to compatibility.packageName,
+        "name" to compatibility.name,
+        "description" to compatibility.description,
+        "apkFileType" to compatibility.apkFileType?.name,
+        "appIconColor" to
+            compatibility.appIconColor?.let { color ->
+                String.format(Locale.ROOT, "#%06X", RGB_COLOR_MASK and color)
             },
-        )
-    }
+        "signatures" to compatibility.signatures,
+        "targets" to compatibility.targets.map(::serializeTarget),
+    )
 
-private fun serializeCompatibilities(compatibilities: List<Compatibility>): JsonArray =
-    JsonArray().apply {
-        compatibilities.forEach { compatibility ->
-            add(
-                JsonObject().apply {
-                    add("packageName", toJsonElement(compatibility.packageName))
-                    add("name", toJsonElement(compatibility.name))
-                    add("description", toJsonElement(compatibility.description))
-                    add("apkFileType", toJsonElement(compatibility.apkFileType?.name))
-                    add(
-                        "appIconColor",
-                        toJsonElement(
-                            compatibility.appIconColor?.let { color ->
-                                String.format(Locale.ROOT, "#%06X", RGB_COLOR_MASK and color)
-                            },
-                        ),
-                    )
-                    add("signatures", toJsonElement(compatibility.signatures))
-                    add(
-                        "targets",
-                        JsonArray().apply {
-                            compatibility.targets.forEach { target -> add(serializeTarget(target)) }
-                        },
-                    )
-                },
-            )
-        }
-    }
+private fun serializeTarget(target: AppTarget): Map<String, Any?> =
+    mapOf(
+        "version" to target.version,
+        "versionCodes" to target.versionCodes,
+        "isExperimental" to target.isExperimental,
+        "minSdk" to target.minSdk,
+        "description" to target.description,
+    )
 
-private fun serializeTarget(target: AppTarget): JsonObject =
-    JsonObject().apply {
-        add("version", toJsonElement(target.version))
-        add("versionCodes", toJsonElement(target.versionCodes))
-        addProperty("isExperimental", target.isExperimental)
-        add("minSdk", toJsonElement(target.minSdk))
-        add("description", toJsonElement(target.description))
-    }
+private fun serializeOption(option: Option<*>): Map<String, Any?> =
+    mapOf(
+        "key" to option.key,
+        "title" to option.title,
+        "description" to option.description,
+        "required" to option.required,
+        "type" to option.type.toString(),
+        "default" to normalizeValue(option.default),
+        "values" to normalizeValue(option.values),
+    )
 
-private fun serializeOption(option: Option<*>): JsonObject =
-    JsonObject().apply {
-        addProperty("key", option.key)
-        add("title", toJsonElement(option.title))
-        add("description", toJsonElement(option.description))
-        addProperty("required", option.required)
-        addProperty("type", option.type.toString())
-        add("default", toJsonElement(option.default))
-        add("values", toJsonElement(option.values))
-    }
-
-private fun toJsonElement(value: Any?): JsonElement =
+private fun normalizeValue(value: Any?): Any? =
     when (value) {
-        null -> JsonNull.INSTANCE
-        is String -> JsonPrimitive(value)
-        is Number -> JsonPrimitive(value)
-        is Boolean -> JsonPrimitive(value)
-        is Enum<*> -> JsonPrimitive(value.name)
+        null, is String, is Number, is Boolean -> value
+        is Enum<*> -> value.name
         is Map<*, *> ->
-            JsonObject().apply {
-                value.entries.forEach { (rawKey, rawValue) ->
+            buildMap {
+                value.forEach { (rawKey, rawValue) ->
                     val key = rawKey?.toString()?.takeIf(String::isNotBlank) ?: return@forEach
-                    add(key, toJsonElement(rawValue))
+                    put(key, normalizeValue(rawValue))
                 }
             }
 
-        is Iterable<*> ->
-            JsonArray().apply {
-                value.forEach { item -> add(toJsonElement(item)) }
-            }
-
+        is Iterable<*> -> value.map(::normalizeValue)
         else ->
             if (value.javaClass.isArray) {
-                JsonArray().apply {
-                    val length =
+                List(
+                    java.lang.reflect.Array
+                        .getLength(value),
+                ) { index ->
+                    normalizeValue(
                         java.lang.reflect.Array
-                            .getLength(value)
-                    for (index in 0 until length) {
-                        add(
-                            toJsonElement(
-                                java.lang.reflect.Array
-                                    .get(value, index),
-                            ),
-                        )
-                    }
+                            .get(value, index),
+                    )
                 }
             } else {
-                JsonPrimitive(value.toString())
+                value.toString()
             }
     }

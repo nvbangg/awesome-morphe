@@ -14,6 +14,9 @@ import {
 } from "@/lib/formatters";
 
 const MIN_DISPLAY_INSTALLS = 100;
+const BADGE_BASE =
+	"inline-flex items-center justify-center align-middle text-xs font-semibold whitespace-nowrap border shrink-0";
+const MUTED_BADGE = `${BADGE_BASE} text-foreground-muted border-divider`;
 
 type BadgeVariant =
 	| "new"
@@ -69,7 +72,7 @@ export function Badge({
 				: "text-warning border-warning/30";
 		return (
 			<span
-				className={`inline-flex items-center justify-center align-middle gap-1 px-1 py-0.5 text-xs font-semibold whitespace-nowrap border rounded-md shrink-0 ${colors} ${className}`}
+				className={`${BADGE_BASE} gap-1 px-1 py-0.5 rounded-md ${colors} ${className}`}
 				title={title || status.title}
 			>
 				<Icon
@@ -83,7 +86,7 @@ export function Badge({
 	if (variant === "off") {
 		return (
 			<span
-				className={`inline-flex items-center justify-center align-middle px-1 py-0.5 text-xs font-semibold whitespace-nowrap text-foreground-muted border border-divider rounded-md shrink-0 cursor-help ${className}`}
+				className={`${MUTED_BADGE} px-1 py-0.5 rounded-md cursor-help ${className}`}
 				title={title || "Disabled by default"}
 			>
 				off
@@ -94,7 +97,7 @@ export function Badge({
 	if (variant === "stars" && value !== undefined && value > 0) {
 		return (
 			<span
-				className={`inline-flex items-center justify-center align-middle gap-1 px-1 py-0.5 text-xs font-semibold whitespace-nowrap text-foreground-muted border border-divider rounded-md shrink-0 ${className}`}
+				className={`${MUTED_BADGE} gap-1 px-1 py-0.5 rounded-md ${className}`}
 				title={title}
 			>
 				<Star className="size-3 fill-current text-warning shrink-0" />
@@ -110,7 +113,7 @@ export function Badge({
 	) {
 		return (
 			<span
-				className={`inline-flex items-center justify-center align-middle gap-1 px-1 py-0.5 text-xs font-semibold whitespace-nowrap text-foreground-muted border border-divider rounded-md shrink-0 ${className}`}
+				className={`${MUTED_BADGE} gap-1 px-1 py-0.5 rounded-md ${className}`}
 				title={title}
 			>
 				<Download className="size-3 text-warning shrink-0" />
@@ -122,7 +125,7 @@ export function Badge({
 	if (variant === "patches" && value !== undefined) {
 		return (
 			<span
-				className={`inline-flex items-center justify-center align-middle px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-foreground-muted border border-divider rounded-full shrink-0 ${className}`}
+				className={`${MUTED_BADGE} px-1.5 py-0.5 rounded-full ${className}`}
 				title={title}
 			>
 				{`${value} ${value === 1 ? "patch" : "patches"}`}
@@ -133,7 +136,7 @@ export function Badge({
 	if (variant === "count" || variant === "category") {
 		return (
 			<span
-				className={`inline-flex items-center justify-center align-middle px-2 py-1 text-xs font-semibold whitespace-nowrap text-foreground-muted border border-divider rounded-full shrink-0 ${className}`}
+				className={`${MUTED_BADGE} px-2 py-1 rounded-full ${className}`}
 				title={variant === "category" ? title || "Category" : title}
 			>
 				{children}
@@ -153,7 +156,7 @@ export function Badge({
 						? (event: React.MouseEvent) => event.stopPropagation()
 						: undefined
 				}
-				className={`inline-flex items-center justify-center align-middle gap-1 px-2 py-1 text-xs font-semibold whitespace-nowrap text-primary dark:text-secondary border border-primary/20 rounded-full shrink-0 ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
+				className={`${BADGE_BASE} gap-1 px-2 py-1 text-primary dark:text-secondary border-primary/20 rounded-full ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
 				title={title || "View release changelog"}
 			>
 				<Calendar className="size-3.5 shrink-0" />

@@ -34,15 +34,16 @@ def verify_mpp_signature(mpp_file: bytes, expected_public_key: str | None = None
     comment_offset = None
     if length >= ZIP_EOCD_SIZE:
         tail_start = max(0, length - (ZIP_EOCD_SIZE + ZIP_MAX_COMMENT_SIZE))
-        for position in range(length - ZIP_EOCD_SIZE, tail_start - 1, -1):
-            if mpp_file[position : position + len(ZIP_EOCD_SIGNATURE)] == ZIP_EOCD_SIGNATURE:
-                comment_length = int.from_bytes(
-                    mpp_file[position + ZIP_EOCD_SIZE - ZIP_COMMENT_LENGTH_BYTES : position + ZIP_EOCD_SIZE],
-                    "little",
-                )
-                if position + ZIP_EOCD_SIZE + comment_length == length:
-                    comment_offset = position + ZIP_EOCD_SIZE
-                    break
+        search_end = length - ZIP_EOCD_SIZE + len(ZIP_EOCD_SIGNATURE)
+        while (position := mpp_file.rfind(ZIP_EOCD_SIGNATURE, tail_start, search_end)) != -1:
+            comment_length = int.from_bytes(
+                mpp_file[position + ZIP_EOCD_SIZE - ZIP_COMMENT_LENGTH_BYTES : position + ZIP_EOCD_SIZE],
+                "little",
+            )
+            if position + ZIP_EOCD_SIZE + comment_length == length:
+                comment_offset = position + ZIP_EOCD_SIZE
+                break
+            search_end = position + len(ZIP_EOCD_SIGNATURE) - 1
     if comment_offset is None or not mpp_file[comment_offset:].startswith(MORPHE_SIGNATURE_MAGIC + b" "):
         if expected:
             raise ValueError("Invalid bundle signature")

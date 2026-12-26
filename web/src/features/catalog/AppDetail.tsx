@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ModalBody } from "@/components/common/CustomModal";
 import { IncrementalList } from "@/components/common/IncrementalList";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
@@ -17,7 +18,6 @@ interface AppDetailProps {
 	activeData: ActiveData;
 	searchQuery: string;
 	onSearchChange: (searchValue: string) => void;
-	isWhatsNew?: boolean;
 }
 
 export function AppDetail({
@@ -25,24 +25,28 @@ export function AppDetail({
 	activeData,
 	searchQuery,
 	onSearchChange,
-	isWhatsNew,
 }: AppDetailProps) {
 	const appMeta = getAppMeta(packageName, activeData.namesMap);
 	const bundles = activeData.appBundlesMap[packageName];
 	const results = useBundlePatches(bundles);
 	const hasSearch = Boolean(searchQuery.trim());
-	const isLoadingList =
-		(hasSearch || isWhatsNew) && results.some((result) => result.isPending);
+	const isLoadingList = hasSearch && results.some((result) => result.isPending);
 	const hasFailedDetails = results.some((result) => result.isError);
 
-	const bundleGroups = isLoadingList
-		? []
-		: getAppBundleGroups(
-				bundles.map((bundle, index) => ({ bundle, data: results[index].data })),
-				packageName,
-				searchQuery,
-				isWhatsNew,
-			);
+	const bundleGroups = useMemo(
+		() =>
+			isLoadingList
+				? []
+				: getAppBundleGroups(
+						bundles.map((bundle, index) => ({
+							bundle,
+							data: results[index].data,
+						})),
+						packageName,
+						searchQuery,
+					),
+		[bundles, isLoadingList, packageName, results, searchQuery],
+	);
 
 	const bundleIds = bundleGroups.map((group) => group.bundleId);
 

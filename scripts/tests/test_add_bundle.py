@@ -188,7 +188,13 @@ def test_workflow_sparse_checkout_imports_add_bundle_with_stdlib_only(tmp_path: 
         target = tmp_path / relative
         assert source.exists(), f"Missing sparse-checkout path: {relative}"
         if source.is_dir():
-            shutil.copytree(source, target, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(
+                source,
+                target,
+                ignore=shutil.ignore_patterns(
+                    "__pycache__", ".venv", ".ruff_cache", ".pytest_cache", ".env", "temp", "*.egg-info"
+                ),
+            )
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, target)

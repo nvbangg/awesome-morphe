@@ -1,4 +1,4 @@
-import { PACKAGE_UNIVERSAL, UI_NEW_BADGE_MS } from "@/constants";
+import { PACKAGE_UNIVERSAL } from "@/constants";
 import { type AppMeta, getAppMeta } from "@/features/catalog/helpers";
 import type {
 	ActiveData,
@@ -212,7 +212,6 @@ export function getAppBundleGroups(
 	bundlePatches: { bundle: Bundle; data?: BundlePatches }[],
 	packageName: string,
 	searchQuery: string,
-	sortByUpdated: boolean = false,
 ) {
 	const queryWords = parseSearchQuery(searchQuery);
 	const groups: BundleGroupData[] = [];
@@ -245,31 +244,9 @@ export function getAppBundleGroups(
 		}
 	}
 
-	const now = Date.now();
-
-	return groups.sort((groupA, groupB) => {
-		if (sortByUpdated) {
-			const updatedA =
-				groupA.bundleDetails?.appUpdates?.[packageName] ??
-				groupA.bundleMeta.updatedAt;
-			const updatedB =
-				groupB.bundleDetails?.appUpdates?.[packageName] ??
-				groupB.bundleMeta.updatedAt;
-
-			const isRecentA = now - updatedA <= UI_NEW_BADGE_MS;
-			const isRecentB = now - updatedB <= UI_NEW_BADGE_MS;
-
-			if (isRecentA !== isRecentB) {
-				return isRecentA ? -1 : 1;
-			}
-
-			if (isRecentA && isRecentB) {
-				const diffUpdated = updatedB - updatedA;
-				if (diffUpdated !== 0) return diffUpdated;
-			}
-		}
-		return compareDefaultBundle(groupA.bundleMeta, groupB.bundleMeta);
-	});
+	return groups.sort((groupA, groupB) =>
+		compareDefaultBundle(groupA.bundleMeta, groupB.bundleMeta),
+	);
 }
 
 export interface AppGroupData {
@@ -283,7 +260,6 @@ export function groupPatchesByApp(
 	patches: RowItem[],
 	activeData: ActiveData,
 	searchQuery: string = "",
-	appFirstSeen?: Record<string, number>,
 	appPatchCounts?: Record<string, number>,
 ): AppGroupData[] {
 	const rawAppsMap = new Map<
@@ -330,19 +306,10 @@ export function groupPatchesByApp(
 		}
 	}
 
-	return result.sort((groupA, groupB) => {
-		if (appFirstSeen) {
-			const firstSeenA =
-				appFirstSeen[groupA.packageName] ?? groupA.appMeta.firstSeen;
-			const firstSeenB =
-				appFirstSeen[groupB.packageName] ?? groupB.appMeta.firstSeen;
-			if (firstSeenA !== firstSeenB) {
-				return firstSeenB - firstSeenA;
-			}
-		}
-		return compareDefaultApp(
+	return result.sort((groupA, groupB) =>
+		compareDefaultApp(
 			{ ...groupA.appMeta, patchCount: groupA.totalPatchCount },
 			{ ...groupB.appMeta, patchCount: groupB.totalPatchCount },
-		);
-	});
+		),
+	);
 }

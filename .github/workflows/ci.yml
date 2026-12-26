@@ -31,8 +31,6 @@ jobs:
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.ref }}
 
       - name: Setup Python environment
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -52,14 +50,7 @@ jobs:
           CODEBERG_TOKEN: ${{ secrets.CODEBERG_TOKEN }}
           SYNC_MODE: ${{ inputs.mode }}
         working-directory: scripts
-        run: |
-          if [ "$SYNC_MODE" = "normal" ]; then
-            uv run --no-sync main.py --normal
-          elif [ "$SYNC_MODE" = "daily" ]; then
-            uv run --no-sync main.py --daily
-          else
-            uv run --no-sync main.py
-          fi
+        run: uv run --no-sync main.py ${SYNC_MODE:+--$SYNC_MODE}
 
       - name: Commit and push changes
         id: commit

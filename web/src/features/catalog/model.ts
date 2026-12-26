@@ -126,28 +126,6 @@ export function buildIndexedPatchRows(
 	);
 }
 
-function buildCategories(appItems: AppItem[]): CategoryOption[] {
-	const categoriesMap = new Map<string, string>();
-	let hasNotOnGooglePlay = false;
-	for (const appItem of appItems) {
-		if (appItem.categorySlug === CATEGORY_UNIVERSAL) {
-			hasNotOnGooglePlay = true;
-		} else if (appItem.category) {
-			categoriesMap.set(appItem.categorySlug, appItem.category);
-		}
-	}
-	const sortedCategories = Array.from(categoriesMap.entries())
-		.sort(([, labelA], [, labelB]) => labelA.localeCompare(labelB))
-		.map(([value, label]) => ({ value, label }));
-	return [
-		{ value: "all", label: "All categories" },
-		...(hasNotOnGooglePlay
-			? [{ value: CATEGORY_UNIVERSAL, label: CATEGORY_LABEL_UNIVERSAL }]
-			: []),
-		...sortedCategories,
-	];
-}
-
 export function buildCatalogIndex(
 	bundles: readonly Bundle[],
 	store: ActiveData["namesMap"],
@@ -160,8 +138,10 @@ export function buildCatalogIndex(
 		store,
 	);
 	const appMap = new Map<string, AppItem>();
+	let officialBundlesCount = 0;
 	for (const bundle of sortedBundles) {
 		bundleMap[bundle.id] = bundle;
+		if (bundle.isOfficial) officialBundlesCount++;
 		for (const [packageName, patchCount] of Object.entries(
 			bundle.appPatchCounts,
 		)) {
@@ -171,27 +151,35 @@ export function buildCatalogIndex(
 			if (existingApp) {
 				existingApp.patchCount += patchCount;
 			} else {
-				const appMeta = getAppMeta(packageName, namesMap);
 				appMap.set(packageName, {
-					...appMeta,
+					...getAppMeta(packageName, namesMap),
 					patchCount,
 				});
 			}
 		}
 	}
 	const appItems = [...appMap.values()].sort(compareDefaultApp);
-	const categories = buildCategories(appItems);
+	const categoriesMap = new Map<string, string>();
 	const categoryAppsCount: Record<string, number> = Object.create(null);
-	for (const app of appItems)
+	for (const app of appItems) {
 		categoryAppsCount[app.categorySlug] =
 			(categoryAppsCount[app.categorySlug] ?? 0) + 1;
-	const officialBundlesCount = sortedBundles.filter(
-		(bundle) => bundle.isOfficial,
-	).length;
+		if (app.categorySlug !== CATEGORY_UNIVERSAL && app.category) {
+			categoriesMap.set(app.categorySlug, app.category);
+		}
+	}
+	const categories: CategoryOption[] = [
+		{ value: "all", label: "All categories" },
+		...(categoryAppsCount[CATEGORY_UNIVERSAL]
+			? [{ value: CATEGORY_UNIVERSAL, label: CATEGORY_LABEL_UNIVERSAL }]
+			: []),
+		...Array.from(categoriesMap.entries())
+			.sort(([, labelA], [, labelB]) => labelA.localeCompare(labelB))
+			.map(([value, label]) => ({ value, label })),
+	];
 	const stats: ActiveStats = {
 		bundlesCount: sortedBundles.length,
-		appsCount: appItems.filter((app) => app.packageName !== PACKAGE_UNIVERSAL)
-			.length,
+		appsCount: appMap.size - Number(appMap.has(PACKAGE_UNIVERSAL)),
 		categoryAppsCount,
 		categoryBundlesCount: {
 			official: officialBundlesCount,

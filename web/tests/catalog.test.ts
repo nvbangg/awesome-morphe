@@ -230,7 +230,6 @@ describe("catalog rules", () => {
 				bundlePatches[0].data.rows,
 				data,
 				"",
-				undefined,
 				data.bundleMap[CORE_ID].appPatchCounts,
 			).map((group) => group.packageName),
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);

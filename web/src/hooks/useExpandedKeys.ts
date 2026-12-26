@@ -4,45 +4,29 @@ const EMPTY_KEYS = new Set<string>();
 
 export function useExpandedKeys(keys: string[], searchQuery: string = "") {
 	const trimmedQuery = searchQuery.trim();
-	const hasSearch = trimmedQuery.length > 0;
+	const defaultExpanded = trimmedQuery.length > 0 || keys.length === 1;
+	const scope = `${trimmedQuery}\0${defaultExpanded}`;
 	const [toggledState, setToggledState] = useState<{
-		query: string;
+		scope: string;
 		keys: Set<string>;
-	}>({ query: "", keys: EMPTY_KEYS });
-	const [collapsedSingle, setCollapsedSingle] = useState(false);
-	const [prevHasSearch, setPrevHasSearch] = useState(hasSearch);
-
-	if (prevHasSearch !== hasSearch) {
-		setPrevHasSearch(hasSearch);
-		if (collapsedSingle) setCollapsedSingle(false);
-	}
+	}>({ scope: "", keys: EMPTY_KEYS });
 
 	const userToggled =
-		toggledState.query === trimmedQuery ? toggledState.keys : EMPTY_KEYS;
-	const singleAutoExpanded =
-		!hasSearch && keys.length === 1 && !collapsedSingle;
-	const expandedKeys = hasSearch
+		toggledState.scope === scope ? toggledState.keys : EMPTY_KEYS;
+	const expandedKeys = defaultExpanded
 		? new Set(keys.filter((key) => !userToggled.has(key)))
-		: singleAutoExpanded
-			? new Set(keys)
-			: userToggled;
+		: userToggled;
 
 	const toggleKey = useCallback(
 		(key: string) => {
-			if (!hasSearch && keys.length === 1) {
-				setCollapsedSingle((collapsed) => !collapsed);
-				return;
-			}
 			setToggledState((prev) => {
-				const next = new Set(
-					prev.query === trimmedQuery ? prev.keys : EMPTY_KEYS,
-				);
+				const next = new Set(prev.scope === scope ? prev.keys : EMPTY_KEYS);
 				if (next.has(key)) next.delete(key);
 				else next.add(key);
-				return { query: trimmedQuery, keys: next };
+				return { scope, keys: next };
 			});
 		},
-		[hasSearch, keys.length, trimmedQuery],
+		[scope],
 	);
 
 	return { expandedKeys, toggleKey };

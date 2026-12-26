@@ -1,8 +1,9 @@
 import json
 import time
 import urllib.parse
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from http import HTTPStatus
 from itertools import batched
 from threading import BoundedSemaphore
@@ -95,6 +96,15 @@ def _file_error(error: GraphQLError | None) -> FileSnapshot | None:
     )
 
 
+def _text_blob(oid: str, text: str | None, expected_size: int) -> FileSnapshot:
+    if text is None:
+        return FileSnapshot(error="Manifest is not text", unavailable=True)
+    content = text.encode("utf-8")
+    if len(content) != expected_size:
+        raise ValueError("Manifest size does not match its content")
+    return FileSnapshot(hash=oid, content=content)
+
+
 def _github_file(ref: Any, path: list[str | int], errors: list[GraphQLError], *, image: bool = False) -> FileSnapshot:
     name = "image" if image else "manifest"
     if failed := _file_error(_error_for(errors, [*path, "target", name])):
@@ -103,10 +113,7 @@ def _github_file(ref: Any, path: list[str | int], errors: list[GraphQLError], *,
         return _file_error(_error_for(errors, path)) or FileSnapshot(unavailable=True)
     try:
         target = GITHUB_GRAPHQL_FILE_REF.validate_python(ref)["target"]
-        if target is None:
-            return FileSnapshot(unavailable=True)
-        entry = target[name]
-        if entry is None:
+        if target is None or (entry := target[name]) is None:
             return FileSnapshot(unavailable=True)
         if GITHUB_GRAPHQL_FILE_ENTRY.validate_python(entry)["type"] != "blob":
             return FileSnapshot(error="Expected a file", unavailable=True)
@@ -115,13 +122,7 @@ def _github_file(ref: Any, path: list[str | int], errors: list[GraphQLError], *,
         blob = GITHUB_GRAPHQL_BLOB.validate_python(entry["object"])
         if blob["isTruncated"]:
             raise ValueError("Manifest content is truncated")
-        text = blob["text"]
-        if text is None:
-            return FileSnapshot(error="Manifest is not text", unavailable=True)
-        content = text.encode("utf-8")
-        if len(content) != blob["byteSize"]:
-            raise ValueError("Manifest size does not match its content")
-        return FileSnapshot(hash=blob["oid"], content=content)
+        return _text_blob(blob["oid"], blob["text"], blob["byteSize"])
     except (ValueError, TypeError, KeyError) as error:
         return FileSnapshot(error=str(error))
 
@@ -138,72 +139,92 @@ def _gitlab_file(repository: Any, path: list[str | int], errors: list[GraphQLErr
         blob = GITLAB_GRAPHQL_BLOB.validate_python(nodes[0])
         if blob["storedExternally"]:
             raise ValueError("Externally stored manifest is unsupported")
-        text = blob["rawTextBlob"]
-        if text is None:
-            return FileSnapshot(error="Manifest is not text", unavailable=True)
-        content = text.encode("utf-8")
-        if len(content) != int(blob["size"]):
-            raise ValueError("Manifest size does not match its content")
-        return FileSnapshot(hash=blob["oid"], content=content)
+        return _text_blob(blob["oid"], blob["rawTextBlob"], int(blob["size"]))
     except (ValueError, TypeError, KeyError) as error:
         return FileSnapshot(error=str(error))
 
 
-def _metadata(source: str, raw: Any, sync: bool, avatars: dict[str, str | None]) -> RepositoryDetails:
-    github = source == "github"
-    validator = (
-        (GITHUB_GRAPHQL_REPOSITORY if sync else GITHUB_GRAPHQL_IDENTITY)
-        if github
-        else (GITLAB_GRAPHQL_REPOSITORY if sync else GITLAB_GRAPHQL_IDENTITY)
-    )
-    data: dict[str, Any] = dict(validator.validate_python(raw))
-    identifier = data["fullDatabaseId" if github else "id"]
-    numeric_id = identifier if github else identifier.removeprefix("gid://gitlab/Project/")
-    numeric_id = str(int(numeric_id))
-    full_name = data["nameWithOwner" if github else "fullPath"]
+def _github_metadata(raw: Any, sync: bool) -> RepositoryDetails:
+    data: dict[str, Any] = dict((GITHUB_GRAPHQL_REPOSITORY if sync else GITHUB_GRAPHQL_IDENTITY).validate_python(raw))
     details: RepositoryDetails = {
-        "id": f"{source}:{numeric_id}",
-        "full_name": full_name,
-        "is_archived": data["isArchived" if github else "archived"],
+        "id": f"github:{int(data['fullDatabaseId'])}",
+        "full_name": data["nameWithOwner"],
+        "is_archived": data["isArchived"],
     }
-    if github and data["isDisabled"]:
+    if data["isDisabled"]:
         return {**details, "error": "Repository is disabled", "is_404": True}
     if not sync:
         return details
-    details.update(
-        description=data["description"],
-        stars=data["stargazerCount" if github else "starCount"],
+    donate = None
+    for link in data["fundingLinks"]:
+        url = link["url"]
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            continue
+        if link["platform"] == "GITHUB" and parsed.hostname == "github.com" and "/" not in parsed.path.strip("/"):
+            url = f"https://github.com/sponsors/{parsed.path.strip('/')}"
+        donate = url
+        break
+    return {
+        **details,
+        "description": data["description"],
+        "stars": data["stargazerCount"],
+        "avatar_url": data["owner"]["avatarUrl"],
+        "forked_from": data["parent"]["nameWithOwner"] if data["parent"] is not None else None,
+        "donate": donate,
+    }
+
+
+def _gitlab_metadata(raw: Any, sync: bool, *, avatars: dict[str, str | None]) -> RepositoryDetails:
+    data: dict[str, Any] = dict((GITLAB_GRAPHQL_REPOSITORY if sync else GITLAB_GRAPHQL_IDENTITY).validate_python(raw))
+    full_name = data["fullPath"]
+    details: RepositoryDetails = {
+        "id": f"gitlab:{int(data['id'].removeprefix('gid://gitlab/Project/'))}",
+        "full_name": full_name,
+        "is_archived": data["archived"],
+    }
+    if not sync:
+        return details
+    avatar = (
+        data["avatarUrl"]
+        or (data["namespace"]["avatarUrl"] if data["namespace"] is not None else None)
+        or avatars.get(full_name.rsplit("/", 1)[0].lower())
     )
-    if github:
-        details["avatar_url"] = data["owner"]["avatarUrl"]
-        parent = data["parent"]
-        details["forked_from"] = parent["nameWithOwner"] if parent is not None else None
-        links = data["fundingLinks"]
-        donate = None
-        for link in links:
-            url = link["url"]
-            parsed = urllib.parse.urlsplit(url)
-            if parsed.scheme != "https" or not parsed.netloc:
-                continue
-            if link["platform"] == "GITHUB" and parsed.hostname == "github.com" and "/" not in parsed.path.strip("/"):
-                url = f"https://github.com/sponsors/{parsed.path.strip('/')}"
-            donate = url
-            break
-        details["donate"] = donate
-    else:
-        avatar = data["avatarUrl"]
-        namespace = data["namespace"]
-        if namespace is not None:
-            avatar = avatar or namespace["avatarUrl"]
-        owner = full_name.rsplit("/", 1)[0]
-        details["avatar_url"] = (
-            urllib.parse.urljoin("https://gitlab.com/", avatar or avatars.get(owner.lower()) or "")
-            if avatar or avatars.get(owner.lower())
-            else ""
-        )
-        parent = data["forkedFrom"]
-        details["forked_from"] = parent["fullPath"] if parent is not None else None
-    return details
+    return {
+        **details,
+        "description": data["description"],
+        "stars": data["starCount"],
+        "avatar_url": urllib.parse.urljoin("https://gitlab.com/", avatar) if avatar else "",
+        "forked_from": data["forkedFrom"]["fullPath"] if data["forkedFrom"] is not None else None,
+    }
+
+
+def _metadata_errors(errors: list[GraphQLError], ignored_fields: tuple[str, ...]) -> list[GraphQLError]:
+    return [error for error in errors if not set(error.get("path") or []).intersection(ignored_fields)]
+
+
+def _resolve_metadata(
+    parse: Callable[[Any, bool], RepositoryDetails],
+    raw: Any,
+    sync: bool,
+    metadata_errors: list[GraphQLError],
+    path: list[str | int],
+    extra_error: str | None = None,
+) -> RepositoryDetails:
+    try:
+        details = parse(raw, sync)
+        if failure := _error_for(metadata_errors, path):
+            raise ValueError(failure.get("message") or "GraphQL metadata error")
+        if extra_error:
+            raise ValueError(extra_error)
+        return details
+    except (ValueError, TypeError) as error:
+        details = RepositoryDetails(error=str(error))
+        try:
+            details.update(parse(raw, False))
+        except (ValueError, TypeError):
+            pass
+        return details
 
 
 def _is_retryable_graphql_error(error: Exception) -> bool:
@@ -245,11 +266,7 @@ def _github_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str,
         GITHUB_GRAPHQL_URL, "query { " + " ".join(fields) + " } " + (GITHUB_FILE_FRAGMENTS if sync else ""), {}
     )
     results = {}
-    metadata_errors = [
-        error
-        for error in errors
-        if not set(error.get("path") or []).intersection(("main", "dev", "target", "manifest", "image"))
-    ]
+    metadata_errors = _metadata_errors(errors, ("main", "dev", "target", "manifest", "image"))
     for index, (url, _repo) in enumerate(targets):
         alias = f"r{index}"
         raw = data.get(alias)
@@ -265,23 +282,14 @@ def _github_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str,
         if not isinstance(raw, dict):
             results[url] = RepositoryResult({"error": "Invalid repository data"})
             continue
-        try:
-            details = _metadata("github", raw, sync, {})
-            if failure := _error_for(metadata_errors, [alias]):
-                raise ValueError(failure.get("message") or "GraphQL metadata error")
-        except (ValueError, TypeError) as error:
-            details = RepositoryDetails(error=str(error))
-            try:
-                details.update(_metadata("github", raw, False, {}))
-            except (ValueError, TypeError):
-                pass
-        result = RepositoryResult(details)
+        result = RepositoryResult(_resolve_metadata(_github_metadata, raw, sync, metadata_errors, [alias]))
         if sync:
             for branch in DEFAULT_BRANCHES:
-                if branch not in raw:
-                    result.manifests[branch] = FileSnapshot(error="Missing GraphQL reference")
-                    continue
-                result.manifests[branch] = _github_file(raw.get(branch), [alias, branch], errors)
+                result.manifests[branch] = (
+                    _github_file(raw[branch], [alias, branch], errors)
+                    if branch in raw
+                    else FileSnapshot(error="Missing GraphQL reference")
+                )
             result.image = (
                 _github_file(raw["main"], [alias, "main"], errors, image=True)
                 if "main" in raw
@@ -319,8 +327,8 @@ def _gitlab_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str,
         + (GITLAB_FILE_FRAGMENTS if sync else "")
     )
     data, errors = _graphql(GITLAB_GRAPHQL_URL, query, variables)
-    avatars = {}
-    owner_error = _error_for(errors, ["owners"]) if owners else None
+    avatars: dict[str, str | None] = {}
+    owner_error: GraphQLError | None = _error_for(errors, ["owners"]) if owners else None
     if owners and not owner_error:
         try:
             for user in GITLAB_GRAPHQL_USERS.validate_python(data.get("owners"))["nodes"]:
@@ -328,9 +336,8 @@ def _gitlab_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str,
         except (ValueError, TypeError) as error:
             owner_error = {"message": str(error), "path": ["owners"]}
     results = {}
-    metadata_errors = [
-        error for error in errors if not set(error.get("path") or []).intersection((*DEFAULT_BRANCHES, "image"))
-    ]
+    parse_gitlab = partial(_gitlab_metadata, avatars=avatars)
+    metadata_errors = _metadata_errors(errors, (*DEFAULT_BRANCHES, "image"))
     for index, group in enumerate(batched(targets, GITLAB_PATH_BATCH_SIZE)):
         alias = f"g{index}"
         try:
@@ -362,25 +369,18 @@ def _gitlab_batch(targets: tuple[tuple[str, str], ...], sync: bool) -> dict[str,
                 continue
             node_index, raw = match
             path = [alias, "nodes", node_index]
-            try:
-                details = _metadata("gitlab", raw, sync, avatars)
-                if failure := _error_for(metadata_errors, path):
-                    raise ValueError(failure.get("message") or "GraphQL metadata error")
+            avatar_error = (
+                (owner_error.get("message") or "GraphQL avatar error")
                 if (
                     sync
                     and owner_error
                     and not raw.get("avatarUrl")
                     and not (raw.get("namespace") or {}).get("avatarUrl")
                     and raw["fullPath"].count("/") == 1
-                ):
-                    raise ValueError(owner_error.get("message") or "GraphQL avatar error")
-            except (ValueError, TypeError) as error:
-                details = RepositoryDetails(error=str(error))
-                try:
-                    details.update(_metadata("gitlab", raw, False, {}))
-                except (ValueError, TypeError):
-                    pass
-            result = RepositoryResult(details)
+                )
+                else None
+            )
+            result = RepositoryResult(_resolve_metadata(parse_gitlab, raw, sync, metadata_errors, path, avatar_error))
             if sync:
                 repository = raw.get("repository")
                 for branch in DEFAULT_BRANCHES:
