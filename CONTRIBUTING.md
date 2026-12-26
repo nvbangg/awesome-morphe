@@ -88,6 +88,6 @@ flowchart TD
 
 [`publish-parser.yml`](./.github/workflows/publish-parser.yml) builds and publishes the [`ghcr.io/nvbangg/morphe-bundle-parser`](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser) container image. See [`bundle-parser/README.md`](./bundle-parser/README.md) for details.
 
-### [Dependabot Auto-merge Workflow](../../actions/workflows/dependabot-auto-merge.yml)
+### [Pull Request Workflow](../../actions/workflows/pr.yml)
 
-[`dependabot-auto-merge.yml`](./.github/workflows/dependabot-auto-merge.yml) validates `web/`, `scripts/`, and `bundle-parser/` on Dependabot pull requests, squash-merges passing updates into `main`, and triggers `publish-parser.yml` whenever `bundle-parser/` changes.
+[`pr.yml`](./.github/workflows/pr.yml) runs path-filtered checks on pull requests targeting `main` (`web/` checks, unit tests, build, and Playwright E2E; `scripts/` lint, type-check, and tests; `bundle-parser/` Gradle check and distribution build). For Dependabot pull requests, passing updates are squash-merged into `main` and trigger `publish-parser.yml` whenever `bundle-parser/` or `publish-parser.yml` changes.

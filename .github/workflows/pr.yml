@@ -1,18 +1,48 @@
-name: Dependabot auto-merge
+name: Pull Request
 
 on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: ${{ github.actor != 'dependabot[bot]' }}
+
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.filter.outputs.web }}
+      scripts: ${{ steps.filter.outputs.scripts }}
+      bundle_parser: ${{ steps.filter.outputs.bundle_parser }}
+      publish_parser: ${{ steps.filter.outputs.publish_parser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Detect changed components
+        id: filter
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          git fetch --no-tags --depth=1 origin "$base"
+          changed="$(git diff --name-only "$base" HEAD)"
+          echo "Changed files:"
+          echo "$changed"
+          has_match() { printf '%s\n' "$changed" | grep -Eq "$1"; }
+          echo "web=$(has_match '^(web/|\.github/workflows/pr\.yml$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "scripts=$(has_match '^(scripts/|\.github/workflows/(add-bundle|pr)\.yml$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "bundle_parser=$(has_match '^(bundle-parser/|\.github/workflows/(publish-parser|pr)\.yml$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "publish_parser=$(has_match '^(bundle-parser/|\.github/workflows/publish-parser\.yml$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   check-web:
-    if: >-
-      github.actor == 'dependabot[bot]' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,7 +54,7 @@ jobs:
         with:
           node-version: 24
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: pnpm/action-setup@73e4992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: web/package.json
 
@@ -34,13 +64,12 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm check
           pnpm test
-          pnpm build
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:e2e
 
   check-scripts:
-    if: >-
-      github.actor == 'dependabot[bot]' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -51,6 +80,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           working-directory: scripts
+          enable-cache: true
 
       - name: Check Python scripts
         working-directory: scripts
@@ -62,10 +92,8 @@ jobs:
           uv run --no-sync pytest
 
   check-bundle-parser:
-    if: >-
-      github.actor == 'dependabot[bot]' &&
-      github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    if: needs.changes.outputs.bundle_parser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -89,33 +117,30 @@ jobs:
         run: sh ./gradlew check installDist --no-daemon
 
   auto-merge:
-    needs: [check-web, check-scripts, check-bundle-parser]
+    needs: [changes, check-web, check-scripts, check-bundle-parser]
     if: >-
+      always() &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled') &&
       github.actor == 'dependabot[bot]' &&
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: write
       pull-requests: write
-    outputs:
-      parser_changed: ${{ steps.merge.outputs.parser_changed }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Merge pull request
-        id: merge
-        run: |
-          parser_changed=$(gh pr view "$PR_URL" --json files -q 'any(.files[]; .path | startswith("bundle-parser/"))')
-          echo "parser_changed=$parser_changed" >> "$GITHUB_OUTPUT"
-          gh pr merge --squash --delete-branch --match-head-commit "$PR_SHA" "$PR_URL"
+        run: gh pr merge --squash --delete-branch --match-head-commit "$PR_SHA" "$PR_URL"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
 
   publish-parser:
-    needs: auto-merge
-    if: needs.auto-merge.outputs.parser_changed == 'true'
+    needs: [changes, auto-merge]
+    if: needs.changes.outputs.publish_parser == 'true'
     permissions:
       contents: read
       packages: write

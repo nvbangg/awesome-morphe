@@ -10,11 +10,14 @@ import org.objectweb.asm.Opcodes
 import java.io.File
 import java.nio.file.Files
 import java.util.jar.JarEntry
+import java.util.jar.JarFile
 import java.util.jar.JarOutputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Suppress("unused")
@@ -100,6 +103,25 @@ class BundleParserTest {
                 visitEnd()
             }.toByteArray()
 
+    private fun assembleDex(
+        smaliSource: String,
+        workspace: File,
+    ): ByteArray {
+        val smaliFile = File(workspace, "Fixture.smali")
+        smaliFile.writeText(smaliSource)
+        val dexFile = File(workspace, "classes.dex")
+        val optionsClass = Class.forName("com.android.tools.smali.smali.SmaliOptions")
+        val options = optionsClass.getDeclaredConstructor().newInstance()
+        optionsClass.getField("outputDexFile").set(options, dexFile.absolutePath)
+        val assemble =
+            Class
+                .forName("com.android.tools.smali.smali.Smali")
+                .getMethod("assemble", optionsClass, List::class.java)
+        val assembled = assemble.invoke(null, options, listOf(smaliFile.absolutePath)) as Boolean
+        assertTrue(assembled)
+        return dexFile.readBytes()
+    }
+
     @Test
     fun extractsMorpheMetadataFiltersUnnamedAndSortsByName() {
         val workspace = createWorkspace()
@@ -153,6 +175,77 @@ class BundleParserTest {
                 assertFalse(prepared.usedDexFallback)
                 assertEquals(hybrid, prepared.jarFile)
             }
+        } finally {
+            workspace.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun translatesDexOnlyBundleAndExtractsPatchMetadataEndToEnd() {
+        val workspace = createWorkspace()
+        try {
+            val dexBytes =
+                assembleDex(
+                    """
+                    .class public final Lfixture/DexSamplePatchesKt;
+                    .super Ljava/lang/Object;
+
+                    .field private static final dexSamplePatch:Lapp/morphe/patcher/patch/Patch;
+
+                    .method static constructor <clinit>()V
+                        .registers 6
+                        const-string v0, "Dex Sample Patch"
+                        const-string v1, "Loaded from DEX fallback."
+                        const/4 v2, 0x0
+                        const/4 v3, 0x0
+                        const/16 v4, 0x8
+                        const/4 v5, 0x0
+                        invoke-static/range {v0 .. v5}, Lapp/morphe/patcher/patch/PatchKt;->patch${"$"}default(Ljava/lang/String;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lapp/morphe/patcher/patch/Patch;
+                        move-result-object v0
+                        sput-object v0, Lfixture/DexSamplePatchesKt;->dexSamplePatch:Lapp/morphe/patcher/patch/Patch;
+                        return-void
+                    .end method
+
+                    .method public static final getDexSamplePatch()Lapp/morphe/patcher/patch/Patch;
+                        .registers 1
+                        sget-object v0, Lfixture/DexSamplePatchesKt;->dexSamplePatch:Lapp/morphe/patcher/patch/Patch;
+                        return-object v0
+                    .end method
+                    """.trimIndent(),
+                    workspace,
+                )
+            val bundleFile =
+                createJar(
+                    File(workspace, "dex-only.mpp"),
+                    mapOf(
+                        "META-INF/MANIFEST.MF" to "Manifest-Version: 1.0\nVersion: 2.0.0\n".toByteArray(),
+                        "META-INF/TEST.SF" to "Signature-Version: 1.0\n".toByteArray(),
+                        "classes.dex" to dexBytes,
+                    ),
+                )
+
+            lateinit var convertedDir: File
+            prepareLoadableJar(bundleFile).use { prepared ->
+                assertTrue(prepared.usedDexFallback)
+                convertedDir = checkNotNull(prepared.jarFile.parentFile)
+                JarFile(prepared.jarFile).use { converted ->
+                    assertNotNull(converted.getEntry("fixture/DexSamplePatchesKt.class"))
+                    assertNotNull(converted.getEntry("META-INF/MANIFEST.MF"))
+                    assertNull(converted.getEntry("META-INF/TEST.SF"))
+                    assertNull(converted.getEntry("classes.dex"))
+                }
+            }
+            assertFalse(convertedDir.exists())
+
+            val root = JsonParser.parseString(extractBundleJson(bundleFile)).asJsonObject
+            assertEquals("2.0.0", root.get("version").asString)
+            val patches = root.getAsJsonArray("patches")
+            assertEquals(1, patches.size())
+            val patch = patches[0].asJsonObject
+            assertEquals("Dex Sample Patch", patch.get("name").asString)
+            assertEquals("Loaded from DEX fallback.", patch.get("description").asString)
+            assertFalse(patch.get("default").asBoolean)
+            assertTrue(patch.get("compatiblePackages").isJsonNull)
         } finally {
             workspace.deleteRecursively()
         }
