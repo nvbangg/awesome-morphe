@@ -4,6 +4,18 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/nvbangg/awesome-morphe"><img src="https://img.shields.io/badge/GitHub-24292F?logo=github&logoColor=white" alt="GitHub" /></a>
+  <a href="https://awesome-morphe.pages.dev/"><img src="https://img.shields.io/badge/Website-1E5AA8?logo=google-chrome&logoColor=white" alt="Website" /></a>
+  <a href="https://t.me/awesome_morphe"><img src="https://img.shields.io/badge/Telegram-26A5E4?logo=telegram&logoColor=white" alt="Telegram" /></a>
+  <br />
+  <a href="https://github.com/nvbangg/awesome-morphe/issues/new?template=add-bundle.yml"><img src="https://img.shields.io/badge/Add_Bundle-10B981?logo=github&logoColor=white" alt="Add Bundle" /></a>
+  <a href="https://github.com/nvbangg/awesome-morphe/releases"><img src="https://img.shields.io/badge/Releases-6E40C9?logo=github&logoColor=white" alt="Releases" /></a>
+  <a href="https://awesome-morphe.pages.dev/bundles.json"><img src="https://img.shields.io/badge/Catalog_JSON-00AFAE?logo=json&logoColor=white" alt="Catalog JSON" /></a>
+  <a href="https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser"><img src="https://img.shields.io/badge/Morphe_Bundle_Parser-2496ED?logo=docker&logoColor=white" alt="Morphe Bundle Parser" /></a>
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Docs-475569?logo=readthedocs&logoColor=white" alt="Docs" /></a>
+</p>
+
 ### 🔗 Jump to:
 
 - [✅ Official](#official)
@@ -15,13 +27,12 @@
 - [🛠️ Other Tools and Projects](#other-tools-and-projects)
 - [ℹ️ About](#about)
 
-### 🔥 **Feature Highlights**
+### 🔥 Feature Highlights
 
-- A curated list of [Morphe](https://morphe.software) resources and community projects.
-- An interactive [website](https://awesome-morphe.pages.dev/) to explore all patch bundles from the Morphe community, with data aggregated automatically.
-- Automatic notifications via the [Telegram channel](https://t.me/awesome_morphe) whenever there's a new update.
-- Automated filtering of taken-down or unavailable bundles, along with detection of archived or renamed repositories.
-- Automated fallback parsing from `.mpp` files whenever `patches-list.json` is missing, invalid, or has a version mismatch.
+- A curated list of resources, tools and projects from the [Morphe](https://morphe.software) community.
+- An interactive [website](https://awesome-morphe.pages.dev/) to explore all patches, with data aggregated automatically and unavailable bundles filtered out.
+- Daily notifications via the [Telegram channel](https://t.me/awesome_morphe) for new updates.
+- Parsing `.mpp` files into `patches-list.json` using [Morphe Bundle Parser](https://github.com/nvbangg/awesome-morphe/pkgs/container/morphe-bundle-parser).
 
 ### 📬 Contributing
 
@@ -45,23 +56,23 @@
 
 Official Morphe resources and projects.
 
-[![Website](https://img.shields.io/badge/Website-morphe.software-gray?logo=google-chrome&logoColor=white&labelColor=4285F4)](https://morphe.software)　[![Website](https://img.shields.io/badge/Website-morphe--patches.software-gray?logo=google-chrome&logoColor=white&labelColor=4285F4)](https://morphe-patches.software)　[![Crowdin](https://img.shields.io/badge/Crowdin-morphe-gray?logo=crowdin&logoColor=white&labelColor=2E3340)](https://crowdin.com/project/morphe)　[![OpenCollective](https://img.shields.io/badge/OpenCollective-morpheapp-gray?logo=opencollective&logoColor=white&labelColor=4773AC)](https://opencollective.com/morpheapp)　[![X](https://img.shields.io/badge/Twitter-%40MorpheApp-gray?logo=x&logoColor=white&labelColor=24292F)](https://x.com/MorpheApp)
+[![Website](https://img.shields.io/badge/Website-morphe.software-gray?logo=google-chrome&logoColor=white&labelColor=4285F4)](https://morphe.software)　[![GitHub](https://img.shields.io/badge/GitHub-MorpheApp-gray?logo=github&logoColor=white&labelColor=24292F)](https://github.com/MorpheApp)　[![Reddit](https://img.shields.io/badge/Reddit-r%2FMorpheApp-gray?logo=reddit&logoColor=white&labelColor=FF4500)](https://www.reddit.com/r/MorpheApp)　[![Website](https://img.shields.io/badge/Website-morphe--patches.software-gray?logo=google-chrome&logoColor=white&labelColor=4285F4)](https://morphe-patches.software)　[![X](https://img.shields.io/badge/Twitter-%40MorpheApp-gray?logo=x&logoColor=white&labelColor=24292F)](https://x.com/MorpheApp)　[![Crowdin](https://img.shields.io/badge/Crowdin-morphe-gray?logo=crowdin&logoColor=white&labelColor=2E3340)](https://crowdin.com/project/morphe)　[![OpenCollective](https://img.shields.io/badge/OpenCollective-morpheapp-gray?logo=opencollective&logoColor=white&labelColor=4773AC)](https://opencollective.com/morpheapp)
 
-### <a id="official-github"></a> [![GitHub](https://img.shields.io/badge/GitHub-MorpheApp-gray?logo=github&labelColor=24292F)](https://github.com/MorpheApp)
+### <a id="official-github"></a> GitHub
 
-- [![Morphe Manager](https://img.shields.io/badge/%F0%9F%92%8A%20Morphe%20Manager-gray)](https://github.com/MorpheApp/morphe-manager)　[![MicroG RE](https://img.shields.io/badge/%E2%9A%99%EF%B8%8F%20MicroG%20RE-gray)](https://github.com/MorpheApp/MicroG-RE)　[![Morphe Desktop](https://img.shields.io/badge/%F0%9F%92%BB%20Morphe%20Desktop-gray)](https://github.com/MorpheApp/morphe-desktop)　[![Morphe Patches](https://img.shields.io/badge/%F0%9F%A7%A9%20Morphe%20Patches-gray)](https://github.com/MorpheApp/morphe-patches)　
+- [![Morphe Manager](https://img.shields.io/badge/%F0%9F%92%8A%20Morphe%20Manager-gray)](https://github.com/MorpheApp/morphe-manager)　[![MicroG RE](https://img.shields.io/badge/%E2%9A%99%EF%B8%8F%20MicroG%20RE-gray)](https://github.com/MorpheApp/MicroG-RE)　[![Morphe Desktop](https://img.shields.io/badge/%F0%9F%92%BB%20Morphe%20Desktop-gray)](https://github.com/MorpheApp/morphe-desktop)　[![Morphe Patches](https://img.shields.io/badge/%F0%9F%A7%A9%20Morphe%20Patches-gray)](https://github.com/MorpheApp/morphe-patches)
 - [![Morphe Documentation](https://img.shields.io/badge/%F0%9F%97%84%20Morphe%20Documentation-gray)](https://github.com/MorpheApp/morphe-documentation)
   - [Troubleshooting and Frequently asked questions](https://github.com/MorpheApp/morphe-documentation/blob/main/docs/morphe-resources/troubleshooting_questions.md)
   - [📱 Using Morphe Manager](https://github.com/MorpheApp/morphe-manager/blob/main/docs/README.md): Illustrated guides for patching, installing, updating, and customizing on your phone
   - [💻 Using Morphe Desktop](https://github.com/MorpheApp/morphe-desktop/blob/main/docs/documentation.md): Using Morphe Desktop with a computer
   - [🛠️ Morphe Development](https://github.com/MorpheApp/morphe-documentation/blob/main/docs/morphe-development/README.md): Setting up a development environment for Morphe and creating patches
-- [![Morphe Patches Template](https://img.shields.io/badge/%F0%9F%91%8B%F0%9F%A7%A9%20Morphe%20Patches%20Template-gray)](https://github.com/MorpheApp/morphe-patches-template)　[![Morphe Patcher](https://img.shields.io/badge/%F0%9F%92%89%20Morphe%20Patcher-gray)](https://github.com/MorpheApp/morphe-patcher)　[![Morphe Patches Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Patches%20Library-gray)](https://github.com/MorpheApp/morphe-patches-library)　[![Morphe Patches Gradle plugin](https://img.shields.io/badge/%F0%9F%90%98%20Morphe%20Patches%20Gradle%20plugin-gray)](https://github.com/MorpheApp/morphe-patches-gradle-plugin)　[![Morphe Website](https://img.shields.io/badge/%F0%9F%8C%90%20Morphe%20Website-gray)](https://github.com/MorpheApp/morphe-website)　[![Morphe Branding](https://img.shields.io/badge/%C2%A9%EF%B8%8F%20Branding-gray)](https://github.com/MorpheApp/morphe-branding)　[![jadb](https://img.shields.io/badge/jadb-gray)](https://github.com/MorpheApp/jadb)　[![Morphe JVM](https://img.shields.io/badge/Morphe%20JVM-gray)](https://github.com/MorpheApp/morphe-jvm)　[![Find Smali Usages](https://img.shields.io/badge/%F0%9F%94%8E%20Find%20Smali%20Usages-gray)](https://github.com/MorpheApp/find-smali-usages-plugin)　[![libass-jni](https://img.shields.io/badge/libass--jni-gray)](https://github.com/MorpheApp/libass-jni)　
+- [![Morphe Patches Template](https://img.shields.io/badge/%F0%9F%91%8B%F0%9F%A7%A9%20Morphe%20Patches%20Template-gray)](https://github.com/MorpheApp/morphe-patches-template)　[![Morphe Patcher](https://img.shields.io/badge/%F0%9F%92%89%20Morphe%20Patcher-gray)](https://github.com/MorpheApp/morphe-patcher)　[![Morphe Patches Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Patches%20Library-gray)](https://github.com/MorpheApp/morphe-patches-library)　[![Morphe Patches Gradle plugin](https://img.shields.io/badge/%F0%9F%90%98%20Morphe%20Patches%20Gradle%20plugin-gray)](https://github.com/MorpheApp/morphe-patches-gradle-plugin)　[![Morphe Website](https://img.shields.io/badge/%F0%9F%8C%90%20Morphe%20Website-gray)](https://github.com/MorpheApp/morphe-website)　[![Morphe Branding](https://img.shields.io/badge/%C2%A9%EF%B8%8F%20Branding-gray)](https://github.com/MorpheApp/morphe-branding)　[![jadb](https://img.shields.io/badge/jadb-gray)](https://github.com/MorpheApp/jadb)　[![Morphe JVM](https://img.shields.io/badge/Morphe%20JVM-gray)](https://github.com/MorpheApp/morphe-jvm)　[![Find Smali Usages](https://img.shields.io/badge/%F0%9F%94%8E%20Find%20Smali%20Usages-gray)](https://github.com/MorpheApp/find-smali-usages-plugin)　[![libass-jni](https://img.shields.io/badge/libass--jni-gray)](https://github.com/MorpheApp/libass-jni)
 <!-- 
 [![Morphe Library](https://img.shields.io/badge/%F0%9F%93%9A%20Morphe%20Library-gray)](https://github.com/MorpheApp/morphe-library)　
 [![PoToken Helper](https://img.shields.io/badge/%F0%9F%92%BC%20PoToken%20Helper-gray)](https://github.com/MorpheApp/PotHelper) 
 -->
 
-### <a id="official-reddit"></a> [![Reddit](https://img.shields.io/badge/Reddit-r%2FMorpheApp-gray?logo=reddit&logoColor=white&labelColor=FF4500)](https://www.reddit.com/r/MorpheApp)
+### <a id="official-reddit"></a> Reddit
 
 - [Morphe links, help, guides, and troubleshooting](https://www.reddit.com/r/MorpheApp/comments/1pverk7/morphe_links_help_guides_and_troubleshooting/)
   - [If you have playback issues](https://www.reddit.com/r/MorpheApp/comments/1pverk7/comment/oag938k/)
@@ -163,11 +174,11 @@ Maintained with ❤️ by **[@nvbangg](https://github.com/nvbangg)**
 
 > [!NOTE]
 > Sources providing pre-patched APKs are not listed here for safety and liability reasons.  
-> If you still want to explore them, see [Jman's list](https://github.com/Jman-Github/Awesome-Android-Patching#%EF%B8%8F-builder)
+> If you still want to explore them, see [Jman's list](https://github.com/Jman-Github/Awesome-Android-Patching#%EF%B8%8F-builder).
 
 ### ⚠️ Disclaimer
 
-- [This project](https://github.com/nvbangg/awesome-morphe) is not affiliated with [Morphe](https://morphe.software/) or any authors mentioned here.
+- [This project](https://github.com/nvbangg/awesome-morphe) is not affiliated with [Morphe](https://morphe.software) or any authors mentioned here.
 - Only use patch sources or projects you trust. This project is for informational purposes only and is not responsible for any arising issues.
 
 ### 🙏 Credits
