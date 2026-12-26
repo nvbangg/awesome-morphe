@@ -128,13 +128,28 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      merged_sha: ${{ steps.merge.outputs.merged_sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Merge pull request
-        run: gh pr merge --squash --delete-branch --match-head-commit "$PR_SHA" "$PR_URL"
+        id: merge
+        run: |
+          gh pr merge --squash --delete-branch --match-head-commit "$PR_SHA" "$PR_URL"
+          if [[ "$PUBLISH_PARSER" == "true" ]]; then
+            merged_sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+              --jq 'select(.merged and .base.ref == "main") | .merge_commit_sha')
+            if [[ ! "$merged_sha" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::Missing merge commit for PR #$PR_NUMBER on main"
+              exit 1
+            fi
+            echo "merged_sha=$merged_sha" >> "$GITHUB_OUTPUT"
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISH_PARSER: ${{ needs.changes.outputs.publish_parser }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
 
@@ -145,3 +160,5 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/publish-parser.yml
+    with:
+      merged_sha: ${{ needs.auto-merge.outputs.merged_sha }}

@@ -8,9 +8,13 @@ on:
       - ".github/workflows/publish-parser.yml"
   workflow_dispatch:
   workflow_call:
+    inputs:
+      merged_sha:
+        type: string
+        required: true
 
 concurrency:
-  group: publish-parser-${{ github.ref }}
+  group: publish-parser-${{ inputs.merged_sha && 'refs/heads/main' || github.ref }}
   cancel-in-progress: false
 
 permissions: {}
@@ -25,18 +29,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_call' && 'main' || '' }}
+          ref: ${{ inputs.merged_sha || github.sha }}
           persist-credentials: false
 
       - name: Prepare image tags
         id: meta
+        env:
+          MERGED_SHA: ${{ inputs.merged_sha }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/morphe-bundle-parser"
           short_sha="$(git rev-parse --short=7 HEAD)"
           {
             echo "tags<<EOF"
             echo "${image}:sha-${short_sha}"
-            if [ "${GITHUB_REF}" = "refs/heads/main" ] || [ "${GITHUB_EVENT_NAME}" = "workflow_call" ]; then
+            if [ "$GITHUB_REF" = "refs/heads/main" ] || [ -n "$MERGED_SHA" ]; then
               echo "${image}:latest"
             fi
             echo "EOF"
