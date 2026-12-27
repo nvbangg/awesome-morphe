@@ -1,16 +1,23 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { ModalBody } from "@/components/common/CustomModal";
 import { IncrementalList } from "@/components/common/IncrementalList";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
 import { POPUP_ITEMS_PER_PAGE } from "@/constants";
-import type { AppGroupData } from "@/features/catalog/search";
-import type { Bundle } from "@/features/catalog/types";
+import {
+	getBundleAppGroups,
+	parseSearchQuery,
+} from "@/features/catalog/search";
+import type {
+	ActiveData,
+	Bundle,
+	PatchesByApp,
+} from "@/features/catalog/types";
 import { useExpandedKeys } from "@/hooks/useExpandedKeys";
 import { BundleAppGroup } from "./BundleAppGroup";
 
 interface BundleAppGroupsBodyProps {
-	appGroups: AppGroupData[] | undefined;
-	appCount: number;
+	activeData: ActiveData;
+	patchesByApp: PatchesByApp | undefined;
 	searchQuery: string;
 	onSearchChange: (value: string) => void;
 	bundleMeta?: Bundle;
@@ -20,8 +27,8 @@ interface BundleAppGroupsBodyProps {
 }
 
 export function BundleAppGroupsBody({
-	appGroups,
-	appCount,
+	activeData,
+	patchesByApp,
 	searchQuery,
 	onSearchChange,
 	bundleMeta,
@@ -29,10 +36,24 @@ export function BundleAppGroupsBody({
 	statusSlot,
 	isLoadingPatches,
 }: BundleAppGroupsBodyProps) {
+	const queryWords = useMemo(
+		() => parseSearchQuery(searchQuery),
+		[searchQuery],
+	);
+	const searchKey = queryWords.join(" ");
+	const appGroups = useMemo(() => {
+		if (!patchesByApp && queryWords.length) return;
+		return getBundleAppGroups(
+			patchesByApp,
+			activeData,
+			queryWords,
+			bundleMeta?.appPatchCounts,
+		);
+	}, [patchesByApp, activeData, queryWords, bundleMeta]);
 	const appKeys = appGroups?.map((group) => group.packageName) ?? [];
 	const { expandedKeys, toggleKey: toggleAppGroup } = useExpandedKeys(
 		appKeys,
-		searchQuery,
+		searchKey,
 	);
 
 	return (
@@ -40,7 +61,7 @@ export function BundleAppGroupsBody({
 			<ModalSearchBar
 				value={searchQuery}
 				onChange={onSearchChange}
-				count={appCount}
+				count={bundleMeta?.appCount ?? patchesByApp?.size ?? 0}
 				label="app"
 				isLoadingPatches={isLoadingPatches}
 			/>
@@ -56,7 +77,7 @@ export function BundleAppGroupsBody({
 						<IncrementalList
 							items={appGroups}
 							chunkSize={POPUP_ITEMS_PER_PAGE}
-							resetKey={`${searchQuery}:${appKeys.join(",")}`}
+							resetKey={`${searchKey}:${appKeys.join(",")}`}
 						>
 							{(group) => (
 								<BundleAppGroup

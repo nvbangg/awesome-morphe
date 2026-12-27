@@ -58,8 +58,8 @@ describe("repository input and preview conversion", () => {
 				]);
 			}
 			expect(data.availableBranches).toEqual(["main", "dev"]);
-			const mainRows = data.branches.main ?? [];
-			const devRows = data.branches.dev ?? [];
+			const mainRows = data.branches.main?.get(ALPHA_PACKAGE) ?? [];
+			const devRows = data.branches.dev?.get(ALPHA_PACKAGE) ?? [];
 			expect(mainRows[0]).toMatchObject({
 				packageName: ALPHA_PACKAGE,
 				default: false,
@@ -119,7 +119,7 @@ describe("repository input and preview conversion", () => {
 			),
 		);
 		const data = await fetchTestBundle("https://github.com/example/preview");
-		const mainRows = data.branches.main ?? [];
+		const mainRows = data.branches.main?.get(ALPHA_PACKAGE) ?? [];
 		expect(mainRows).toHaveLength(2);
 		expect(mainRows[0].id).not.toBe(mainRows[1].id);
 		expect(mainRows[0].versions).toEqual([

@@ -389,13 +389,14 @@ test("paginates popup groups and patches while searching all data", async ({
 	).toBeVisible();
 	await dialog.getByRole("button", { name: "Close modal" }).click();
 	requestedPatchFiles.clear();
-	await page.goto(`/?app=${packages[0]}`);
+	await page.goto(`/?app=${packages[0]}&patch=...`);
 	dialog = page.getByRole("dialog");
 	groups = dialog.locator("button[aria-expanded]");
 	await expect(
 		dialog.getByText(`${itemCount} bundles`, { exact: true }),
 	).toBeVisible();
-	await expect(groups.first()).toBeVisible();
+	await expect(dialog.getByRole("textbox")).toHaveValue("...");
+	await expect(groups.first()).toHaveAttribute("aria-expanded", "false");
 	expect(requestedPatchFiles.size).toBeLessThan(itemCount);
 	const loadedGroupCount = await loadMoreItems(groups, itemCount);
 	await dialog
@@ -413,6 +414,8 @@ test("paginates popup groups and patches while searching all data", async ({
 		dialog.getByText(lastExclusivePatch, { exact: true }),
 	).toBeVisible();
 	await expect(groups).toHaveCount(1);
+	await dialog.getByRole("textbox").fill("Exclusive patch");
+	await loadMoreItems(groups, itemCount - 1);
 	await expect(
 		dialog.getByText(`${itemCount} bundles`, { exact: true }),
 	).toBeVisible();

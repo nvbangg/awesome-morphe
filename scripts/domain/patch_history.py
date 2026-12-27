@@ -4,7 +4,8 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 
 from common.constants import PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
-from domain.models import AppCompatibility, AppStore, CatalogBundle, PatchHistory
+from domain.models import AppStore, CatalogBundle, PatchHistory
+from domain.patches import group_patches_by_package
 
 DEFAULT_BUNDLE_RANK = 9999
 
@@ -41,22 +42,10 @@ def sort_packages(
     )
 
 
-def _collect_patch_history(
-    bundle_apps: dict[str, set[str]],
-    patch_name: str,
-    compatibility: list[AppCompatibility] | None,
-) -> None:
-    package_names = {
-        package_name
-        for item in compatibility or []
-        if (package_name := item.get("packageName"))
-        and (
-            package_name == PACKAGE_UNIVERSAL
-            or ("." in package_name and " " not in package_name and package_name != PACKAGE_EXAMPLE)
-        )
-    }
-    for package_name in package_names or {PACKAGE_UNIVERSAL}:
-        bundle_apps.setdefault(package_name, set()).add(patch_name)
+def _is_history_package(package_name: str) -> bool:
+    return package_name == PACKAGE_UNIVERSAL or (
+        "." in package_name and " " not in package_name and package_name != PACKAGE_EXAMPLE
+    )
 
 
 def _diff(
@@ -147,15 +136,13 @@ def changes(
 ) -> tuple[PatchHistory, dict, dict[str, int]]:
     bundle_order = {key: bundle["hotRank"] for key, bundle in bundles.items()}
     new_bundles: PatchHistory = {}
-    for repo_id, bundle in bundles.items():
-        apps: dict[str, set[str]] = {}
-        for patch in bundle["patches"]:
-            _collect_patch_history(apps, patch["name"], patch.get("compatiblePackages"))
-        if apps:
-            new_bundles[repo_id] = {package: sorted(names) for package, names in sorted(apps.items())}
     app_patch_counts: Counter[str] = Counter()
-    for bundle_apps in new_bundles.values():
-        for package_name, patches in bundle_apps.items():
+    for repo_id, bundle in bundles.items():
+        grouped = group_patches_by_package(bundle["patches"])
+        apps = {package: sorted(names) for package, names in sorted(grouped.items()) if _is_history_package(package)}
+        if apps:
+            new_bundles[repo_id] = apps
+        for package_name, patches in apps.items():
             app_patch_counts[package_name] += len(patches)
     json_diff = _diff(
         old_history,

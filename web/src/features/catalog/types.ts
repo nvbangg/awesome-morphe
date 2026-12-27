@@ -52,8 +52,10 @@ export interface Bundle {
 	patchesUrl: string;
 }
 
+export type PatchesByApp = ReadonlyMap<string, readonly RowItem[]>;
+
 export interface BundlePatches {
-	rows: RowItem[];
+	patchesByApp: PatchesByApp;
 	appFirstSeen: Record<string, number>;
 	appUpdates?: Record<string, number>;
 }

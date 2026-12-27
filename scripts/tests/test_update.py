@@ -592,12 +592,20 @@ class TestBundleUpdate:
         assert bundles[repo_key("owner/beta")]["hotRank"] == 1
 
     def test_normal_update_preserves_daily_history_baseline(self) -> None:
-        self.add_target()
+        self.add_target(
+            patches=[
+                self.app_patch(),
+                self.app_patch("Template", package_name="com.example.app"),
+                {"name": "Universal"},
+            ]
+        )
         self.run_update()
         assert load_json(self.state_path)["history"] == {}
         assert load_json(self.changelog_path) == []
         self.run_update("daily")
-        assert load_json(self.state_path)["history"] == {repo_key("owner/alpha"): {"com.test.app": ["Patch"]}}
+        assert load_json(self.state_path)["history"] == {
+            repo_key("owner/alpha"): {"com.test.app": ["Patch"], PACKAGE_UNIVERSAL: ["Universal"]}
+        }
         assert load_json(self.changelog_path)[0]["bundles"][repo_key("owner/alpha")]["isNew"]
         assert self.html_path.is_file()
 

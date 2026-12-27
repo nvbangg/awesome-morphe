@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { ModalBody } from "@/components/common/CustomModal";
-import { IncrementalList } from "@/components/common/IncrementalList";
 import { ModalSearchBar } from "@/components/common/ModalSearchBar";
 import { PatchLoadState } from "@/components/common/PatchLoadState";
 import { POPUP_ITEMS_PER_PAGE } from "@/constants";
@@ -8,6 +7,7 @@ import { getAppMeta } from "@/features/catalog/helpers";
 import {
 	type BundleGroupData,
 	getAppBundleGroups,
+	parseSearchQuery,
 } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useExpandedKeys } from "@/hooks/useExpandedKeys";
@@ -32,10 +32,12 @@ export function AppDetail({
 }: AppDetailProps) {
 	const appMeta = getAppMeta(packageName, activeData.namesMap);
 	const bundles = activeData.appBundlesMap[packageName];
-	const hasSearch = Boolean(searchQuery.trim());
+	const queryWords = parseSearchQuery(searchQuery);
+	const searchKey = queryWords.join(" ");
+	const hasSearch = queryWords.length > 0;
 	const { visibleCount, hasMore, loadMoreRef } = useInfiniteScroll(
 		bundles.length,
-		`${packageName}:${hasSearch}`,
+		`${packageName}:${searchKey}`,
 		POPUP_ITEMS_PER_PAGE,
 	);
 	const loadedBundles = useMemo(
@@ -54,14 +56,17 @@ export function AppDetail({
 					data: results[index].data,
 				})),
 				packageName,
-				searchQuery,
+				queryWords,
 			);
 
+	const hasMoreGroups = hasSearch
+		? visibleCount < bundleGroups.length
+		: hasMore;
 	const bundleIds = bundleGroups.map((group) => group.bundleId);
 
 	const { expandedKeys, toggleKey: toggleBundleGroup } = useExpandedKeys(
 		bundleIds,
-		searchQuery,
+		searchKey,
 	);
 
 	const renderBundleGroup = (group: BundleGroupData) => {
@@ -110,18 +115,10 @@ export function AppDetail({
 							<div className="py-12 text-center text-foreground-subtle text-sm font-medium">
 								No patches found
 							</div>
-						) : hasSearch ? (
-							<IncrementalList
-								items={bundleGroups}
-								chunkSize={POPUP_ITEMS_PER_PAGE}
-								resetKey={`${searchQuery}:${bundleIds.join(",")}`}
-							>
-								{renderBundleGroup}
-							</IncrementalList>
 						) : (
 							<>
-								{bundleGroups.map(renderBundleGroup)}
-								{hasMore && (
+								{bundleGroups.slice(0, visibleCount).map(renderBundleGroup)}
+								{hasMoreGroups && (
 									<div ref={loadMoreRef} className="h-px w-full shrink-0" />
 								)}
 							</>

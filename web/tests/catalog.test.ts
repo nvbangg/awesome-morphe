@@ -8,8 +8,9 @@ import {
 import {
 	getAppBundleGroups,
 	getAppItems,
+	getBundleAppGroups,
 	getBundleItems,
-	groupPatchesByApp,
+	parseSearchQuery,
 } from "../src/features/catalog/search";
 import type { ActiveData } from "../src/features/catalog/types";
 import { buildMorpheDeepLink } from "../src/lib/repositories";
@@ -71,7 +72,9 @@ describe("catalog rules", () => {
 			"books-reference",
 			"video-players-editors",
 		]);
-		const rows = getBundlePatches(data).flatMap(({ data }) => data.rows);
+		const rows = getBundlePatches(data).flatMap(({ data }) =>
+			[...data.patchesByApp.values()].flat(),
+		);
 		expect(rows.filter((row) => row.bundleId === CORE_ID)).toHaveLength(4);
 		expect(
 			rows.find((patch) => patch.patchName === "Playback options")?.versions,
@@ -110,17 +113,14 @@ describe("catalog rules", () => {
 			],
 		});
 		const original = structuredClone(details);
-		const rows = mapBundlePatches(data.bundleMap[CORE_ID], details).rows;
-		expect(rows).toHaveLength(2);
-		expect(
-			rows.find((row) => row.packageName === ALPHA_PACKAGE)?.versions,
-		).toEqual([
+		const { patchesByApp } = mapBundlePatches(data.bundleMap[CORE_ID], details);
+		expect(patchesByApp.size).toBe(2);
+		expect(patchesByApp.get(ALPHA_PACKAGE)).toHaveLength(1);
+		expect(patchesByApp.get(ALPHA_PACKAGE)?.[0].versions).toEqual([
 			{ version: "2.0", isExperimental: false },
 			{ version: "1.0", isExperimental: false },
 		]);
-		expect(
-			rows.find((row) => row.packageName === BETA_PACKAGE)?.versions,
-		).toEqual([]);
+		expect(patchesByApp.get(BETA_PACKAGE)).toMatchObject([{ versions: [] }]);
 		expect(details).toEqual(original);
 	});
 
@@ -210,10 +210,10 @@ describe("catalog rules", () => {
 		const groups = getAppBundleGroups(
 			bundlePatches,
 			ALPHA_PACKAGE,
-			"AUDIO language",
+			parseSearchQuery("AUDIO language"),
 		);
 		expect(
-			getAppBundleGroups(bundlePatches, ALPHA_PACKAGE, "")[0].patches.map(
+			getAppBundleGroups(bundlePatches, ALPHA_PACKAGE, [])[0].patches.map(
 				(patch) => patch.patchName,
 			),
 		).toEqual(["Playback options", "Remove ads"]);
@@ -226,10 +226,10 @@ describe("catalog rules", () => {
 			"Playback options",
 		]);
 		expect(
-			groupPatchesByApp(
-				bundlePatches[0].data.rows,
+			getBundleAppGroups(
+				bundlePatches[0].data.patchesByApp,
 				data,
-				"",
+				[],
 				data.bundleMap[CORE_ID].appPatchCounts,
 			).map((group) => group.packageName),
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
@@ -253,20 +253,26 @@ describe("catalog rules", () => {
 		const mapped = mapBundlePatches(coreBundle, mixedDetails);
 
 		const bundleGroups = getAppBundleGroups(
-			[{ bundle: coreBundle, data: mapped }],
+			[
+				{ bundle: coreBundle, data: mapped },
+				{ bundle: data.bundleMap[COMMUNITY_ID] },
+			],
 			ALPHA_PACKAGE,
-			"Core translate comments",
+			parseSearchQuery("Core translate comments"),
 		);
-		expect(bundleGroups).toHaveLength(1);
-		expect(bundleGroups[0].patches.map((patch) => patch.patchName)).toEqual([
-			"Translate comments",
+		expect(bundleGroups).toMatchObject([
+			{
+				bundleId: CORE_ID,
+				patches: [{ patchName: "Translate comments" }],
+				isPreRelease: false,
+			},
+			{ bundleId: COMMUNITY_ID, patches: [] },
 		]);
-		expect(bundleGroups[0].isPreRelease).toBe(false);
 
-		const appGroups = groupPatchesByApp(
-			mapped.rows,
+		const appGroups = getBundleAppGroups(
+			mapped.patchesByApp,
 			data,
-			"Alpha translate comments",
+			parseSearchQuery("Alpha translate comments"),
 			{ [ALPHA_PACKAGE]: 2 },
 		);
 		expect(appGroups).toHaveLength(1);

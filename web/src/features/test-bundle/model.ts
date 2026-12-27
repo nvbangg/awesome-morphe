@@ -3,7 +3,8 @@ import {
 	type PreviewBranch,
 	type RepositorySource,
 } from "@/constants";
-import type { RowItem } from "@/features/catalog/types";
+import { groupPatchRows } from "@/features/catalog/model";
+import type { PatchesByApp, RowItem } from "@/features/catalog/types";
 import { buildMorpheDeepLink, getRepositorySource } from "@/lib/repositories";
 
 const DEFAULT_PREVIEW_BRANCH: PreviewBranch = "main";
@@ -15,7 +16,7 @@ export interface TestBundleData {
 	repoName: string;
 	source: RepositorySource;
 	repoUrl: string;
-	branches: Partial<Record<PreviewBranch, RowItem[]>>;
+	branches: Partial<Record<PreviewBranch, PatchesByApp>>;
 	availableBranches: PreviewBranch[];
 }
 
@@ -82,12 +83,12 @@ export function buildPreview(
 ): TestBundleData {
 	const mainRows = rawBranches[DEFAULT_PREVIEW_BRANCH] ?? [];
 	const mainPatches = buildMainPatchesMap(mainRows);
-	const branches: Partial<Record<PreviewBranch, RowItem[]>> = {};
+	const branches: TestBundleData["branches"] = {};
 	const availableBranches: PreviewBranch[] = [];
 	for (const branch of PREVIEW_BRANCHES) {
 		const rows = rawBranches[branch];
 		if (!rows?.length) continue;
-		branches[branch] =
+		branches[branch] = groupPatchRows(
 			branch === PRERELEASE_PREVIEW_BRANCH
 				? rows.map((row) => ({
 						...row,
@@ -95,7 +96,8 @@ export function buildPreview(
 							.get(row.packageName)
 							?.has(row.patchName),
 					}))
-				: rows;
+				: rows,
+		);
 		availableBranches.push(branch);
 	}
 	if (!availableBranches.length)

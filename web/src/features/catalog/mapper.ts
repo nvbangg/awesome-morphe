@@ -1,4 +1,8 @@
-import { buildCatalogIndex, buildIndexedPatchRows } from "./model";
+import {
+	buildCatalogIndex,
+	buildIndexedPatchRows,
+	groupPatchRows,
+} from "./model";
 import type { BundleDetailsArtifact, CatalogArtifact } from "./schema";
 import type { ActiveData, Bundle, BundlePatches } from "./types";
 
@@ -16,16 +20,17 @@ export function mapBundlePatches(
 	bundle: Bundle,
 	details: BundleDetailsArtifact,
 ): BundlePatches {
+	const rows = buildIndexedPatchRows(
+		bundle.id,
+		details.patches.map(({ isPreRelease, ...patch }) => ({
+			...patch,
+			isPatchPreRelease: Boolean(bundle.isPreRelease || isPreRelease),
+		})),
+		details.compatibilities,
+	);
 	return {
 		appFirstSeen: details.appFirstSeen,
 		appUpdates: details.appUpdates,
-		rows: buildIndexedPatchRows(
-			bundle.id,
-			details.patches.map(({ isPreRelease, ...patch }) => ({
-				...patch,
-				isPatchPreRelease: Boolean(bundle.isPreRelease || isPreRelease),
-			})),
-			details.compatibilities,
-		),
+		patchesByApp: groupPatchRows(rows),
 	};
 }

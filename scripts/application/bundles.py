@@ -12,7 +12,6 @@ from domain.models import (
 )
 from domain.patches import (
     apply_branch_metadata,
-    copy_saved_patches,
     ensure_apps,
     group_patches_by_package,
     is_patch_in_main,
@@ -69,19 +68,20 @@ def prepare_patches(
                     errors.append(f"{build_repo_url(source, repo)} ({chosen.branch}) | {incoming.error}")
                 continue
             if incoming.status == "missing" and existing_bundle.get("branch", "main") == chosen.branch:
-                restored_patches = copy_saved_patches(existing_bundle)
-                source_entry["patches"] = restored_patches
+                source_entry["patches"] = existing_patches
                 ensure_apps(apps_dict, source_entry)
                 if (
                     tracks_main
                     and main_target is not None
                     and (updated_main := _read_main_patches(main_target, read_patches))
                 ):
+                    restored_patches = [patch.copy() for patch in existing_patches]
                     for patch in restored_patches:
                         if is_patch_in_main(patch, updated_main):
                             patch.pop("isPreRelease", None)
                         else:
                             patch["isPreRelease"] = True
+                    source_entry["patches"] = restored_patches
                     update_app_timestamps(
                         source_entry, restored_patches, existing_patches, existing_bundle.get("appFirstSeen", {})
                     )

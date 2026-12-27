@@ -103,7 +103,7 @@ def _refresh_repositories(
     sources: SourceMap,
     repos: RepositoryMap,
     daily: bool,
-    cached_branches: Mapping[str, str] | None = None,
+    cached_branches: Mapping[str, str],
 ) -> None:
     started_at = time.perf_counter()
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)

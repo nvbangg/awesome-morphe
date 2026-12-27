@@ -8,7 +8,6 @@ from application.ports import BranchFetchResult, PatchInput
 from common.constants import PATCHES_DIR
 from domain.models import AppCompatibility, BranchTarget, PatchOption, PatchTarget, ProcessedPatch
 from domain.patches import apply_patch_rules
-from infrastructure.files import load_json
 from infrastructure.repositories.urls import target_name
 from infrastructure.schemas import PATCH_LIST, Patch, PatchVersion
 
@@ -91,8 +90,8 @@ def read_patches(target: BranchTarget) -> PatchInput:
     if not list_file.is_file():
         return PatchInput(status="missing", error="Missing `patches-list.json`")
     try:
-        raw = load_json(list_file)
-    except (json.JSONDecodeError, UnicodeDecodeError):
+        raw = json.loads(list_file.read_bytes())
+    except (FileNotFoundError, ValueError, RecursionError):
         return PatchInput(status="missing", error="Invalid data")
     if not isinstance(raw, dict):
         return PatchInput(status="missing", error="Invalid data")

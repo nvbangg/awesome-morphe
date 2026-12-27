@@ -2,10 +2,9 @@ import { useCallback, useState } from "react";
 
 const EMPTY_KEYS = new Set<string>();
 
-export function useExpandedKeys(keys: string[], searchQuery: string = "") {
-	const trimmedQuery = searchQuery.trim();
-	const defaultExpanded = trimmedQuery.length > 0 || keys.length === 1;
-	const scope = `${trimmedQuery}\0${defaultExpanded}`;
+export function useExpandedKeys(keys: string[], searchKey: string) {
+	const defaultExpanded = searchKey.length > 0 || keys.length === 1;
+	const scope = `${searchKey}\0${defaultExpanded}`;
 	const [toggledState, setToggledState] = useState<{
 		scope: string;
 		keys: Set<string>;

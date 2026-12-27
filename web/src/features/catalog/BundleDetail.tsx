@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { PatchLoadState } from "@/components/common/PatchLoadState";
-import { groupPatchesByApp } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useBundlePatches } from "./api";
 import { BundleAppGroupsBody } from "./BundleAppGroupsBody";
@@ -20,32 +19,20 @@ export function BundleDetail({
 	onSearchChange,
 }: BundleDetailProps) {
 	const bundleMeta = activeData.bundleMap[bundleId];
-	const { appPatchCounts } = bundleMeta;
 	const bundles = useMemo(() => [bundleMeta], [bundleMeta]);
 	const [{ data: details, error, isPending, refetch }] =
 		useBundlePatches(bundles);
-	const appFirstSeen = details?.appFirstSeen;
-
-	const appGroups = useMemo(() => {
-		if (!details && searchQuery.trim()) return;
-		return groupPatchesByApp(
-			details?.rows ?? [],
-			activeData,
-			searchQuery,
-			appPatchCounts,
-		);
-	}, [activeData, appPatchCounts, details, searchQuery]);
 
 	return (
 		<>
 			<BundleModalHeader bundleMeta={bundleMeta} />
 			<BundleAppGroupsBody
-				appGroups={appGroups}
-				appCount={bundleMeta.appCount}
+				activeData={activeData}
+				patchesByApp={details?.patchesByApp}
 				searchQuery={searchQuery}
 				onSearchChange={onSearchChange}
 				bundleMeta={bundleMeta}
-				appFirstSeen={appFirstSeen}
+				appFirstSeen={details?.appFirstSeen}
 				isLoadingPatches={isPending}
 				statusSlot={
 					<PatchLoadState error={error} onRetry={() => void refetch()} />

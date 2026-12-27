@@ -59,12 +59,6 @@ def _app_patch_snapshots(
     }
 
 
-def copy_saved_patches(existing_bundle: CatalogBundle | None) -> list[ProcessedPatch]:
-    if existing_bundle is None:
-        return []
-    return [patch.copy() for patch in existing_bundle.get("patches", [])]
-
-
 def apply_branch_metadata(
     source_entry: BundleWorkspace,
     owner: str,
@@ -99,7 +93,7 @@ def restore_cached_bundle(
         BranchTarget(source_entry["source"], source_entry["repo"], branch, metadata),
         bool(existing_bundle.get("isPreRelease")),
     )
-    source_entry["patches"] = copy_saved_patches(existing_bundle)
+    source_entry["patches"] = existing_bundle["patches"]
     ensure_apps(apps_dict, source_entry)
     return True
 

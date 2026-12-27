@@ -15,7 +15,7 @@ const VERSION_COLLATOR = new Intl.Collator(undefined, {
 	sensitivity: "base",
 });
 
-export function isAllPatchesPreRelease(patches: RowItem[]): boolean {
+export function isAllPatchesPreRelease(patches: readonly RowItem[]): boolean {
 	return (
 		patches.length > 0 &&
 		patches.every((patchItem) => patchItem.isPatchPreRelease)

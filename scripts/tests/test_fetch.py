@@ -296,11 +296,12 @@ class TestBundleFetch:
             "version": version,
         }
 
-    def fetch_and_refresh(self, daily: bool) -> None:
+    def fetch_and_refresh(self, daily: bool, cached_branch: str | None = "main") -> None:
         fetch_repos._refresh_repositories(
             load_json(self.sources_path),
             load_json(self.repos_path),
             daily,
+            cached_branches={"github:1": cached_branch} if cached_branch else {},
         )
 
     def test_full_sync_and_separate_commands_save_the_same_data(self, monkeypatch) -> None:
@@ -352,6 +353,7 @@ class TestBundleFetch:
         save_json(state_path, initial_state)
         catalog_path.unlink()
         apps_path.unlink()
+        self.responses[self.url("main", "patches-list.json")] = json.dumps(self.patches_data).encode("utf-8-sig")
         for command in ("discover-sources", "fetch-repos", "update-bundles"):
             sync.main([command])
         assert [path.read_bytes() for path in outputs] == expected
@@ -480,7 +482,7 @@ class TestBundleFetch:
             self.url("dev", "patches-bundle.json"), HTTP_NOT_FOUND
         )
         with self.use_branches(DEFAULT_BRANCHES):
-            self.fetch_and_refresh(self.daily)
+            self.fetch_and_refresh(self.daily, cached_branch="dev")
         assert load_json(self.repos_path)["github:1"]["branches"]["dev"] is None
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
         self.api_fetch.assert_called_once()
@@ -505,12 +507,7 @@ class TestBundleFetch:
             kill=lambda: None,
         )
         with self.use_branches(DEFAULT_BRANCHES):
-            fetch_repos._refresh_repositories(
-                load_json(self.sources_path),
-                load_json(self.repos_path),
-                False,
-                cached_branches={"github:1": "dev"},
-            )
+            self.fetch_and_refresh(False, cached_branch="dev")
         saved_branches = load_json(self.repos_path)["github:1"]["branches"]
         assert saved_branches["dev"] is None
         assert saved_branches["main"]["hash"] == "main-old"
@@ -522,12 +519,7 @@ class TestBundleFetch:
         save_json(self.repos_path, repos)
         self.fetch_hash.return_value = "main-old"
         with self.use_branches(DEFAULT_BRANCHES):
-            fetch_repos._refresh_repositories(
-                load_json(self.sources_path),
-                load_json(self.repos_path),
-                False,
-                cached_branches={},
-            )
+            self.fetch_and_refresh(False, cached_branch=None)
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
 
     @pytest.mark.parametrize("known_invalid,daily", ((True, False), (True, True), (False, False)))

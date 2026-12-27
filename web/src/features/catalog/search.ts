@@ -9,6 +9,7 @@ import type {
 	AppItem,
 	Bundle,
 	BundlePatches,
+	PatchesByApp,
 	RowItem,
 } from "@/features/catalog/types";
 import { isNew } from "@/lib/formatters";
@@ -52,7 +53,7 @@ function getBundleSearchableText(bundle: Bundle): string {
 	return text;
 }
 
-function parseSearchQuery(query: string): string[] {
+export function parseSearchQuery(query: string): string[] {
 	return query.trim().split(/\s+/).map(simplifyString).filter(Boolean);
 }
 
@@ -188,11 +189,11 @@ export function getBundleItems(
 }
 
 function filterGroupPatches(
-	patches: RowItem[],
+	patches: readonly RowItem[],
 	queryWords: string[],
 	headerFields: string[],
-	combineFields = false,
-): RowItem[] {
+	combineFields: boolean,
+): readonly RowItem[] {
 	if (queryWords.length === 0) return patches;
 	const cleanFields = headerFields.map(simplifyString);
 	const remainingWords = combineFields
@@ -223,19 +224,15 @@ export interface BundleGroupData {
 export function getAppBundleGroups(
 	bundlePatches: { bundle: Bundle; data?: BundlePatches }[],
 	packageName: string,
-	searchQuery: string,
+	queryWords: string[],
 ) {
-	const queryWords = parseSearchQuery(searchQuery);
 	const collect = (combineFields: boolean): BundleGroupData[] => {
 		const groups: BundleGroupData[] = [];
 		for (const [
 			bundleIndex,
 			{ bundle, data: bundleDetails },
 		] of bundlePatches.entries()) {
-			const appPatches =
-				bundleDetails?.rows.filter(
-					(patch) => patch.packageName === packageName,
-				) ?? [];
+			const appPatches = bundleDetails?.patchesByApp.get(packageName) ?? [];
 			const filteredPatches = filterGroupPatches(
 				appPatches,
 				queryWords,
@@ -251,7 +248,7 @@ export function getAppBundleGroups(
 					bundleId: bundle.id,
 					bundleMeta: bundle,
 					bundleDetails,
-					patches: filteredPatches.sort(comparePatches),
+					patches: filteredPatches.toSorted(comparePatches),
 					totalPatchCount: bundle.appPatchCounts[packageName],
 					isPreRelease: isAllPatchesPreRelease(appPatches),
 					bundleIndex,
@@ -262,7 +259,10 @@ export function getAppBundleGroups(
 	};
 
 	const groups = collect(false);
-	return groups.length > 0 || queryWords.length <= 1 ? groups : collect(true);
+	return queryWords.length <= 1 ||
+		groups.some((group) => group.patches.length > 0)
+		? groups
+		: collect(true);
 }
 
 export interface AppGroupData {
@@ -273,55 +273,32 @@ export interface AppGroupData {
 	isPreRelease: boolean;
 }
 
-export function groupPatchesByApp(
-	patches: RowItem[],
+export function getBundleAppGroups(
+	patchesByApp: PatchesByApp | undefined,
 	activeData: ActiveData,
-	searchQuery: string = "",
+	queryWords: string[],
 	appPatchCounts?: Record<string, number>,
 ): AppGroupData[] {
-	const rawAppsMap = new Map<
-		string,
-		{ patches: RowItem[]; appMeta: AppGroupData["appMeta"] }
-	>();
-	for (const packageName of Object.keys(appPatchCounts ?? {})) {
-		rawAppsMap.set(packageName, {
-			patches: [],
-			appMeta: getAppMeta(packageName, activeData.namesMap),
-		});
-	}
-	for (const patchItem of patches) {
-		const packageName = patchItem.packageName;
-		let group = rawAppsMap.get(packageName);
-		if (!group) {
-			group = {
-				patches: [],
-				appMeta: getAppMeta(packageName, activeData.namesMap),
-			};
-			rawAppsMap.set(packageName, group);
-		}
-		group.patches.push(patchItem);
-	}
-
-	const queryWords = parseSearchQuery(searchQuery);
 	const collect = (combineFields: boolean): AppGroupData[] => {
 		const result: AppGroupData[] = [];
-		for (const [packageName, group] of rawAppsMap.entries()) {
-			const totalPatchCount =
-				appPatchCounts?.[packageName] ?? group.patches.length;
+		for (const packageName of patchesByApp?.keys() ??
+			Object.keys(appPatchCounts ?? {})) {
+			const patches = patchesByApp?.get(packageName) ?? [];
+			const appMeta = getAppMeta(packageName, activeData.namesMap);
 			const filteredPatches = filterGroupPatches(
-				group.patches,
+				patches,
 				queryWords,
-				[group.appMeta.appName, packageName],
+				[appMeta.appName, packageName],
 				combineFields,
 			);
 
 			if (filteredPatches.length > 0 || queryWords.length === 0) {
 				result.push({
 					packageName,
-					appMeta: group.appMeta,
-					patches: filteredPatches.sort(comparePatches),
-					totalPatchCount,
-					isPreRelease: isAllPatchesPreRelease(group.patches),
+					appMeta,
+					patches: filteredPatches.toSorted(comparePatches),
+					totalPatchCount: appPatchCounts?.[packageName] ?? patches.length,
+					isPreRelease: isAllPatchesPreRelease(patches),
 				});
 			}
 		}

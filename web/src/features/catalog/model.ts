@@ -12,6 +12,7 @@ import type {
 	AppItem,
 	Bundle,
 	CategoryOption,
+	PatchesByApp,
 	PatchOption,
 	RowItem,
 	VersionItem,
@@ -124,6 +125,10 @@ export function buildIndexedPatchRows(
 						UNIVERSAL_TARGET),
 		),
 	);
+}
+
+export function groupPatchRows(rows: RowItem[]): PatchesByApp {
+	return Map.groupBy(rows, (row) => row.packageName);
 }
 
 export function buildCatalogIndex(

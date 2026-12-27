@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { CustomModal } from "@/components/common/CustomModal";
 import type { PreviewBranch } from "@/constants";
 import { BundleAppGroupsBody } from "@/features/catalog/BundleAppGroupsBody";
-import { groupPatchesByApp } from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import {
 	getPreviewDeepLink,
@@ -32,18 +31,7 @@ export function TestBundleViewModal({
 		selectedBranch,
 	);
 
-	const currentRows = data.branches[currentBranch] ?? [];
 	const deepLink = getPreviewDeepLink(data, currentBranch);
-
-	const appGroups = useMemo(
-		() => groupPatchesByApp(currentRows, activeData, searchQuery),
-		[currentRows, activeData, searchQuery],
-	);
-
-	const uniqueAppCount = useMemo(
-		() => new Set(currentRows.map((row) => row.packageName)).size,
-		[currentRows],
-	);
 
 	return (
 		<CustomModal
@@ -62,8 +50,8 @@ export function TestBundleViewModal({
 			/>
 			<BundleAppGroupsBody
 				key={currentBranch}
-				appGroups={appGroups}
-				appCount={uniqueAppCount}
+				activeData={activeData}
+				patchesByApp={data.branches[currentBranch]}
 				searchQuery={searchQuery}
 				onSearchChange={setSearchQuery}
 			/>
