@@ -31,7 +31,7 @@ export function WhatsNewBundleCard({
 			<button
 				type="button"
 				onClick={() => onBundleClick(bundle)}
-				className="w-full flex items-center justify-between gap-3 p-3 bg-primary/5 dark:bg-primary/10 border-b border-primary/10 dark:border-primary/20 text-left outline-none transition-colors group cursor-pointer"
+				className="w-full flex items-center justify-between gap-3 p-3 bg-primary/5 dark:bg-primary/10 border-b border-primary/10 dark:border-primary/20 text-left focus-visible:-outline-offset-2 transition-colors group cursor-pointer"
 				title="Open bundle details"
 			>
 				<div className="flex items-center gap-2.5 min-w-0">

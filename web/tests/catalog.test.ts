@@ -185,16 +185,16 @@ describe("catalog rules", () => {
 		).toEqual([COMMUNITY_ID]);
 	});
 
-	it("preserves default ranking, explicit sort order and universal-last placement", () => {
+	it("places Universal first while preserving default and explicit rankings", () => {
 		const data = buildCatalog(catalog);
 		expect(getAppItems(data.appItems).map((app) => app.packageName)).toEqual([
+			PACKAGE_UNIVERSAL,
 			BETA_PACKAGE,
 			ALPHA_PACKAGE,
-			PACKAGE_UNIVERSAL,
 		]);
 		expect(
 			getAppItems(data.appItems, "", "patches").map((app) => app.packageName),
-		).toEqual([ALPHA_PACKAGE, BETA_PACKAGE, PACKAGE_UNIVERSAL]);
+		).toEqual([PACKAGE_UNIVERSAL, ALPHA_PACKAGE, BETA_PACKAGE]);
 		expect(getBundleItems(data.bundles).map((bundle) => bundle.id)).toEqual([
 			CORE_ID,
 			COMMUNITY_ID,
@@ -232,7 +232,7 @@ describe("catalog rules", () => {
 				[],
 				data.bundleMap[CORE_ID].appPatchCounts,
 			).map((group) => group.packageName),
-		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
+		).toEqual([PACKAGE_UNIVERSAL, BETA_PACKAGE, ALPHA_PACKAGE]);
 	});
 
 	it("combines group and patch terms and keeps group prerelease status based on all patches", () => {

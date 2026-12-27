@@ -41,7 +41,7 @@ export function TestBundleViewModalHeader({
 									key={branch}
 									type="button"
 									disabled={!isAvailable}
-									onClick={() => isAvailable && setCurrentBranch(branch)}
+									onClick={() => setCurrentBranch(branch)}
 									className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
 										currentBranch === branch
 											? "bg-primary text-background dark:text-foreground shadow-xs"

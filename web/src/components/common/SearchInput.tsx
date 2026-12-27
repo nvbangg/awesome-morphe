@@ -19,8 +19,11 @@ export function SearchInput({
 	const inputRef = useRef<HTMLInputElement>(null);
 
 	const handleClear = () => {
+		const input = inputRef.current;
+		if (!input) return;
+		input.value = "";
 		onChange("");
-		inputRef.current?.focus();
+		input.focus();
 	};
 
 	return (
@@ -33,13 +36,8 @@ export function SearchInput({
 				ref={inputRef}
 				type="text"
 				id={id}
-				value={value}
-				onChange={(event) => onChange(event.target.value)}
-				onKeyDown={(event) => {
-					if (event.key === "Enter") {
-						event.currentTarget.blur();
-					}
-				}}
+				defaultValue={value}
+				onInput={(event) => onChange(event.currentTarget.value)}
 				enterKeyHint="search"
 				placeholder={placeholder}
 				className="w-full h-10 pl-10 pr-9 bg-background border border-divider rounded-xl text-sm font-medium text-foreground placeholder:text-foreground-subtle placeholder:select-none outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"

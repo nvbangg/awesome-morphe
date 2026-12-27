@@ -251,6 +251,8 @@ test("resets to the top and renders long daily histories incrementally after rel
 	});
 	await page.goto("/whats-new");
 	const bundleLinks = page.getByTitle("Open bundle details");
+	const scrollTop = page.getByRole("button", { name: "Scroll to top" });
+	await expect(scrollTop).toBeDisabled();
 	const appCards = page.locator("main button[aria-label]");
 	await expect(appCards).toHaveCount(ITEMS_PER_PAGE);
 	await expect(bundleLinks).toHaveCount(2);
@@ -261,6 +263,7 @@ test("resets to the top and renders long daily histories incrementally after rel
 		card.scrollIntoView({ block: "start", behavior: "instant" });
 	});
 	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	await expect(scrollTop).toBeEnabled();
 	await page.reload();
 	await expect(appCards).toHaveCount(ITEMS_PER_PAGE);
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
@@ -747,6 +750,12 @@ test("opens a linked patch with the filter applied once details are ready", asyn
 		dialog.getByRole("button", { name: "Community", exact: true }),
 	).toHaveCount(0);
 	expect(await dialog.evaluate((element) => element.clientHeight)).toBe(height);
+	const search = dialog.getByRole("textbox");
+	await dialog.getByRole("button", { name: "Clear search" }).click();
+	await expect(search).toHaveValue("");
+	await search.pressSequentially("seen");
+	await expect(search).toHaveValue("seen");
+	await expect(page).toHaveURL(/patch=seen$/);
 });
 
 test("reuses detail queries across modal reopen", async ({ page }) => {

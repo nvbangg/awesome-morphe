@@ -151,11 +151,6 @@ export function Badge({
 				href={href}
 				target={href ? "_blank" : undefined}
 				rel={href ? "noopener" : undefined}
-				onClick={
-					href
-						? (event: React.MouseEvent) => event.stopPropagation()
-						: undefined
-				}
 				className={`${BADGE_BASE} gap-1 px-2 py-1 text-primary dark:text-secondary border-primary/20 rounded-full ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
 				title={title || "View release changelog"}
 			>

@@ -12,10 +12,7 @@ function VersionChip({ versionItem }: { versionItem: VersionItem }) {
 	return (
 		<button
 			type="button"
-			onClick={(event) => {
-				event.stopPropagation();
-				void copyToClipboard(versionItem.version);
-			}}
+			onClick={() => void copyToClipboard(versionItem.version)}
 			className={`inline-grid grid-cols-1 items-center justify-center px-1 py-0 rounded-full text-xs font-normal transition-all cursor-pointer border ${
 				isCopied
 					? "bg-success/20 text-success border-success/40"
@@ -65,10 +62,7 @@ export function SupportedVersions({
 			{(showAll || hasMultiple) && (
 				<button
 					type="button"
-					onClick={(event) => {
-						event.stopPropagation();
-						setShowAll(!showAll);
-					}}
+					onClick={() => setShowAll(!showAll)}
 					className="inline-flex items-center px-1.5 py-0 rounded-full text-xs font-normal bg-primary/10 text-primary border border-primary/30 hover:bg-primary/20 transition-all cursor-pointer shrink-0"
 					title={
 						showAll ? "Collapse version list" : "Show all supported versions"

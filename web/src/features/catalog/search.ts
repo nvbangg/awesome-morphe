@@ -60,8 +60,8 @@ export function parseSearchQuery(query: string): string[] {
 function compareUniversalApp(appItemA: AppItem, appItemB: AppItem): number {
 	if (!appItemA.packageName || !appItemB.packageName) return 0;
 	return (
-		Number(appItemA.packageName === PACKAGE_UNIVERSAL) -
-		Number(appItemB.packageName === PACKAGE_UNIVERSAL)
+		Number(appItemB.packageName === PACKAGE_UNIVERSAL) -
+		Number(appItemA.packageName === PACKAGE_UNIVERSAL)
 	);
 }
 

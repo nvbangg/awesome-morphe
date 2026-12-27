@@ -6,7 +6,7 @@ import {
 	Sparkles,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { Link } from "react-router";
+import { NavLink, type NavLinkRenderProps } from "react-router";
 import { Badge } from "@/components/common/Badge";
 import { CustomSelect } from "@/components/common/CustomSelect";
 import { SearchInput } from "@/components/common/SearchInput";
@@ -26,7 +26,15 @@ interface ControlBarProps {
 }
 
 const TAB_ITEM_BASE =
-	"flex-1 sm:flex-initial h-full px-3.5 max-[360px]:px-2 text-xs rounded-lg cursor-pointer transition-colors flex items-center justify-center gap-1.5 outline-none border-none select-none";
+	"flex-1 sm:flex-initial h-full px-3.5 max-[360px]:px-2 text-xs rounded-lg cursor-pointer transition-colors flex items-center justify-center gap-1.5 border-none select-none";
+
+function tabClassName({ isActive }: NavLinkRenderProps) {
+	return `${TAB_ITEM_BASE} ${
+		isActive
+			? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"
+			: "text-foreground-muted hover:text-foreground font-semibold"
+	}`;
+}
 
 export function ControlBar({
 	activeTab,
@@ -135,51 +143,24 @@ function ControlBarLayout({
 				aria-label="Navigation Tabs"
 				className="w-full sm:w-auto h-10 p-1 bg-card border border-divider rounded-xl flex items-center justify-between sm:justify-start box-border"
 			>
-				<Link
-					id="tab-apps"
-					aria-current={activeTab === "apps" ? "page" : undefined}
-					to="/"
-					className={`${TAB_ITEM_BASE} ${
-						activeTab === "apps"
-							? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"
-							: "text-foreground-muted hover:text-foreground font-semibold"
-					}`}
-				>
+				<NavLink id="tab-apps" to="/" className={tabClassName}>
 					<Grid className="size-4 shrink-0 text-primary" />
 					<span>Apps</span>
-				</Link>
+				</NavLink>
 
 				<div className="w-px h-4 bg-divider shrink-0 mx-0.5" />
 
-				<Link
-					id="tab-bundles"
-					aria-current={activeTab === "bundles" ? "page" : undefined}
-					to="/bundles"
-					className={`${TAB_ITEM_BASE} ${
-						activeTab === "bundles"
-							? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"
-							: "text-foreground-muted hover:text-foreground font-semibold"
-					}`}
-				>
+				<NavLink id="tab-bundles" to="/bundles" className={tabClassName}>
 					<Layers className="size-4 shrink-0 text-secondary" />
 					<span>Bundles</span>
-				</Link>
+				</NavLink>
 
 				<div className="w-px h-4 bg-divider shrink-0 mx-0.5" />
 
-				<Link
-					id="tab-whats-new"
-					aria-current={activeTab === "whats-new" ? "page" : undefined}
-					to="/whats-new"
-					className={`${TAB_ITEM_BASE} ${
-						activeTab === "whats-new"
-							? "bg-background dark:bg-divider text-foreground font-bold shadow-sm"
-							: "text-foreground-muted hover:text-foreground font-semibold"
-					}`}
-				>
+				<NavLink id="tab-whats-new" to="/whats-new" className={tabClassName}>
 					<Sparkles className="size-4 shrink-0 text-warning fill-current" />
 					<span className="whitespace-nowrap">What's New</span>
-				</Link>
+				</NavLink>
 			</nav>
 
 			{activeTab === "whats-new" ? (

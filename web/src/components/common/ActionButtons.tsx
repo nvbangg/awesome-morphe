@@ -33,10 +33,7 @@ export function BundleSourceButton({
 			<button
 				type="button"
 				className={buttonClass}
-				onClick={(event) => {
-					event.stopPropagation();
-					void copyToClipboard(deepLink);
-				}}
+				onClick={() => void copyToClipboard(deepLink)}
 			>
 				<Icon className={isSmall ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
 				{copiedText === deepLink ? "Copied" : "Copy JSON URL"}
@@ -45,13 +42,7 @@ export function BundleSourceButton({
 	}
 
 	return (
-		<a
-			href={deepLink}
-			target="_blank"
-			onClick={(event) => event.stopPropagation()}
-			className={buttonClass}
-			rel="noopener"
-		>
+		<a href={deepLink} target="_blank" className={buttonClass} rel="noopener">
 			<Plus className={isSmall ? "size-3 shrink-0" : "size-3.5 shrink-0"} />
 			Add to Morphe
 		</a>
@@ -80,7 +71,6 @@ export function GooglePlayButton({
 			href={`https://play.google.com/store/apps/details?id=${encodeURIComponent(packageName)}`}
 			aria-label={`Google Play - ${appName}`}
 			target="_blank"
-			onClick={(event) => event.stopPropagation()}
 			className={`${LINK_BUTTON_CLASS} ${LINK_BUTTON_SIZES[size]} ${className}`}
 			rel="noopener"
 		>
@@ -110,11 +100,8 @@ export function PatchButton({
 	return (
 		<button
 			type="button"
-			onClick={(event) => {
-				event.stopPropagation();
-				onClick();
-			}}
-			className={`inline-flex items-center justify-center font-semibold rounded-full text-xs px-2.5 py-1 bg-card hover:bg-divider text-foreground-muted hover:text-foreground transition-all cursor-pointer outline-none shrink-0 max-w-full truncate border border-divider active:scale-95 ${className}`}
+			onClick={onClick}
+			className={`inline-flex items-center justify-center font-semibold rounded-full text-xs px-2.5 py-1 bg-card hover:bg-divider text-foreground-muted hover:text-foreground transition-all cursor-pointer shrink-0 max-w-full truncate border border-divider active:scale-95 ${className}`}
 		>
 			<span className="truncate">{patchName}</span>
 		</button>

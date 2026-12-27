@@ -19,10 +19,7 @@ export function PackageNameCopy({
 	return (
 		<button
 			type="button"
-			onClick={(event) => {
-				event.stopPropagation();
-				void copyToClipboard(packageName);
-			}}
+			onClick={() => void copyToClipboard(packageName)}
 			className={`inline-flex items-center gap-1.5 min-h-6 mt-0.5 text-xs text-primary cursor-pointer max-w-full w-fit self-start ${className}`}
 			title="Copy Package Name"
 		>

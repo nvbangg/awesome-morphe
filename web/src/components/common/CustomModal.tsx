@@ -96,7 +96,7 @@ export function CloseButton() {
 		<Dialog.Close
 			type="button"
 			aria-label="Close modal"
-			className="rounded-xl shrink-0 border border-divider text-foreground-muted hover:text-foreground bg-card hover:bg-divider size-8 flex items-center justify-center transition-all cursor-pointer outline-none active:scale-95 shadow-2xs"
+			className="rounded-xl shrink-0 border border-divider text-foreground-muted hover:text-foreground bg-card hover:bg-divider size-8 flex items-center justify-center transition-all cursor-pointer active:scale-95 shadow-2xs"
 		>
 			<X className="size-4" />
 		</Dialog.Close>

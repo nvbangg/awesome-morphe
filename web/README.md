@@ -124,8 +124,9 @@ flowchart LR
 
 #### Apps
 
-- **Default:** Most Google Play installs, then most patches, then name. Universal patches stay last.
+- **Default:** Most Google Play installs, then most patches, then name.
 - Other sorts: newest, updated, patch count, or name. Ties use the default order. Recently updated uses the latest patch change recorded for each app.
+- The Universal group appears first in every sort order when it matches the current search and filters.
 
 #### Bundles
 
