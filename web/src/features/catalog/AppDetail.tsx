@@ -5,9 +5,13 @@ import { ModalSearchBar } from "@/components/common/ModalSearchBar";
 import { PatchLoadState } from "@/components/common/PatchLoadState";
 import { POPUP_ITEMS_PER_PAGE } from "@/constants";
 import { getAppMeta } from "@/features/catalog/helpers";
-import { getAppBundleGroups } from "@/features/catalog/search";
+import {
+	type BundleGroupData,
+	getAppBundleGroups,
+} from "@/features/catalog/search";
 import type { ActiveData } from "@/features/catalog/types";
 import { useExpandedKeys } from "@/hooks/useExpandedKeys";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { isNew } from "@/lib/formatters";
 import { AppBundleGroup } from "./AppBundleGroup";
 import { AppModalHeader } from "./AppModalHeader";
@@ -28,25 +32,30 @@ export function AppDetail({
 }: AppDetailProps) {
 	const appMeta = getAppMeta(packageName, activeData.namesMap);
 	const bundles = activeData.appBundlesMap[packageName];
-	const results = useBundlePatches(bundles);
 	const hasSearch = Boolean(searchQuery.trim());
+	const { visibleCount, hasMore, loadMoreRef } = useInfiniteScroll(
+		bundles.length,
+		`${packageName}:${hasSearch}`,
+		POPUP_ITEMS_PER_PAGE,
+	);
+	const loadedBundles = useMemo(
+		() => (hasSearch ? bundles : bundles.slice(0, visibleCount)),
+		[bundles, hasSearch, visibleCount],
+	);
+	const results = useBundlePatches(loadedBundles);
 	const isLoadingList = hasSearch && results.some((result) => result.isPending);
 	const hasFailedDetails = results.some((result) => result.isError);
 
-	const bundleGroups = useMemo(
-		() =>
-			isLoadingList
-				? []
-				: getAppBundleGroups(
-						bundles.map((bundle, index) => ({
-							bundle,
-							data: results[index].data,
-						})),
-						packageName,
-						searchQuery,
-					),
-		[bundles, isLoadingList, packageName, results, searchQuery],
-	);
+	const bundleGroups = isLoadingList
+		? []
+		: getAppBundleGroups(
+				loadedBundles.map((bundle, index) => ({
+					bundle,
+					data: results[index].data,
+				})),
+				packageName,
+				searchQuery,
+			);
 
 	const bundleIds = bundleGroups.map((group) => group.bundleId);
 
@@ -54,6 +63,28 @@ export function AppDetail({
 		bundleIds,
 		searchQuery,
 	);
+
+	const renderBundleGroup = (group: BundleGroupData) => {
+		const isExpanded = expandedKeys.has(group.bundleId);
+		const patchResult = results[group.bundleIndex];
+		return (
+			<AppBundleGroup
+				key={group.bundleId}
+				group={group}
+				displayPackage={packageName}
+				isExpanded={isExpanded}
+				toggleBundleGroup={toggleBundleGroup}
+				isAppNew={isNew(appMeta.firstSeen)}
+				isAppPreRelease={appMeta.isPreRelease}
+			>
+				<PatchLoadState
+					isPending={patchResult.isPending}
+					error={patchResult.error}
+					onRetry={() => void patchResult.refetch()}
+				/>
+			</AppBundleGroup>
+		);
+	};
 
 	return (
 		<>
@@ -79,34 +110,21 @@ export function AppDetail({
 							<div className="py-12 text-center text-foreground-subtle text-sm font-medium">
 								No patches found
 							</div>
-						) : (
+						) : hasSearch ? (
 							<IncrementalList
 								items={bundleGroups}
 								chunkSize={POPUP_ITEMS_PER_PAGE}
 								resetKey={`${searchQuery}:${bundleIds.join(",")}`}
 							>
-								{(group) => {
-									const isExpanded = expandedKeys.has(group.bundleId);
-									const patchResult = results[group.bundleIndex];
-									return (
-										<AppBundleGroup
-											key={group.bundleId}
-											group={group}
-											displayPackage={packageName}
-											isExpanded={isExpanded}
-											toggleBundleGroup={toggleBundleGroup}
-											isAppNew={isNew(appMeta.firstSeen)}
-											isAppPreRelease={appMeta.isPreRelease}
-										>
-											<PatchLoadState
-												isPending={patchResult.isPending}
-												error={patchResult.error}
-												onRetry={() => void patchResult.refetch()}
-											/>
-										</AppBundleGroup>
-									);
-								}}
+								{renderBundleGroup}
 							</IncrementalList>
+						) : (
+							<>
+								{bundleGroups.map(renderBundleGroup)}
+								{hasMore && (
+									<div ref={loadMoreRef} className="h-px w-full shrink-0" />
+								)}
+							</>
 						)}
 					</div>
 				)}

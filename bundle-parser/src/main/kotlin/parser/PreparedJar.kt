@@ -44,7 +44,7 @@ internal class PreparedJar(
     override fun close() {
         val directory = tempDir ?: return
         if (!directory.deleteRecursively()) {
-            directory.walkBottomUp().forEach(File::deleteOnExit)
+            directory.walkTopDown().forEach(File::deleteOnExit)
         }
     }
 }

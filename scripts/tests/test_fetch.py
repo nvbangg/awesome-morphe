@@ -331,7 +331,8 @@ class TestBundleFetch:
         )
         monkeypatch.setattr(sync.update_bundles.official, "fetch_catalog", fake_official_fetch)
         monkeypatch.setattr(sync.update_bundles, "CUSTOM_JSON_PATH", self.custom_path)
-        monkeypatch.setattr(sync.update_bundles, "BUNDLES_JSON_PATH", catalog_path)
+        for module in (sync, sync.fetch_repos, sync.update_bundles):
+            monkeypatch.setattr(module, "BUNDLES_JSON_PATH", catalog_path)
         monkeypatch.setattr(sync.update_bundles, "APPS_JSON_PATH", apps_path)
         monkeypatch.setattr(sync.update_bundles.patches, "PATCHES_DIR", self.patches_dir)
         monkeypatch.setattr(sync.update_bundles, "fetch_icon_colors", lambda _targets: {})
@@ -484,6 +485,50 @@ class TestBundleFetch:
         assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
         self.api_fetch.assert_called_once()
         assert all("patches-bundle.json" not in request.args[0] for request in self.fetch_request.call_args_list)
+
+    def test_refetches_unchanged_main_when_dev_parser_fails(self) -> None:
+        repos = load_json(self.repos_path)
+        repos["github:1"]["branches"]["dev"] = self.branch_state("dev-old", version="1.1.0-dev.1")
+        save_json(self.repos_path, repos)
+        dev_bundle = {**self.bundle_data, "version": "1.2.0-dev.1"}
+        self.responses[self.url("dev", "patches-bundle.json")] = json.dumps(dev_bundle).encode()
+        self.responses[self.url("dev", "patches-list.json")] = self.http_error(
+            self.url("dev", "patches-list.json"), HTTP_NOT_FOUND
+        )
+        self.fetch_hash.side_effect = lambda url, _source: "dev-new" if "/dev/" in url else "main-old"
+        self.popen_process.return_value = SimpleNamespace(
+            stdout=io.BytesIO(b""),
+            stderr=io.BytesIO(b"parser failed\n"),
+            returncode=1,
+            poll=lambda: 1,
+            wait=lambda **_wait_kwargs: 1,
+            kill=lambda: None,
+        )
+        with self.use_branches(DEFAULT_BRANCHES):
+            fetch_repos._refresh_repositories(
+                load_json(self.sources_path),
+                load_json(self.repos_path),
+                False,
+                cached_branches={"github:1": "dev"},
+            )
+        saved_branches = load_json(self.repos_path)["github:1"]["branches"]
+        assert saved_branches["dev"] is None
+        assert saved_branches["main"]["hash"] == "main-old"
+        assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
+
+    def test_recovers_missing_catalog_bundle_when_main_hash_is_unchanged(self) -> None:
+        repos = load_json(self.repos_path)
+        repos["github:1"]["branches"]["dev"] = None
+        save_json(self.repos_path, repos)
+        self.fetch_hash.return_value = "main-old"
+        with self.use_branches(DEFAULT_BRANCHES):
+            fetch_repos._refresh_repositories(
+                load_json(self.sources_path),
+                load_json(self.repos_path),
+                False,
+                cached_branches={},
+            )
+        assert load_json(self.patches_dir / "github~owner~alpha~main.json") == self.patches_data
 
     @pytest.mark.parametrize("known_invalid,daily", ((True, False), (True, True), (False, False)))
     def test_invalid_branches_wait_for_daily_while_new_branches_are_checked(self, known_invalid, daily) -> None:

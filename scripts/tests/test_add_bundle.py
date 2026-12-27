@@ -143,10 +143,15 @@ def test_add_bundle_skips_existing_disabled_and_invalid_without_modifying_custom
 def test_upsert_comment_avoids_duplicates_and_updates_when_changed() -> None:
     calls: list[tuple[str, str]] = []
     existing_body = f"{github_issues.BOT_COMMENT_MARKER}\nold"
+    comments = [
+        {"id": 97, "user": None, "body": existing_body},
+        {"id": 98, "user": {"login": "someone"}, "body": f"> {existing_body}"},
+        {"id": 99, "user": {"login": github_issues.BOT_COMMENT_AUTHOR}, "body": existing_body},
+    ]
 
     def fake_api(path: str, method: str = "GET", **_kwargs: object):
         calls.append((method, path))
-        return [{"id": 99, "body": existing_body}] if method == "GET" else {}
+        return comments if method == "GET" else {}
 
     with patch.object(github_issues, "_github_api", side_effect=fake_api):
         github_issues.upsert_comment(REPO_SLUG, 30, "old")

@@ -234,6 +234,47 @@ describe("catalog rules", () => {
 			).map((group) => group.packageName),
 		).toEqual([BETA_PACKAGE, ALPHA_PACKAGE, PACKAGE_UNIVERSAL]);
 	});
+
+	it("combines group and patch terms and keeps group prerelease status based on all patches", () => {
+		const data = buildCatalog(catalog);
+		const coreBundle = data.bundleMap[CORE_ID];
+		const mixedDetails = bundleDetailsSchema.parse({
+			appFirstSeen: { [ALPHA_PACKAGE]: TEST_TIMESTAMP },
+			patches: [
+				{ name: "Remove ads", compatiblePackagesKey: 0 },
+				{
+					name: "Translate comments",
+					isPreRelease: true,
+					compatiblePackagesKey: 0,
+				},
+			],
+			compatibilities: [[{ packageName: ALPHA_PACKAGE }]],
+		});
+		const mapped = mapBundlePatches(coreBundle, mixedDetails);
+
+		const bundleGroups = getAppBundleGroups(
+			[{ bundle: coreBundle, data: mapped }],
+			ALPHA_PACKAGE,
+			"Core translate comments",
+		);
+		expect(bundleGroups).toHaveLength(1);
+		expect(bundleGroups[0].patches.map((patch) => patch.patchName)).toEqual([
+			"Translate comments",
+		]);
+		expect(bundleGroups[0].isPreRelease).toBe(false);
+
+		const appGroups = groupPatchesByApp(
+			mapped.rows,
+			data,
+			"Alpha translate comments",
+			{ [ALPHA_PACKAGE]: 2 },
+		);
+		expect(appGroups).toHaveLength(1);
+		expect(appGroups[0].patches.map((patch) => patch.patchName)).toEqual([
+			"Translate comments",
+		]);
+		expect(appGroups[0].isPreRelease).toBe(false);
+	});
 });
 
 it.each([false, true])(

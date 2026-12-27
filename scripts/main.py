@@ -16,9 +16,17 @@ from cli import fetch as fetch_repos
 from cli import projects as find_projects
 from cli import telegram as send_telegram
 from cli import update as update_bundles
-from common.constants import REPOS_JSON_PATH, ROOT_DIR, SCRIPTS_DIR, SOURCES_JSON_PATH, STATE_PATH, WHATS_NEW_PATH
+from common.constants import (
+    BUNDLES_JSON_PATH,
+    REPOS_JSON_PATH,
+    ROOT_DIR,
+    SCRIPTS_DIR,
+    SOURCES_JSON_PATH,
+    STATE_PATH,
+    WHATS_NEW_PATH,
+)
 from infrastructure import http
-from infrastructure.files import load_model, save_json
+from infrastructure.files import load_json, load_model, save_json
 from infrastructure.log import append_step_summary, format_elapsed
 from infrastructure.schemas import REPOSITORY_MAP, SOURCE_MAP, UPDATE_STATE
 
@@ -82,14 +90,15 @@ def _run_sync(mode: Literal["normal", "daily"] | None = None) -> None:
     state = load_model(STATE_PATH, UPDATE_STATE)
     sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
+    existing_bundles = load_json(BUNDLES_JSON_PATH)
     mode = mode or ("daily" if state.get("lastDaily") != today else "normal")
     daily = mode == "daily"
     print(f"[sync] Starting {mode} sync...")
     append_step_summary(f"# Mode: {mode.title()}")
 
     official_data = discover_sources.run(sources)
-    fetch_repos.run(sources, repos, daily=daily)
-    update_bundles.run(daily, sources, repos, state, official_data=official_data)
+    fetch_repos.run(sources, repos, existing_bundles=existing_bundles, daily=daily)
+    update_bundles.run(daily, sources, repos, state, official_data=official_data, existing_bundles=existing_bundles)
     if daily:
         readme_repos = audit_readme.run()
         find_projects.run(sources, readme_repos)

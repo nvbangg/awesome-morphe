@@ -7,6 +7,7 @@ from typing import Any
 from common.constants import PROJECT_USER_AGENT
 
 ADD_BUNDLE_LABEL = "add-bundle"
+BOT_COMMENT_AUTHOR = "github-actions[bot]"
 BOT_COMMENT_MARKER = "<!-- add-bundle-bot -->"
 GITHUB_API_BASE = "https://api.github.com/repos"
 ISSUES_PAGE_SIZE = 100
@@ -41,7 +42,12 @@ def upsert_comment(
     if has_comments:
         comments = _github_api(f"/{repo_slug}/issues/{issue_number}/comments?per_page={ISSUES_PAGE_SIZE}") or []
         existing = next(
-            (comment for comment in comments if BOT_COMMENT_MARKER in (comment.get("body") or "")),
+            (
+                comment
+                for comment in comments
+                if (comment.get("user") or {}).get("login") == BOT_COMMENT_AUTHOR
+                and (comment.get("body") or "").startswith(BOT_COMMENT_MARKER)
+            ),
             None,
         )
     if existing is not None:

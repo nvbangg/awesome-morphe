@@ -35,7 +35,7 @@ class FetchResult:
 
 
 def _replace_sorted(target: dict, items: dict) -> None:
-    ordered = dict(sorted(items.items()))
+    ordered = sorted(items.items())
     target.clear()
     target.update(ordered)
 
@@ -57,12 +57,11 @@ def _result_to_branch_state(result: BranchFetchResult) -> BranchState | None:
 def _collect_refetch_targets(
     repos: RepositoryMap,
     results: list[BranchFetchResult],
+    fetched_keys: set[tuple[str, str]],
+    cached_branches: Mapping[str, str] | None = None,
 ) -> list[BranchTask]:
     changed_branches: dict[str, dict[str, BranchState | None]] = {}
-    fetched_keys: set[tuple[str, str]] = set()
     for result in results:
-        if result.mpp_content is not None or result.patches_content is not None:
-            fetched_keys.add((result.repo_id, result.branch))
         if result.status_changed:
             changed_branches.setdefault(result.repo_id, {})[result.branch] = _result_to_branch_state(result)
 
@@ -76,17 +75,22 @@ def _collect_refetch_targets(
         chosen, _ = select_repo_branch(source, repo, branches | changed_branches[repo_id])
         if chosen is None or (repo_id, chosen.branch) in fetched_keys:
             continue
-        previous_chosen, _ = select_repo_branch(source, repo, branches)
-        if previous_chosen is None or previous_chosen.branch != chosen.branch:
-            refetch_targets.append(
-                (
-                    repo_id,
-                    chosen.source,
-                    chosen.repo,
-                    chosen.branch,
-                    chosen.metadata["hash"],
-                )
+        if cached_branches is not None:
+            if cached_branches.get(repo_id) == chosen.branch:
+                continue
+        else:
+            previous_chosen, _ = select_repo_branch(source, repo, branches)
+            if previous_chosen is not None and previous_chosen.branch == chosen.branch:
+                continue
+        refetch_targets.append(
+            (
+                repo_id,
+                chosen.source,
+                chosen.repo,
+                chosen.branch,
+                chosen.metadata["hash"],
             )
+        )
     return refetch_targets
 
 
@@ -195,6 +199,7 @@ def _fetch_patches(
     daily: bool,
     branches_to_fetch: tuple[str, ...],
     ports: FetchPorts,
+    cached_branches: Mapping[str, str] | None = None,
 ) -> tuple[list[BranchFetchResult], int]:
     source_ids = {url: repo_id for url, entry in sources.items() if (repo_id := entry.get("id"))}
     tasks: list[BranchTask] = []
@@ -204,24 +209,46 @@ def _fetch_patches(
             continue
         source = repo_id.split(":", 1)[0]
         branches = metadata.get("branches", {})
+        chosen, _ = select_repo_branch(source, repo, branches) if cached_branches is not None else (None, None)
         for branch in branches_to_fetch:
             branch_state = branches.get(branch)
             if not daily and branch in branches and branch_state is None:
                 continue
-            tasks.append((repo_id, source, repo, branch, branch_state["hash"] if branch_state else None))
+            missing_cached_patch = (
+                cached_branches is not None
+                and chosen is not None
+                and chosen.branch == branch
+                and cached_branches.get(repo_id) != branch
+            )
+            manifest_hash = None if missing_cached_patch else (branch_state["hash"] if branch_state else None)
+            tasks.append((repo_id, source, repo, branch, manifest_hash))
 
     results = ports.fetch_branches(tasks, source_ids, snapshots, daily, False)
     _add_download_repositories(sources, results)
     ports.verify(results)
-    refetch = _collect_refetch_targets(repos, results)
+    fetched_keys = {
+        (result.repo_id, result.branch)
+        for result in results
+        if result.mpp_content is not None or result.patches_content is not None
+    }
+    ports.save_branches(results)
+    parse_targets = [result for result in results if result.needs_parse]
+    _parse_bundles(parse_targets, ports.parse)
+    for target in parse_targets:
+        if target.error_message is not None:
+            fetched_keys.discard((target.repo_id, target.branch))
+
+    refetch = _collect_refetch_targets(repos, results, fetched_keys, cached_branches)
     if refetch:
         replacements = ports.fetch_branches(refetch, source_ids, snapshots, False, True)
+        _add_download_repositories(sources, replacements)
+        ports.save_branches(replacements)
+        _parse_bundles([result for result in replacements if result.needs_parse], ports.parse)
         refetched = {(item.repo_id, item.branch): item for item in replacements}
         results = [refetched.pop((item.repo_id, item.branch), item) for item in results]
         results.extend(refetched.values())
+
     results.sort(key=lambda result: (result.repo_url, result.branch))
-    ports.save_branches(results)
-    _parse_bundles([result for result in results if result.needs_parse], ports.parse)
     return results, _apply_branch_results(repos, results)
 
 
@@ -232,6 +259,8 @@ def run(
     daily: bool,
     branches: tuple[str, ...],
     ports: FetchPorts,
+    *,
+    cached_branches: Mapping[str, str] | None = None,
 ) -> FetchResult:
     sync_custom_sources(sources, custom)
     if not sources:
@@ -240,7 +269,7 @@ def run(
     refreshed, warnings, snapshots = _refresh_repo_metadata(sources, repos, ports.load_metadata, branches, custom)
     _replace_sorted(repos, refreshed)
     ports.prepare_downloads()
-    results, updated_targets = _fetch_patches(sources, repos, snapshots, daily, branches, ports)
+    results, updated_targets = _fetch_patches(sources, repos, snapshots, daily, branches, ports, cached_branches)
     active_ids = {repo_id for repo_id, metadata in repos.items() if any((metadata.get("branches") or {}).values())}
     image_issues, updated_images = refresh_bundle_images(
         repos,

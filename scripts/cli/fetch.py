@@ -2,11 +2,14 @@
 
 import time
 from collections import Counter
+from collections.abc import Mapping
 from functools import partial
+from typing import Any
 
 from application import fetch
 from application.ports import BranchFetchResult, FetchPorts, RepositoryResult
 from common.constants import (
+    BUNDLES_JSON_PATH,
     CUSTOM_JSON_PATH,
     DEFAULT_BRANCHES,
     MPP_DIR,
@@ -17,7 +20,7 @@ from common.constants import (
 from domain.models import RepositoryMap, SourceMap
 from domain.repositories import parse_repo_url
 from infrastructure import parser
-from infrastructure.files import load_model, save_json
+from infrastructure.files import load_json, load_model, save_json
 from infrastructure.images import fetch_icon_colors, has_versioned_avatar_url
 from infrastructure.log import append_step_summary, format_elapsed, log_block, log_group
 from infrastructure.mpp import BundleDownloads
@@ -88,14 +91,23 @@ def _report_fetch(result: fetch.FetchResult) -> str:
     return format_summary("🔄 Fetch repos", "\n\n".join(summaries), error_count)
 
 
+def _cached_branches(existing_bundles: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        repo_id: bundle.get("branch", "main")
+        for repo_id, bundle in existing_bundles.items()
+        if isinstance(bundle, Mapping) and bundle.get("patches")
+    }
+
+
 def _refresh_repositories(
     sources: SourceMap,
     repos: RepositoryMap,
     daily: bool,
+    cached_branches: Mapping[str, str] | None = None,
 ) -> None:
     started_at = time.perf_counter()
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
-    result = fetch.run(sources, repos, custom, daily, DEFAULT_BRANCHES, _fetch_ports())
+    result = fetch.run(sources, repos, custom, daily, DEFAULT_BRANCHES, _fetch_ports(), cached_branches=cached_branches)
     save_json(REPOS_JSON_PATH, REPOSITORY_MAP.validate_python(repos))
     save_json(SOURCES_JSON_PATH, sources)
 
@@ -110,10 +122,13 @@ def run(
     sources: SourceMap | None = None,
     repos: RepositoryMap | None = None,
     *,
+    existing_bundles: Mapping[str, Any] | None = None,
     daily: bool = False,
 ) -> None:
     if sources is None:
         sources = load_model(SOURCES_JSON_PATH, SOURCE_MAP)
     if repos is None:
         repos = load_model(REPOS_JSON_PATH, REPOSITORY_MAP)
-    _refresh_repositories(sources, repos, daily)
+    if existing_bundles is None:
+        existing_bundles = load_json(BUNDLES_JSON_PATH)
+    _refresh_repositories(sources, repos, daily, _cached_branches(existing_bundles))

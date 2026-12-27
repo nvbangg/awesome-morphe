@@ -21,11 +21,14 @@ def pipeline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[MagicMock
     tasks.fetch_repos.side_effect = sync.fetch_repos.run
     monkeypatch.setattr(sync, "SOURCES_JSON_PATH", tmp_path / "sources.json")
     monkeypatch.setattr(sync, "REPOS_JSON_PATH", tmp_path / "repos.json")
+    monkeypatch.setattr(sync, "BUNDLES_JSON_PATH", tmp_path / "bundles.json")
     save_json(sync.SOURCES_JSON_PATH, {})
     save_json(sync.REPOS_JSON_PATH, {})
+    save_json(sync.BUNDLES_JSON_PATH, {})
     monkeypatch.setattr(sync, "STATE_PATH", tmp_path / "state.json")
     monkeypatch.setattr(sync.fetch_repos, "SOURCES_JSON_PATH", sync.SOURCES_JSON_PATH)
     monkeypatch.setattr(sync.fetch_repos, "REPOS_JSON_PATH", sync.REPOS_JSON_PATH)
+    monkeypatch.setattr(sync.fetch_repos, "BUNDLES_JSON_PATH", sync.BUNDLES_JSON_PATH)
     save_json(
         sync.STATE_PATH,
         {
@@ -70,8 +73,10 @@ def test_sync_selects_mode_runs_all_stages_and_publishes_outputs(
     assert sync.main(arguments) == 0
     expected_calls = [
         call.discover_sources(ANY),
-        call.fetch_repos(ANY, ANY, daily=daily),
-        call.update_bundles(daily, ANY, ANY, ANY, official_data=tasks.discover_sources.return_value),
+        call.fetch_repos(ANY, ANY, existing_bundles=ANY, daily=daily),
+        call.update_bundles(
+            daily, ANY, ANY, ANY, official_data=tasks.discover_sources.return_value, existing_bundles=ANY
+        ),
     ]
     if daily:
         expected_calls.extend([call.audit(), call.find_projects(ANY, tasks.audit.return_value)])

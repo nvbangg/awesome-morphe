@@ -46,7 +46,7 @@ awesome-morphe/
 [`data/`](./data/) stores internal source configuration, fetched snapshots, and sync state shared between [`scripts/`](./scripts/) and [`web/`](./web/). [`custom.json`](./data/custom.json) holds manual and issue-submitted source rules; the remaining files are maintained by CI.
 
 > [!TIP]
-> For external consumers, use the public catalog at [`https://awesome-morphe.pages.dev/bundles.json`](https://awesome-morphe.pages.dev/bundles.json) instead of reading internal `data/` files directly. It combines repository metadata, active apps, resolved links, and patch compatibilities into a single JSON file.
+> For external consumers, use the public catalog at [`https://awesome-morphe.pages.dev/bundles.json`](https://awesome-morphe.pages.dev/bundles.json) instead of reading internal `data/` files directly. It combines repository metadata, active apps, resolved links, and patch compatibilities into a single JSON file. Each patch's `compatiblePackagesKey` is a zero-based index into the top-level `compatibilities` array; patches without it are universal.
 
 | File                                      | Description                                                                 |
 | ----------------------------------------- | --------------------------------------------------------------------------- |

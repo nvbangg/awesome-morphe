@@ -6,7 +6,6 @@ import { IncrementalList } from "@/components/common/IncrementalList";
 import { BundleAvatar } from "@/components/common/ItemAvatar";
 import { RepoLink } from "@/components/common/RepoLink";
 import { POPUP_ITEMS_PER_PAGE } from "@/constants";
-import { isAllPatchesPreRelease } from "@/features/catalog/helpers";
 import { PatchItemRow } from "@/features/catalog/PatchItemRow";
 import type { BundleGroupData } from "@/features/catalog/search";
 import { isNew } from "@/lib/formatters";
@@ -30,7 +29,7 @@ export function AppBundleGroup({
 	isAppPreRelease,
 	children,
 }: AppBundleGroupProps) {
-	const isBundleRowPreRelease = isAllPatchesPreRelease(group.patches);
+	const isBundleRowPreRelease = group.isPreRelease;
 
 	const showBundleNewBadge =
 		!isAppNew && isNew(group.bundleDetails?.appFirstSeen[displayPackage]);

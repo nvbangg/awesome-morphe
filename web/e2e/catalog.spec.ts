@@ -357,13 +357,15 @@ test("paginates popup groups and patches while searching all data", async ({
 	);
 	const { promise: detailsGate, resolve: releaseDetails } =
 		Promise.withResolvers<void>();
+	const requestedPatchFiles = new Set<string>();
 	await page.route("**/patches/*.json", async (route) => {
+		const filename =
+			new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+		requestedPatchFiles.add(filename);
 		await detailsGate;
 		await route.fulfill({
 			contentType: "application/json",
-			body: generated.details.get(
-				new URL(route.request().url()).pathname.split("/").at(-1) ?? "",
-			),
+			body: generated.details.get(filename),
 		});
 	});
 	await page.goto(`/?github=${data.repos[CORE_ID].repo}`);
@@ -386,12 +388,15 @@ test("paginates popup groups and patches while searching all data", async ({
 		dialog.getByText(`${itemCount} apps`, { exact: true }),
 	).toBeVisible();
 	await dialog.getByRole("button", { name: "Close modal" }).click();
+	requestedPatchFiles.clear();
 	await page.goto(`/?app=${packages[0]}`);
 	dialog = page.getByRole("dialog");
 	groups = dialog.locator("button[aria-expanded]");
 	await expect(
 		dialog.getByText(`${itemCount} bundles`, { exact: true }),
 	).toBeVisible();
+	await expect(groups.first()).toBeVisible();
+	expect(requestedPatchFiles.size).toBeLessThan(itemCount);
 	const loadedGroupCount = await loadMoreItems(groups, itemCount);
 	await dialog
 		.getByRole("button", { name: "Core", exact: true })

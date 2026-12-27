@@ -83,6 +83,7 @@ def run(
     state: UpdateState | None = None,
     *,
     official_data: OfficialMetadata | None = _UNSET,
+    existing_bundles: dict[str, Any] | None = None,
 ) -> None:
     started_at = time.perf_counter()
     mode_suffix = " (daily)" if daily else ""
@@ -94,13 +95,14 @@ def run(
     custom = load_model(CUSTOM_JSON_PATH, SOURCES)
     if state is None:
         state = load_model(STATE_PATH, UPDATE_STATE)
-    existing_bundles: BundleCatalog = restore_catalog(load_json(BUNDLES_JSON_PATH))
+    raw_bundles = load_json(BUNDLES_JSON_PATH) if existing_bundles is None else existing_bundles
+    restored_bundles: BundleCatalog = restore_catalog(raw_bundles)
     apps_dict: AppStore = load_json(APPS_JSON_PATH)
     if official_data is _UNSET:
         official_data, _ = official.fetch_catalog()
 
     result = update.run(
-        daily, sources, repos, state, custom, existing_bundles, apps_dict, official_data, _update_ports()
+        daily, sources, repos, state, custom, restored_bundles, apps_dict, official_data, _update_ports()
     )
     bundles_data = store_catalog(result.bundles)
     save_json(BUNDLES_JSON_PATH, bundles_data)

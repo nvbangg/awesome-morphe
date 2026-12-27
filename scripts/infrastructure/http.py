@@ -1,3 +1,4 @@
+import io
 import os
 import time
 import urllib.parse
@@ -98,15 +99,15 @@ def _read_bounded_body(response: httpx2.Response, max_bytes: int | None, *, trun
         content_length = response.headers.get("Content-Length")
         if content_length and content_length.strip().isdigit() and int(content_length.strip()) > max_bytes:
             raise ValueError("Response exceeds size limit")
-    buffer = bytearray()
+    buffer = io.BytesIO()
     for chunk in response.iter_bytes(HTTP_CHUNK_BYTES):
-        if max_bytes is not None and len(buffer) + len(chunk) > max_bytes:
+        if max_bytes is not None and buffer.tell() + len(chunk) > max_bytes:
             if truncate:
-                buffer.extend(chunk[: max_bytes - len(buffer)])
+                buffer.write(chunk[: max_bytes - buffer.tell()])
                 break
             raise ValueError("Response exceeds size limit")
-        buffer.extend(chunk)
-    return bytes(buffer)
+        buffer.write(chunk)
+    return buffer.getvalue()
 
 
 def request(

@@ -1,5 +1,9 @@
 import { PACKAGE_UNIVERSAL } from "@/constants";
-import { type AppMeta, getAppMeta } from "@/features/catalog/helpers";
+import {
+	type AppMeta,
+	getAppMeta,
+	isAllPatchesPreRelease,
+} from "@/features/catalog/helpers";
 import type {
 	ActiveData,
 	AppItem,
@@ -187,15 +191,22 @@ function filterGroupPatches(
 	patches: RowItem[],
 	queryWords: string[],
 	headerFields: string[],
+	combineFields = false,
 ): RowItem[] {
 	if (queryWords.length === 0) return patches;
 	const cleanFields = headerFields.map(simplifyString);
-	const isHeaderMatched = queryWords.every((word) =>
-		cleanFields.some((field) => field.includes(word)),
-	);
-	if (isHeaderMatched) return patches;
+	const remainingWords = combineFields
+		? queryWords.filter(
+				(word) => !cleanFields.some((field) => field.includes(word)),
+			)
+		: queryWords.every((word) =>
+					cleanFields.some((field) => field.includes(word)),
+				)
+			? []
+			: queryWords;
+	if (remainingWords.length === 0) return patches;
 	return patches.filter((patchItem) =>
-		queryWords.every((word) => patchItem.searchPatchesText.includes(word)),
+		remainingWords.every((word) => patchItem.searchPatchesText.includes(word)),
 	);
 }
 
@@ -206,6 +217,7 @@ export interface BundleGroupData {
 	bundleIndex: number;
 	patches: RowItem[];
 	totalPatchCount: number;
+	isPreRelease: boolean;
 }
 
 export function getAppBundleGroups(
@@ -214,39 +226,43 @@ export function getAppBundleGroups(
 	searchQuery: string,
 ) {
 	const queryWords = parseSearchQuery(searchQuery);
-	const groups: BundleGroupData[] = [];
+	const collect = (combineFields: boolean): BundleGroupData[] => {
+		const groups: BundleGroupData[] = [];
+		for (const [
+			bundleIndex,
+			{ bundle, data: bundleDetails },
+		] of bundlePatches.entries()) {
+			const appPatches =
+				bundleDetails?.rows.filter(
+					(patch) => patch.packageName === packageName,
+				) ?? [];
+			const filteredPatches = filterGroupPatches(
+				appPatches,
+				queryWords,
+				[bundle.name, bundle.repo ?? bundle.repoUrl],
+				combineFields,
+			);
 
-	for (const [
-		bundleIndex,
-		{ bundle, data: bundleDetails },
-	] of bundlePatches.entries()) {
-		const appPatches =
-			bundleDetails?.rows.filter(
-				(patch) => patch.packageName === packageName,
-			) ?? [];
-		const filteredPatches = filterGroupPatches(appPatches, queryWords, [
-			bundle.name,
-			bundle.repo ?? bundle.repoUrl,
-		]);
-
-		if (
-			filteredPatches.length > 0 ||
-			(appPatches.length === 0 && (queryWords.length === 0 || !bundleDetails))
-		) {
-			groups.push({
-				bundleId: bundle.id,
-				bundleMeta: bundle,
-				bundleDetails,
-				patches: filteredPatches.sort(comparePatches),
-				totalPatchCount: bundle.appPatchCounts[packageName],
-				bundleIndex,
-			});
+			if (
+				filteredPatches.length > 0 ||
+				(appPatches.length === 0 && (queryWords.length === 0 || !bundleDetails))
+			) {
+				groups.push({
+					bundleId: bundle.id,
+					bundleMeta: bundle,
+					bundleDetails,
+					patches: filteredPatches.sort(comparePatches),
+					totalPatchCount: bundle.appPatchCounts[packageName],
+					isPreRelease: isAllPatchesPreRelease(appPatches),
+					bundleIndex,
+				});
+			}
 		}
-	}
+		return groups;
+	};
 
-	return groups.sort((groupA, groupB) =>
-		compareDefaultBundle(groupA.bundleMeta, groupB.bundleMeta),
-	);
+	const groups = collect(false);
+	return groups.length > 0 || queryWords.length <= 1 ? groups : collect(true);
 }
 
 export interface AppGroupData {
@@ -254,6 +270,7 @@ export interface AppGroupData {
 	appMeta: AppMeta;
 	patches: RowItem[];
 	totalPatchCount: number;
+	isPreRelease: boolean;
 }
 
 export function groupPatchesByApp(
@@ -286,27 +303,36 @@ export function groupPatchesByApp(
 	}
 
 	const queryWords = parseSearchQuery(searchQuery);
-	const result: AppGroupData[] = [];
+	const collect = (combineFields: boolean): AppGroupData[] => {
+		const result: AppGroupData[] = [];
+		for (const [packageName, group] of rawAppsMap.entries()) {
+			const totalPatchCount =
+				appPatchCounts?.[packageName] ?? group.patches.length;
+			const filteredPatches = filterGroupPatches(
+				group.patches,
+				queryWords,
+				[group.appMeta.appName, packageName],
+				combineFields,
+			);
 
-	for (const [packageName, group] of rawAppsMap.entries()) {
-		const totalPatchCount =
-			appPatchCounts?.[packageName] ?? group.patches.length;
-		const filteredPatches = filterGroupPatches(group.patches, queryWords, [
-			group.appMeta.appName,
-			packageName,
-		]);
-
-		if (filteredPatches.length > 0 || queryWords.length === 0) {
-			result.push({
-				packageName,
-				appMeta: group.appMeta,
-				patches: filteredPatches.sort(comparePatches),
-				totalPatchCount,
-			});
+			if (filteredPatches.length > 0 || queryWords.length === 0) {
+				result.push({
+					packageName,
+					appMeta: group.appMeta,
+					patches: filteredPatches.sort(comparePatches),
+					totalPatchCount,
+					isPreRelease: isAllPatchesPreRelease(group.patches),
+				});
+			}
 		}
-	}
+		return result;
+	};
 
-	return result.sort((groupA, groupB) =>
+	const result = collect(false);
+	const matched =
+		result.length > 0 || queryWords.length <= 1 ? result : collect(true);
+
+	return matched.sort((groupA, groupB) =>
 		compareDefaultApp(
 			{ ...groupA.appMeta, patchCount: groupA.totalPatchCount },
 			{ ...groupB.appMeta, patchCount: groupB.totalPatchCount },
