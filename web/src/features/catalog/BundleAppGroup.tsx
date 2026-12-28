@@ -36,7 +36,9 @@ export function BundleAppGroup({
 	const hidePatchPreReleaseBadge = isBundlePreRelease || isAppPreRelease;
 	const hidePatchNewBadge = isBundleNew || isAppNew;
 
-	const patchBadge = <Badge variant="patches" value={group.totalPatchCount} />;
+	const patchBadge = (
+		<Badge variant="patches" value={group.appMeta.patchCount} />
+	);
 
 	return (
 		<div className="border border-divider rounded-xl bg-card flex flex-col">

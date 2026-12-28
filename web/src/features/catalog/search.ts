@@ -1,9 +1,5 @@
 import { PACKAGE_UNIVERSAL } from "@/constants";
-import {
-	type AppMeta,
-	getAppMeta,
-	isAllPatchesPreRelease,
-} from "@/features/catalog/helpers";
+import { getAppMeta, isAllPatchesPreRelease } from "@/features/catalog/helpers";
 import type {
 	ActiveData,
 	AppItem,
@@ -54,7 +50,7 @@ function getBundleSearchableText(bundle: Bundle): string {
 }
 
 export function parseSearchQuery(query: string): string[] {
-	return query.trim().split(/\s+/).map(simplifyString).filter(Boolean);
+	return query.split(/\s+/).map(simplifyString).filter(Boolean);
 }
 
 function compareUniversalApp(appItemA: AppItem, appItemB: AppItem): number {
@@ -85,21 +81,16 @@ export function compareDefaultBundle(
 	return bundleItemA.hotRank - bundleItemB.hotRank;
 }
 
-function comparePatches(patchA: RowItem, patchB: RowItem): number {
-	const isNewA = isNew(patchA.firstSeen);
-	const isNewB = isNew(patchB.firstSeen);
-	if (isNewA !== isNewB) {
-		return isNewA ? -1 : 1;
-	}
-	if (isNewA && isNewB) {
-		const diffFirstSeen = (patchB.firstSeen || 0) - (patchA.firstSeen || 0);
-		if (diffFirstSeen !== 0) return diffFirstSeen;
-	}
-	return 0;
+function newPatchTime({ firstSeen = 0 }: RowItem) {
+	return isNew(firstSeen) ? firstSeen : 0;
+}
+
+function comparePatches(patchA: RowItem, patchB: RowItem) {
+	return newPatchTime(patchB) - newPatchTime(patchA);
 }
 
 export function getAppItems(
-	appItems: AppItem[],
+	defaultOrderApps: AppItem[],
 	searchQuery = "",
 	sortOrder = "default",
 	categoryFilter = "all",
@@ -108,7 +99,7 @@ export function getAppItems(
 	const hasCategoryFilter = categoryFilter !== "all";
 	const filtered = hasCategoryFilter || queryWords.length > 0;
 	const appList = filtered
-		? appItems.filter((appItem) => {
+		? defaultOrderApps.filter((appItem) => {
 				if (hasCategoryFilter && appItem.categorySlug !== categoryFilter) {
 					return false;
 				}
@@ -116,7 +107,7 @@ export function getAppItems(
 				const text = getAppSearchableText(appItem);
 				return queryWords.every((word) => text.includes(word));
 			})
-		: appItems;
+		: defaultOrderApps;
 
 	const appSortKeySelector = APP_SORT_KEY_MAP[sortOrder];
 	if (!appSortKeySelector && sortOrder !== "alpha") {
@@ -128,23 +119,16 @@ export function getAppItems(
 		const universalDiff = compareUniversalApp(appItemA, appItemB);
 		if (universalDiff !== 0) return universalDiff;
 
-		if (appSortKeySelector) {
-			return (
-				appSortKeySelector(appItemA) - appSortKeySelector(appItemB) ||
-				compareDefaultApp(appItemA, appItemB)
-			);
-		}
-		return (
-			appItemA.appName.localeCompare(appItemB.appName) ||
-			compareDefaultApp(appItemA, appItemB)
-		);
+		return appSortKeySelector
+			? appSortKeySelector(appItemA) - appSortKeySelector(appItemB)
+			: appItemA.appName.localeCompare(appItemB.appName);
 	});
 
 	return sorted;
 }
 
 export function getBundleItems(
-	bundles: Bundle[],
+	defaultOrderBundles: Bundle[],
 	searchQuery = "",
 	sortOrder = "default",
 	categoryFilter = "all",
@@ -155,7 +139,7 @@ export function getBundleItems(
 	const hasCategoryFilter = isOfficialFilter || isUnofficialFilter;
 	const filtered = hasCategoryFilter || queryWords.length > 0;
 	const bundleList = filtered
-		? bundles.filter((bundleItem) => {
+		? defaultOrderBundles.filter((bundleItem) => {
 				if (isOfficialFilter && !bundleItem.isOfficial) return false;
 				if (isUnofficialFilter && bundleItem.isOfficial) return false;
 
@@ -163,7 +147,7 @@ export function getBundleItems(
 				const text = getBundleSearchableText(bundleItem);
 				return queryWords.every((word) => text.includes(word));
 			})
-		: bundles;
+		: defaultOrderBundles;
 
 	const bundleSortKeySelector = BUNDLE_SORT_KEY_MAP[sortOrder];
 	if (!bundleSortKeySelector && sortOrder !== "alpha") {
@@ -171,21 +155,11 @@ export function getBundleItems(
 	}
 
 	const sorted = filtered ? bundleList : [...bundleList];
-	if (bundleSortKeySelector) {
-		sorted.sort(
-			(bundleA, bundleB) =>
-				bundleSortKeySelector(bundleA) - bundleSortKeySelector(bundleB) ||
-				compareDefaultBundle(bundleA, bundleB),
-		);
-	} else {
-		sorted.sort(
-			(bundleA, bundleB) =>
-				bundleA.name.localeCompare(bundleB.name) ||
-				compareDefaultBundle(bundleA, bundleB),
-		);
-	}
-
-	return sorted;
+	return sorted.sort((bundleA, bundleB) =>
+		bundleSortKeySelector
+			? bundleSortKeySelector(bundleA) - bundleSortKeySelector(bundleB)
+			: bundleA.name.localeCompare(bundleB.name),
+	);
 }
 
 function filterGroupPatches(
@@ -267,9 +241,8 @@ export function getAppBundleGroups(
 
 export interface AppGroupData {
 	packageName: string;
-	appMeta: AppMeta;
+	appMeta: AppItem;
 	patches: RowItem[];
-	totalPatchCount: number;
 	isPreRelease: boolean;
 }
 
@@ -284,7 +257,10 @@ export function getBundleAppGroups(
 		for (const packageName of patchesByApp?.keys() ??
 			Object.keys(appPatchCounts ?? {})) {
 			const patches = patchesByApp?.get(packageName) ?? [];
-			const appMeta = getAppMeta(packageName, activeData.namesMap);
+			const appMeta = {
+				...getAppMeta(packageName, activeData.namesMap),
+				patchCount: appPatchCounts?.[packageName] ?? patches.length,
+			};
 			const filteredPatches = filterGroupPatches(
 				patches,
 				queryWords,
@@ -297,7 +273,6 @@ export function getBundleAppGroups(
 					packageName,
 					appMeta,
 					patches: filteredPatches.toSorted(comparePatches),
-					totalPatchCount: appPatchCounts?.[packageName] ?? patches.length,
 					isPreRelease: isAllPatchesPreRelease(patches),
 				});
 			}
@@ -310,9 +285,6 @@ export function getBundleAppGroups(
 		result.length > 0 || queryWords.length <= 1 ? result : collect(true);
 
 	return matched.sort((groupA, groupB) =>
-		compareDefaultApp(
-			{ ...groupA.appMeta, patchCount: groupA.totalPatchCount },
-			{ ...groupB.appMeta, patchCount: groupB.totalPatchCount },
-		),
+		compareDefaultApp(groupA.appMeta, groupB.appMeta),
 	);
 }

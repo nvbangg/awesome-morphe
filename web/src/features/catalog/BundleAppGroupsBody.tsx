@@ -51,8 +51,8 @@ export function BundleAppGroupsBody({
 		);
 	}, [patchesByApp, activeData, queryWords, bundleMeta]);
 	const appKeys = appGroups?.map((group) => group.packageName) ?? [];
-	const { expandedKeys, toggleKey: toggleAppGroup } = useExpandedKeys(
-		appKeys,
+	const { isExpanded, toggleKey: toggleAppGroup } = useExpandedKeys(
+		appKeys.length,
 		searchKey,
 	);
 
@@ -85,7 +85,7 @@ export function BundleAppGroupsBody({
 									group={group}
 									bundleMeta={bundleMeta}
 									appFirstSeen={appFirstSeen}
-									isExpanded={expandedKeys.has(group.packageName)}
+									isExpanded={isExpanded(group.packageName)}
 									toggleAppGroup={toggleAppGroup}
 								/>
 							)}

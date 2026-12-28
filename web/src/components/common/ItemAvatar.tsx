@@ -6,7 +6,6 @@ type AvatarSize = "sm" | "md" | "lg";
 interface AvatarProps {
 	src?: string | null;
 	size?: AvatarSize;
-	className?: string;
 }
 
 const sizeConfig: Record<AvatarSize, { container: string; icon: string }> = {
@@ -19,12 +18,7 @@ interface BaseAvatarProps extends AvatarProps {
 	fallbackIcon: LucideIcon;
 }
 
-function BaseAvatar({
-	src,
-	size = "md",
-	className = "",
-	fallbackIcon: Icon,
-}: BaseAvatarProps) {
+function BaseAvatar({ src, size = "md", fallbackIcon: Icon }: BaseAvatarProps) {
 	const [hasError, setHasError] = useState(false);
 
 	const { container, icon } = sizeConfig[size];
@@ -37,7 +31,7 @@ function BaseAvatar({
 				alt=""
 				aria-hidden="true"
 				onError={() => setHasError(true)}
-				className={`${container} border border-divider bg-card object-cover shrink-0 select-none ${className}`}
+				className={`${container} border border-divider bg-card object-cover shrink-0 select-none`}
 				loading="lazy"
 				decoding="async"
 			/>
@@ -46,7 +40,7 @@ function BaseAvatar({
 
 	return (
 		<div
-			className={`${container} border border-divider bg-card flex items-center justify-center shrink-0 select-none ${className}`}
+			className={`${container} border border-divider bg-card flex items-center justify-center shrink-0 select-none`}
 			aria-hidden="true"
 		>
 			<Icon className={`${icon} text-foreground-subtle`} />

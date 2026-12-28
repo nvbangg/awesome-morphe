@@ -6,8 +6,7 @@ interface ModalSearchBarProps {
 	value: string;
 	onChange: (value: string) => void;
 	count: number;
-	label: string;
-	placeholder?: string;
+	label: "app" | "bundle";
 	isLoadingPatches?: boolean;
 }
 
@@ -16,17 +15,16 @@ export function ModalSearchBar({
 	onChange,
 	count,
 	label,
-	placeholder = "Search patches...",
 	isLoadingPatches = false,
 }: ModalSearchBarProps) {
-	const pluralSuffix = count === 1 ? "" : label.endsWith("s") ? "es" : "s";
+	const pluralSuffix = count === 1 ? "" : "s";
 	const displayLabel = `${count} ${label}${pluralSuffix}`;
 
 	return (
 		<div className="flex items-center gap-3">
 			<SearchInput
 				id="patch-search"
-				placeholder={placeholder}
+				placeholder="Search patches..."
 				value={value}
 				onChange={onChange}
 				className="flex-1 min-w-0"

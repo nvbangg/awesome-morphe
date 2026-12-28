@@ -38,9 +38,6 @@ internal class PreparedJar(
     val jarFile: File,
     private val tempDir: File?,
 ) : AutoCloseable {
-    val usedDexFallback: Boolean
-        get() = tempDir != null
-
     override fun close() {
         val directory = tempDir ?: return
         if (!directory.deleteRecursively()) {

@@ -26,9 +26,7 @@ const targetSchema = z.union([
 const targetsSchema = z
 	.array(targetSchema)
 	.nullish()
-	.transform((targets) =>
-		(targets ?? []).flatMap((target) => (target === null ? [] : [target])),
-	);
+	.transform((targets) => (targets ?? []).filter((target) => target !== null));
 
 const compatibilitySchema = z.union([
 	z.array(

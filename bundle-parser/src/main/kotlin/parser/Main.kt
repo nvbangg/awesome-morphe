@@ -23,7 +23,6 @@ fun main(args: Array<String>) {
     System.setOut(System.err)
     try {
         outputStream.println(extractBundleJson(inputFile))
-        outputStream.flush()
     } catch (error: Throwable) {
         System.err.println(formatErrorSummary(error))
         exitProcess(1)

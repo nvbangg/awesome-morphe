@@ -35,10 +35,7 @@ def apply_patch_rules(
 ) -> tuple[list[ProcessedPatch] | None, str | None]:
     if not patches:
         return None, "Invalid data"
-    bundle_apps = set()
-    for patch in patches:
-        bundle_apps.update(_patch_packages(patch))
-    if bundle_apps == {PACKAGE_EXAMPLE}:
+    if all(_patch_packages(patch) == {PACKAGE_EXAMPLE} for patch in patches):
         return None, "Only contains `com.example.app`"
     return patches, None
 
