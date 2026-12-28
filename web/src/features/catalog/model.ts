@@ -74,9 +74,7 @@ function buildRowItemsForPatch(
 	const searchParts = [patch.name, patch.description];
 	for (const option of patch.options ?? [])
 		searchParts.push(option.title, option.key, option.description);
-	const searchPatchesText = simplifyString(
-		searchParts.filter(Boolean).join(" "),
-	);
+	const searchPatchesText = simplifyString(searchParts.join(" "));
 	return packages.map((target, targetIndex) => ({
 		id: `${bundleId}:${patchIndex}:${targetIndex}`,
 		bundleId,
@@ -135,7 +133,7 @@ export function buildCatalogIndex(
 	bundles: readonly Bundle[],
 	store: ActiveData["namesMap"],
 ): ActiveData {
-	const sortedBundles = [...bundles].sort(compareDefaultBundle);
+	const sortedBundles = bundles.toSorted(compareDefaultBundle);
 	const bundleMap: Record<string, Bundle> = Object.create(null);
 	const appBundlesMap: Record<string, Bundle[]> = Object.create(null);
 	const namesMap: ActiveData["namesMap"] = Object.assign(

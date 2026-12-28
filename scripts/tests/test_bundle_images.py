@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from application.fetch import refresh_bundle_images
-from application.ports import FileSnapshot, RepositoryResult
+from application.ports import FileSnapshot, ImageFetchTarget, RepositoryResult
 from infrastructure.images import fetch_icon_colors, has_versioned_avatar_url
 from infrastructure.repositories import metadata as repo
 
@@ -93,7 +93,8 @@ def test_forge_images_keep_conditional_raw_transport_and_reuse_body(status, etag
     block_network.return_value = httpx2.Response(
         status, headers={"ETag": etag} if etag else None, content=png((220, 60, 40)) if status == 200 else b""
     )
-    snapshot, color = repo._process_image("codeberg", "owner/repo", '"old"', True, None)
+    target = ImageFetchTarget("codeberg:1", "codeberg", "owner/repo", '"old"', True, None)
+    snapshot, color = repo.fetch_bundle_images([target])[target.repo_id]
     assert block_network.call_count == 1
     sent = block_network.call_args.args[0]
     assert sent.method == "GET" and sent.headers["If-None-Match"] == '"old"'

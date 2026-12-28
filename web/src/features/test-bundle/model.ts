@@ -42,8 +42,6 @@ export function parseRepository(input: string) {
 					0,
 					segments.indexOf("-") < 0 ? undefined : segments.indexOf("-"),
 				);
-	if (project.length < REPOSITORY_PATH_SEGMENTS)
-		throw new Error("Invalid repository link format.");
 	const repoName = project.join("/").replace(/\.git$/, "");
 	const validatedSegments = repoName.split("/");
 	if (

@@ -16,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -172,7 +173,6 @@ class BundleParserTest {
                     ),
                 )
             prepareLoadableJar(hybrid).use { prepared ->
-                assertFalse(prepared.usedDexFallback)
                 assertEquals(hybrid, prepared.jarFile)
             }
         } finally {
@@ -226,7 +226,7 @@ class BundleParserTest {
 
             lateinit var convertedDir: File
             prepareLoadableJar(bundleFile).use { prepared ->
-                assertTrue(prepared.usedDexFallback)
+                assertNotEquals(bundleFile, prepared.jarFile)
                 convertedDir = checkNotNull(prepared.jarFile.parentFile)
                 JarFile(prepared.jarFile).use { converted ->
                     assertNotNull(converted.getEntry("fixture/DexSamplePatchesKt.class"))

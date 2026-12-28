@@ -58,27 +58,23 @@ export function ControlBar({
 
 	return (
 		<ControlBarLayout activeTab={activeTab}>
-			<div className="w-full sm:w-52 shrink-0">
-				<CustomSelect
-					value={sortOrder}
-					onChange={onSortOrderChange}
-					options={getSortOptions(activeTab)}
-					icon={ArrowDownWideNarrow}
-					ariaLabel="Sort order"
-					className="w-full"
-				/>
-			</div>
+			<CustomSelect
+				value={sortOrder}
+				onChange={onSortOrderChange}
+				options={getSortOptions(activeTab)}
+				icon={ArrowDownWideNarrow}
+				ariaLabel="Sort order"
+				className="w-full sm:w-52 shrink-0"
+			/>
 
-			<div className="w-full sm:w-56 shrink-0">
-				<CustomSelect
-					value={selectedCategory}
-					onChange={onCategoryChange}
-					options={categories}
-					icon={Shapes}
-					ariaLabel="Category filter"
-					className="w-full"
-				/>
-			</div>
+			<CustomSelect
+				value={selectedCategory}
+				onChange={onCategoryChange}
+				options={categories}
+				icon={Shapes}
+				ariaLabel="Category filter"
+				className="w-full sm:w-56 shrink-0"
+			/>
 
 			<div className="flex items-center gap-3 w-full sm:w-auto flex-1 min-w-0">
 				<SearchInput
@@ -144,21 +140,21 @@ function ControlBarLayout({
 				className="w-full sm:w-auto h-10 p-1 bg-card border border-divider rounded-xl flex items-center justify-between sm:justify-start box-border"
 			>
 				<NavLink id="tab-apps" to="/" className={tabClassName}>
-					<Grid className="size-4 shrink-0 text-primary" />
+					<Grid className="size-4 shrink-0 text-primary max-[360px]:hidden" />
 					<span>Apps</span>
 				</NavLink>
 
 				<div className="w-px h-4 bg-divider shrink-0 mx-0.5" />
 
 				<NavLink id="tab-bundles" to="/bundles" className={tabClassName}>
-					<Layers className="size-4 shrink-0 text-secondary" />
+					<Layers className="size-4 shrink-0 text-secondary max-[360px]:hidden" />
 					<span>Bundles</span>
 				</NavLink>
 
 				<div className="w-px h-4 bg-divider shrink-0 mx-0.5" />
 
 				<NavLink id="tab-whats-new" to="/whats-new" className={tabClassName}>
-					<Sparkles className="size-4 shrink-0 text-warning fill-current" />
+					<Sparkles className="size-4 shrink-0 text-warning fill-current max-[360px]:hidden" />
 					<span className="whitespace-nowrap">What's New</span>
 				</NavLink>
 			</nav>
@@ -169,7 +165,7 @@ function ControlBarLayout({
 						<span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
 						<span className="relative inline-flex rounded-full size-2 bg-secondary"></span>
 					</span>
-					<span className="whitespace-nowrap">
+					<span className="text-center">
 						Recently added bundles, apps & patches
 					</span>
 				</div>

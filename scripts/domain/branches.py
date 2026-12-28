@@ -37,16 +37,14 @@ def select_repo_branch(
     repo: str,
     branches: Mapping[str, BranchState | None],
 ) -> tuple[BranchTarget | None, BranchTarget | None]:
-    branch_targets: dict[str, BranchTarget] = {}
+    chosen = main_target = None
     for branch in DEFAULT_BRANCHES:
-        metadata = branches.get(branch)
-        if metadata:
-            branch_targets[branch] = BranchTarget(source, repo, branch, metadata)
-    main_target = branch_targets.get("main")
-    chosen = main_target
-    for branch in DEFAULT_BRANCHES[1:]:
-        candidate = branch_targets.get(branch)
-        if candidate and (chosen is None or _is_newer_branch(candidate.metadata, chosen.metadata)):
+        if not (metadata := branches.get(branch)):
+            continue
+        candidate = BranchTarget(source, repo, branch, metadata)
+        if branch == "main":
+            main_target = candidate
+        if chosen is None or _is_newer_branch(metadata, chosen.metadata):
             chosen = candidate
     return chosen, main_target
 

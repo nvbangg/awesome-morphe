@@ -7,8 +7,6 @@ from common.constants import PACKAGE_EXAMPLE, PACKAGE_UNIVERSAL
 from domain.models import AppStore, CatalogBundle, PatchHistory
 from domain.patches import group_patches_by_package
 
-DEFAULT_BUNDLE_RANK = 9999
-
 
 def format_app_name(package_name: str, app_metadata: AppStore) -> str:
     return app_metadata.get(package_name, {}).get("name") or package_name
@@ -52,14 +50,14 @@ def _diff(
     old_bundles: PatchHistory,
     new_bundles: PatchHistory,
     app_metadata: AppStore,
-    bundle_order: dict[str, int],
+    bundles: Mapping[str, CatalogBundle],
     app_patch_counts: dict[str, int],
 ) -> dict:
     json_diff: dict = {}
 
     for repo_id, patches_dict in sorted(
         new_bundles.items(),
-        key=lambda item: bundle_order.get(item[0], DEFAULT_BUNDLE_RANK),
+        key=lambda item: bundles[item[0]]["hotRank"],
     ):
         old_patches_dict = old_bundles.get(repo_id, {})
         if old_patches_dict == patches_dict:
@@ -134,7 +132,6 @@ def announcements(
 def changes(
     bundles: Mapping[str, CatalogBundle], old_history: PatchHistory, app_metadata: AppStore
 ) -> tuple[PatchHistory, dict, dict[str, int]]:
-    bundle_order = {key: bundle["hotRank"] for key, bundle in bundles.items()}
     new_bundles: PatchHistory = {}
     app_patch_counts: Counter[str] = Counter()
     for repo_id, bundle in bundles.items():
@@ -148,7 +145,7 @@ def changes(
         old_history,
         new_bundles,
         app_metadata,
-        bundle_order,
+        bundles,
         app_patch_counts,
     )
 

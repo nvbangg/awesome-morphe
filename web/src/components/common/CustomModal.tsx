@@ -40,7 +40,6 @@ export function CustomModal({
 						ref={popupRef}
 						initialFocus={focusPopup ? popupRef : undefined}
 						aria-label={label}
-						aria-describedby={undefined}
 						className={`relative z-10 rounded-3xl w-full ${maxWidth} ${fullHeight ? "h-[90vh]" : ""} overflow-hidden flex flex-col max-h-[90vh] shadow-modal bg-background border-none ${centerMobile ? "" : "max-sm:rounded-none max-sm:max-h-dvh max-sm:h-full"} outline-none transition-[opacity,scale] duration-200 ease-out motion-safe:data-starting-style:opacity-0 motion-safe:data-starting-style:scale-98 data-closed:transition-none motion-reduce:transition-none isolate transform-gpu backface-hidden`}
 					>
 						{children}

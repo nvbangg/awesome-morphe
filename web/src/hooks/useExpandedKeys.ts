@@ -2,8 +2,8 @@ import { useCallback, useState } from "react";
 
 const EMPTY_KEYS = new Set<string>();
 
-export function useExpandedKeys(keys: string[], searchKey: string) {
-	const defaultExpanded = searchKey.length > 0 || keys.length === 1;
+export function useExpandedKeys(groupCount: number, searchKey: string) {
+	const defaultExpanded = searchKey.length > 0 || groupCount === 1;
 	const scope = `${searchKey}\0${defaultExpanded}`;
 	const [toggledState, setToggledState] = useState<{
 		scope: string;
@@ -12,9 +12,7 @@ export function useExpandedKeys(keys: string[], searchKey: string) {
 
 	const userToggled =
 		toggledState.scope === scope ? toggledState.keys : EMPTY_KEYS;
-	const expandedKeys = defaultExpanded
-		? new Set(keys.filter((key) => !userToggled.has(key)))
-		: userToggled;
+	const isExpanded = (key: string) => defaultExpanded !== userToggled.has(key);
 
 	const toggleKey = useCallback(
 		(key: string) => {
@@ -28,5 +26,5 @@ export function useExpandedKeys(keys: string[], searchKey: string) {
 		[scope],
 	);
 
-	return { expandedKeys, toggleKey };
+	return { isExpanded, toggleKey };
 }

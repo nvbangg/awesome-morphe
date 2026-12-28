@@ -32,7 +32,6 @@ export function TestBundleController() {
 	}
 	return (
 		<TestBundleInputModal
-			isOpen
 			onClose={close}
 			isLoading={query.isFetching}
 			error={inputError || query.error?.message || ""}

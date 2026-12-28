@@ -62,22 +62,20 @@ export function AppDetail({
 	const hasMoreGroups = hasSearch
 		? visibleCount < bundleGroups.length
 		: hasMore;
-	const bundleIds = bundleGroups.map((group) => group.bundleId);
 
-	const { expandedKeys, toggleKey: toggleBundleGroup } = useExpandedKeys(
-		bundleIds,
+	const { isExpanded, toggleKey: toggleBundleGroup } = useExpandedKeys(
+		bundleGroups.length,
 		searchKey,
 	);
 
 	const renderBundleGroup = (group: BundleGroupData) => {
-		const isExpanded = expandedKeys.has(group.bundleId);
 		const patchResult = results[group.bundleIndex];
 		return (
 			<AppBundleGroup
 				key={group.bundleId}
 				group={group}
 				displayPackage={packageName}
-				isExpanded={isExpanded}
+				isExpanded={isExpanded(group.bundleId)}
 				toggleBundleGroup={toggleBundleGroup}
 				isAppNew={isNew(appMeta.firstSeen)}
 				isAppPreRelease={appMeta.isPreRelease}
@@ -93,7 +91,7 @@ export function AppDetail({
 
 	return (
 		<>
-			<AppModalHeader appMeta={appMeta} packageName={packageName} />
+			<AppModalHeader appMeta={appMeta} />
 
 			<ModalBody>
 				<ModalSearchBar

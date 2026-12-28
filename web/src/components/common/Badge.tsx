@@ -35,7 +35,6 @@ interface BadgeProps {
 	variant: BadgeVariant;
 	value?: number;
 	className?: string;
-	title?: string;
 	href?: string;
 	children?: React.ReactNode;
 }
@@ -59,7 +58,6 @@ export function Badge({
 	variant,
 	value,
 	className = "",
-	title,
 	href,
 	children,
 }: BadgeProps) {
@@ -73,10 +71,10 @@ export function Badge({
 		return (
 			<span
 				className={`${BADGE_BASE} gap-1 px-1 py-0.5 rounded-md ${colors} ${className}`}
-				title={title || status.title}
+				title={status.title}
 			>
 				<Icon
-					className={`size-3 shrink-0 ${variant === "new" ? "fill-current" : ""} ${variant === "unofficial" ? "text-success" : "text-warning"}`}
+					className={`size-3 shrink-0 ${variant === "new" ? "fill-current" : ""}`}
 				/>
 				{status.label}
 			</span>
@@ -87,7 +85,7 @@ export function Badge({
 		return (
 			<span
 				className={`${MUTED_BADGE} px-1 py-0.5 rounded-md cursor-help ${className}`}
-				title={title || "Disabled by default"}
+				title="Disabled by default"
 			>
 				off
 			</span>
@@ -98,7 +96,6 @@ export function Badge({
 		return (
 			<span
 				className={`${MUTED_BADGE} gap-1 px-1 py-0.5 rounded-md ${className}`}
-				title={title}
 			>
 				<Star className="size-3 fill-current text-warning shrink-0" />
 				{formatStarCount(value)}
@@ -114,7 +111,6 @@ export function Badge({
 		return (
 			<span
 				className={`${MUTED_BADGE} gap-1 px-1 py-0.5 rounded-md ${className}`}
-				title={title}
 			>
 				<Download className="size-3 text-warning shrink-0" />
 				{formatNumberCompact(value)}
@@ -126,7 +122,6 @@ export function Badge({
 		return (
 			<span
 				className={`${MUTED_BADGE} px-1.5 py-0.5 rounded-full ${className}`}
-				title={title}
 			>
 				{`${value} ${value === 1 ? "patch" : "patches"}`}
 			</span>
@@ -137,7 +132,7 @@ export function Badge({
 		return (
 			<span
 				className={`${MUTED_BADGE} px-2 py-1 rounded-full ${className}`}
-				title={variant === "category" ? title || "Category" : title}
+				title={variant === "category" ? "Category" : undefined}
 			>
 				{children}
 			</span>
@@ -152,7 +147,7 @@ export function Badge({
 				target={href ? "_blank" : undefined}
 				rel={href ? "noopener" : undefined}
 				className={`${BADGE_BASE} gap-1 px-2 py-1 text-primary dark:text-secondary border-primary/20 rounded-full ${href ? "hover:underline cursor-pointer" : ""} ${className}`}
-				title={title || "View release changelog"}
+				title="View release changelog"
 			>
 				<Calendar className="size-3.5 shrink-0" />
 				{formatRelativeDate(value)}

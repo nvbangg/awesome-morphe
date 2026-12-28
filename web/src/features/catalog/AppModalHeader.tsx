@@ -8,10 +8,9 @@ import type { AppMeta } from "./helpers";
 
 interface AppModalHeaderProps {
 	appMeta: AppMeta;
-	packageName: string;
 }
 
-export function AppModalHeader({ appMeta, packageName }: AppModalHeaderProps) {
+export function AppModalHeader({ appMeta }: AppModalHeaderProps) {
 	const showGooglePlay = appMeta.isOnGooglePlay;
 
 	return (
@@ -33,7 +32,7 @@ export function AppModalHeader({ appMeta, packageName }: AppModalHeaderProps) {
 								<Badge variant="downloads" value={appMeta.installs} />
 							)}
 						</div>
-						<PackageNameCopy packageName={packageName} />
+						<PackageNameCopy packageName={appMeta.packageName} />
 					</div>
 				</div>
 
@@ -43,7 +42,7 @@ export function AppModalHeader({ appMeta, packageName }: AppModalHeaderProps) {
 					)}
 					{showGooglePlay && (
 						<GooglePlayButton
-							packageName={packageName}
+							packageName={appMeta.packageName}
 							appName={appMeta.appName}
 						/>
 					)}
@@ -67,7 +66,7 @@ export function AppModalHeader({ appMeta, packageName }: AppModalHeaderProps) {
 				)}
 				{showGooglePlay && (
 					<GooglePlayButton
-						packageName={packageName}
+						packageName={appMeta.packageName}
 						appName={appMeta.appName}
 						className="shrink-0"
 					/>

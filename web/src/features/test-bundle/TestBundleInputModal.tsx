@@ -4,7 +4,6 @@ import { CustomModal, ModalBody } from "@/components/common/CustomModal";
 import { SearchInput } from "@/components/common/SearchInput";
 
 interface TestBundleInputModalProps {
-	isOpen: boolean;
 	onClose: () => void;
 	onSubmit: (link: string) => void;
 	isLoading?: boolean;
@@ -12,27 +11,22 @@ interface TestBundleInputModalProps {
 }
 
 export function TestBundleInputModal({
-	isOpen,
 	onClose,
 	onSubmit,
 	isLoading,
 	error,
 }: TestBundleInputModalProps) {
 	const [link, setLink] = useState("");
+	const trimmedLink = link.trim();
 
 	return (
-		<CustomModal
-			isOpen={isOpen}
-			onClose={onClose}
-			maxWidth="max-w-lg"
-			centerMobile
-		>
+		<CustomModal isOpen onClose={onClose} maxWidth="max-w-lg" centerMobile>
 			<ModalBody className="pt-6">
 				<form
 					onSubmit={(event) => {
 						event.preventDefault();
-						if (link.trim() && !isLoading) {
-							onSubmit(link.trim());
+						if (trimmedLink && !isLoading) {
+							onSubmit(trimmedLink);
 						}
 					}}
 					className="flex flex-col gap-4"
@@ -63,7 +57,7 @@ export function TestBundleInputModal({
 						</button>
 						<button
 							type="submit"
-							disabled={!link.trim() || isLoading}
+							disabled={!trimmedLink || isLoading}
 							className="px-4 py-2 text-sm font-semibold rounded-xl bg-primary text-background dark:text-foreground hover:opacity-90 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-2"
 						>
 							{isLoading ? (

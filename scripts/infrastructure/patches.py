@@ -103,12 +103,10 @@ def read_patches(target: BranchTarget) -> PatchInput:
 
 
 def prepare_downloads(patches_dir: Path, mpp_dir: Path) -> None:
-    patches_dir.mkdir(parents=True, exist_ok=True)
-    for stale_file in patches_dir.glob("*.json"):
-        stale_file.unlink()
-    mpp_dir.mkdir(parents=True, exist_ok=True)
-    for stale_file in mpp_dir.glob("*.mpp"):
-        stale_file.unlink()
+    for directory, pattern in ((patches_dir, "*.json"), (mpp_dir, "*.mpp")):
+        directory.mkdir(parents=True, exist_ok=True)
+        for stale_file in directory.glob(pattern):
+            stale_file.unlink()
 
 
 def save_downloads(pending: list[BranchFetchResult], patches_dir: Path, mpp_dir: Path) -> None:

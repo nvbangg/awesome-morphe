@@ -17,10 +17,9 @@ export function getWhatsNewEntries(
 			([bundleId, bundleData]): WhatsNewEntry[] => {
 				const bundle = activeData.bundleMap[bundleId];
 				if (!bundle) return [];
-				const { id, name, avatarUrl, source, repo, repoUrl } = bundle;
 				const entry = {
 					date,
-					bundle: { id, name, avatarUrl, source, repo, repoUrl },
+					bundle,
 					isBundleNew: !!bundleData.isNew,
 				};
 				const apps = Object.entries(bundleData.apps ?? {}).filter(
