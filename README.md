@@ -101,7 +101,7 @@ Places to discover Morphe patch sources.
 - [Morphe Archive](https://rushiforai.github.io/morphe-archive/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/rushiforai/morphe-archive)
 - [Patch Bundle Registry](https://patch-bundles.jmancentral.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/Jman-Github/Patch-Bundle-Registry)
 - [MétaMorphe](https://metamorphe.vercel.app/)
-- [Morphe Index](https://rugvedexe.github.io/morphe-index/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/rugvedexe/morphe-index)
+<!-- - [Morphe Index](https://rugvedexe.github.io/morphe-index/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/rugvedexe/morphe-index) -->
 <!-- ignore: - [Revanced External Bundles](https://revanced-external-bundles.brosssh.com/) [![Repo](https://img.shields.io/badge/Repo-black?style=social&logo=github)](https://github.com/brosssh/revanced-external-bundles) -->
 <!-- ignore: - <details><summary><a href="https://patch-explorer.web.app/">Patch Explorer</a> <a href="https://gitlab.com/Paresh-Maheshwari/patch-explorer"><img src="https://img.shields.io/badge/Repo-black?style=social&logo=gitlab" alt="Repo"></a></summary>
 
